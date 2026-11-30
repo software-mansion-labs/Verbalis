@@ -1,0 +1,26 @@
+name: GCC warnings
+
+on:
+  push:
+    branches: [main]
+    paths: [cpp/**, tests/cpp/**, tests/parity/**, .github/workflows/gcc-warnings.yml]
+  pull_request:
+    paths: [cpp/**, tests/cpp/**, tests/parity/**, .github/workflows/gcc-warnings.yml]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # Builds that include Verbalis, such as React Native ExecuTorch, compile it with GCC and these warnings
+      - name: Build with GCC, warnings as errors
+        run: |
+          cmake -S cpp -B cpp/build -DVERBALIS_BUILD_TESTS=ON -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wshadow -Wmissing-field-initializers -Werror"
+          cmake --build cpp/build -j
+
+      - name: Test
+        run: ctest --test-dir cpp/build --output-on-failure

@@ -152,7 +152,7 @@ bool feminine(std::u32string_view noun) {
   }
   // eurodéputé is masculine as député is, but propriété is feminine although été is masculine
   auto ends_with = [&](const auto& ending) { return word.ends_with(ending); };
-  auto masculine = [&](const auto& noun) { return word == noun || (noun.size() > 4 && word.ends_with(noun)); };
+  auto masculine = [&](const auto& known) { return word == known || (known.size() > 4 && word.ends_with(known)); };
   bool feminine_ending = std::ranges::any_of(kFeminineEndings, ends_with);
   if (kFeminineNouns.contains(word) || (feminine_ending && !std::ranges::any_of(kMasculineInE, masculine))) {
     return true;
