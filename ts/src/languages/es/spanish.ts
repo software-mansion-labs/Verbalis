@@ -970,7 +970,8 @@ class Spanish extends PatternLanguage {
     const article = ORDINAL_ARTICLES.has(match.context.before());
     const feminineNoun = article ? FEMININE_ORDINAL_ARTICLES.has(match.context.before()) : feminine(after);
     let words = ordinal(n, suffix.endsWith("a") || suffix.endsWith("ª") || (degree && feminineNoun));
-    const beforeNoun = degree && !feminineNoun && ORDINAL_NOUNS.has(toLower(after));
+    // 3.º día: tercer día, but 1º Ciclo, a name, stays primero
+    const beforeNoun = !feminineNoun && ORDINAL_NOUNS.has(degree ? toLower(after) : after);
     if (suffix.endsWith("er") || suffix.endsWith("ᵉʳ") || beforeNoun) {
       // 11.ᵉʳ: decimoprimer, as undécimo has no short form
       if (words.endsWith("undécimo")) {

@@ -9,7 +9,7 @@
 namespace verbalis::text {
 
 // Punctuation stripped from the words around a match
-inline constexpr std::u32string_view kPunctuation = U".,;:!?\"'()[]«»„“”…";
+inline constexpr std::u32string_view kPunctuation = U".,;:!?\"'()[]«»„“”…।॥";
 
 /**
  * The surroundings of a span of a text: the words before and after it.

@@ -32,6 +32,8 @@ REGISTER_TEST(terms_abbreviation_test) {
                 verbalize("en-us", U"St. Louis is on Main St.", only(&Options::terms)));
   ASSERT_EQUALS(U"Doctor Smith, Mister Brown and Dr. no",
                 verbalize("en-us", U"Dr. Smith, Mr. Brown and Dr. no", only(&Options::terms)));
+  ASSERT_EQUALS(U"O senhor Silva e a senhora Lima.",
+                verbalize("pt", U"O Sr. Silva e a Sra. Lima.", only(&Options::terms)));
 
   // A dot ending the text stays
   ASSERT_EQUALS(U"apples, pears et cetera.", verbalize("en-us", U"apples, pears etc.", only(&Options::terms)));

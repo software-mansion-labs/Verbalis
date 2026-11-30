@@ -93,6 +93,7 @@ REGISTER_TEST(numbers_hi_context_test) {
   // Times with seconds and with a dot, money with its smaller unit, units
   ASSERT_EQUALS(U"बारह बजकर दस मिनट दस सेकंड", verbalize("hi", U"12:10:10"));
   ASSERT_EQUALS(U"रात ग्यारह पचपन बजे", verbalize("hi", U"रात 11.55 बजे"));
+  ASSERT_EQUALS(U"तीन तीस बजे।", verbalize("hi", U"3:30 बजे।"));
 
   // Prime marks: three parts are a time; two are feet and inches by a word of height
   ASSERT_EQUALS(U"समय एक मिनट तेईस दशमलव चार पाँच सेकंड रहा।", verbalize("hi", U"समय 1'23\"45 रहा।"));

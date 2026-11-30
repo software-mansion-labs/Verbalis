@@ -253,6 +253,7 @@ export const PHONE_FORMATS = [
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], parenthesized: true }),
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], separators: "." }),
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], separators: " " }),
+  phoneFormat({ groups: [[3, 5], [3, 4], [3, 4]], separators: " ", leadingZero: true }), // UK: 0207 946 0018
   phoneFormat({ groups: [[3, 3], [4, 4]] }),
   phoneFormat({ groups: [[3, 3], [2, 2], [4, 4]] }), // A Social Security number: 123-45-6789
 ];

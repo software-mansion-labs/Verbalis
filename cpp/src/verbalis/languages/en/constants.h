@@ -271,6 +271,7 @@ inline const std::vector<PhoneFormat> kPhoneFormats = {
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .parenthesized = true},
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .separators = U"."},
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .separators = U" "},
+  {.groups = {{3, 5}, {3, 4}, {3, 4}}, .separators = U" ", .leading_zero = true}, // UK: 0207 946 0018
   {.groups = {{3, 3}, {4, 4}}},
   {.groups = {{3, 3}, {2, 2}, {4, 4}}} // A Social Security number: 123-45-6789
 };

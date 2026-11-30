@@ -14,6 +14,8 @@ REGISTER_TEST(numbers_phone_test) {
       U"Call plus one five five five, one two three, four five six seven or plus forty-four zero, two zero, seven nine "
       U"four six, zero nine five eight.",
       verbalize("en-us", U"Call +1 555 123 4567 or +44 (0)20 7946 0958.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Call zero two zero seven, nine four six, zero zero one eight now.",
+                verbalize("en-gb", U"Call 0207 946 0018 now.", only(&Options::numbers)));
 
   ASSERT_EQUALS(
       U"Zadzwoń na plus czterdzieści osiem sześćset sto dwadzieścia trzy czterysta pięćdziesiąt sześć lub dwadzieścia "
