@@ -55,6 +55,9 @@ export const CURRENCIES: Readonly<Record<string, Forms>> = {
 };
 export const CURRENCY_KEYS: Keys = keysOf(CURRENCIES);
 
+// Currencies written as words which also precede an amount, with a space: Rs 5,000
+export const CURRENCY_WORDS: Keys = ["Rs"];
+
 // What an amount is counted by after a slash: $20/mo, twenty dollars per month; $12/kg
 export const PER: Readonly<Record<string, string>> = {
   mo: "month", month: "month", yr: "year", year: "year", wk: "week",
@@ -62,7 +65,7 @@ export const PER: Readonly<Record<string, string>> = {
   hour: "hour", min: "minute", kg: "kilogram", lb: "pound", g: "gram",
   person: "person", night: "night", share: "share", barrel: "barrel", bbl: "barrel",
   oz: "ounce", ton: "ton", tonne: "tonne", gallon: "gallon", kWh: "kilowatt-hour",
-  MWh: "megawatt-hour", s: "second", sec: "second", t: "ton", ha: "hectare", dL: "deciliter",
+  MWh: "megawatt-hour", s: "second", sec: "second", t: "ton", ha: "hectare", dL: "deciliter", serving: "serving",
 };
 export const PER_KEYS: Keys = keysOf(PER);
 
@@ -84,6 +87,8 @@ export const SCALES: Readonly<Record<string, string>> = {
   "mn": "million",
   "tn": "trillion",
   "mln": "million",
+  // Indian: Rs 112 crore, Rs 6 Lakh
+  crore: "crore", lakh: "lakh", Lakh: "lakh",
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
@@ -137,6 +142,11 @@ export const UNITS: Readonly<Record<string, Forms>> = {
   "bpd": { one: "barrel per day", many: "barrels per day" },
   "yrs": { one: "year", many: "years" },
   "㎡": { one: "square meter", many: "square meters" },
+  "MW": { one: "megawatt", many: "megawatts" },
+  "GW": { one: "gigawatt", many: "gigawatts" },
+  "MWh": { one: "megawatt-hour", many: "megawatt-hours" },
+  "GWh": { one: "gigawatt-hour", many: "gigawatt-hours" },
+  "Nm": { one: "newton-meter", many: "newton-meters" },
 };
 
 export const FRACTIONS: Fractions = {
@@ -157,6 +167,15 @@ export const SPELLING_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 // Words before a range: aged 1-59, sizes 0-14 (not "from", which NeMo reads "from two - ten")
+// Words around betting odds, read "to one": on 2/1, a 25/1 shot
+export const ODDS_WORDS: ReadonlySet<string> = new Set(["on", "a", "an", "shot", "favourite", "favorite"]);
+
+// Words before a win-loss record, which keeps its "-": went 16-15
+export const RECORD_WORDS: ReadonlySet<string> = new Set(["went", "go", "goes", "going"]);
+
+// Words around 24-7 which make it a score, not "around the clock": won 24-7, a 24-7 lead
+export const SCORE_WORDS: ReadonlySet<string> = new Set(["won", "beat", "lost", "led", "trailed", "defeated", "win", "lead", "victory", "loss", "defeat"]);
+
 export const RANGE_WORDS: ReadonlySet<string> = new Set(["aged", "ages", "sizes", "between"]);
 
 // Months, also abbreviated (lowercase)
@@ -212,6 +231,8 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   "deep", "old", "later", "earlier", "overall", "last", "next", "this",
   // 6.6 mm thick, 20 km northwest, £12 upfront, £209,474 made up
   "thick", "thin", "far", "near", "nearby", "north", "south", "east", "west", "northwest", "northeast", "southwest", "southeast", "upfront", "worldwide", "pa", "apiece", "total", "made", "paid", "spent", "lost", "won", "left", "raised",
+  // $15 million towards
+  "towards", "toward",
 ]);
 
 // Henry VIII (the Eighth), Chapter IV (four), the XXI century (twenty-first)
@@ -253,7 +274,7 @@ export const PHONE_FORMATS = [
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], parenthesized: true }),
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], separators: "." }),
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], separators: " " }),
-  phoneFormat({ groups: [[3, 5], [3, 4], [3, 4]], separators: " ", leadingZero: true }), // UK: 0207 946 0018
+  phoneFormat({ groups: [[3, 5], [3, 4], [3, 4]], separators: " ", leadingZero: true }), // UK: 0800 169 3845, 0207 946 0018
   phoneFormat({ groups: [[3, 3], [4, 4]] }),
   phoneFormat({ groups: [[3, 3], [2, 2], [4, 4]] }), // A Social Security number: 123-45-6789
 ];
@@ -310,6 +331,12 @@ function afterNumber(context: Context): boolean {
     head = head.slice(0, -1);
   }
   return head.length > 0 && isDigit(head[head.length - 1]);
+}
+
+// Not before more of a date: 9/11, but not 9/11/01
+function undated(context: Context): boolean {
+  const tail = context.tail();
+  return tail.length === 0 || (tail[0] !== "/" && !isDigit(tail[0]));
 }
 
 // Before a number, but not between the day and the year of a date, which the date pattern reads: Jan-2020, not
@@ -384,11 +411,53 @@ const STREET_TYPES: ReadonlyArray<readonly [string, string]> = [
   ["st", "Street"], ["Pl", "Place"], ["Sq", "Square"], ["Ter", "Terrace"],
 ];
 
+// Near a street or a state, without a house number: at NW 15th Avenue, 11th St NW, SE Colorado
+function aroundStreet(context: Context): boolean {
+  const next = context.after();
+  const previous = context.before();
+  const ordinal = next.length > 2 && isDigit(next[0]) && /(st|nd|rd|th)$/.test(next);
+  const state = STATES.some(([, name]) => name === next);
+  const street = STREET_TYPES.some(([abbreviation, name]) => abbreviation.toLowerCase() === previous || name.toLowerCase() === previous);
+  return ordinal || state || street;
+}
+
 // Directions between a house number and its street
 const DIRECTIONS: ReadonlyArray<readonly [string, string]> = [
   ["N", "North"], ["S", "South"], ["E", "East"], ["W", "West"], ["NE", "Northeast"], ["NW", "Northwest"],
   ["SE", "Southeast"], ["SW", "Southwest"],
 ];
+
+// The AP abbreviations of the US states, read after a town and a comma: Talent, Ore., CHICAGO, Ill.
+const AP_STATES: ReadonlyArray<readonly [string, string]> = [
+  ["Ala.", "Alabama"], ["Ariz.", "Arizona"], ["Ark.", "Arkansas"], ["Calif.", "California"], ["Colo.", "Colorado"],
+  ["Conn.", "Connecticut"], ["Del.", "Delaware"], ["Fla.", "Florida"], ["Ga.", "Georgia"], ["Ill.", "Illinois"],
+  ["Ind.", "Indiana"], ["Kan.", "Kansas"], ["Ky.", "Kentucky"], ["La.", "Louisiana"], ["Md.", "Maryland"],
+  ["Mass.", "Massachusetts"], ["Mich.", "Michigan"], ["Minn.", "Minnesota"], ["Miss.", "Mississippi"],
+  ["Mo.", "Missouri"], ["Mont.", "Montana"], ["Neb.", "Nebraska"], ["Nev.", "Nevada"], ["N.H.", "New Hampshire"],
+  ["N.J.", "New Jersey"], ["N.M.", "New Mexico"], ["N.Y.", "New York"], ["N.C.", "North Carolina"],
+  ["N.D.", "North Dakota"], ["Okla.", "Oklahoma"], ["Ore.", "Oregon"], ["Pa.", "Pennsylvania"],
+  ["R.I.", "Rhode Island"], ["S.C.", "South Carolina"], ["S.D.", "South Dakota"], ["Tenn.", "Tennessee"],
+  ["Tex.", "Texas"], ["Vt.", "Vermont"], ["Va.", "Virginia"], ["Wash.", "Washington"], ["W.Va.", "West Virginia"],
+  ["Wis.", "Wisconsin"], ["Wyo.", "Wyoming"],
+];
+
+// After a town and a comma: Talent, Ore.
+function afterPlace(context: Context): boolean {
+  const head = context.head();
+  return head.length > 2 && head[head.length - 2] === "," && head[head.length - 1] === " " && isUpper(wordsOf(head).at(-1)![0]);
+}
+
+// After the name of a company, not before a hyphen: Wells Fargo & Co, Eli Lilly And Co; not Co-Ordinator
+function afterCompany(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  if (tail[0] === "-" || head[head.length - 1] !== " " || head[head.length - 2] === ",") {
+    return false;
+  }
+  const words = wordsOf(head);
+  const last = words.length > 0 ? str(words[words.length - 1]) : "";
+  return last === "&" || last === "and" || (last !== "" && isUpper(last[0]));
+}
 
 // Month abbreviations and their names
 const MONTH_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
@@ -415,6 +484,7 @@ const TERMS_BASE: Terms = {
     "Fig.": [{ words: "figure", when: beforeNumber }],
     // Anywhere
     "401(k)": ["four oh one k"],
+    "9/11": [{ words: "September eleventh", when: undated }],
     "e.g.": ["for example"],
     "i.e.": ["that is"],
     "etc.": ["et cetera"],
@@ -422,6 +492,21 @@ const TERMS_BASE: Terms = {
     "Mr.": ["Mister"],
     "Mrs.": ["Missus"],
     "Dr.": [{ words: "Doctor", when: beforeName }],
+    // Titles and company names, which the readers say in full: Dr Harries, Gov. Lamont, Harvest Health, Inc.
+    Dr: [{ words: "Doctor", when: beforeName }],
+    Mr: [{ words: "Mister", when: beforeName }],
+    Mrs: [{ words: "Missus", when: beforeName }],
+    Prof: [{ words: "Professor", when: beforeName }],
+    "Prof.": [{ words: "Professor", when: beforeName }],
+    "Rev.": [{ words: "Reverend", when: beforeName }],
+    "Gov.": [{ words: "Governor", when: beforeName }],
+    "Rep.": [{ words: "Representative", when: beforeName }],
+    Jr: ["Junior"],
+    "Jr.": ["Junior"],
+    Inc: ["Incorporated"],
+    "Inc.": ["Incorporated"],
+    Co: [{ words: "Company", when: afterCompany }],
+    "Co.": [{ words: "Company", when: afterCompany }],
     "St.": [{ words: "Street", when: afterStreet }, { words: "Saint", when: beforeName }, "Street"],
     "&c.": ["et cetera"],
     "&c": ["et cetera"],
@@ -463,9 +548,22 @@ export const TERMS: Terms = (() => {
   }
   for (const [abbreviation, name] of DIRECTIONS) {
     for (const key of [abbreviation, `${abbreviation}.`]) {
-      abbreviations[key] = [{ words: name, when: betweenNumberAndStreet }];
+      abbreviations[key] = [
+        { words: name, when: betweenNumberAndStreet },
+        { words: name, when: aroundStreet },
+      ];
     }
   }
-  const closing = new Set(["etc.", "St.", ...STREET_TYPES.map(([abbreviation]) => `${abbreviation}.`)]);
+  for (const [abbreviation, state] of AP_STATES) {
+    abbreviations[abbreviation] = [{ words: state, when: afterPlace }];
+  }
+  const closing = new Set([
+    ...AP_STATES.map(([abbreviation]) => abbreviation),
+    "etc.",
+    "St.",
+    "Jr.",
+    "Inc.",
+    ...STREET_TYPES.map(([abbreviation]) => `${abbreviation}.`),
+  ]);
   return { abbreviations, web: TERMS_BASE.web, closing };
 })();

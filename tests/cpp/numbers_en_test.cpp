@@ -39,6 +39,8 @@ REGISTER_TEST(numbers_en_test) {
       verbalize("en-us", U"Temperatures of -5 °C, 20% humidity and 1/2 of the 3/7 votes.", only(&Options::numbers)));
   ASSERT_EQUALS(U"The score was two to one and five minus three equals two.",
                 verbalize("en-us", U"The score was 2:1 and 5 - 3 equals 2.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Dustin May (six to six) works twenty-four-seven; they won twenty-four to seven.",
+                verbalize("en-us", U"Dustin May (6-6) works 24-7; they won 24-7.", only(&Options::numbers)));
   ASSERT_EQUALS(
       U"MP three, COVID nineteen, F sixteens and H two sixty-four are codes; a twenty-one-year-old won.",
       verbalize("en-us", U"MP3, COVID-19, F-16s and H.264 are codes; a 21-year-old won.", only(&Options::numbers)));

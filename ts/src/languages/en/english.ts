@@ -8,6 +8,7 @@ import {
   SuffixPattern,
   RomanPattern,
   PrimePattern,
+  PrefixedMoneyPattern,
 } from "../../numbers/patterns.ts";
 import { Kind, match as matchOf, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
@@ -48,6 +49,7 @@ import {
   CENTS,
   CURRENCIES,
   CURRENCY_KEYS,
+  CURRENCY_WORDS,
   DATE_FORMAT,
   DECADE_FORMAT,
   DECADE_SUFFIXES,
@@ -62,6 +64,7 @@ import {
   MONTH_WORDS,
   MONTHS,
   NOTATION,
+  ODDS_WORDS,
   PER,
   PER_KEYS,
   ONES,
@@ -69,6 +72,8 @@ import {
   PHONE_FORMATS,
   PRIME_UNITS,
   RANGE_WORDS,
+  RECORD_WORDS,
+  SCORE_WORDS,
   SCALE_WORDS,
   SCALES,
   STOP_WORDS,
@@ -219,10 +224,14 @@ function cuesOf(match: Match): Cues {
   const words = wordsOf(match.context.head());
   const written = words.length > 0 ? words[words.length - 1] : [];
   const common = previous === "may" || previous === "march" || previous === "mar";
-  // July 5 to 12: the end of a range of days from a one-digit day is an ordinal too; the corpus reads March 14-23 as
-  // "fourteenth to twenty-three"
+  // July 5 to 12, November 21-25, April 16 and 19: the end of a range or pair of days is an ordinal too; but not
+  // Dustin May (6-6)
   const day = match.context.before(2);
-  const rangeEnd = previous === "to" && size(day) === 1 && isDigit(day) && MONTH_WORDS.has(match.context.before(3));
+  const rangeEnd =
+    (previous === "to" || previous === "and") &&
+    /^\d{1,2}$/.test(day) &&
+    isDigit(words[words.length - 2][0]) &&
+    MONTH_WORDS.has(match.context.before(3));
   const afterMonth =
     rangeEnd ||
     (MONTH_WORDS.has(previous) &&
@@ -280,10 +289,13 @@ function cuesOf(match: Match): Cues {
 // --------------------
 
 // 10/06/2005, 11/17/05: a date with slashes and a year, month first unless the first number can't be a month
-// (25/12/2020). Its numbers are as written.
+// (25/12/2020); with hyphens, month first only (5-27-20), read as with slashes. Its numbers are as written.
 class SlashDatePattern extends Pattern {
-  constructor() {
+  readonly #separator: string;
+
+  constructor(separator = "/") {
     super(Kind.DATE);
+    this.#separator = separator;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -293,7 +305,7 @@ class SlashDatePattern extends Pattern {
     const parts: Numeral[] = [];
     let end = position;
     for (let i = 0; i < 3; i++) {
-      if (i > 0 && (end >= text.length || text[end] !== "/")) {
+      if (i > 0 && (end >= text.length || text[end] !== this.#separator)) {
         return undefined;
       }
       const start = i === 0 ? end : end + 1;
@@ -304,14 +316,14 @@ class SlashDatePattern extends Pattern {
       }
       parts.push(digitsAt(text, start));
     }
-    if (!isClearAfter(text, end, "/") || isDigitAfter(text, end, ".,/")) {
+    if (!isClearAfter(text, end, this.#separator) || isDigitAfter(text, end, `.,${this.#separator}`)) {
       return undefined;
     }
     const a = value(parts[0]);
     const b = value(parts[1]);
     const month = a <= 12n ? a : b;
     const day = a <= 12n ? b : a;
-    if (month < 1n || month > 12n || day < 1n || day > 31n) {
+    if (month < 1n || month > 12n || day < 1n || day > 31n || (this.#separator !== "/" && a > 12n)) {
       return undefined;
     }
     return matchOf({ kind: Kind.DATE, span: { begin: position, end }, numbers: parts, separator: "/" });
@@ -844,6 +856,7 @@ class English extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new SlashDatePattern());
+    this.addPattern(new SlashDatePattern("-"));
     this.addPattern(new YearFirstDatePattern());
     this.addPattern(new NamedMonthDatePattern());
     this.addPattern(new QuarterPattern());
@@ -857,6 +870,7 @@ class English extends PatternLanguage {
     this.addPattern(new SecondsPattern());
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ feet: true })));
     this.addPattern(new PricePattern());
+    this.addPattern(new PrefixedMoneyPattern(NOTATION, CURRENCY_WORDS));
     this.addPattern(new SuffixedFractionPattern());
     this.addPattern(new FractionUnitPattern());
     this.addPattern(new ScaleUnitPattern());
@@ -871,6 +885,10 @@ class English extends PatternLanguage {
 
   protected override readNumber(number: Numeral, match: Match): string {
     if (number.fraction === "") {
+      // 911, the emergency number: nine one one, 911 calls (but a Porsche 911)
+      if (number.integer === "911" && match.context.before() !== "porsche") {
+        return "nine one one";
+      }
       return this.#integer(number, cuesOf(match));
     }
 
@@ -956,7 +974,11 @@ class English extends PatternLanguage {
     if (match.text.startsWith("1-")) {
       groups[0] = `1${groups[0]}`;
     }
-    return join(groups.map(digits), ", ");
+    // 0800, a freephone code: oh eight hundred
+    return join(
+      groups.map((group) => (group === "0800" ? "oh eight hundred" : digits(group))),
+      ", ",
+    );
   }
 
   protected override readFraction(match: Match): string | undefined {
@@ -968,6 +990,16 @@ class English extends PatternLanguage {
     const [a, b] = fractionOf(match);
     const suffixed = match.suffix !== ""; // 1/4th
     const alone = cuesOf(match).alone; // 22/3 alone: also an improper fraction
+    if (
+      b === 1n &&
+      a > 1n &&
+      !alone &&
+      !suffixed &&
+      match.unit === "" &&
+      (ODDS_WORDS.has(match.context.before()) || ODDS_WORDS.has(toLower(match.context.after())))
+    ) {
+      return `${cardinal(a)} to one`;
+    }
     if (
       b < 1n ||
       (a >= b && !alone) ||
@@ -1104,6 +1136,16 @@ class English extends PatternLanguage {
     if (match.context.head().length === 0 && match.context.tail().length === 0 && match.text.length > 1) {
       return cardinal(n);
     }
+    // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number
+    const words = wordsOf(match.context.head());
+    const last = words.length > 0 ? stripped(words[words.length - 1]) : [];
+    const titled =
+      /^[IVX]{2,}$/.test(match.text) &&
+      match.context.head()[match.context.head().length - 1] === " " &&
+      words.length > 0 &&
+      isUpper(words[words.length - 1][0]) &&
+      last.length > 0 &&
+      isAlpha(last[last.length - 1]);
     const role = romanRole(match, ROMAN_CUES);
     switch (role ?? RomanRole.BEFORE) {
       case RomanRole.NAME:
@@ -1111,7 +1153,7 @@ class English extends PatternLanguage {
       case RomanRole.AFTER:
         return ordinal(n);
       default:
-        return role !== undefined ? cardinal(n) : undefined;
+        return role !== undefined || titled ? cardinal(n) : undefined;
     }
   }
 
@@ -1222,18 +1264,32 @@ class English extends PatternLanguage {
       return this.joiners().range;
     }
 
-    // 10-15 is "ten to fifteen", 1960-80 "nineteen sixty to eighty", 2024-25 "twenty twenty-four to twenty-five"; but
-    // scores and two-digit seasons keep "-": 51-44, 21-22
+    // 10-15 is "ten to fifteen", 1960-80 "nineteen sixty to eighty", 2024-25 "twenty twenty-four to twenty-five", a
+    // score "fifty-one to forty-four"; but two-digit seasons, records, codes and 24-7 keep "-": 21-22, went 16-15,
+    // MK27-2
     const a = value(from);
     const b = value(to);
-    const season = from.integer.length === 2 && b === a + 1n;
-    const decades = from.integer.length === 4 && to.integer.length === 2 && b > a % 100n;
-    // 1-59 months, sizes 0-14, July 5-12, 5-10 times: rising across a digit, before a plural noun or an amount word,
-    // after a range word, or as days of a month; but bowling figures keep "-": took 3-53
+    const head = match.context.head();
     const tail = match.context.tail();
     const word = toLower(match.context.after(2));
     const next = tail[to.integer.length];
     const glued = to.integer.length < tail.length && (isAlpha(next) || next === "-");
+    const previous = head.length > from.integer.length ? head[head.length - from.integer.length - 1] : " ";
+    const alone = head.length === from.integer.length && tail.length === to.integer.length; // 978-0
+    const code =
+      glued ||
+      alone ||
+      from.integer.length > 3 ||
+      isAlpha(previous) ||
+      previous === "-" ||
+      (a === 24n && b === 7n && !SCORE_WORDS.has(match.context.before(2)) && !SCORE_WORDS.has(word));
+    if (b <= a && !code && !RECORD_WORDS.has(match.context.before(2)) && word !== "record") {
+      return this.joiners().score;
+    }
+    const season = from.integer.length === 2 && b === a + 1n;
+    const decades = from.integer.length === 4 && to.integer.length === 2 && b > a % 100n;
+    // 1-59 months, sizes 0-14, July 5-12, 5-10 times: rising across a digit, before a plural noun or an amount word,
+    // after a range word, or as days of a month; but bowling figures keep "-": took 3-53
     const longer =
       from.integer.length < to.integer.length &&
       b > a &&

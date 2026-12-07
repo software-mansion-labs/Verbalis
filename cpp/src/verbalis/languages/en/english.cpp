@@ -140,11 +140,12 @@ Cues cues_of(const Match& match) {
   std::u32string_view written = words.empty() ? U"" : words.back();
   std::u32string_view name = stripped(written);
   bool common = previous == U"may" || previous == U"march" || previous == U"mar";
-  // July 5 to 12: the end of a range of days from a one-digit day is an ordinal too; the corpus reads March 14-23 as
-  // "fourteenth to twenty-three"
+  // July 5 to 12, November 21-25, April 16 and 19: the end of a range or pair of days is an ordinal too; but not
+  // Dustin May (6-6)
   std::u32string day = match.context.before(2);
-  bool range_end =
-      previous == U"to" && day.size() == 1 && unicode::isdigit(day[0]) && kMonthWords.contains(match.context.before(3));
+  bool range_end = (previous == U"to" || previous == U"and") && !day.empty() && day.size() <= 2 &&
+                   std::ranges::all_of(day, unicode::isdigit) && unicode::isdigit(words[words.size() - 2][0]) &&
+                   kMonthWords.contains(match.context.before(3));
   bool after_month = range_end || (kMonthWords.contains(previous) && name.end() == written.end() &&
                                    (!common || unicode::isupper(name[0])));
   bool year_cue = kYearCues.contains(previous) || after_month;
@@ -187,10 +188,10 @@ Cues cues_of(const Match& match) {
 // --------------------
 
 // 10/06/2005, 11/17/05: a date with slashes and a year, month first unless the first number can't be a month
-// (25/12/2020). Its numbers are as written.
+// (25/12/2020); with hyphens, month first only (5-27-20), read as with slashes. Its numbers are as written.
 class SlashDatePattern : public Pattern {
 public:
-  SlashDatePattern() : Pattern(Kind::DATE) {}
+  explicit SlashDatePattern(char32_t separator = U'/') : Pattern(Kind::DATE), separator_(separator) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
     if (!is_clear_before(text, position, U".,/-")) {
@@ -199,7 +200,7 @@ public:
     std::vector<Number> parts;
     size_t end = position;
     for (size_t i = 0; i < 3; i++) {
-      if (i > 0 && (end >= text.size() || text[end] != U'/')) {
+      if (i > 0 && (end >= text.size() || text[end] != separator_)) {
         return std::nullopt;
       }
       size_t start = i == 0 ? end : end + 1;
@@ -210,16 +211,21 @@ public:
       }
       parts.push_back(digits_at(text, start));
     }
-    if (!is_clear_after(text, end, U"/") || is_digit_after(text, end, U".,/")) {
+    std::u32string marks = U".,";
+    marks += separator_;
+    if (!is_clear_after(text, end, marks.substr(2)) || is_digit_after(text, end, marks)) {
       return std::nullopt;
     }
     uint64_t a = value(parts[0]), b = value(parts[1]);
     uint64_t month = a <= 12 ? a : b, day = a <= 12 ? b : a;
-    if (month < 1 || month > 12 || day < 1 || day > 31) {
+    if (month < 1 || month > 12 || day < 1 || day > 31 || (separator_ != U'/' && a > 12)) {
       return std::nullopt;
     }
     return Match{.kind = Kind::DATE, .span = {position, end}, .numbers = parts, .separator = U'/'};
   }
+
+private:
+  char32_t separator_;
 };
 
 // 2016/07/03, 1998/2/30, 2012.01.05: a date with its year first. Its numbers are the day, the month, and the year,
@@ -676,6 +682,7 @@ class English final : public PatternLanguage {
 public:
   English() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<SlashDatePattern>());
+    add_pattern(std::make_unique<SlashDatePattern>(U'-'));
     add_pattern(std::make_unique<YearFirstDatePattern>());
     add_pattern(std::make_unique<NamedMonthDatePattern>());
     add_pattern(std::make_unique<QuarterPattern>());
@@ -689,6 +696,7 @@ public:
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.feet = true}));
     add_pattern(std::make_unique<PricePattern>());
+    add_pattern(std::make_unique<PrefixedMoneyPattern>(kNotation, kCurrencyWords));
     add_pattern(std::make_unique<SuffixedFractionPattern>());
     add_pattern(std::make_unique<FractionUnitPattern>());
     add_pattern(std::make_unique<ScaleUnitPattern>());
@@ -704,6 +712,10 @@ public:
 protected:
   std::u32string read_number(const Number& number, const Match& match) const override {
     if (number.fraction.empty()) {
+      // 911, the emergency number: nine one one, 911 calls (but a Porsche 911)
+      if (number.integer == U"911" && match.context.before() != U"porsche") {
+        return U"nine one one";
+      }
       return integer(number, cues_of(match));
     }
 
@@ -791,9 +803,10 @@ protected:
       groups[0] = U"1" + groups[0];
     }
 
+    // 0800, a freephone code: oh eight hundred
     std::vector<std::u32string> words;
     for (const auto& group : groups) {
-      words.push_back(digits(group));
+      words.push_back(group == U"0800" ? U"oh eight hundred" : digits(group));
     }
     return join(words, U", ");
   }
@@ -806,6 +819,11 @@ protected:
     auto [a, b] = fraction_of(match);
     bool suffixed = !match.suffix.empty(); // 1/4th
     bool alone = cues_of(match).alone;     // 22/3 alone: also an improper fraction
+    if (b == 1 && a > 1 && !alone && !suffixed && match.unit.empty() &&
+        (kOddsWords.contains(match.context.before()) ||
+         kOddsWords.contains(strings::to_lower(match.context.after())))) {
+      return cardinal(a) + U" to one";
+    }
     if (b < 1 || (a >= b && !alone) ||
         !(suffixed || alone || !match.unit.empty() || is_marked_fraction(match, kFractionWords))) {
       return std::nullopt;
@@ -931,13 +949,18 @@ protected:
     if (match.context.head().empty() && match.context.tail().empty() && match.text.size() > 1) {
       return cardinal(n);
     }
+    // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number
+    auto words = words_of(match.context.head());
+    bool titled = match.text.size() > 1 && match.text.find_first_not_of(U"IVX") == std::u32string_view::npos &&
+                  match.context.head().ends_with(U' ') && !words.empty() && unicode::isupper(words.back()[0]) &&
+                  !stripped(words.back()).empty() && unicode::isalpha(stripped(words.back()).back());
     switch (auto role = roman_role(match, kRomanCues); role.value_or(RomanRole::BEFORE)) {
       case RomanRole::NAME:
         return U"the " + ordinal(n);
       case RomanRole::AFTER:
         return ordinal(n);
       default:
-        return role ? std::optional(cardinal(n)) : std::nullopt;
+        return role || titled ? std::optional(cardinal(n)) : std::nullopt;
     }
   }
 
@@ -1046,17 +1069,25 @@ protected:
       return joiners().range;
     }
 
-    // 10-15 is "ten to fifteen", 1960-80 "nineteen sixty to eighty", 2024-25 "twenty twenty-four to twenty-five"; but
-    // scores and two-digit seasons keep "-": 51-44, 21-22
+    // 10-15 is "ten to fifteen", 1960-80 "nineteen sixty to eighty", 2024-25 "twenty twenty-four to twenty-five", a
+    // score "fifty-one to forty-four"; but two-digit seasons, records, codes and 24-7 keep "-": 21-22, went 16-15,
+    // MK27-2
     uint64_t a = value(from), b = value(to);
+    std::u32string_view head = match.context.head(), tail = match.context.tail();
+    std::u32string word = strings::to_lower(match.context.after(2));
+    bool glued = to.integer.size() < tail.size() &&
+                 (unicode::isalpha(tail[to.integer.size()]) || tail[to.integer.size()] == U'-');
+    char32_t previous = head.size() > from.integer.size() ? head[head.size() - from.integer.size() - 1] : U' ';
+    bool alone = head.size() == from.integer.size() && tail.size() == to.integer.size(); // 978-0
+    bool code = glued || alone || from.integer.size() > 3 || unicode::isalpha(previous) || previous == U'-' ||
+                (a == 24 && b == 7 && !kScoreWords.contains(match.context.before(2)) && !kScoreWords.contains(word));
+    if (b <= a && !code && !kRecordWords.contains(match.context.before(2)) && word != U"record") {
+      return joiners().score;
+    }
     bool season = from.integer.size() == 2 && b == a + 1;
     bool decades = from.integer.size() == 4 && to.integer.size() == 2 && b > a % 100;
     // 1-59 months, sizes 0-14, July 5-12, 5-10 times: rising across a digit, before a plural noun or an amount word,
     // after a range word, or as days of a month; but bowling figures keep "-": took 3-53
-    std::u32string_view tail = match.context.tail();
-    std::u32string word = strings::to_lower(match.context.after(2));
-    bool glued = to.integer.size() < tail.size() &&
-                 (unicode::isalpha(tail[to.integer.size()]) || tail[to.integer.size()] == U'-');
     bool longer =
         from.integer.size() < to.integer.size() && b > a && !glued &&
         (is_plural_noun(word) || kAmountWords.contains(word) || kRangeWords.contains(match.context.before(2)) ||
