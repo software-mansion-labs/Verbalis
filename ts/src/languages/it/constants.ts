@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
-import { beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -241,7 +241,7 @@ export const PER: Readonly<Record<string, string>> = {
 };
 
 export const NOTATION = notation({
-  groupSeparators: ".", decimalSeparators: ",.", timeSeparators: ":.",
+  groupSeparators: ".'’", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
 });
 
@@ -256,6 +256,12 @@ export const SPORT_WORDS: Keys = [
   "partita", "partite", "gol", "rete", "vittori", "vince", "vinto", "parziale", "campionato", "giornata",
   "squadra", "pareggi", "sconfi", "finale", "match", "risultat", "punteggi", "punti", "battut", "vantaggio",
   "sfida", "impone",
+];
+
+// Starts of words of sports whose scores rise as often as they fall, which make any range a score: (14-16) con due muri
+export const RALLY_WORDS: Keys = [
+  "canestr", "tripla", "ace", "game", "ko", "mur", "pallanuoto", "pallavolo", "volley", "basket", "tennis",
+  "torneo", "turno",
 ];
 
 // 24/03/2022, 24.03.2022, 24-03-2022, and dal 21/9 (with DATE_ARTICLES)
@@ -280,6 +286,13 @@ export const ORDINAL_SIGN_FORMAT = suffixFormat({ space: true });
 
 // 21esimo, 33esima
 export const ORDINAL_SUFFIXES: Keys = ["esimo", "esima", "esimi", "esime"];
+
+// al 18', all'82’: the minute of a match, read as an ordinal after one of MINUTE_ARTICLES
+export const MINUTE_MARKS: Keys = ["'", "’", "′"];
+export const MINUTE_ARTICLES: ReadonlySet<string> = new Set(["al", "all", "dal", "dall"]);
+
+// 45enne, 30enni: an age
+export const AGE_SUFFIXES: Keys = ["enne", "enni"];
 
 // "&" reads as "e", in names too: Gratta&Vinci, H&M
 export const SYMBOLS: Readings = {
@@ -327,6 +340,8 @@ export const TERMS: Terms = {
     "vv.": [{ words: "versetti", when: beforeNumber }],
     "c.": [{ words: "comma", when: beforeNumber }],
     "t.": [{ words: "telefono", when: beforeNumber }],
+    // A kilometre marker, but not the unit of 10 km 2 volte
+    km: [{ words: "chilometro", when: (c) => beforeNumber(c) && !betweenNumbers(c) }],
     // Titles, which drop their final -e before a name: Sig. Rossi, signor Rossi
     "sig.": [{ words: "signor", when: beforeName }, "signore"],
     "Sig.": [{ words: "signor", when: beforeName }, "signore"],
@@ -410,6 +425,8 @@ export const TERMS: Terms = {
   },
   web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso",
     digits: ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"],
+    numbers: true,
+    loneNumbers: true,
   },
   closing: new Set(["ecc.", "etc."]),
 };

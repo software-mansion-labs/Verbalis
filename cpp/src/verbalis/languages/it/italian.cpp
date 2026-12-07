@@ -80,6 +80,14 @@ std::u32string cardinal(uint64_t n) {
   return accented(join(words));
 }
 
+// The cardinal before a suffix in e-: ventitre(esimo), ventisei(enne), but undic(esimo), trent(enne)
+std::u32string stem(std::u32string words) {
+  if (words.ends_with(U"tré")) {
+    words.back() = U'e';
+  }
+  return words.ends_with(U"tre") || words.ends_with(U"sei") ? words : words.substr(0, words.size() - 1);
+}
+
 // primo ... decimo, then the cardinal with -esimo: undicesimo, ventitreesimo, millesimo
 std::u32string ordinal(uint64_t n, char32_t ending) {
   if (n <= 10) {
@@ -89,16 +97,10 @@ std::u32string ordinal(uint64_t n, char32_t ending) {
   }
 
   std::u32string words = cardinal(n);
-  if (words.ends_with(U"tré")) {
-    words.back() = U'e';
-  }
-  if (words.ends_with(U"tre") || words.ends_with(U"sei")) {
-    return words + U"esim" + ending;
-  }
   if (words.ends_with(U"mila")) {
     return words.substr(0, words.size() - 4) + U"millesim" + ending;
   }
-  return words.substr(0, words.size() - 1) + U"esim" + ending;
+  return stem(words) + U"esim" + ending;
 }
 
 std::u32string digits(std::u32string_view text) {
@@ -237,6 +239,8 @@ public:
     }
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSigns, kOrdinalSignFormat));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
+    add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kMinuteMarks));
+    add_pattern(std::make_unique<SuffixPattern>(Kind::COMPOUND, kAgeSuffixes));
     add_pattern(std::make_unique<DecadePattern>());
     add_pattern(std::make_unique<RomanPattern>(false, kRomanMarkers));
   }
@@ -323,6 +327,13 @@ protected:
         !kFractionWords.contains(noun)) {
       return is_feminine(noun) ? U"mezza" : U"mezzo";
     }
+    // 4/4 dall'arco, 21/22 al tiro: shots made of shots taken, in a text of sport; not the sets of 6-3/6-4 (sei a tre/sei a quattro)
+    auto [made, taken] = fraction_of(match);
+    bool shots = match.numbers.size() == 2 && made <= taken && taken < 100 && match.context.before() != U"a" &&
+                 match.context.after() != U"a" && !is_marked_fraction(match, kFractionWords);
+    if (shots && (mentions(match.context, kSportWords) || mentions(match.context, kRallyWords))) {
+      return cardinal(made) + U" su " + cardinal(taken);
+    }
     if (auto words = named_fraction(kFractions, match)) {
       return words;
     }
@@ -373,6 +384,11 @@ protected:
     if (value(match.numbers[0]) == 0) {
       return std::nullopt;
     }
+    // al 18', all'82': the minute of a match, but a lone 31' stays as written
+    if (std::ranges::find(kMinuteMarks, match.suffix) != kMinuteMarks.end()) {
+      return kMinuteArticles.contains(match.context.before()) ? std::optional(ordinal(value(match.numbers[0]), U'o')) :
+                                                                std::nullopt;
+    }
     // il 3° posto, la 3° edizione: ° takes the gender of the article, or of the noun (l'11° edizione, 5° tappa)
     char32_t ending = match.suffix.ends_with(U'ª') ? U'a' : (match.suffix.ends_with(U'º') ? U'o' : match.suffix.back());
     if (std::u32string article = match.context.before(); match.suffix.ends_with(U'°')) {
@@ -380,6 +396,14 @@ protected:
       ending = (by_article ? kFeminineArticles.contains(article) : is_feminine(match.context.after())) ? U'a' : U'o';
     }
     return ordinal(value(match.numbers[0]), ending);
+  }
+
+  // 45enne: quarantacinquenne, 23enni: ventitreenni
+  std::optional<std::u32string> read_compound(const Match& match) const override {
+    if (!match.suffix.starts_with(U"enn")) {
+      return PatternLanguage::read_compound(match);
+    }
+    return stem(cardinal(value(match.numbers[0]))) + std::u32string(match.suffix);
   }
 
   std::optional<std::u32string> read_decade(const Match& match) const override {
@@ -442,7 +466,7 @@ protected:
 
   // 350-450 grammi keeps its hyphen, but a score is "a": vinto 2-1 (due a uno)
   std::u32string read_range(const Number& /*from*/, const Number& /*to*/, const Match& match) const override {
-    return is_score(match, kSportWords) ? joiners().score : joiners().range;
+    return is_score(match, kSportWords, kRallyWords) ? joiners().score : joiners().range;
   }
 
 private:
@@ -466,10 +490,16 @@ private:
 
   // A whole number before its noun: un euro, una sterlina, due euro
   static std::u32string counted(const Number& number, const Forms& noun) {
-    return is_one(number) ? one_of(noun.one) : integer_words(number) + U" " + noun.many;
+    return is_one(number) ? one_of(noun.one) : of(integer_words(number)) + noun.many;
   }
   static std::u32string counted(uint64_t n, const Forms& noun) {
-    return n == 1 ? one_of(noun.one) : cardinal(n) + U" " + noun.many;
+    return n == 1 ? one_of(noun.one) : of(cardinal(n)) + noun.many;
+  }
+  // A count before its noun, with "di" after a round million: due euro, due milioni di euro
+  static std::u32string of(const std::u32string& words) {
+    bool round = words.ends_with(U"milione") || words.ends_with(U"milioni") || words.ends_with(U"miliardo") ||
+                 words.ends_with(U"miliardi");
+    return words + (round ? U" di " : U" ");
   }
 
   // An amount with its scale: settantaquattromila, tre milioni

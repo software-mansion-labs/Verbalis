@@ -193,7 +193,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 };
 
 inline const Notation kNotation = {
-  .group_separators = U".", .decimal_separators = U",.", .time_separators = U":.",
+  .group_separators = U".'’", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
   .per = kPer
 };
@@ -209,6 +209,12 @@ inline const Keys kSportWords = {
   U"partita", U"partite", U"gol", U"rete", U"vittori", U"vince", U"vinto", U"parziale", U"campionato", U"giornata",
   U"squadra", U"pareggi", U"sconfi", U"finale", U"match", U"risultat", U"punteggi", U"punti", U"battut", U"vantaggio",
   U"sfida", U"impone"
+};
+
+// Starts of words of sports whose scores rise as often as they fall, which make any range a score: (14-16) con due muri
+inline const Keys kRallyWords = {
+  U"canestr", U"tripla", U"ace", U"game", U"ko", U"mur", U"pallanuoto", U"pallavolo", U"volley", U"basket", U"tennis",
+  U"torneo", U"turno"
 };
 
 // 24/03/2022, 24.03.2022, 24-03-2022, and dal 21/9 (with kDateArticles)
@@ -308,6 +314,13 @@ inline const SuffixFormat kOrdinalSignFormat = {.space = true};
 // 21esimo, 33esima
 inline const Keys kOrdinalSuffixes = {U"esimo", U"esima", U"esimi", U"esime"};
 
+// al 18', all'82’: the minute of a match, read as an ordinal after one of kMinuteArticles
+inline const Keys kMinuteMarks = {U"'", U"’", U"′"};
+inline const std::unordered_set<std::u32string> kMinuteArticles = {U"al", U"all", U"dal", U"dall"};
+
+// 45enne, 30enni: an age
+inline const Keys kAgeSuffixes = {U"enne", U"enni"};
+
 using ::verbalis::text::Readings;
 
 // "&" reads as "e", in names too: Gratta&Vinci, H&M
@@ -329,6 +342,8 @@ inline const Readings kSymbols = {
 
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
+using ::verbalis::text::between_numbers;
+using ::verbalis::text::Context;
 using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
@@ -362,6 +377,8 @@ inline const Terms kTerms = {
     {U"vv.", {{U"versetti", before_number}}},
     {U"c.", {{U"comma", before_number}}},
     {U"t.", {{U"telefono", before_number}}},
+    // A kilometre marker, but not the unit of 10 km 2 volte
+    {U"km", {{U"chilometro", [](const Context& c) { return before_number(c) && !between_numbers(c); }}}},
     // Titles, which drop their final -e before a name: Sig. Rossi, signor Rossi
     {U"sig.", {{U"signor", before_name}, {U"signore"}}},
     {U"Sig.", {{U"signor", before_name}, {U"signore"}}},
@@ -444,7 +461,8 @@ inline const Terms kTerms = {
     {U"tot.", {{U"totale"}}},
   },
   .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso",
-          .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"}},
+          .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"},
+          .numbers = true, .lone_numbers = true},
   .closing = {U"ecc.", U"etc."}
 };
 
