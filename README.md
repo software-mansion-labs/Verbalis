@@ -13,7 +13,7 @@ reaches the model.
 
 * **Nine languages:** Chinese, English (US and UK), French, German, Hindi, Italian, Polish, Portuguese, and Spanish.
 * **One output, three packages:** a C++17 library, a Python package, and a TypeScript package that produce identical
-  text, checked on all 19,161 test sentences.
+  text, checked on all 17,702 test sentences.
 * **No runtime dependencies:** the TypeScript package runs in Node.js, browsers, and React Native (Hermes), and bundles
   only the languages you import.
 * **Traceable:** `process_with_changes` maps every replacement back to its place in the input.

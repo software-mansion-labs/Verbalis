@@ -83,6 +83,11 @@ std::optional<std::u32string> and_a_half(const Number& number) {
   return n == 1 ? U"डेढ़" : n == 2 ? U"ढाई" : U"साढ़े " + cardinal(n);
 }
 
+// A unit as said: फीट, किलोमीटर
+bool is_unit_word(std::u32string_view word) {
+  return std::ranges::any_of(kUnits, [&](const auto& unit) { return unit.second == word; });
+}
+
 bool is_devanagari(char32_t c) {
   return c >= 0x0900 && c < 0x0980 && unicode::isalpha(c);
 }
@@ -168,6 +173,34 @@ public:
   }
 };
 
+// >50%, > 6: more than a number, which Hindi says after it (only the sign, the number, and a percent sign are matched)
+class MoreThanPattern : public Pattern {
+public:
+  MoreThanPattern() : Pattern(Kind::SCORE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t start = skip_space(text, position + 1);
+    bool word = position > 0 && unicode::isalnum(text[position - 1]);
+    if (text[position] != U'>' || word || !is_digit_after(text, start)) {
+      return std::nullopt;
+    }
+    for (auto& number : numbers_at(text, start, kNotation.group_separators, kNotation.decimal_separators)) {
+      size_t end = number.span.end;
+      size_t sign = skip_space(text, end);
+      bool percent = sign < text.size() && text[sign] == U'%';
+      end = percent ? sign + 1 : end;
+      if (is_clear_after(text, end)) {
+        return Match{.kind = Kind::SCORE,
+                     .span = {position, end},
+                     .numbers = {number},
+                     .suffix = percent ? U"%" : U"",
+                     .separator = U'>'};
+      }
+    }
+    return std::nullopt;
+  }
+};
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -177,14 +210,17 @@ class Hindi final : public PatternLanguage {
 public:
   Hindi() : PatternLanguage({.characters = &kCharacters, .terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
     add_pattern(std::make_unique<SecondsPattern>(Keys{}, true));
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.cues = kPrimeCues, .heights = kHeightCues}));
     add_pattern(std::make_unique<PowerPattern>());
+    add_pattern(std::make_unique<MoreThanPattern>());
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, keys_of(kOrdinalSuffixes)));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kEnglishOrdinalSuffixes));
+    add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, Keys{U"s"}, SuffixFormat{.apostrophes = true}));
     add_pattern(std::make_unique<RomanOrdinalPattern>(keys_of(kOrdinalSuffixes)));
     add_pattern(std::make_unique<HyphenRomanPattern>());
     add_pattern(std::make_unique<RomanPattern>(false, kRomanOrdinalSuffixes));
@@ -199,14 +235,13 @@ protected:
     if (number.fraction.empty() && (address || is_spoken_digits(number, match))) {
       return digits(number.integer);
     }
-    // The fraction is read digit by digit: as written in a number (97.0 -> सत्तानवे दशमलव शून्य), without its
-    // trailing zeros in an amount (5.50 लाख -> पाँच दशमलव पाँच लाख, 888.60 रुपये)
-    std::u32string_view fraction = number.fraction;
-    if (match.kind != Kind::NUMBER || kCurrencyWords.contains(match.context.after())) {
-      fraction = fraction.substr(0, fraction.find_last_not_of(U'0') + 1);
+    // One and a half: 1.5% -> डेढ़ प्रतिशत, 1.5 लीटर -> डेढ़ लीटर
+    if (match.kind != Kind::VERSION && match.kind != Kind::MONEY && number.integer == U"1" && number.fraction == U"5") {
+      return U"डेढ़";
     }
+    // The fraction is read digit by digit, as written: 97.0 -> सत्तानवे दशमलव शून्य, 4.50% -> चार दशमलव पाँच शून्य प्रतिशत
     std::u32string integer = cardinal(value(number));
-    return fraction.empty() ? integer : integer + U" दशमलव " + digits(fraction);
+    return number.fraction.empty() ? integer : integer + U" दशमलव " + digits(number.fraction);
   }
 
   std::u32string read_code_digits(std::u32string_view text) const override {
@@ -214,20 +249,6 @@ protected:
     auto n = code_value(text, 4);
     bool number = n && (*n < 1000 || *n % 100 == 0 || is_year_value(*n, 1900, 2099));
     return number ? cardinal(*n) : digits(text);
-  }
-
-  std::u32string read_code_letters(std::u32string_view letters) const override {
-    // Capitals are spelled (ABC-123: ए बी सी), unless they make a word (COVID-19); other letters stay
-    bool capitals =
-        letters.size() <= 5 && std::ranges::all_of(letters, [](char32_t c) { return c >= U'A' && c <= U'Z'; });
-    if (!capitals || kCodeWords.contains(std::u32string(letters))) {
-      return std::u32string(letters);
-    }
-    std::vector<std::u32string> words;
-    for (char32_t c : letters) {
-      words.push_back(kLetters[c - U'A']);
-    }
-    return join(words);
   }
 
   std::u32string read_country_code(std::u32string_view text) const override {
@@ -288,7 +309,40 @@ protected:
   }
 
   std::optional<std::u32string> read_ordinal(const Match& match) const override {
-    return ordinal(value(match.numbers[0]), match.suffix);
+    // 10th as a Hindi ordinal, feminine for a school class or a century: Board 10th -> दसवीं, 3rd Test -> तीसरा. In an
+    // address or alone, as said in English: 4th फ्लोर -> फ़ोर्थ
+    uint64_t n = value(match.numbers[0]);
+    std::u32string next = match.context.after();
+    bool english = std::ranges::find(kEnglishOrdinalSuffixes, match.suffix) != kEnglishOrdinalSuffixes.end();
+    bool alone = match.context.before().empty() && next.empty();
+    bool address = kAddressNouns.contains(next) || kAddressNouns.contains(match.context.after(2));
+    if (english && !alone && !address) {
+      bool feminine = n == 10 || n == 12 || kFeminineNouns.contains(next) || after_any_of(match, kClassCues, 3);
+      return ordinal(n, feminine ? U"वीं" : U"वाँ");
+    }
+    return ordinal(n, match.suffix);
+  }
+
+  std::optional<std::u32string> read_coordinate(const Match& match) const override {
+    // 27° 18' उत्तरी: सत्ताईस डिग्री अठारह मिनट उत्तरी; 81°14′N: इक्यासी डिग्री चौदह मिनट उत्तर
+    static const std::array<std::u32string, 3> units = {U"डिग्री", U"मिनट", U"सेकंड"};
+    std::vector<std::u32string> words;
+    for (size_t i = 0; i < match.numbers.size(); ++i) {
+      words.push_back(cardinal(value(match.numbers[i])) + U" " + units[i]);
+    }
+    if (!match.suffix.empty()) {
+      words.push_back(kCompass.at(std::u32string(match.suffix)));
+    }
+    return join(words);
+  }
+
+  std::optional<std::u32string> read_decade(const Match& match) const override {
+    // 1960s: उन्नीस सौ साठ के दशक, 90s: नब्बे के दशक; only a round number of tens
+    uint64_t n = value(match.numbers[0]);
+    if (n % 10 != 0 || n % 100 == 0) {
+      return std::nullopt;
+    }
+    return (n < 100 ? cardinal(n) : year(n)) + U" के दशक";
   }
 
   std::optional<std::u32string> read_roman(const Match& match) const override {
@@ -297,7 +351,19 @@ protected:
     if (!match.suffix.empty()) {
       return ordinal(n, match.suffix);
     }
-    if (!match.context.head().ends_with(U'-') && !roman_role(match, kRomanCues)) {
+    // जॉर्ज VI, रॉबर्ट- II: a regnal number, oblique before a postposition (जॉर्ज VI ने -> जॉर्ज छठे ने)
+    std::u32string name = match.context.before();
+    if (name.ends_with(U'-')) {
+      name.pop_back();
+    }
+    if (kRegnalNames.contains(name)) {
+      return ordinal(n, kObliqueWords.contains(match.context.after()) ? U"वें" : U"वाँ");
+    }
+    // चंद्रयान-III, क्षेत्र- IV, ब्रह्मोस – II: a number joined to a word by a dash
+    std::u32string_view head = match.context.head();
+    head = head.substr(0, head.find_last_not_of(U' ') + 1);
+    bool dashed = head.ends_with(U'-') || head.ends_with(U'–');
+    if (!dashed && !roman_role(match, kRomanCues)) {
       return std::nullopt;
     }
     return cardinal(n);
@@ -324,6 +390,17 @@ protected:
       return hours + U" बजकर " + (minutes ? cardinal(minutes) + U" मिनट " : U"") + cardinal(seconds) + U" सेकंड";
     }
     if (next == U"बजे") {
+      // On the half or a quarter hour of a twelve-hour clock: साढ़े दस बजे, डेढ़ बजे, सवा आठ बजे, पौने एक बजे
+      uint64_t h = value(match.numbers[0]);
+      if (minutes == 30 && h > 0 && h <= 12) {
+        return h == 1 ? U"डेढ़" : h == 2 ? U"ढाई" : U"साढ़े " + hours;
+      }
+      if (minutes == 15 && h > 0 && h <= 12) {
+        return U"सवा " + hours;
+      }
+      if (minutes == 45 && h <= 12) {
+        return U"पौने " + cardinal(h % 12 + 1);
+      }
       return minutes ? hours + U" " + cardinal(minutes) : hours;
     }
     if (!minutes) {
@@ -333,16 +410,28 @@ protected:
   }
 
   std::optional<std::u32string> read_plain(const Match& match) const override {
-    // A year after सन or a month, or before में, का, तक: 1999 में -> उन्नीस सौ निन्यानवे में. Not 3200 से ज्यादा.
+    // A year after सन or a month, before में, का, तक, or cited: 1999 में -> उन्नीस सौ निन्यानवे में, (1999),
+    // प्रेस, 1999). Not 1700 से ज्यादा.
     const Number& number = match.numbers[0];
-    bool dated = kYearsAfter.contains(match.context.before()) || kYearsBefore.contains(match.context.after());
-    bool hundreds = value(number) >= 1100 && value(number) < 2000 && number.integer.size() == 4;
-    std::u32string words = hundreds && number.fraction.empty() && !number.grouped && dated ? year(value(number)) :
-                                                                                             read_number(number, match);
-
-    // A number joined to a word gets spaces: टी20 -> टी बीस
+    uint64_t n = value(number);
     std::u32string_view head = match.context.head();
     std::u32string_view tail = match.context.tail();
+    bool cited = (head.ends_with(U'(') || head.ends_with(U", ")) && (tail.empty() || tail.starts_with(U')'));
+    bool more = match.context.after() == U"से" && kMoreThan.contains(match.context.after(2));
+    bool dated = cited || kYearsAfter.contains(match.context.before()) || kYearsBefore.contains(match.context.after());
+    bool hundreds = n >= 1100 && n < 2000 && number.integer.size() == 4 && number.fraction.empty() && !number.grouped;
+    // A bare hundred before what it counts: सौ दिन, सौ फीसदी; but a measure keeps एक: एक सौ फीट
+    std::u32string next = match.context.after();
+    bool hundred = number.integer == U"100" && number.fraction.empty() && !next.empty() && !is_unit_word(next);
+    // ट्वेंटी-20: ट्वेंटी-ट्वेंटी
+    std::u32string previous = match.context.before();
+    bool twenty = number.integer == U"20" && (previous == U"ट्वेंटी" || previous == U"ट्वेंटी-");
+    std::u32string words = hundreds && dated && !more ? year(n) :
+                           hundred                    ? U"सौ" :
+                           twenty                     ? U"ट्वेंटी" :
+                                                        read_number(number, match);
+
+    // A number joined to a word gets spaces: टी20 -> टी बीस
     bool before = !head.empty() && is_devanagari(head.back());
     bool after = !tail.empty() && is_devanagari(tail.front());
     return (before ? U" " : U"") + words + (after ? U" " : U"");
@@ -385,7 +474,7 @@ protected:
   }
 
   std::optional<std::u32string> read_percent(const Number& number, const Match& match) const override {
-    return read_number(number, match) + U" प्रतिशत";
+    return (number.integer == U"100" && number.fraction.empty() ? U"सौ" : read_number(number, match)) + U" प्रतिशत";
   }
 
   std::optional<std::u32string> read_joiner(const Match& match) const override {
@@ -393,6 +482,10 @@ protected:
     if (match.separator == U'^') {
       uint64_t n = value(match.numbers[0]);
       return n == 2 ? U" स्क्वेर्ड" : n == 3 ? U" क्यूब" : U" टु द पावर " + cardinal(n);
+    }
+    // >50%: पचास प्रतिशत से अधिक
+    if (match.separator == U'>') {
+      return read_number(match.numbers[0], match) + (match.suffix.empty() ? U"" : U" प्रतिशत") + U" से अधिक";
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
     std::u32string_view head = match.context.head();
