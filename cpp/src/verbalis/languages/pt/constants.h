@@ -115,6 +115,17 @@ inline const std::unordered_set<std::u32string> kDateWords = {
   U"dia", U"dias", U"em", U"até", U"desde", U"hoje", U"ontem", U"amanhã", U"data", U"sábado", U"domingo"
 };
 
+// Words before a zero-padded day, which reads without its zero: dia 05 (cinco)
+inline const std::unordered_set<std::u32string> kDayWords = {U"dia", U"dias"};
+
+// Words before a dotted number which make it a reference, whose dot reads "ponto": Figura 3.18, Marcos 16.15
+inline const std::unordered_set<std::u32string> kReferenceWords = {
+  U"figura", U"fig", U"tabela", U"quadro", U"gráfico", U"capítulo", U"cap", U"seção", U"secção", U"cláusula", U"parágrafo",
+  U"artigo", U"art", U"item", U"cf", U"versão", U"mateus", U"mt", U"marcos", U"mc", U"lucas", U"lc", U"joão", U"jo",
+  U"génesis", U"gênesis", U"gn", U"êxodo", U"ex", U"salmo", U"salmos", U"sl", U"romanos", U"rm", U"atos", U"at",
+  U"isaías", U"is", U"apocalipse", U"ap"
+};
+
 // Words before a number and a year after a slash, which is not a fraction: Lei 15/98, nº 913/2010
 inline const std::unordered_set<std::u32string> kLawWords = {
   U"lei", U"decreto", U"decreto-lei", U"portaria", U"processo", U"proc", U"resolução", U"despacho", U"emenda",
@@ -196,7 +207,7 @@ inline const RomanCues kRomanCues = {
     U"pedro", U"joão", U"paulo", U"bento", U"leão", U"pio", U"manuel", U"afonso", U"sebastião", U"josé", U"luís",
     U"carlos", U"filipe", U"henrique", U"dinis", U"maria", U"isabel", U"jorge", U"guilherme", U"gregório",
     U"clemente", U"napoleão", U"fernando", U"duarte", U"sancho", U"eduardo", U"elizabeth", U"beatriz", U"leonor",
-    U"teresa"
+    U"teresa", U"emanuel", U"emmanuel"
   },
   .before = {
     U"capítulo", U"tomo", U"livro", U"ato", U"título", U"parte", U"volume", U"temporada", U"fase", U"século",
@@ -206,7 +217,7 @@ inline const RomanCues kRomanCues = {
     U"guerra", U"congresso", U"encontro", U"festival", U"edição", U"bienal", U"feira", U"cimeira", U"conferência",
     U"jornada", U"jornadas", U"seminário", U"simpósio", U"fórum", U"campeonato", U"república", U"olimpíada",
     U"assembleia", U"aniversário", U"centenário", U"reunião", U"plano", U"prémio", U"prêmio", U"torneio", U"semana",
-    U"mostra", U"corrida", U"marcha", U"salão", U"colóquio"
+    U"mostra", U"corrida", U"marcha", U"salão", U"colóquio", U"sessão"
   }
 };
 
@@ -219,7 +230,7 @@ inline const std::unordered_set<std::u32string> kFeminineNames = {
 };
 inline const std::unordered_set<std::u32string> kFeminineRomanNouns = {
   U"guerra", U"edição", U"bienal", U"feira", U"cimeira", U"conferência", U"jornada", U"jornadas", U"república",
-  U"olimpíada", U"assembleia", U"reunião", U"semana", U"mostra", U"corrida", U"marcha"
+  U"olimpíada", U"assembleia", U"reunião", U"semana", U"mostra", U"corrida", U"marcha", U"sessão"
 };
 
 // --- Notation: how numbers are written ---
@@ -264,10 +275,11 @@ inline const DateFormat kDateFormat = {.separators = U"/-", .boundaries = U".,/-
 inline const DateFormat kDotDateFormat = {.separators = U".", .boundaries = U".,/-", .short_year = false,
                                             .months = kMonths};
 
-// (11) 98765-4321, 11 98765-4321, 0800-123456, 3456-7890, 213 456 789 (after a word of kPhoneWords), 555-1234: the
-// longest first
+// (11) 98765-4321, 11 98765-4321, 0800 644 6543, 0800-123456, 3456-7890, 213 456 789 (after a word of kPhoneWords),
+// 555-1234: the longest first
 inline const std::vector<PhoneFormat> kPhoneFormats = {
-  {.groups = {{2, 2}, {4, 5}, {4, 4}}, .parenthesized = true, .closing = U"-"},
+  {.groups = {{2, 2}, {4, 5}, {4, 4}}, .separators = U" -", .parenthesized = true, .closing = U"-"},
+  {.groups = {{4, 4}, {3, 3}, {3, 4}}, .separators = U" -", .leading_zero = true, .boundaries = U".,-", .closing = U"-"},
   {.groups = {{2, 2}, {4, 5}, {4, 4}}, .separators = U" -", .boundaries = U".,-", .closing = U"-"},
   {.groups = {{4, 5}, {4, 7}}, .separators = U"-", .boundaries = U".,-", .closing = U"-"},
   {.groups = {{3, 3}, {3, 3}, {3, 3}}, .separators = U" ", .boundaries = U".,-", .closing = U"-"},
@@ -282,10 +294,10 @@ inline const std::unordered_set<std::u32string> kPhoneWords = {
 // 1º, 2 ª, 3°, 24.º: a sign, possibly after a space; 3° is an ordinal only by its words
 inline const Keys kOrdinalSigns = {U"º", U"ª", U"°", U".º", U".ª", U".°"};
 
-// Articles before 2° which make it an ordinal (o 2° lugar), not degrees (a 30°), and the feminine ones (na 5°)
+// Articles before 2° which make it an ordinal (o 2° lugar, Art. 2°), not degrees (a 30°), and the feminine ones (na 5°)
 inline const std::unordered_set<std::u32string> kOrdinalArticles = {
   U"o", U"do", U"no", U"ao", U"pelo", U"à", U"da", U"na",
-  U"pela", U"seu", U"sua", U"este", U"esta", U"nosso", U"nossa"
+  U"pela", U"seu", U"sua", U"este", U"esta", U"nosso", U"nossa", U"artigo", U"art"
 };
 inline const std::unordered_set<std::u32string> kFeminineOrdinalArticles = {
   U"à", U"da", U"na", U"pela", U"sua", U"esta", U"nossa"
@@ -349,6 +361,8 @@ inline const Terms kTerms = {
     {U"Nº.", {{U"número", before_number}}},
     {U"art", {{U"artigo", before_number}}},
     {U"cap.", {{U"capítulo", before_number}}},
+    {U"km", {{U"quilômetro", before_number}}},
+    {U"KM", {{U"quilômetro", before_number}}},
     {U"Av.", {{U"Avenida", before_name}, {U"Avenida", before_number}}},
     {U"av.", {{U"avenida", before_name}}},
     // Anywhere
