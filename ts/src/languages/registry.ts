@@ -9,6 +9,7 @@ import { language as nb } from "./nb/norwegian.ts";
 import { language as nl } from "./nl/dutch.ts";
 import { language as pl } from "./pl/polish.ts";
 import { language as pt } from "./pt/portuguese.ts";
+import { language as sv } from "./sv/swedish.ts";
 import { language as zh } from "./zh/mandarin.ts";
 
 // Each language's folder defines its instance; add a language here.
@@ -25,6 +26,7 @@ const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
   ["nl", nl],
   ["pl", pl],
   ["pt", pt],
+  ["sv", sv],
   ["zh", zh],
 ];
 

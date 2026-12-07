@@ -19,6 +19,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/pl/polish.cpp
   src/verbalis/languages/pt/portuguese.cpp
   src/verbalis/languages/registry.cpp
+  src/verbalis/languages/sv/swedish.cpp
   src/verbalis/languages/zh/mandarin.cpp
   src/verbalis/numbers/patterns.cpp
   src/verbalis/numbers/scanning.cpp

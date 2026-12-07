@@ -14,6 +14,7 @@ namespace nb { const Language& language(); }
 namespace nl { const Language& language(); }
 namespace pl { const Language& language(); }
 namespace pt { const Language& language(); }
+namespace sv { const Language& language(); }
 namespace zh { const Language& language(); }
 // clang-format on
 
@@ -26,7 +27,7 @@ struct Entry {
 const Entry kLanguages[] = {
     {"de", de::language}, {"en", en::language}, {"en-gb", en::language}, {"en-us", en::language}, {"es", es::language},
     {"fr", fr::language}, {"hi", hi::language}, {"it", it::language},    {"nb", nb::language},    {"nl", nl::language},
-    {"pl", pl::language}, {"pt", pt::language}, {"zh", zh::language},
+    {"pl", pl::language}, {"pt", pt::language}, {"sv", sv::language},    {"zh", zh::language},
 };
 } // namespace
 

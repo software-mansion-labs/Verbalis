@@ -51,4 +51,14 @@ LANGUAGES = {
         "money word": rf"{DIGIT}\s?(kroner|kr\.?|NOK|euro|dollar)\b",
         "regnal": r"\b(Olav|Haakon|Harald|Christian|Frederik|Karl|Oscar|Magnus) [IVX]+\b",
     },
+    "sv": {
+        "date with month": rf"{DIGIT}{{1,2}} (januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)",
+        "time word": rf"\bkl\.? ?{DIGIT}|{DIGIT}[.:]{DIGIT}{{2}}",
+        "ordinal": rf"\b{DIGIT}+:(a|e)\b",
+        "abbreviation": r"\b(bl\.a\.|t\.ex\.|ca\.|nr\.|kr\.|milj\.|mdr\.|osv\.|dvs\.|pga\.|s\.k\.|fr\.o\.m\.|t\.o\.m\.|jfr\.)",
+        "scale": rf"{DIGIT}\s?(miljoner|miljon|miljarder|miljard|milj\.|mdr\.)",
+        "money word": rf"{DIGIT}\s?(kronor|kr\.?|SEK|euro|dollar)\b",
+        "regnal": r"\b(Gustav|Karl|Carl|Erik|Johan|Oscar|Kristina) [IVX]+\b",
+        "decade word": rf"\b{DIGIT}{{2,4}}-tal(et|ets)?\b",
+    },
 }

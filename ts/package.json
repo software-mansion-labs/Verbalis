@@ -67,6 +67,10 @@
       "types": "./dist/pt.d.ts",
       "default": "./dist/pt.js"
     },
+    "./sv": {
+      "types": "./dist/sv.d.ts",
+      "default": "./dist/sv.js"
+    },
     "./zh": {
       "types": "./dist/zh.d.ts",
       "default": "./dist/zh.js"
