@@ -90,4 +90,15 @@ LANGUAGES = {
         "regnal": r"\b(Karel|Václav|Přemysl|Otakar|Jiří|Rudolf|Ferdinand|Josef) [IVX]+\b",
         "decade word": rf"\b{DIGIT}0\. l[eé]t",
     },
+    "tr": {
+        "date with month": rf"{DIGIT}{{1,2}} (Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)",
+        "time word": rf"{DIGIT}[.:]{DIGIT}{{2}}|saat {DIGIT}",
+        "ordinal": rf"\b{DIGIT}+\. [a-zçğıöşü]|{DIGIT}+'(inci|ıncı|üncü|uncu|nci|ncı|ncü|ncu)",
+        "suffix": rf"{DIGIT}+['’](de|da|te|ta|den|dan|ten|tan|e|a|ye|ya|i|ı|u|ü|in|ın|un|ün|le|la|lik|lık|lük|luk|ler|lar)\b",
+        "abbreviation": r"\b(vb\.|vs\.|örn\.|yy\.|TL|Dr\.|Prof\.|Av\.|Doç\.|bkz\.)",
+        "scale": rf"{DIGIT}\s?(milyon|milyar|bin|trilyon)\b",
+        "money word": rf"{DIGIT}\s?(lira|TL|dolar|avro|euro)\b",
+        "percent before": rf"%\s?{DIGIT}",
+        "regnal": r"\b(Mehmed|Mehmet|Murad|Murat|Selim|Süleyman|Mahmud|Abdülhamid|Osman) [IVX]+\b|\b[IVX]+\. (Mehme[dt]|Mura[dt]|Selim|Süleyman|Mahmu[dt]|Abdülhami[dt]|Osman|Bayezid|Beyazıt|Mustafa|Ahme[dt])\b",
+    },
 }

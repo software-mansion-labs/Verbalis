@@ -16,6 +16,7 @@ const LANGUAGES = {
   pl: "polish",
   pt: "portuguese",
   sv: "swedish",
+  tr: "turkish",
   zh: "mandarin",
 };
 

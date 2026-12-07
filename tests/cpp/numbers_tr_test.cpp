@@ -1,0 +1,40 @@
+#include "test.h"
+#include "verbalize.h"
+
+namespace verbalis::test {
+
+REGISTER_TEST(numbers_tr_test) {
+  ASSERT_EQUALS(U"iki bin yirmi dört yılında bin beş yüz kişi, yüz bir çocuk ve bir milyon iki yüz bin lira",
+                verbalize("tr", U"2024 yılında 1.500 kişi, 101 çocuk ve 1.200.000 TL", only(&Options::numbers)));
+  // A suffix after an apostrophe, said after the number by vowel harmony and voicing
+  ASSERT_EQUALS(
+      U"iki bin yirmi üçte, beşe, ondan, biri, altıda, üçe, kırkı, bin dokuz yüz doksanlarda, ikiye",
+      verbalize("tr", U"2023'te, 5'e, 10'dan, 1'i, 6'da, 3'e, 40'ı, 1990'larda, 2'ye", only(&Options::numbers)));
+  ASSERT_EQUALS(U"dördü, dörtte, ikinin, dördün, iki bin yirmi üçteki, doksanlı, onluk, beşer, ikişer, altışar",
+                verbalize("tr", U"4'ü, 4'te, 2'nin, 4'ün, 2023'teki, 90'lı, 10'luk, 5'er, 2'şer, 6'şar",
+                          only(&Options::numbers)));
+  // The writer's buffer letter redone for the words: kuruş takes no y
+  ASSERT_EQUALS(U"on iki lira elli kuruşa, yüz lirası, beş kilometreye, yüzde kırkı, yüzde üç virgül beşe",
+                verbalize("tr", U"12,50 TL'ye, 100 TL'si, 5 km'ye, %40'ı, %3,5'e", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"yirmi birinci, üçüncü, ikinci, dördüncü, altıncısı, on dokuzuncu yüzyıl, İkinci Abdülhamid",
+      verbalize("tr", U"21'inci, 3'üncü, 2'nci, 4'üncü, 6'ncısı, 19. yüzyıl, II. Abdülhamid", only(&Options::numbers)));
+  ASSERT_EQUALS(U"on beş Temmuz iki bin on altıda saat on dört otuzda, yüzde on yedi virgül otuz bir",
+                verbalize("tr", U"15.07.2016'da saat 14.30'da, yüzde 17.31", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Dünya Kupası (yirmi bir Kasım ile on sekiz Aralık)",
+                verbalize("tr", U"Dünya Kupası (21/11-18/12)", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Maç iki-bir bitti, bir-sıfırlık üstünlük",
+                verbalize("tr", U"Maç 2-1 bitti, 1-0'lık üstünlük", only(&Options::numbers)));
+  ASSERT_EQUALS(U"on ile on beş kişi, üçte iki, üç buçuk",
+                verbalize("tr", U"10-15 kişi, 2/3, 3 1/2", only(&Options::numbers)));
+  ASSERT_EQUALS(U"ve benzeri, vesaire, örneğin Doktor Ayşe, bakınız numara 5",
+                verbalize("tr", U"vb., vs., örn. Dr. Ayşe, bkz. No. 5", only(&Options::terms)));
+  // Readings only the blind dev readers check (no corpus sentence has them)
+  ASSERT_EQUALS(U"sayfa yüz elli sekiz. Etiyopya, yüzde dört. Program, nüfusu altı bin altı yüz otuz birdir",
+                verbalize("tr", U"p. 158. Etiyopya, yüzde 4. Program, nüfusu 6,631'dir"));
+  ASSERT_EQUALS(U"toplamda iki-bir ile tur atladı, kaleci geçildi: bir-sıfır",
+                verbalize("tr", U"toplamda 2-1 ile tur atladı, kaleci geçildi: 1-0", only(&Options::numbers)));
+  return true;
+}
+
+} // namespace verbalis::test

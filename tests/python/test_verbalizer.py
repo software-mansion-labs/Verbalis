@@ -23,7 +23,7 @@ def test_options_fields():
 
 
 def test_languages():
-    for code in ["cs", "da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "nb", "nl", "pl", "pt", "sv", "zh"]:
+    for code in ["cs", "da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "nb", "nl", "pl", "pt", "sv", "tr", "zh"]:
         assert code in Verbalizer.languages()
 
     with pytest.raises(ValueError, match="Unsupported language: xx"):

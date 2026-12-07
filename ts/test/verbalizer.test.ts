@@ -36,6 +36,7 @@ describe("Verbalizer", () => {
       "pl",
       "pt",
       "sv",
+      "tr",
       "zh",
     ]) {
       expect(Verbalizer.languages()).toContain(code);
