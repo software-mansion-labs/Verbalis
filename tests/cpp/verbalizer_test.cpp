@@ -11,7 +11,7 @@ namespace verbalis::test {
 REGISTER_TEST(verbalizer_languages_test) {
   const auto& languages = Verbalizer::languages();
   for (const char* code :
-       {"da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "nb", "nl", "pl", "pt", "sv", "zh"}) {
+       {"cs", "da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "nb", "nl", "pl", "pt", "sv", "zh"}) {
     bool supported = std::find(languages.begin(), languages.end(), code) != languages.end();
     ASSERT_EQUALS(true, supported);
   }

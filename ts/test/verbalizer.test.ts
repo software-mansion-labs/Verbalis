@@ -21,6 +21,7 @@ describe("Verbalizer", () => {
 
   test("languages", () => {
     for (const code of [
+      "cs",
       "da",
       "de",
       "en-us",

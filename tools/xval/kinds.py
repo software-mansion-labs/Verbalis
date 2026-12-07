@@ -80,4 +80,14 @@ LANGUAGES = {
         "regnal": r"\b(Kristján|Friðrik|Ólafur|Hákon) [IVX]+\b",
         "decade word": rf"\b{DIGIT}{{1,2}}\. áratug|\b{DIGIT}{{4}}s\b",
     },
+    "cs": {
+        "date with month": rf"{DIGIT}{{1,2}}\. ?(ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince)",
+        "time word": rf"{DIGIT}[.:]{DIGIT}{{2}}|{DIGIT}\s?(hod\.|hodin)",
+        "ordinal": rf"\b{DIGIT}+\. [a-zá-ž]",
+        "abbreviation": r"\b(tj\.|tzv\.|např\.|atd\.|apod\.|resp\.|mj\.|cca|č\.|str\.|Kč|mil\.|mld\.|tis\.|r\.)",
+        "scale": rf"{DIGIT}\s?(milionů|miliony|milion|miliard|miliardy|mil\.|mld\.|tis\.)",
+        "money word": rf"{DIGIT}\s?(Kč|korun|koruny|eur|dolarů)\b",
+        "regnal": r"\b(Karel|Václav|Přemysl|Otakar|Jiří|Rudolf|Ferdinand|Josef) [IVX]+\b",
+        "decade word": rf"\b{DIGIT}0\. l[eé]t",
+    },
 }
