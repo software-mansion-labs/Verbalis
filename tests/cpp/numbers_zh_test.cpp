@@ -27,9 +27,15 @@ REGISTER_TEST(numbers_zh_cardinal_test) {
   ASSERT_EQUALS(U"他有三个苹果。", numbers(U"他有3个苹果。"));
   ASSERT_EQUALS(U"二百五十万人", numbers(U"2,500,000人"));
 
-  // 两 before thousands, a leading group, and a measure word; 二 elsewhere
-  ASSERT_EQUALS(U"两万零五百", numbers(U"20500"));
-  ASSERT_EQUALS(U"一万两千", numbers(U"12000"));
+  // 两 for a round number of thousands or ten-thousands, and before a measure word; 二 elsewhere
+  ASSERT_EQUALS(U"两千", numbers(U"2000"));
+  ASSERT_EQUALS(U"两千万", numbers(U"2000万"));
+  ASSERT_EQUALS(U"两万", numbers(U"20000"));
+  ASSERT_EQUALS(U"二万零五百", numbers(U"20500"));
+  ASSERT_EQUALS(U"一万二千", numbers(U"12000"));
+  ASSERT_EQUALS(U"二千三百二十九万", numbers(U"2329万"));
+  ASSERT_EQUALS(U"四十四万二千四百零四", numbers(U"442404"));
+  ASSERT_EQUALS(U"十八万二千", numbers(U"182000"));
   ASSERT_EQUALS(U"二百", numbers(U"200"));
   ASSERT_EQUALS(U"两个人", numbers(U"2个人"));
   ASSERT_EQUALS(U"两万人", numbers(U"2万人"));

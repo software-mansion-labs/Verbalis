@@ -1,9 +1,11 @@
 import { Document } from "../../text/document.ts";
 import { contains, startsWith, str, type Text } from "../../text/strings.ts";
 import { Language, type LanguageHandle } from "../language.ts";
+import { romanValue, toDigits as digitsOf } from "../../numbers/scanning.ts";
 import {
   AFTERNOON,
   ANNO_DOMINI,
+  BEFORE_SIGN,
   BEFORE_CHRIST,
   CHARACTERS,
   CUE_LINKS,
@@ -29,10 +31,17 @@ import {
   POINT,
   RANGE_TO,
   RATIO,
+  REIGN,
+  ROMAN_NAMES,
+  ROMAN_NOUNS,
   SCALES,
   SCORE_CUES,
   SCORE_RESULTS,
   SECOND,
+  SIMPLIFIED,
+  SIMPLIFIED_ONLY,
+  TRADITIONAL,
+  TRADITIONAL_ONLY,
   TWO,
   TWO_BEFORE,
   type Unit,
@@ -41,6 +50,7 @@ import {
   YEAR_COUNTS,
   YEAR_WORDS,
   SYMBOLS,
+  TERMS,
 } from "./constants.ts";
 
 function isDigit(c: string | undefined): boolean {
@@ -84,22 +94,27 @@ function digitsAt(s: Text, i: number): number {
   return j - i;
 }
 
-// Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0.
+// Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0. Groups may be spaced
+// ("148 746") unless a word is written before ("iPhone 11 128GB"), and a space may follow the point before a percentage
+// or a scale ("0. 2%").
 function numberAt(s: Text, i: number): number {
   const n = digitsAt(s, i);
   if (n === 0) {
     return 0;
   }
   let j = i + n;
-  if (n <= 3) {
-    while (at(s, j) === "," && digitsAt(s, j + 1) === 3) {
+  const spaced = at(s, j) === " " && !isLetter(before(s, i)) && !(before(s, i) === " " && isLetter(before(s, i - 1)));
+  if (n <= 3 && (at(s, j) === "," || spaced)) {
+    for (const separator = at(s, j); at(s, j) === separator && digitsAt(s, j + 1) === 3;) {
       j += 4;
     }
   }
   if (at(s, j) === ".") {
-    const fraction = digitsAt(s, j + 1);
-    if (fraction > 0) {
-      j += 1 + fraction;
+    const space = at(s, j + 1) === " " ? 1 : 0;
+    const fraction = digitsAt(s, j + 1 + space);
+    const end = j + 1 + space + fraction;
+    if (fraction > 0 && (space === 0 || contains("%％万萬亿億", at(s, at(s, end) === " " ? end + 1 : end)))) {
+      j = end;
     }
   }
   return j - i;
@@ -128,7 +143,8 @@ function longestAt(s: Text, i: number, table: readonly string[]): number {
 }
 
 // Reads the digits of a number without its sign and decimal part, e.g. "1024" -> "一千零二十四", by groups of four
-// digits: a zero between digits is read once, and a leading 2 of thousands or of the first group is 两 (两千, 两万).
+// digits: a zero between digits is read once, and the 2 of a round number of thousands or of the first group is 两
+// (两千, 两万), but 二 elsewhere ("2329" -> "二千三百二十九", "182000" -> "十八万二千").
 // Digits and words hold only characters below U+10000, so string indexing counts characters.
 function integerToWords(digits: string): string | undefined {
   let first = 0;
@@ -161,7 +177,9 @@ function integerToWords(digits: string): string | undefined {
         words += DIGITS[0];
         zero = false;
       }
-      const two = digit === 2 && (power === 3 || (g === 0 && group.length === 1 && groups > 1));
+      const rest = (g === 0 ? 0 : end - 4) + k + 1;
+      const round = words === "" && [...digits.slice(rest)].every((c) => digitValue(c) === 0);
+      const two = round && digit === 2 && (power === 3 || (g === 0 && group.length === 1 && groups > 1));
       words += two ? TWO : DIGITS[digit];
       words += DIGIT_UNITS[power];
     }
@@ -184,7 +202,7 @@ function toCardinal(number: string): string | undefined {
   }
 
   const point = number.indexOf(".");
-  const integer = (point === -1 ? number : number.slice(0, point)).replaceAll(",", "");
+  const integer = (point === -1 ? number : number.slice(0, point)).replaceAll(/[, ]/g, "");
   let words = integerToWords(integer);
   if (words === undefined) {
     return undefined;
@@ -193,7 +211,8 @@ function toCardinal(number: string): string | undefined {
   words = sign + words;
   if (point !== -1 && point + 1 < number.length) {
     words += POINT;
-    for (const c of number.slice(point + 1, point + 1 + MAX_DECIMALS)) {
+    const from = number[point + 1] === " " ? point + 2 : point + 1;
+    for (const c of number.slice(from, from + MAX_DECIMALS)) {
       words += DIGITS[digitValue(c)];
     }
   }
@@ -392,12 +411,18 @@ function readWrittenDate(s: Text, i: number): Reading | undefined {
       (n === 3 && !(count && value % 10n === 0n));
     words = (digits ? toDigits(str(s, i, i + n)) : toCardinal(str(s, i, i + n))!) + YEAR;
   } else if (n === 4 && isYear(str(s, i, i + 4), 1900n)) {
-    // "2020款", and a year cited after a name or in brackets: "Price 2008,", "(2003)"
+    // "2020款", a year cited after a name or in brackets, before no count ("Price 2008,", "(2003)", "〔2020〕",
+    // "Pro 2020整机"), and one ending a title ("《年鉴2019》")
     const next = at(s, i + 4);
+    const count =
+      next !== "" &&
+      next.codePointAt(0)! > 0x7f &&
+      (longestAt(s, i + 4, TWO_BEFORE) > 0 || contains("元万萬亿億", next));
     const cited =
-      (before(s, i) === "(" || (before(s, i) === " " && isLetter(before(s, i - 1)))) &&
-      (next === "" || next.codePointAt(0)! <= 0x7f) &&
-      !contains("-~/", next);
+      ((contains("(〔[", before(s, i)) || (before(s, i) === " " && isLetter(before(s, i - 1)))) &&
+        !count &&
+        !contains("-~/", next)) ||
+      next === "”";
     if (cited || longestAt(s, i + 4, YEAR_WORDS) > 0) {
       return { length: 4, words: toDigits(str(s, i, i + 4)) };
     }
@@ -494,10 +519,14 @@ function isTime(s: Text, clock: Clock): boolean {
   );
 }
 
+// "2" -> "两点"
+function hourWords(hours: string): string {
+  return (valueOf(hours) === 2n ? TWO : toCardinal(hours)!) + HOUR;
+}
+
 function timeWords(s: Text, clock: Clock): string {
-  const hours = valueOf(partOf(s, clock.hours));
   const minutes = valueOf(partOf(s, clock.minutes));
-  let words = (hours === 2n ? TWO : toCardinal(partOf(s, clock.hours))!) + HOUR;
+  let words = hourWords(partOf(s, clock.hours));
   if (minutes > 0n || hasSeconds(clock)) {
     words += (minutes < 10n && minutes > 0n ? DIGITS[0] : "") + toCardinal(partOf(s, clock.minutes))! + MINUTE;
   }
@@ -531,6 +560,14 @@ function readTime(s: Text, i: number): Reading | undefined {
   }
   const clock = clockAt(s, i);
   if (clock === undefined) {
+    // An hour before a time: "4-5:30" -> "四点到五点三十分"
+    const h = digitsAt(s, i);
+    if (h <= 2 && valueOf(str(s, i, i + h)) <= 24n && contains("-~～", at(s, i + h))) {
+      const end = clockAt(s, i + h + 1);
+      if (end !== undefined && isTime(s, end)) {
+        return { length: h + 1 + end.length, words: hourWords(str(s, i, i + h)) + RANGE_TO + timeWords(s, end) };
+      }
+    }
     return undefined;
   }
   let j = i + clock.length;
@@ -554,10 +591,21 @@ function readTime(s: Text, i: number): Reading | undefined {
     words = (!meridiem.pm ? MORNING : hours < 12n ? AFTERNOON : hours === 12n ? NOON : "") + words;
     j += space + meridiem.length;
   } else if (contains("-~～", at(s, j)) && isDigit(at(s, j + 1))) {
+    const h = digitsAt(s, j + 1);
+    const spaceAfter = at(s, j + 1 + h) === " " ? 1 : 0;
     const end = clockAt(s, j + 1);
+    const after = meridiemAt(s, j + 1 + h + spaceAfter);
     if (end !== undefined && isTime(s, end)) {
       words += RANGE_TO + timeWords(s, end);
       j += 1 + end.length;
+    } else if (after !== undefined && h <= 2) {
+      // An hour with its meridiem after a time: "12:30-4PM" -> "十二点三十分到下午四点"
+      const hours = valueOf(str(s, j + 1, j + 1 + h));
+      if (hours <= 12n) {
+        words +=
+          RANGE_TO + (!after.pm ? MORNING : hours < 12n ? AFTERNOON : NOON) + hourWords(str(s, j + 1, j + 1 + h));
+        j += 1 + h + spaceAfter + after.length;
+      }
     }
   }
   return { length: j - i, words };
@@ -589,11 +637,14 @@ function phoneAt(s: Text, i: number): number {
   ) {
     return 0;
   }
+  // A range of round numbers: "300-1600米"
+  if (groups.length === 2 && valueOf(groups[0]) % 100n === 0n && valueOf(groups[1]) % 100n === 0n) {
+    return 0;
+  }
   if (groups.length === 2 && groups[0].length === 4 && groups[1].length === 4) {
     const next = at(s, j);
     const years = isYear(groups[0], 1500n) && isYear(groups[1], 1500n);
-    const round = valueOf(groups[0]) % 100n === 0n && valueOf(groups[1]) % 100n === 0n;
-    if (years || round || (next !== "" && (next.codePointAt(0)! > 0x7f || isLetter(next)))) {
+    if (years || (next !== "" && (next.codePointAt(0)! > 0x7f || isLetter(next)))) {
       return 0;
     }
   }
@@ -752,6 +803,22 @@ function readMoney(s: Text, i: number): Reading | undefined {
       return undefined;
     }
     const scale = longestAt(s, j + n, SCALES);
+    // A range of amounts: "$50-60" -> "五十到六十美元", "$7,000-$10,000" -> "七千美元到一万美元"
+    const k = j + n + scale;
+    if (contains("-~～", at(s, k))) {
+      const m = k + 1 + (startsWith(s, k + 1, symbol) ? symbol.length : 0);
+      const n2 = numberAt(s, m);
+      const high = n2 > 0 ? toCount(str(s, m, m + n2)) : undefined;
+      if (high !== undefined) {
+        const scale2 = longestAt(s, m + n2, SCALES);
+        const currency = contains("元圓圆块塊", at(s, m + n2 + scale2)) ? "" : name;
+        const low = number + str(s, j + n, j + n + scale) + (m > k + 1 ? currency : "");
+        return {
+          length: m + n2 + scale2 - i,
+          words: low + RANGE_TO + high + str(s, m + n2, m + n2 + scale2) + currency,
+        };
+      }
+    }
     // "$500元" names its currency once
     const currency = contains("元圓圆块塊", at(s, j + n + scale)) ? "" : name;
     const per = perUnit(s, j + n + scale);
@@ -973,12 +1040,42 @@ function readRange(s: Text, i: number): Reading | undefined {
   if (second < first) {
     return undefined;
   }
-  const low = toCardinal(from);
-  const high = toCardinal(to);
+  // A count before a measure word: "1-2所" -> "一到两所"
+  const counted = longestAt(s, end, TWO_BEFORE) > 0;
+  const low = counted ? toCount(from) : toCardinal(from);
+  const high = counted ? toCount(to) : toCardinal(to);
   if (low === undefined || high === undefined) {
     return undefined;
   }
   return { length: end - i, words: low + RANGE_TO + high };
+}
+
+// "Napoleon III" -> "Napoleon 三世", "Mark II" -> "Mark 二", "第II卷" -> "第二卷"
+function readRoman(s: Text, i: number): Reading | undefined {
+  let n = 0;
+  while (contains("IVXLCDM", at(s, i + n))) {
+    n++;
+  }
+  if (n === 0 || isLetter(before(s, i)) || isLetter(at(s, i + n))) {
+    return undefined;
+  }
+  const value = romanValue(str(s, i, i + n));
+  if (value === undefined) {
+    return undefined;
+  }
+  let word = ""; // The word before, in lower case
+  for (let k = i - (before(s, i) === " " ? 1 : 0); k > 0 && isLetter(s[k - 1]); k--) {
+    word = s[k - 1].toLowerCase() + word;
+  }
+  const cardinal = toCardinal(digitsOf(value))!;
+  if (before(s, i) === " " && ROMAN_NAMES.includes(word)) {
+    return { length: n, words: cardinal + REIGN };
+  }
+  const noun = before(s, i) === " " && ROMAN_NOUNS.includes(word);
+  if (noun || before(s, i) === "第") {
+    return { length: n, words: cardinal };
+  }
+  return { length: n, words: undefined };
 }
 
 // "2个" -> "两个"
@@ -1005,10 +1102,15 @@ function readNumber(s: Text, i: number): Reading | undefined {
   if (at(s, i) === "-" && contains("万萬亿億", before(s, i)) && isDigit(at(s, i + 1))) {
     return { length: 1, words: RANGE_TO }; // "3万-5万"
   }
-  const sign =
+  let sign =
     at(s, i) === "-" && !isDigit(before(s, i)) && !isLetter(before(s, i)) && !contains(DATE_MARKERS, before(s, i));
   if (sign && startsWith(s, i + 1, PERCENT)) {
     return { length: 1, words: NEGATIVE }; // "-百分之1"
+  }
+  // A hyphen joins a name and its number: "米格-15", "COVID -19"
+  const c = before(s, i);
+  if ((c >= "\u4e00" && c <= "\u9fff" && !contains(BEFORE_SIGN, c)) || (c === " " && isLetter(before(s, i - 1)))) {
+    sign = false;
   }
   const start = sign ? i + 1 : i;
   const n = numberAt(s, start);
@@ -1016,6 +1118,27 @@ function readNumber(s: Text, i: number): Reading | undefined {
     return undefined;
   }
   return { length: start + n - i, words: toCardinal(str(s, i, start + n)) };
+}
+
+// ----- Script -----
+
+function scriptCount(s: Text, characters: string): number {
+  return s.filter((c) => contains(characters, c)).length;
+}
+
+// Rewrites readings in traditional script, where a 2 before 千, 萬 or 億 is 二 unless the number ends there:
+// "兩萬四千" -> "二萬四千", but "兩千"
+function toTraditional(words: string): string {
+  const out = Array.from(words, (c) => {
+    const k = SIMPLIFIED.indexOf(c);
+    return k >= 0 ? TRADITIONAL[k] : c;
+  });
+  for (let k = 0; k + 2 < out.length; k++) {
+    if (out[k] === "兩" && contains("千萬億", out[k + 1]) && contains("零一二兩三四五六七八九十百千", out[k + 2])) {
+      out[k] = DIGITS[2];
+    }
+  }
+  return out.join("");
 }
 
 // --------------------
@@ -1030,13 +1153,14 @@ function readNumber(s: Text, i: number): Reading | undefined {
  */
 class Mandarin extends Language {
   constructor() {
-    super({ characters: CHARACTERS, symbols: SYMBOLS });
+    super({ characters: CHARACTERS, terms: TERMS, symbols: SYMBOLS });
   }
 
   readNumbers(document: Document): void {
     // Each pass rewrites a draft in turn: later passes see the words of earlier ones
     const draft = new Document(document.text());
     for (const read of [
+      readRoman,
       readDate,
       readTime,
       readCode,
@@ -1052,9 +1176,10 @@ class Mandarin extends Language {
       substitute(draft, read);
     }
 
-    // The changes of the draft are the edits of the document
+    // The changes of the draft are the edits of the document, in the script of its text
+    const traditional = scriptCount(document.text(), TRADITIONAL_ONLY) > scriptCount(document.text(), SIMPLIFIED_ONLY);
     for (const { span, text } of draft.changes()) {
-      document.replace(span, text);
+      document.replace(span, traditional ? toTraditional(text) : text);
     }
   }
 }
