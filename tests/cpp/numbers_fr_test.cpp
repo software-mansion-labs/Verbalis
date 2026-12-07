@@ -65,12 +65,12 @@ REGISTER_TEST(numbers_fr_test) {
       U"mégawattheure.",
       verbalize("fr", U"Elle consomme 125 kWh/m2/an à 21 €/MWh.", only(&Options::numbers)));
 
-  // Prime marks: three parts are always a time, two only in a text about time; a lone 20" is inches
+  // Prime marks: minutes and seconds, but feet and inches by a word of height; a lone 20" is inches
   ASSERT_EQUALS(
       U"Il a terminé en douze minutes trente-six secondes et soixante-treize centièmes, avec trois minutes "
       U"seize secondes d'avance.",
       verbalize("fr", U"Il a terminé en 12’36’’73, avec 3'16\" d'avance.", only(&Options::numbers)));
-  ASSERT_EQUALS(U"Un film de trois'seize\" et un écran plat vingt pouces, le mot \"dix\".",
+  ASSERT_EQUALS(U"Un film de trois minutes seize secondes et un écran plat vingt pouces, le mot \"dix\".",
                 verbalize("fr", U"Un film de 3'16\" et un écran plat 20\", le mot \"10\".", only(&Options::numbers)));
   ASSERT_EQUALS(U"Il mesure six pieds un pouce.", verbalize("fr", U"Il mesure 6'1\".", only(&Options::numbers)));
 

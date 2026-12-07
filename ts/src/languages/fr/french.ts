@@ -11,8 +11,12 @@ import {
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
+  bareWord,
   codeValue,
   digitsAt,
+  DOUBLE_PRIMES,
+  doublePrimeAt,
+  PRIMES,
   fitsClock,
   isSpokenDigits,
   fractionOf,
@@ -38,6 +42,7 @@ import {
   CURRENCIES,
   DASH_DATE_FORMAT,
   DATE_FORMAT,
+  DECADE_SUFFIXES,
   DECADE_WORDS,
   FEMININE_ENDINGS,
   FEMININE_NOUNS,
@@ -51,6 +56,8 @@ import {
   NOTATION,
   NUMBER_WORDS,
   ONES,
+  ORDINAL_ARTICLES,
+  ORDINAL_NOUNS,
   ORDINAL_SUFFIXES,
   ORDINAL_WORDS,
   PHONE_FORMAT,
@@ -225,7 +232,7 @@ function counted(context: Context): boolean {
 
 // An ungrouped number of five digits or more is an amount (166870 euros, 12500 habitants, 415297) unless something
 // marks it as a code: a hyphen or a slash (0-89100-396-7), a word naming a code (numéro 1035836), or a name next to
-// it (75005 Paris, Naca 23012) without a noun it counts after it (Environ 12500 personnes)
+// it (75005 Paris, Naca 23012, Montvalen (81630)) without a noun it counts after it (Environ 12500 personnes)
 function isCode(number: Numeral, match: Match): boolean {
   if (number.grouped || number.fraction !== "" || number.integer.length < 5) {
     return false;
@@ -234,7 +241,11 @@ function isCode(number: Numeral, match: Match): boolean {
   const tail = match.context.tail();
   const joined =
     (head.length > 0 && contains("-/", head[head.length - 1])) || (tail.length > 0 && contains("-/", tail[0]));
+  // Montvalen (81630): the name before an opening parenthesis
   const words = wordsOf(head);
+  if (words.length > 1 && str(words[words.length - 1]) === "(") {
+    words.pop();
+  }
   const previous = words.length === 0 ? [] : stripped(words[words.length - 1]);
   const after = match.context.after();
   const name =
@@ -434,6 +445,73 @@ class DayListPattern extends Pattern {
   }
 }
 
+// le 25/01/2015 à 10:32Ce qui: a comment's time, glued to the text after it
+class GluedTimePattern extends Pattern {
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const hoursEnd = digitsEnd(text, position);
+    if (
+      position < 2 ||
+      str(text, position - 2, position) !== "à " ||
+      hoursEnd === position ||
+      hoursEnd > position + 2 ||
+      hoursEnd >= text.length ||
+      text[hoursEnd] !== ":" ||
+      digitsEnd(text, hoursEnd + 1) !== hoursEnd + 3 ||
+      hoursEnd + 3 >= text.length ||
+      !isAlpha(text[hoursEnd + 3])
+    ) {
+      return undefined;
+    }
+    return match({
+      kind: Kind.TIME,
+      span: { begin: position, end: hoursEnd + 3 },
+      numbers: [digitsAt(text, position), digitsAt(text, hoursEnd + 1)],
+      separator: ":",
+    });
+  }
+}
+
+// à 2'50'', 4'30 d'avance: minutes and seconds in any text, as French writes feet "pi"; the seconds' mark is optional
+class MinutesPattern extends Pattern {
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const mark = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position, ".,:-'’′´°$€£") ||
+      mark === position ||
+      mark > position + 2 ||
+      mark >= text.length ||
+      !contains(PRIMES, text[mark]) ||
+      digitsEnd(text, mark + 1) !== mark + 3 ||
+      value(digitsAt(text, mark + 1)) >= 60n
+    ) {
+      return undefined;
+    }
+    const end = mark + 3 + doublePrimeAt(text, mark + 3);
+    if (
+      !isClearAfter(text, end) ||
+      isDigitAfter(text, end, ".,") ||
+      (end < text.length && contains(PRIMES, text[end]))
+    ) {
+      return undefined;
+    }
+    return match({
+      kind: Kind.TIME,
+      span: { begin: position, end },
+      numbers: [digitsAt(text, position), digitsAt(text, mark + 1)],
+      separator: "′",
+      unit: "min",
+    });
+  }
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -445,11 +523,14 @@ class French extends PatternLanguage {
     this.addPattern(new DatePattern(DATE_FORMAT));
     this.addPattern(new DatePattern(DASH_DATE_FORMAT));
     this.addPattern(new PhonePattern(PHONE_FORMAT));
+    this.addPattern(new GluedTimePattern());
     this.addPattern(new EuroCentsPattern());
     this.addPattern(new MetersPattern());
     this.addPattern(new HalfUnitPattern());
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
+    this.addPattern(new MinutesPattern());
     this.addPattern(new GroupedOrdinalPattern(ORDINAL_SUFFIXES, " \u00a0\u202f"));
+    this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
     this.addPattern(new RomanOrdinalPattern(ROMAN_ORDINAL_SUFFIXES));
     this.addPattern(new RomanPattern());
@@ -460,6 +541,21 @@ class French extends PatternLanguage {
     const day = unpaddedDay(number, match, MONTHS);
     if (day) {
       return this.readNumber(day, match);
+    }
+    // âgés de 02 ans, les 09 et 10 février: a count or a day, despite its leading zero
+    const coordinated =
+      CONJUNCTIONS.has(match.context.after()) && (MONTHS as readonly string[]).includes(match.context.after(3));
+    const head = match.context.head();
+    if (
+      number.integer.length === 2 &&
+      number.integer[0] === "0" &&
+      number.integer[1] !== "0" &&
+      number.fraction === "" &&
+      match.kind === Kind.NUMBER &&
+      head[head.length - 1] === " " &&
+      (counted(match.context) || coordinated)
+    ) {
+      return cardinal(value(number));
     }
     if (isCode(number, match)) {
       return digits(number.integer);
@@ -475,6 +571,14 @@ class French extends PatternLanguage {
     // 3 1/2 km: trois kilomètres (et demi)
     if (match.kind === Kind.FRACTION && match.unit !== "") {
       return `${cardinal(value(number))} ${numberForm(number, UNITS[match.unit])}`;
+    }
+    if (
+      match.kind === Kind.NUMBER &&
+      number.fraction === "" &&
+      ORDINAL_NOUNS.has(match.context.after()) &&
+      ORDINAL_ARTICLES.has(match.context.before())
+    ) {
+      return ordinal(value(number), feminine(match.context.after()));
     }
     const cues = cuesOf(match);
     return gendered(number, cues, number.fraction === "" && cues.feminine);
@@ -572,6 +676,14 @@ class French extends PatternLanguage {
         return undefined;
       }
     }
+    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it
+    const tail = match.context.tail();
+    const cue = (word: Text): boolean => PRIME_CUES.has(bareWord(word));
+    const race = wordsOf(match.context.head()).some(cue) || wordsOf(tail).some(cue);
+    if (match.separator === ":" && match.numbers.length === 2 && race && (tail.length === 0 || !isAlpha(tail[0]))) {
+      const seconds = match.numbers[1];
+      return `${this.readPrime(match.numbers[0], Prime.MINUTE, match)} ${cardinal(value(seconds), true)} ${numberForm(seconds, PRIME_UNITS[Prime.SECOND])}`;
+    }
     const hours = value(match.numbers[0]);
     let words = cardinal(hours, true) + (hours < 2n ? " heure" : " heures");
     if (match.numbers.length === 2 && value(match.numbers[1]) > 0n) {
@@ -606,6 +718,14 @@ class French extends PatternLanguage {
       words = ordinal(value(match.numbers[0]), feminine);
     }
     return words + (suffix.endsWith("s") ? "s" : "");
+  }
+
+  protected override readDecade(match: Match): string | undefined {
+    const n = value(match.numbers[0]);
+    if (n % 10n !== 0n || (n >= 100n && n < 1000n) || n >= 10000n) {
+      return undefined;
+    }
+    return `années ${cardinal(n, false, false)}`; // des 80's: des années quatre-vingt
   }
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
@@ -699,10 +819,14 @@ class French extends PatternLanguage {
 
   // 1'27"23: une minute vingt-sept secondes et vingt-trois centièmes; 23"42: vingt-trois secondes quarante-deux;
   // 6'2": six pieds deux pouces
-  protected override readPrime(number: Numeral, unit: Prime, _match: Match): string {
+  protected override readPrime(number: Numeral, unit: Prime, match: Match): string {
     const n = value(number);
     const forms = PRIME_UNITS[unit];
     const feet = unit === Prime.FOOT || unit === Prime.INCH;
+    const last = [...match.text].at(-1);
+    if (unit === Prime.SECOND && number.fraction === "" && !contains(DOUBLE_PRIMES, last) && !contains(PRIMES, last)) {
+      return cardinal(n, true); // 4'30: quatre minutes trente
+    }
     return `${cardinal(n, !feet)} ${n < 2n ? forms.one : forms.many}`;
   }
   protected override readPrimeFraction(digits: string, match: Match): string | undefined {
