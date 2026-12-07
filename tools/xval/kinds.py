@@ -110,4 +110,17 @@ LANGUAGES = {
         "percent word": rf"{DIGIT}\s?(في المائة|في المئة|بالمائة|بالمئة)",
         "hijri": rf"{DIGIT}\s?هـ",
     },
+    "ja": {
+        "full-width digit": r"[０-９]",
+        "grouped": rf"{DIGIT},{DIGIT}{{3}}",
+        "date": rf"{DIGIT}+年|{DIGIT}+月{DIGIT}+日|{DIGIT}+月",
+        "time word": rf"{DIGIT}+時{DIGIT}*分?|{DIGIT}+分|{DIGIT}+秒",
+        "counter": rf"{DIGIT}+(人|個|本|枚|台|件|回|歳|才|階|番|位|点|か所|カ所|ヶ所|社|校|店|戸)",
+        "money word": rf"{DIGIT}+\s?(円|万円|億円|ドル|ユーロ)",
+        "scale": rf"{DIGIT}+(万|億|兆)",
+        "kanji numeral": r"[一二三四五六七八九十百千万億兆]+(人|年|月|日|時|分|円|回|位)",
+        "era": rf"(令和|平成|昭和|大正|明治){DIGIT}+年|(令和|平成|昭和)(元|[一二三四五六七八九十]+)年",
+        "unit": rf"{DIGIT}+\s?(キロ|メートル|センチ|グラム|リットル|km|kg|m|cm|℃)",
+        "percent word": rf"{DIGIT}+\s?(%|％|パーセント|割)",
+    },
 }

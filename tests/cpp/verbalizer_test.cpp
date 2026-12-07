@@ -10,8 +10,8 @@ namespace verbalis::test {
 
 REGISTER_TEST(verbalizer_languages_test) {
   const auto& languages = Verbalizer::languages();
-  for (const char* code : {"ar", "cs", "da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "nb", "nl", "pl",
-                           "pt", "sv", "tr", "zh"}) {
+  for (const char* code : {"ar", "cs", "da", "de", "en-us", "en-gb", "es", "fr", "hi", "is", "it", "ja", "nb", "nl",
+                           "pl", "pt", "sv", "tr", "zh"}) {
     bool supported = std::find(languages.begin(), languages.end(), code) != languages.end();
     ASSERT_EQUALS(true, supported);
   }

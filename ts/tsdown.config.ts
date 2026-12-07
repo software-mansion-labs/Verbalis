@@ -12,6 +12,7 @@ const LANGUAGES = {
   hi: "hindi",
   is: "icelandic",
   it: "italian",
+  ja: "japanese",
   nb: "norwegian",
   nl: "dutch",
   pl: "polish",

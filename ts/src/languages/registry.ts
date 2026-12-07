@@ -9,6 +9,7 @@ import { language as fr } from "./fr/french.ts";
 import { language as hi } from "./hi/hindi.ts";
 import { language as is } from "./is/icelandic.ts";
 import { language as it } from "./it/italian.ts";
+import { language as ja } from "./ja/japanese.ts";
 import { language as nb } from "./nb/norwegian.ts";
 import { language as nl } from "./nl/dutch.ts";
 import { language as pl } from "./pl/polish.ts";
@@ -31,6 +32,7 @@ const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
   ["hi", hi],
   ["is", is],
   ["it", it],
+  ["ja", ja],
   ["nb", nb],
   ["nl", nl],
   ["pl", pl],
