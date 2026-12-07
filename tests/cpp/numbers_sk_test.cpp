@@ -1,0 +1,41 @@
+#include "test.h"
+#include "verbalize.h"
+
+namespace verbalis::test {
+
+REGISTER_TEST(numbers_sk_test) {
+  ASSERT_EQUALS(
+      U"Narodil sa v roku tisíc deväťsto osemdesiatdeväť, sedemnásteho novembra o ôsmej hodine tridsať minút.",
+      verbalize("sk", U"Narodil sa v roku 1989, 17. novembra o 8.30 h.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"V dvanástej minúte, v štyridsiatom ôsmom kole, z jedenásteho storočia a v deväťdesiatych rokoch.",
+                verbalize("sk", U"V 12. minúte, v 48. kole, z 11. storočia a v 90. rokoch.", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"Stojí dvesto štyridsaťdeväť eur päťdesiat centov, dve eurá, jedno euro, dvadsaťjeden eur, dve celé päť "
+      U"percenta a tri miliardy eur.",
+      verbalize("sk", U"Stojí 249,50 €, 2 €, 1 €, 21 €, 2,5 % a 3 mld. €.", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"do dvetisíc eur, s dvadsiatimi piatimi bodmi, pred piatimi rokmi, v pätnástich krajinách, na päť rokov, "
+      U"medzi trinástimi a deviatimi stupňami Celzia",
+      verbalize("sk", U"do 2000 eur, s 25 bodmi, pred 5 rokmi, v 15 krajinách, na 5 rokov, medzi 13 a 9 °C",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"od desiateho do dvanásteho mája dvetisíc dvadsaťštyri, dvadsiateho ôsmeho októbra dvetisíc "
+      U"dvadsaťštyri, k prvému januáru",
+      verbalize("sk", U"od 10. do 12. mája 2024, 28. 10. 2024, k 1. 1.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Karol Štvrtý, druhá svetová vojna, desať až pätnásť kilometrov, prehrali dva päť",
+                verbalize("sk", U"Karol IV., II. svetová vojna, 10-15 km, prehrali 2:5", only(&Options::numbers)));
+  ASSERT_EQUALS(U"päťročný, trikrát, raz, dve tretiny, jedna hodina, dvadsaťjeden rokov, tritisíc päťsto ľudí",
+                verbalize("sk", U"5-ročný, 3x, 1x, 2/3, 1 hodina, 21 rokov, 3500 ľudí", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"videl jedného hráča, dvaja hráči, traja ľudia, zomrelo dvoch ľudí, dve ženy, dve autá",
+      verbalize("sk", U"videl 1 hráča, 2 hráči, 3 ľudia, zomrelo 2 ľudí, 2 ženy, 2 autá", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"od ôsmej do šestnástej hodiny, pred siedmou hodinou, o dvadsiatej prvej tridsať, je štrnásť "
+      U"tridsať, za dve hodiny",
+      verbalize("sk", U"od 8.00 do 16.00 h, pred 7:00, o 21.30, je 14.30, za 2 h", only(&Options::numbers)));
+  ASSERT_EQUALS(U"napríklad auto, takzvaný vodík, v roku 2020, číslo 5 a tak ďalej, spoločnosť s ručením obmedzeným.",
+                verbalize("sk", U"napr. auto, tzv. vodík, v r. 2020, č. 5 atď., s. r. o.", only(&Options::terms)));
+  return true;
+}
+
+} // namespace verbalis::test

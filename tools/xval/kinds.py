@@ -90,6 +90,16 @@ LANGUAGES = {
         "regnal": r"\b(Karel|Václav|Přemysl|Otakar|Jiří|Rudolf|Ferdinand|Josef) [IVX]+\b",
         "decade word": rf"\b{DIGIT}0\. l[eé]t",
     },
+    "sk": {
+        "date with month": rf"{DIGIT}{{1,2}}\. ?(januára|februára|marca|apríla|mája|júna|júla|augusta|septembra|októbra|novembra|decembra)",
+        "time word": rf"{DIGIT}[.:]{DIGIT}{{2}}|{DIGIT}\s?(hod\.|hodín|h\b)",
+        "ordinal": rf"\b{DIGIT}+\. [a-zá-ž]",
+        "abbreviation": r"\b(tj\.|t\. j\.|tzv\.|napr\.|atď\.|resp\.|cca|č\.|ul\.|s\. r\. o\.|a\. s\.|str\.|mil\.|mld\.|tis\.|r\.)",
+        "scale": rf"{DIGIT}\s?(miliónov|milióny|milión|miliárd|miliardy|miliarda|mil\.|mld\.|tis\.)",
+        "money word": rf"{DIGIT}\s?(eur|eurá|euro|centov|korún|dolárov)\b",
+        "regnal": r"\b(Karol|Ľudovít|Ondrej|Belo|Štefan|Ladislav|Matej|Jozef|Ferdinand|Leopold) [IVX]+\b",
+        "decade word": rf"\b{DIGIT}0\. rok",
+    },
     "tr": {
         "date with month": rf"{DIGIT}{{1,2}} (Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)",
         "time word": rf"{DIGIT}[.:]{DIGIT}{{2}}|saat {DIGIT}",

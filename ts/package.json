@@ -99,6 +99,10 @@
       "types": "./dist/tr.d.ts",
       "default": "./dist/tr.js"
     },
+    "./sk": {
+      "types": "./dist/sk.d.ts",
+      "default": "./dist/sk.js"
+    },
     "./zh": {
       "types": "./dist/zh.d.ts",
       "default": "./dist/zh.js"
