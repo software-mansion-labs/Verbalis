@@ -38,6 +38,7 @@ describe("Verbalizer", () => {
       "nl",
       "pl",
       "pt",
+      "ro",
       "sk",
       "sv",
       "tr",

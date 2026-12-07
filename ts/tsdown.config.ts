@@ -18,6 +18,7 @@ const LANGUAGES = {
   nl: "dutch",
   pl: "polish",
   pt: "portuguese",
+  ro: "romanian",
   sk: "slovak",
   sv: "swedish",
   tr: "turkish",

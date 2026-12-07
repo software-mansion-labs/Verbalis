@@ -15,6 +15,7 @@ import { language as nb } from "./nb/norwegian.ts";
 import { language as nl } from "./nl/dutch.ts";
 import { language as pl } from "./pl/polish.ts";
 import { language as pt } from "./pt/portuguese.ts";
+import { language as ro } from "./ro/romanian.ts";
 import { language as sk } from "./sk/slovak.ts";
 import { language as sv } from "./sv/swedish.ts";
 import { language as tr } from "./tr/turkish.ts";
@@ -40,6 +41,7 @@ const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
   ["nl", nl],
   ["pl", pl],
   ["pt", pt],
+  ["ro", ro],
   ["sk", sk],
   ["sv", sv],
   ["tr", tr],

@@ -25,6 +25,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/pl/polish.cpp
   src/verbalis/languages/pt/portuguese.cpp
   src/verbalis/languages/registry.cpp
+  src/verbalis/languages/ro/romanian.cpp
   src/verbalis/languages/sk/slovak.cpp
   src/verbalis/languages/sv/swedish.cpp
   src/verbalis/languages/tr/turkish.cpp

@@ -91,6 +91,10 @@
       "types": "./dist/pt.d.ts",
       "default": "./dist/pt.js"
     },
+    "./ro": {
+      "types": "./dist/ro.d.ts",
+      "default": "./dist/ro.js"
+    },
     "./sv": {
       "types": "./dist/sv.d.ts",
       "default": "./dist/sv.js"

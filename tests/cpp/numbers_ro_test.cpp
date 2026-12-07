@@ -1,0 +1,42 @@
+#include "test.h"
+#include "verbalize.h"
+
+namespace verbalis::test {
+
+REGISTER_TEST(numbers_ro_test) {
+  ASSERT_EQUALS(
+      U"Pe întâi iunie două mii douăzeci și patru, la ora paisprezece și treizeci, a costat doisprezece lei și "
+      U"cincizeci de bani, iar un an are două luni libere și douăzeci și două de zile.",
+      verbalize("ro", U"Pe 1 iunie 2024, la ora 14:30, a costat 12,50 lei, iar 1 an are 2 luni libere și 22 de zile.",
+                only(&Options::numbers)));
+  // The gender of the noun, and "de" from 20 on but not after 01-19
+  ASSERT_EQUALS(
+      U"Am doi ani, douăzeci și unu de ani, douăzeci și două de țări, o sută cinci lei, o mie douăsprezece locuri și "
+      U"două mii patru sute cincizeci de oameni.",
+      verbalize("ro", U"Am 2 ani, 21 de ani, 22 de țări, 105 lei, 1.012 locuri și 2.450 de oameni.",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"al doilea, a doua, al douăzeci și unulea, a douăzeci și una, secolul al nouăsprezecelea, ediția a douăzeci și "
+      U"cincea, Carol întâi, Liga întâi și locul trei.",
+      verbalize("ro",
+                U"al 2-lea, a 2-a, al 21-lea, a 21-a, secolul al XIX-lea, ediția a XXV-a, Carol I, Liga I și locul 3.",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"doi virgulă cinci la sută, douăzeci la sută, cinci milioane de lei, douăzeci de euro, două kilograme, douăzeci "
+      U"de kilometri, două tone, minus trei grade Celsius, anii nouăzeci.",
+      verbalize("ro", U"2,5%, 20%, 5 mil. lei, €20, 2 kg, 20 km, 2 t, -3 °C, anii '90.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"domnul Popescu, numărul 5, strada Lipscani, aproximativ 10 oameni, etcetera.",
+                verbalize("ro", U"dl. Popescu, nr. 5, str. Lipscani, aprox. 10 oameni, etc.", only(&Options::terms)));
+  ASSERT_EQUALS(
+      U"Legea numărul cincizeci și cinci din două mii douăzeci, două treimi din membri, zece – cincisprezece persoane, "
+      U"a câștigat cu doi-unu, ora două, ora unu, două ore, cinci minute și treizeci de secunde.",
+      verbalize("ro", U"Legea nr. 55/2020, 2/3 din membri, 10-15 persoane, a câștigat cu 2-1, ora 2, ora 1, 2:05:30.",
+                Options{}));
+  // Words left out by the text: 100 metri; a thousands comma; 112
+  ASSERT_EQUALS(U"pe o sută de metri, două sute de mii de militari, a sunat la unu unu doi, pilonul doi de pensii",
+                verbalize("ro", U"pe 100 metri, 200,000 de militari, a sunat la 112, pilonul 2 de pensii",
+                          only(&Options::numbers)));
+  return true;
+}
+
+} // namespace verbalis::test

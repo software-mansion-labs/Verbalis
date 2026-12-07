@@ -90,6 +90,17 @@ LANGUAGES = {
         "regnal": r"\b(Karel|Václav|Přemysl|Otakar|Jiří|Rudolf|Ferdinand|Josef) [IVX]+\b",
         "decade word": rf"\b{DIGIT}0\. l[eé]t",
     },
+    "ro": {
+        "date with month": rf"{DIGIT}{{1,2}} (ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)",
+        "time word": rf"\bor(a|ele|ei) {DIGIT}",
+        "ordinal": rf"\bal {DIGIT}+-lea\b|\ba {DIGIT}+-a\b|\b[IVXLC]+-(lea|a)\b",
+        "decade word": rf"\banii '?{DIGIT}0\b",
+        "abbreviation": r"\b(dl\.|dna\.?|d-l|d-na|nr\.|str\.|bd\.|jud\.|art\.|alin\.|aprox\.|cca\.?|etc\.|ș\.a\.|ş\.a\.|prof\.|dr\.|sec\.|î\.Hr\.|d\.Hr\.)",
+        "scale": rf"{DIGIT}\s?(milioane|milion|miliarde|miliard|mil\.|mld\.|mii)\b",
+        "money word": rf"{DIGIT}\s?(de )?(lei|leu|bani|euro|dolari|RON|EUR|USD)\b",
+        "agreement": rf"(?<![0-9.,]){DIGIT}*[12] (de )?(zile|ore|luni|săptămâni|persoane|țări|ţări|tone|femei|kilograme|milioane|miliarde)\b",
+        "regnal": r"\b(Carol|Mihai|Ferdinand|Ioan Paul|Benedict|Elisabeta|Ecaterina) (al |a )?[IVX]+(-lea|-a)?\b",
+    },
     "sk": {
         "date with month": rf"{DIGIT}{{1,2}}\. ?(januára|februára|marca|apríla|mája|júna|júla|augusta|septembra|októbra|novembra|decembra)",
         "time word": rf"{DIGIT}[.:]{DIGIT}{{2}}|{DIGIT}\s?(hod\.|hodín|h\b)",
