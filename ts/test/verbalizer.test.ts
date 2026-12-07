@@ -20,7 +20,23 @@ describe("Verbalizer", () => {
   });
 
   test("languages", () => {
-    for (const code of ["da", "de", "en-us", "en-gb", "es", "fr", "hi", "it", "nb", "nl", "pl", "pt", "sv", "zh"]) {
+    for (const code of [
+      "da",
+      "de",
+      "en-us",
+      "en-gb",
+      "es",
+      "fr",
+      "hi",
+      "is",
+      "it",
+      "nb",
+      "nl",
+      "pl",
+      "pt",
+      "sv",
+      "zh",
+    ]) {
       expect(Verbalizer.languages()).toContain(code);
     }
     expect(() => new Verbalizer("xx")).toThrow(new RangeError("Unsupported language: xx"));

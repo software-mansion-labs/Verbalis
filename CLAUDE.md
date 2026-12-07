@@ -1,7 +1,7 @@
 # Verbalis
 
 Verbalis rewrites text the way it is read aloud: numbers, dates, times, money, units, symbols, abbreviations, and web
-addresses become words, in da, de, en, es, fr, hi, it, nb, nl, pl, pt, sv, and zh. It's the front end a TTS model needs, as a small
+addresses become words, in da, de, en, es, fr, hi, is, it, nb, nl, pl, pt, sv, and zh. It's the front end a TTS model needs, as a small
 add-on library. The C++ core is the reference implementation; Python wraps it, and TypeScript is a pure port. All
 three expose the same API: `Verbalizer(language, options)` with `process(text)` and `process_with_changes(text)`.
 

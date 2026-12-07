@@ -8,6 +8,7 @@ const LANGUAGES = {
   es: "spanish",
   fr: "french",
   hi: "hindi",
+  is: "icelandic",
   it: "italian",
   nb: "norwegian",
   nl: "dutch",

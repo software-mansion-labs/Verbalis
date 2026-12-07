@@ -70,4 +70,14 @@ LANGUAGES = {
         "money word": rf"{DIGIT}\s?(kroner|kr\.?|DKK|euro|dollar)\b",
         "regnal": r"\b(Christian|Frederik|Margrethe|Valdemar|Erik|Knud) [IVX]+\b",
     },
+    "is": {
+        "date with month": rf"{DIGIT}{{1,2}}\. (janúar|febrúar|mars|apríl|maí|júní|júlí|ágúst|september|október|nóvember|desember)",
+        "time word": rf"\bkl\.? ?{DIGIT}|{DIGIT}[.:]{DIGIT}{{2}}",
+        "ordinal": rf"\b{DIGIT}+\. [a-záðéíóúýþæö]",
+        "abbreviation": r"\b(t\.d\.|o\.s\.frv\.|þ\.e\.|m\.a\.|u\.þ\.b\.|kr\.|nr\.|millj\.|ma\.)",
+        "scale": rf"{DIGIT}\s?(milljónir|milljón|milljarðar|milljarður|millj\.|ma\.)",
+        "money word": rf"{DIGIT}\s?(krónur|króna|kr\.?|ISK|evrur|dollara)\b",
+        "regnal": r"\b(Kristján|Friðrik|Ólafur|Hákon) [IVX]+\b",
+        "decade word": rf"\b{DIGIT}{{1,2}}\. áratug|\b{DIGIT}{{4}}s\b",
+    },
 }
