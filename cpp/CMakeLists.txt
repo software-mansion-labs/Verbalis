@@ -14,6 +14,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/hi/hindi.cpp
   src/verbalis/languages/it/italian.cpp
   src/verbalis/languages/language.cpp
+  src/verbalis/languages/nb/norwegian.cpp
   src/verbalis/languages/nl/dutch.cpp
   src/verbalis/languages/pl/polish.cpp
   src/verbalis/languages/pt/portuguese.cpp

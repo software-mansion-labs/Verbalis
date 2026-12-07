@@ -10,6 +10,7 @@ namespace es { const Language& language(); }
 namespace fr { const Language& language(); }
 namespace hi { const Language& language(); }
 namespace it { const Language& language(); }
+namespace nb { const Language& language(); }
 namespace nl { const Language& language(); }
 namespace pl { const Language& language(); }
 namespace pt { const Language& language(); }
@@ -23,9 +24,9 @@ struct Entry {
 };
 
 const Entry kLanguages[] = {
-    {"de", de::language}, {"en", en::language}, {"en-gb", en::language}, {"en-us", en::language},
-    {"es", es::language}, {"fr", fr::language}, {"hi", hi::language},    {"it", it::language},
-    {"nl", nl::language}, {"pl", pl::language}, {"pt", pt::language},    {"zh", zh::language},
+    {"de", de::language}, {"en", en::language}, {"en-gb", en::language}, {"en-us", en::language}, {"es", es::language},
+    {"fr", fr::language}, {"hi", hi::language}, {"it", it::language},    {"nb", nb::language},    {"nl", nl::language},
+    {"pl", pl::language}, {"pt", pt::language}, {"zh", zh::language},
 };
 } // namespace
 

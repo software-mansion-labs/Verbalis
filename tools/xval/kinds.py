@@ -42,4 +42,13 @@ LANGUAGES = {
         "money word": rf"{DIGIT}\s?(euro|dollar|cent)\b",
         "regnal": r"\b(Willem|Karel|Lodewijk|Filips|paus \w+) [IVX]+\b",
     },
+    "nb": {
+        "date with month": rf"{DIGIT}{{1,2}}\. (januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember)",
+        "time word": rf"\bkl\.? ?{DIGIT}|{DIGIT}[.:]{DIGIT}{{2}}",
+        "ordinal": rf"\b{DIGIT}+\. [a-zæøå]",
+        "abbreviation": r"\b(bl\.a\.|f\.eks\.|ca\.|nr\.|kr\.|mill\.|mrd\.|osv\.|dvs\.|pga\.|ift\.|evt\.|jf\.|ifm\.)",
+        "scale": rf"{DIGIT}\s?(millioner|million|milliarder|milliard|mill\.|mrd\.)",
+        "money word": rf"{DIGIT}\s?(kroner|kr\.?|NOK|euro|dollar)\b",
+        "regnal": r"\b(Olav|Haakon|Harald|Christian|Frederik|Karl|Oscar|Magnus) [IVX]+\b",
+    },
 }
