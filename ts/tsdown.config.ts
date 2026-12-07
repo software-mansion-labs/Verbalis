@@ -2,6 +2,7 @@ import { defineConfig } from "tsdown";
 
 // One entry per language, so "verbalis/core" plus "verbalis/<code>" bundles only that language
 const LANGUAGES = {
+  ar: "arabic",
   cs: "czech",
   da: "danish",
   de: "german",

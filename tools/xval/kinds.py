@@ -101,4 +101,13 @@ LANGUAGES = {
         "percent before": rf"%\s?{DIGIT}",
         "regnal": r"\b(Mehmed|Mehmet|Murad|Murat|Selim|Süleyman|Mahmud|Abdülhamid|Osman) [IVX]+\b|\b[IVX]+\. (Mehme[dt]|Mura[dt]|Selim|Süleyman|Mahmu[dt]|Abdülhami[dt]|Osman|Bayezid|Beyazıt|Mustafa|Ahme[dt])\b",
     },
+    "ar": {
+        "date with month": rf"{DIGIT}{{1,2}} (يناير|فبراير|مارس|أبريل|إبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر|كانون|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين)",
+        "arabic-indic digit": r"[٠-٩۰-۹]",
+        "time word": rf"الساعة {DIGIT}|{DIGIT}[:.]{DIGIT}{{2}}",
+        "scale": rf"{DIGIT}\s?(مليون|ملايين|مليار|مليارات|ألف|آلاف)",
+        "money word": rf"{DIGIT}\s?(دولار|يورو|ريال|درهم|دينار|جنيه|ليرة)",
+        "percent word": rf"{DIGIT}\s?(في المائة|في المئة|بالمائة|بالمئة)",
+        "hijri": rf"{DIGIT}\s?هـ",
+    },
 }

@@ -4,6 +4,7 @@ namespace verbalis::languages {
 
 // Each language's folder defines its instance; add a language here.
 // clang-format off
+namespace ar { const Language& language(); }
 namespace cs { const Language& language(); }
 namespace da { const Language& language(); }
 namespace de { const Language& language(); }
@@ -29,10 +30,10 @@ struct Entry {
 };
 
 const Entry kLanguages[] = {
-    {"cs", cs::language},    {"da", da::language}, {"de", de::language}, {"en", en::language}, {"en-gb", en::language},
-    {"en-us", en::language}, {"es", es::language}, {"fr", fr::language}, {"hi", hi::language}, {"is", is::language},
-    {"it", it::language},    {"nb", nb::language}, {"nl", nl::language}, {"pl", pl::language}, {"pt", pt::language},
-    {"sv", sv::language},    {"tr", tr::language}, {"zh", zh::language},
+    {"ar", ar::language},    {"cs", cs::language},    {"da", da::language}, {"de", de::language}, {"en", en::language},
+    {"en-gb", en::language}, {"en-us", en::language}, {"es", es::language}, {"fr", fr::language}, {"hi", hi::language},
+    {"is", is::language},    {"it", it::language},    {"nb", nb::language}, {"nl", nl::language}, {"pl", pl::language},
+    {"pt", pt::language},    {"sv", sv::language},    {"tr", tr::language}, {"zh", zh::language},
 };
 } // namespace
 

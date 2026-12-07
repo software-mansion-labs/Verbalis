@@ -1,4 +1,5 @@
 import type { Language, LanguageHandle } from "./language.ts";
+import { language as ar } from "./ar/arabic.ts";
 import { language as cs } from "./cs/czech.ts";
 import { language as da } from "./da/danish.ts";
 import { language as de } from "./de/german.ts";
@@ -18,6 +19,7 @@ import { language as zh } from "./zh/mandarin.ts";
 
 // Each language's folder defines its instance; add a language here.
 const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
+  ["ar", ar],
   ["cs", cs],
   ["da", da],
   ["de", de],
