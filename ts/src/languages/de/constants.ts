@@ -156,6 +156,11 @@ export const WEAK_NOMINATIVE: ReadonlySet<string> = new Set([
   "ihre", "unsere",
 ]);
 
+// Weekdays, which pass the ending of "am" before them to a date: am Mittwoch (23. September), am Samstag, 8.2.2020
+export const WEEKDAYS: readonly string[] = [
+  "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+];
+
 // ein-words, after which an ordinal takes a mixed ending: ein zweiter, ein drittes
 export const MIXED: ReadonlySet<string> = new Set([
   "ein", "kein", "mein", "dein", "sein", "ihr", "unser", "euer",
@@ -227,7 +232,8 @@ export const ROMAN_CUES: RomanCues = {
     "ludwig", "karl", "friedrich", "wilhelm", "heinrich", "otto", "rudolf", "albrecht", "maximilian", "ferdinand",
     "leopold", "joseph", "franz", "georg", "eduard", "richard", "johannes", "paul", "benedikt", "leo", "pius",
     "gregor", "klemens", "innozenz", "elisabeth", "katharina", "maria", "viktoria", "philipp", "napoleon",
-    "alexander", "nikolaus", "peter", "iwan", "konstantin", "ramses",
+    "alexander", "nikolaus", "peter", "iwan", "konstantin", "ramses", "elizabeth", "gustav", "thutmosis", "alfonso",
+    "charles",
   ]),
   before: new Set([
     "kapitel", "teil", "band", "buch", "akt", "szene", "abschnitt", "artikel", "anhang", "phase", "stufe", "klasse",
@@ -241,7 +247,11 @@ export const ROMAN_CUES: RomanCues = {
 
 // Names with a regnal number which are feminine: Elisabeth die Zweite
 export const FEMININE_NAMES: ReadonlySet<string> = new Set([
-  "elisabeth", "katharina", "maria", "viktoria",
+  "elisabeth", "elizabeth", "katharina", "maria", "viktoria",
+]);
+// Titles between a regnal name and the word which gives it its case: von Papst Pius VI.
+export const TITLES: ReadonlySet<string> = new Set([
+  "papst", "kaiser", "kaiserin", "könig", "königin", "zar", "zarin", "herzog", "fürst", "prinz", "pharao",
 ]);
 
 // --- Notation: how numbers are written ---
@@ -277,7 +287,7 @@ export const PER: Readonly<Record<string, string>> = {
 };
 
 export const NOTATION = notation({
-  groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: ["Uhr"],
+  groupSeparators: ".   '’", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: ["Uhr"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
 });
 

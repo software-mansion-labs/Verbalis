@@ -1,4 +1,5 @@
 import {
+  CoordinatePattern,
   DatePattern,
   DotOrdinalPattern,
   FractionPattern,
@@ -39,7 +40,7 @@ import {
   type Keys,
 } from "../../text/scan.ts";
 import { contains, str, toLower, type Text } from "../../text/strings.ts";
-import { isDigit, isLower, isUpper, toUpper } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isSpace, isUpper, toUpper } from "../../text/unicode.ts";
 import { Case, Gender, Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -69,11 +70,13 @@ import {
   SYMBOLS,
   TIME_WORDS,
   TENS,
+  TITLES,
   TERMS,
   UNITS,
   VERSION_WORDS,
   WEAK,
   WEAK_NOMINATIVE,
+  WEEKDAYS,
   YEAR_CUES,
   ORDINAL_SUFFIXES,
   ROMAN_CUES,
@@ -183,6 +186,18 @@ function digits(text: string): string {
   return join([...text].map((c) => ONES[Number(c)]));
 }
 
+// A regnal number with its article: der Vierzehnte, dem Vierzehnten, den Zweiten, die Zweite, des Dritten
+function regnal(n: bigint, feminine: boolean, c: Case): string {
+  // prettier-ignore
+  const article =
+    c === Case.DATIVE ? (feminine ? "der" : "dem") :
+    c === Case.ACCUSATIVE ? (feminine ? "die" : "den") :
+    c === Case.GENITIVE ? (feminine ? "der" : "des") :
+    feminine ? "die" : "der";
+  const weak = c === Case.NOMINATIVE || (c === Case.ACCUSATIVE && feminine);
+  return `${article} ${upperFirst(ordinal(n, weak ? "e" : "en"))}`;
+}
+
 // "1" said like an article, by case and gender: eine Stunde, mit einem Mal
 function article(c: Case, g: Gender): string {
   // prettier-ignore
@@ -284,7 +299,13 @@ function labelled(context: Context): boolean {
 
 // The ending of an ordinal from the words before it, and the noun it qualifies.
 function resolveEnding(context: Context, noun: string, cues: Cues): void {
-  const before = wordsOf(context.head()).map((word) => toLower(str(stripped(word))));
+  // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
+  const before = wordsOf(context.head())
+    .filter((word) => str(word) !== "(")
+    .map((word) => {
+      const glued = word.length > 2 && str(word).endsWith("Am") && isLower(word[word.length - 3]);
+      return glued ? "am" : toLower(str(stripped(word)));
+    });
 
   // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
   const joining = ["und", "oder", "bis", "sowie"];
@@ -296,9 +317,13 @@ function resolveEnding(context: Context, noun: string, cues: Cues): void {
   }
   const w1 = before.length === 0 ? "" : before[before.length - 1];
   const w2 = before.length < 2 ? "" : before[before.length - 2];
+  // am Mittwoch (23. September), am kommenden Freitag, 3.5.: the ending of "am"
+  const weekday =
+    WEEKDAYS.some((day) => w1.startsWith(day)) &&
+    (w2 === "am" || (before.length > 2 && before[before.length - 3] === "am"));
 
   cues.gender = genderOf(noun);
-  if (WEAK.has(w1) || (w1 === "der" && (DATIVE.has(w2) || GENITIVE.has(w2)))) {
+  if (WEAK.has(w1) || weekday || (w1 === "der" && (DATIVE.has(w2) || GENITIVE.has(w2)))) {
     cues.declension = Declension.WEAK;
     cues.grammaticalCase = Case.DATIVE;
   } else if (WEAK_NOMINATIVE.has(w1)) {
@@ -382,7 +407,12 @@ function cuesOf(match: Match): Cues {
   const counted = capitalized(next) && measure && !month;
   const previous = context.before();
   const times = next === "mal" || previous === "mal";
-  result.year = !times && (YEAR_CUES.has(previous) || !counted);
+  // 1449 €, 1750 °C, +1170: an amount or a signed number is no year
+  const measured =
+    match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.PERCENT || match.kind === Kind.SCALE;
+  const written = context.head();
+  const sign = written.length > 0 && contains("+−±", written[written.length - 1]);
+  result.year = !times && !measured && !sign && (YEAR_CUES.has(previous) || !counted);
   return result;
 }
 
@@ -466,11 +496,14 @@ class AreaCodePattern extends Pattern {
       }
       end = digitsEnd(text, number);
     } else if (length < 6) {
+      // A short first group needs an extension after it: 05361 28-3222, 02671/61-173
+      const first = digitsEnd(text, end + 1);
+      const extended = first >= end + 3 && first + 1 < text.length && text[first] === "-" && isDigit(text[first + 1]);
       const apart =
         length >= 3 &&
         end < text.length &&
         (text[end] === " " || text[end] === "/" || text[end] === "-") &&
-        digitsEnd(text, end + 1) >= end + 4;
+        (first >= end + 4 || extended);
       if (!apart) {
         return undefined;
       }
@@ -555,6 +588,7 @@ class German extends PatternLanguage {
     this.addPattern(new BareDatePattern());
     this.addPattern(new YearMonthPattern());
     this.addPattern(new AreaCodePattern());
+    this.addPattern(new CoordinatePattern());
     this.addPattern(new SecondsPattern(SECONDS_SUFFIXES, true));
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
     this.addPattern(new UnitAfterPattern(new ScalePattern(NOTATION)));
@@ -659,7 +693,19 @@ class German extends PatternLanguage {
       return this.#readSeconds(match);
     }
     if (match.numbers.length === 2) {
-      const decimal = match.separator === "." && match.suffix === "";
+      // 10.30/13.30 Uhr: a clock time before a slash and another
+      const tail = match.context.tail();
+      let next = skipSpace(tail, 0);
+      next = next < tail.length && tail[next] === "/" ? skipSpace(tail, next + 1) : tail.length;
+      const hours = digitsEnd(tail, next);
+      const minutes = hours < tail.length && tail[hours] === "." ? digitsEnd(tail, hours + 1) : hours;
+      const paired =
+        hours > next &&
+        hours - next <= 2 &&
+        minutes === hours + 3 &&
+        match.numbers[1].integer.length === 2 &&
+        str(tail, skipSpace(tail, minutes)).startsWith("Uhr");
+      const decimal = match.separator === "." && match.suffix === "" && !paired;
       // mit 31:32 (15:21): a score, read by its own pattern; but um 15:21, Spiel (Montag, 18:00)
       const score =
         match.separator === ":" &&
@@ -711,27 +757,55 @@ class German extends PatternLanguage {
     const n = value(match.numbers[0]);
     const role = romanRole(match, ROMAN_CUES);
     if (role === undefined) {
-      return undefined;
+      // After another capitalized word, a numeral of two or more of I, V, X is a cardinal: Werder Bremen II (the
+      // reserve team), Bayern II, Überbrückungshilfe III
+      const head = match.context.head();
+      let end = head.length;
+      while (end > 0 && isSpace(head[end - 1])) {
+        end--;
+      }
+      let start = end;
+      while (start > 0 && isAlpha(head[start - 1])) {
+        start--;
+      }
+      const numeral = match.numbers[0].span;
+      const length = numeral.end - numeral.begin;
+      const letters = match.context
+        .text()
+        .slice(0, length)
+        .every((c) => c === "I" || c === "V" || c === "X");
+      if (length < 2 || !letters) {
+        return undefined;
+      }
+      // A name it doesn't follow as written: after a bracket, "(Thutmosis III.", or in the genitive, "Thutmosis’ III.",
+      // "Ludwigs XIV."
+      const previous = match.context.before();
+      if (ROMAN_CUES.names.has(previous)) {
+        const genitive = end > 0 && (head[end - 1] === "'" || head[end - 1] === "’");
+        return regnal(n, FEMININE_NAMES.has(previous), genitive ? Case.GENITIVE : Case.NOMINATIVE);
+      }
+      if (previous.endsWith("s") && ROMAN_CUES.names.has(previous.slice(0, -1))) {
+        return regnal(n, false, Case.GENITIVE);
+      }
+      if (start === end || end === head.length || !isUpper(head[start])) {
+        return undefined;
+      }
+      return cardinal(n) + match.suffix;
     }
     switch (role) {
       case RomanRole.NAME: {
-        // Ludwig der Vierzehnte, unter Ludwig dem Vierzehnten, für Wilhelm den Zweiten, Elisabeth die Zweite
-        const feminine = FEMININE_NAMES.has(match.context.before());
-        const dative = DATIVE.has(match.context.before(2));
-        const accusative = ACCUSATIVE.has(match.context.before(2));
-        const article = dative
-          ? feminine
-            ? "der"
-            : "dem"
-          : accusative
-            ? feminine
-              ? "die"
-              : "den"
-            : feminine
-              ? "die"
-              : "der";
-        const words = ordinal(n, dative || (accusative && !feminine) ? "en" : "e");
-        return `${article} ${upperFirst(words)}`;
+        // Ludwig der Vierzehnte, unter Ludwig dem Vierzehnten, für Wilhelm den Zweiten, Elisabeth die Zweite; after a
+        // title, the word before it: von Papst Pius dem Sechsten; after "des" or a genitive name: des Preußenkönigs
+        // Friedrich des Zweiten, Thutmosis’ des Dritten
+        const context = match.context;
+        const governing = context.before(TITLES.has(context.before(2)) ? 3 : 2);
+        let c = caseAfter(governing);
+        const head = str(context.head()).replace(/ +$/, "");
+        const genitive = head.endsWith("’") || head.endsWith("'") || [2, 3, 4].some((k) => context.before(k) === "des");
+        if (c === Case.NOMINATIVE && genitive) {
+          c = Case.GENITIVE;
+        }
+        return regnal(n, FEMININE_NAMES.has(context.before()), c);
       }
       case RomanRole.AFTER:
         // im XX. Jahrhundert: an ordinal, as im 20. Jahrhundert
@@ -741,13 +815,26 @@ class German extends PatternLanguage {
     }
   }
 
+  protected override readCoordinate(match: Match): string | undefined {
+    // 40°34'15": vierzig Grad vierunddreißig Minuten fünfzehn Sekunden
+    const words = match.numbers.map((number, i) => {
+      const unit = UNITS[i === 0 ? "°" : i === 1 ? "min" : "s"];
+      const one = value(number) === 1n;
+      return `${one && i > 0 ? "eine" : cardinal(value(number))} ${one ? unit.one : unit.many}`;
+    });
+    return join(words);
+  }
+
   protected override readDecade(match: Match): string | undefined {
-    // 90er, 90ern: neunziger, neunzigern; 1990er: neunzehnhundertneunziger
+    // 90er, 90ern: neunziger, neunzigern; 1990er: neunziger, as said, but 1850er: achtzehnhundertfünfziger
     const digits = match.numbers[0].integer;
+    const n = value(match.numbers[0]);
     const number =
       digits.length > 1 && digits[0] === "0"
-        ? `null${cardinal(value(match.numbers[0]))}`
-        : year(value(match.numbers[0]));
+        ? `null${cardinal(n)}`
+        : n > 1900n && n < 2000n
+          ? cardinal(n % 100n)
+          : year(n);
     let words = number + match.suffix;
     if (cuesOf(match).capitalized) {
       words = upperFirst(words);
@@ -756,9 +843,13 @@ class German extends PatternLanguage {
   }
 
   protected override readCompound(match: Match): string | undefined {
-    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung
+    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung; the end of a score: 2:1-Heimsieg (eins)
     const number = match.numbers[0];
-    let words = number.fraction === "" && !number.grouped ? stem(value(number)) : this.readNumber(number, match);
+    const head = str(match.context.head());
+    const zu = this.joiners().score;
+    const score = head.endsWith(zu) && isDigit(head.at(-zu.length - 1));
+    let words =
+      number.fraction === "" && !number.grouped && !score ? stem(value(number)) : this.readNumber(number, match);
     if (capitalized(match.suffix)) {
       words = upperFirst(words);
       return `${words}-${match.suffix}`;
@@ -833,7 +924,7 @@ class German extends PatternLanguage {
     return `${this.readNumber(number, match)} ${unit.many}`;
   }
 
-  // ein Fünftel, drei Achtel, ein Zwanzigstel, ein Hundertstel; else drei durch sieben. After a whole number, a half is
+  // ein Fünftel, drei Achtel, ein Zwanzigstel, ein Hundertstel; else drei/sieben. After a whole number, a half is
   // einhalb: zweieinhalb. The "ein" is the article of a neuter noun (das Drittel): von einem Achtel.
   #fraction(match: Match, grammaticalCase: Case): string {
     const [a, b] = fractionOf(match);
@@ -856,8 +947,14 @@ class German extends PatternLanguage {
       return `${year(a)} ${second.length === 2 ? cardinal(b) : year(b)}`;
     }
 
+    // Unmarked: alone, a division (drei durch sieben); in a text, two numbers apart (Saison 20/21, Meiderich 06/95)
     if (b < 3n || a >= b || !isMarkedFraction(match, FRACTION_WORDS)) {
-      return `${cardinal(a)} durch ${cardinal(b)}`;
+      const head = str(match.context.head());
+      if ((head === "" || head === `${this.joiners().minus} `) && match.context.tail().length === 0) {
+        return `${cardinal(a)} durch ${cardinal(b)}`;
+      }
+      const read = (n: string) => (n.length > 1 && n[0] === "0" ? digits(n) : cardinal(parseValue(n) as bigint));
+      return `${read(first)}/${read(second)}`;
     }
     let denominator = ordinal(b, "el");
     if (b === 100n || b === 1000n) {
