@@ -59,6 +59,10 @@
       "types": "./dist/hi.d.ts",
       "default": "./dist/hi.js"
     },
+    "./id": {
+      "types": "./dist/id.d.ts",
+      "default": "./dist/id.js"
+    },
     "./is": {
       "types": "./dist/is.d.ts",
       "default": "./dist/is.js"

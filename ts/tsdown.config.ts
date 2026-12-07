@@ -10,6 +10,7 @@ const LANGUAGES = {
   es: "spanish",
   fr: "french",
   hi: "hindi",
+  id: "indonesian",
   is: "icelandic",
   it: "italian",
   ja: "japanese",

@@ -1,0 +1,43 @@
+#include "test.h"
+#include "verbalize.h"
+
+namespace verbalis::test {
+
+REGISTER_TEST(numbers_id_test) {
+  ASSERT_EQUALS(
+      U"Pada tujuh belas Agustus seribu sembilan ratus empat puluh lima, pukul delapan tiga puluh WIB, harganya "
+      U"sepuluh ribu rupiah atau sepuluh ribu rupiah.",
+      verbalize("id", U"Pada 17 Agustus 1945, pukul 08.30 WIB, harganya Rp 10.000 atau Rp10 ribu.",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(U"HUT ketujuh puluh delapan, abad kedua puluh satu, juara pertama dan Perang Dunia Kedua.",
+                verbalize("id", U"HUT ke-78, abad ke-21, juara ke-1 dan Perang Dunia II.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Inflasi tiga koma dua lima persen, naik seribu lima ratus dari sebelas ribu menjadi satu juta orang.",
+                verbalize("id", U"Inflasi 3,25 persen, naik 1.500 dari 11.000 menjadi 1.000.000 orang.",
+                          only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"Rabu (tujuh belas Agustus seribu sembilan ratus empat puluh lima) dan Sabtu (delapan belas November).",
+      verbalize("id", U"Rabu (17/8/1945) dan Sabtu (18/11).", only(&Options::numbers)));
+  // A pair of goals in a text of sport is a score, but not before a unit
+  ASSERT_EQUALS(
+      U"Persib menang dua satu di laga itu, suhu dua puluh empat sampai tiga puluh dua derajat Celsius, jarak "
+      U"sepuluh sampai lima belas kilometer.",
+      verbalize("id", U"Persib menang 2-1 di laga itu, suhu 24-32 °C, jarak 10-15 km.", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"UU Nomor dua belas tahun dua ribu sebelas, dua pertiga warga, tiga setengah jam, lima juta dolar AS dan "
+      U"sepuluh koma lima juta euro.",
+      verbalize("id", U"UU Nomor 12/2011, 2/3 warga, 3 1/2 jam, US$ 5 juta dan €10,5 juta.", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"dan lain-lain, dan sebagainya, yang, tersebut, Jalan Sudirman nomor lima, kecepatan delapan puluh "
+      U"kilometer per jam.",
+      verbalize("id", U"dll., dsb., yg, tsb., Jl. Sudirman No. 5, kecepatan 80 km/jam.", Options{}));
+  ASSERT_EQUALS(
+      U"tahun seribu sembilan ratus sembilan puluhan, Paus Yohanes Paulus Kedua, bab tiga, pukul sembilan belas "
+      U"hingga dua puluh dua WIB.",
+      verbalize("id", U"tahun 1990-an, Paus Yohanes Paulus II, bab III, pukul 19.00 hingga 22.00 WIB.",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(U"tiga puluh September sampai tujuh Oktober, sahabat-sahabat, sepuluh ribu rupiah",
+                verbalize("id", U"30 September-7 Oktober, sahabat2, Rp10.000,-", Options{}));
+  return true;
+}
+
+} // namespace verbalis::test

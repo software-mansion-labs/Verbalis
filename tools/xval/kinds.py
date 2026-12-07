@@ -110,6 +110,18 @@ LANGUAGES = {
         "percent word": rf"{DIGIT}\s?(في المائة|في المئة|بالمائة|بالمئة)",
         "hijri": rf"{DIGIT}\s?هـ",
     },
+    "id": {
+        "date with month": rf"{DIGIT}{{1,2}} (Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)",
+        "day and month": rf"\(\s?{DIGIT}{{1,2}}/{DIGIT}{{1,2}}(/{DIGIT}{{2,4}})?\s?\)",
+        "time word": rf"\b(pukul|jam|pkl\.?) {DIGIT}|{DIGIT}[.:]{DIGIT}{{2}} (WIB|WITA|WIT)\b",
+        "ordinal": rf"\b[Kk]e-({DIGIT}+|[IVXLC]+)\b",
+        "decade word": rf"{DIGIT}0-?an\b",
+        "abbreviation": r"\b(dll\.?|dsb\.?|dst\.|dkk\.?|tsb\.?|yg|No\.|Jl\.|Jln\.|hlm\.|dr\.|Dr\.|Prof\.|Ir\.|s\.d\.|s/d|a\.n\.)",
+        "scale": rf"{DIGIT}\s?(ribu|juta|miliar|milyar|triliun|rb|jt)\b",
+        "money word": rf"(Rp\.?|US\$|USD|IDR)\s?{DIGIT}|{DIGIT}\s?(rupiah|dolar|euro)\b",
+        "law number": rf"\b(Nomor|No\.?|UU|PP|Perpres|Perda|Permen\w*)\s{DIGIT}{{1,3}}/{DIGIT}{{4}}\b",
+        "regnal": r"\b(Elizabeth|Charles|Paulus|Buwono|Hamengkubuwono|Pakubuwono|Dunia) [IVX]+\b|\babad [IVXL]+\b",
+    },
     "ja": {
         "full-width digit": r"[０-９]",
         "grouped": rf"{DIGIT},{DIGIT}{{3}}",
