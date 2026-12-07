@@ -171,10 +171,11 @@ export const PRIME_UNITS: Readonly<Record<Prime, Forms>> = {
   [Prime.FOOT]: { one: "pie", many: "pies" },   [Prime.INCH]: INCH,
 };
 
-// Each scale by its singular: millones -> millón
+// Each scale by its singular: millones -> millón; $44 mil millones, US$350 millardos
 export const SCALES: Readonly<Record<string, string>> = {
   millones: "millón", millón: "millón", billones: "billón", billón: "billón",
   mil: "mil",         k: "mil",         K: "mil",         mn: "millón",
+  "mil millones": "mil millones", millardos: "millardo", millardo: "millardo",
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
@@ -194,8 +195,8 @@ export const UNITS: Readonly<Record<string, Forms>> = {
   "W":    { one: "vatio", many: "vatios" },                 "kW":   { one: "kilovatio", many: "kilovatios" },
   "V":    { one: "voltio", many: "voltios" },               "km/h": { one: "kilómetro por hora", many: "kilómetros por hora" },
   "MPH":  { one: "milla por hora", many: "millas por hora" }, "mph": { one: "milla por hora", many: "millas por hora" },
-  "°C":   { one: "grado Celsius", many: "grados Celsius" }, "°F": { one: "grado Fahrenheit", many: "grados Fahrenheit" }, "°":    { one: "grado", many: "grados" },
-  "° C": { one: "grado Celsius", many: "grados Celsius" }, "° F": { one: "grado Fahrenheit", many: "grados Fahrenheit" },
+  "°C":   { one: "grado centígrado", many: "grados centígrados" }, "°F": { one: "grado Fahrenheit", many: "grados Fahrenheit" }, "°":    { one: "grado", many: "grados" },
+  "° C": { one: "grado centígrado", many: "grados centígrados" }, "° F": { one: "grado Fahrenheit", many: "grados Fahrenheit" },
   "°c": { one: "grado centígrado", many: "grados centígrados" }, "° c": { one: "grado centígrado", many: "grados centígrados" },
   K: { one: "kelvin", many: "kelvin" },                 "°K": { one: "kelvin", many: "kelvin" },  "° K": { one: "kelvin", many: "kelvin" },
   "°k": { one: "grado kelvin", many: "grados kelvin" },   "° k": { one: "grado kelvin", many: "grados kelvin" },
@@ -213,6 +214,9 @@ export const UNITS: Readonly<Record<string, Forms>> = {
 };
 
 export const FRACTION_WORDS: ReadonlySet<string> = new Set(["de", "del"]);
+
+// Words before two numbers with a slash which make them a pair, not a fraction: temporada 97/98, Fase 2/3
+export const PAIR_WORDS: ReadonlySet<string> = new Set(["temporada", "campaña", "fase"]);
 
 // Words before a day and month which mark them as a date: el 3/5, del 3/5 al 7/5 (a bare 3/5 is a fraction)
 export const DATE_WORDS: ReadonlySet<string> = new Set([
@@ -255,7 +259,7 @@ export const YEAR_WORDS: ReadonlySet<string> = new Set(["en", "de", "del", "desd
 export const STOP_WORDS: ReadonlySet<string> = new Set([
   "de", "del", "en", "con", "por", "para", "sin", "que", "y", "e", "o", "u", "a", "al", "los",
   "las", "el", "la", "lo", "un", "una", "unos", "unas", "es", "son", "era", "sea", "pero", "como",
-  "más", "menos", "hasta", "desde", "entre", "sobre", "contra", "hacia", "tras", "según", "durante",
+  "más", "menos", "hasta", "desde", "entre", "sobre", "contra", "hacia", "tras", "ante", "según", "durante",
   "mediante", "cada", "toda", "todas", "todo", "todos", "esta", "estas", "este", "estos", "esa",
   "esas", "ese", "esos", "otra", "otras", "otro", "otros", "nada", "ya", "ahora", "cuando", "donde",
   "mientras", "muy", "casi", "también", "así", "se", "le", "les", "me", "te", "nos", "esquina",
@@ -266,7 +270,7 @@ export const ROMAN_CUES: RomanCues = {
   names: new Set([
     "felipe", "juan", "carlos", "alfonso", "fernando", "isabel", "enrique", "pedro", "jaime", "sancho", "luis",
     "benedicto", "pío", "pablo", "león", "gregorio", "clemente", "inocencio", "eduardo", "jorge", "guillermo",
-    "napoleón", "ramsés", "juana", "maría", "catalina", "leonor", "victoria",
+    "napoleón", "ramsés", "amadeo", "basilio", "juana", "maría", "catalina", "leonor", "victoria",
   ]),
   before: new Set([
     "capítulo", "tomo", "libro", "acto", "título", "parte", "volumen", "temporada", "fase", "siglo", "año", "siglos",
@@ -318,7 +322,7 @@ export const JOINERS: Joiners = {
 export const SPORT_WORDS: Keys = [
   "partido", "gol", "marcador", "ganó", "ganar", "ganaron", "venci", "vencer", "empat", "derrot",
   "victoria", "triunf", "impus", "impone", "cayó", "superó", "encuentro", "jornada", "torneo", "liga",
-  "selección", "canasta", "anotación", "clasificatoria", "duelo", "fútbol",
+  "selección", "canasta", "anotación", "clasificatoria", "duelo", "fútbol", "copa",
 ];
 
 // 14/07/2023, 31/12/99
@@ -331,6 +335,9 @@ export const PHONE_FORMATS = [
   // 123-123-5678, 1234-5678: Latin American numbers
   phoneFormat({ groups: [[3, 3], [3, 3], [4, 4]], separators: "-", boundaries: ".,-", closing: "-" }),
   phoneFormat({ groups: [[4, 4], [4, 4]], separators: "-", boundaries: ".,-/", closing: "-/" }),
+  // 2983-646318, 0800-222-3294: an area code of four digits
+  phoneFormat({ groups: [[4, 4], [6, 6]], separators: "-", boundaries: ".,-", closing: "-" }),
+  phoneFormat({ groups: [[4, 4], [3, 3], [4, 4]], separators: "-", boundaries: ".,-", closing: "-" }),
 ];
 
 // Words before a phone number written with spaces, which else reads as numbers: llame al 600 123 456
@@ -341,13 +348,15 @@ export const PHONE_WORDS: ReadonlySet<string> = new Set([
 // 1º, 2 ª, 4.º, 1.ª, 1.ᵉʳ, 1.°: a sign, possibly after a space or a dot
 export const ORDINAL_SIGNS: Keys = ["º", "ª", ".º", ".ª", "ᵉʳ", ".ᵉʳ", ".°", "°"];
 
-// Articles before 2° which make it an ordinal (el 2° lugar), not degrees (a 30°), and the feminine ones (la 6°)
+// Words before 2° which make it an ordinal (el 2° lugar, viernes 1°, artículo 1°), not degrees (a 30°), and the
+// feminine ones (la 6°, Comisaría 1°)
 export const ORDINAL_ARTICLES: ReadonlySet<string> = new Set([
   "el", "la", "del", "al", "su", "este", "esta", "nuestro",
-  "nuestra",
+  "nuestra", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo", "artículo",
+  "comisaría",
 ]);
 export const FEMININE_ORDINAL_ARTICLES: ReadonlySet<string> = new Set([
-  "la", "esta", "nuestra",
+  "la", "esta", "nuestra", "comisaría",
 ]);
 // Nouns after 2° which make it an ordinal: 2° lugar, 1° piso
 export const ORDINAL_NOUNS: ReadonlySet<string> = new Set([

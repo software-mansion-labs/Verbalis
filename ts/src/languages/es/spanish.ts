@@ -44,7 +44,7 @@ import {
   skipSpace,
 } from "../../text/scan.ts";
 import { contains, size, str, toLower, type Text } from "../../text/strings.ts";
-import { isAlpha, isDigit, isLower, isSpace, isWord } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isSpace, isUpper, isWord } from "../../text/unicode.ts";
 import { Prime, type Forms } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -78,6 +78,7 @@ import {
   ORDINAL_SIGNS,
   ORDINAL_SUFFIXES,
   ORDINAL_TENS,
+  PAIR_WORDS,
   PHONE_FORMATS,
   PHONE_WORDS,
   SCALES,
@@ -308,6 +309,9 @@ function feminine(noun: string): boolean {
   let singular = word;
   if (word.endsWith("iones")) {
     singular = `${word.slice(0, -5)}ión`;
+  } else if (word.endsWith("des")) {
+    // unidades, actitudes
+    singular = word.slice(0, -2);
   } else if (word.endsWith("as") || word.endsWith("es")) {
     singular = singular.slice(0, -1);
   }
@@ -790,6 +794,10 @@ class Spanish extends PatternLanguage {
     if (a === 24n && b === 7n) {
       return "veinticuatro siete";
     }
+    // temporada 97/98: noventa y siete noventa y ocho
+    if (match.numbers.length === 2 && PAIR_WORDS.has(match.context.before())) {
+      return `${cardinal(a)} ${cardinal(b)}`;
+    }
     // Not a number with its year (117/2004) or a code (023/2006, 8/12-2K, SUP-REC-15/2011)
     const previous = match.context.before();
     const year = a > 1n && isYearValue(b, 1900n, 2099n);
@@ -892,9 +900,15 @@ class Spanish extends PatternLanguage {
       if (!fitsClock(match) || decimal || ((morning || evening) && hours > 12n)) {
         return undefined;
       }
-      // cinco y dos, doce y cuarto, trece y media; 16:00 h: dieciséis horas
+      // cinco y dos, doce y cuarto, nueve y media; 16:00 h: dieciséis horas; before hours, the minutes as a number:
+      // 10:30 hs (diez treinta horas), 9:30 horas (nueve treinta horas), 8:05 hrs (ocho cero cinco horas); but 2.30 h
+      // (dos y media)
+      const clock =
+        (hour && match.suffix !== "h" && match.suffix !== "h.") || toLower(match.context.after()) === "horas";
       if (minutes === 0n && hour) {
         words += hours === 1n ? " hora" : " horas";
+      } else if (minutes !== 0n && clock && !morning && !evening) {
+        words += `${minutes < 10n ? " cero " : " "}${cardinal(minutes)}${hour ? " horas" : ""}`;
       } else if (minutes !== 0n) {
         words += ` y ${minutes === 15n ? "cuarto" : minutes === 30n ? "media" : cardinal(minutes)}`;
       }
@@ -933,6 +947,28 @@ class Spanish extends PatternLanguage {
       const words = ordinal(n, previous === "la" || previous === "las");
       return words.endsWith("primero") || words.endsWith("tercero") ? words.slice(0, -1) : words;
     }
+    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more is a number; but
+    // not after a capitalized article or other stop word: La CD (a committee) stays as written
+    const head = match.context.head();
+    const words = wordsOf(head);
+    if (
+      role === undefined &&
+      match.text.length >= 2 &&
+      n < 1000n &&
+      head[head.length - 1] === " " &&
+      words.length > 0
+    ) {
+      const word = words[words.length - 1];
+      const letter = word.findIndex((c) => isAlpha(c));
+      if (
+        letter >= 0 &&
+        isUpper(word[letter]) &&
+        isAlpha(word[word.length - 1]) &&
+        !STOP_WORDS.has(toLower(word.slice(letter).join("")))
+      ) {
+        return cardinal(n);
+      }
+    }
     // Years reach 3999: año MCMLXXXIX
     if (role === undefined || (n >= 1000n && role !== RomanRole.BEFORE)) {
       return undefined;
@@ -966,12 +1002,18 @@ class Spanish extends PatternLanguage {
     // primer piso
     const suffix = match.suffix;
     const after = match.context.after();
-    const degree = suffix.endsWith("°");
+    // 11º fecha, su 56° semana, la 2° Regimiento: a listed noun after it outweighs the article
+    const degree = suffix.endsWith("°") || suffix.endsWith("º");
     const article = ORDINAL_ARTICLES.has(match.context.before());
-    const feminineNoun = article ? FEMININE_ORDINAL_ARTICLES.has(match.context.before()) : feminine(after);
+    const noun = ORDINAL_NOUNS.has(toLower(after));
+    const feminineNoun = noun
+      ? feminine(after)
+      : article
+        ? FEMININE_ORDINAL_ARTICLES.has(match.context.before())
+        : suffix.endsWith("°") && feminine(after);
     let words = ordinal(n, suffix.endsWith("a") || suffix.endsWith("ª") || (degree && feminineNoun));
     // 3.º día: tercer día, but 1º Ciclo, a name, stays primero
-    const beforeNoun = !feminineNoun && ORDINAL_NOUNS.has(degree ? toLower(after) : after);
+    const beforeNoun = !feminineNoun && (suffix.endsWith("°") ? noun : ORDINAL_NOUNS.has(after));
     if (suffix.endsWith("er") || suffix.endsWith("ᵉʳ") || beforeNoun) {
       // 11.ᵉʳ: decimoprimer, as undécimo has no short form
       if (words.endsWith("undécimo")) {
@@ -986,7 +1028,12 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readDecade(match: Match): string | undefined {
-    return `${this.readNumber(match.numbers[0], match)}s`; // los 80s: los ochentas
+    // los 80s, los 1980s: los ochenta; but iPhone 6s, los 7s
+    const n = value(match.numbers[0]);
+    if (n % 10n || n === 0n) {
+      return `${this.readNumber(match.numbers[0], match)}s`;
+    }
+    return n > 1900n && n < 2000n ? cardinal(n % 100n) : this.readNumber(match.numbers[0], match);
   }
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
@@ -1051,6 +1098,11 @@ class Spanish extends PatternLanguage {
     if (match.unit === "s" && !match.text.includes(" ")) {
       return undefined;
     }
+    // 2020 ha recaído: the verb before a participle, not hectares
+    const next = toLower(match.context.after());
+    if (match.unit === "ha" && (next.endsWith("ado") || next.endsWith("ido") || next.endsWith("ído"))) {
+      return undefined;
+    }
     const unit = UNITS[match.unit];
     // 4,51/s: cuatro coma cincuenta y uno por segundo
     const one = unit.one.startsWith("por ") ? One.UNO : feminine(firstWord(unit.one)) ? One.UNA : One.UN;
@@ -1058,8 +1110,38 @@ class Spanish extends PatternLanguage {
   }
 
   // 10-17 años keeps its hyphen, but a score is "a": ganó 2-0 (dos a cero)
-  protected override readRange(_from: Numeral, _to: Numeral, match: Match): string {
-    return isScore(match, SPORT_WORDS) ? this.joiners().score : this.joiners().range;
+  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero); a code keeps its hyphen: 14-2b, 0810-666,
+  // 4,5-5,5, 18:30-20:30, 6-4/6-3
+  protected override readRange(from: Numeral, to: Numeral, match: Match): string {
+    const head = match.context.head();
+    const tail = match.context.tail();
+    const start = head.length - from.integer.length;
+    const end = to.integer.length;
+    const glued = (text: Text, i: number, after: boolean): boolean => {
+      const c = text[i];
+      const digitNext = after && i + 1 < text.length && isDigit(text[i + 1]);
+      return isAlpha(c) || contains("-/", c) || (contains(".,:", c) && (!after || digitNext));
+    };
+    const code =
+      (start > 0 && glued(head, start - 1, false)) ||
+      (end < tail.length && glued(tail, end, true)) ||
+      from.integer[0] === "0" ||
+      from.integer.length > 4 ||
+      to.integer.length > 4 ||
+      (from.integer.length === 4 && to.integer.length === 1); // 2009-1: a term
+    // 2022-23: the end year in full, dos mil veintidós a dos mil veintitrés
+    const year = value(from);
+    const shortYear =
+      from.integer.length === 4 &&
+      to.integer.length === 2 &&
+      isYearValue(year, 1900n, 2099n) &&
+      value(to) > year % 100n;
+    if (shortYear && !code) {
+      return `${this.joiners().score}${cardinal(year - (year % 100n))} `;
+    }
+    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22
+    const falling = value(to) <= value(from);
+    return code || (falling && !isScore(match, SPORT_WORDS)) ? this.joiners().range : this.joiners().score;
   }
 
   // 1'34"704: un minuto treinta y cuatro segundos y setecientas cuatro milésimas; 2h 08'29": dos horas ocho minutos
@@ -1080,7 +1162,8 @@ class Spanish extends PatternLanguage {
   // An amount with its scale: dos millones, cinco mil
   #scaled(number: Numeral, match: Match): string {
     const scale = SCALES[match.scale];
-    const word = scale === "mil" || isOne(number) ? scale : `${scale.slice(0, -2)}ones`;
+    const mil = scale === "mil" || scale === "mil millones";
+    const word = mil || isOne(number) ? scale : scale.endsWith("ón") ? `${scale.slice(0, -2)}ones` : `${scale}s`; // millardos
     return `${numberWith(number, One.UN)} ${word}`;
   }
 }

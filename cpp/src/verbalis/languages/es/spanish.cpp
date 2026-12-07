@@ -234,6 +234,8 @@ bool feminine(std::u32string_view noun) {
   std::u32string singular = word;
   if (word.ends_with(U"iones")) {
     singular = word.substr(0, word.size() - 5) + U"ión";
+  } else if (word.ends_with(U"des")) { // unidades, actitudes
+    singular = word.substr(0, word.size() - 2);
   } else if (word.ends_with(U"as") || word.ends_with(U"es")) {
     singular.pop_back();
   }
@@ -665,6 +667,10 @@ protected:
     if (a == 24 && b == 7) {
       return U"veinticuatro siete";
     }
+    // temporada 97/98: noventa y siete noventa y ocho
+    if (match.numbers.size() == 2 && kPairWords.contains(match.context.before())) {
+      return cardinal(a) + U" " + cardinal(b);
+    }
     // Not a number with its year (117/2004) or a code (023/2006, 8/12-2K, SUP-REC-15/2011)
     std::u32string previous = match.context.before();
     bool year = a > 1 && is_year_value(b, 1900, 2099);
@@ -767,9 +773,14 @@ protected:
       if (!fits_clock(match) || decimal || ((morning || evening) && hours > 12)) {
         return std::nullopt;
       }
-      // cinco y dos, doce y cuarto, trece y media; 16:00 h: dieciséis horas
+      // cinco y dos, doce y cuarto, nueve y media; 16:00 h: dieciséis horas; before hours, the minutes as a number:
+      // 10:30 hs (diez treinta horas), 9:30 horas (nueve treinta horas), 8:05 hrs (ocho cero cinco horas); but 2.30 h
+      // (dos y media)
+      bool clock = (hour && match.suffix != U"h" && match.suffix != U"h.") || strings::to_lower(next) == U"horas";
       if (minutes == 0 && hour) {
         words += hours == 1 ? U" hora" : U" horas";
+      } else if (minutes && clock && !morning && !evening) {
+        words += (minutes < 10 ? U" cero " : U" ") + cardinal(minutes) + (hour ? U" horas" : U"");
       } else if (minutes) {
         words += U" y " + (minutes == 15 ? U"cuarto" : minutes == 30 ? U"media" : cardinal(minutes));
       }
@@ -808,6 +819,20 @@ protected:
       std::u32string words = ordinal(n, previous == U"la" || previous == U"las");
       return words.ends_with(U"primero") || words.ends_with(U"tercero") ? words.substr(0, words.size() - 1) : words;
     }
+    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more is a number; but
+    // not after a capitalized article or other stop word: La CD (a committee) stays as written
+    auto words = words_of(match.context.head());
+    if (!role && match.text.size() >= 2 && n < 1000 && match.context.head().ends_with(U' ') && !words.empty()) {
+      std::u32string_view word = words.back();
+      size_t letter = 0;
+      while (letter < word.size() && !unicode::isalpha(word[letter])) {
+        letter++;
+      }
+      if (letter < word.size() && unicode::isupper(word[letter]) && unicode::isalpha(word.back()) &&
+          !kStopWords.contains(strings::to_lower(word.substr(letter)))) {
+        return cardinal(n);
+      }
+    }
     // Years reach 3999: año MCMLXXXIX
     if (!role || (n >= 1000 && role != RomanRole::BEFORE)) {
       return std::nullopt;
@@ -817,11 +842,11 @@ protected:
         return n <= 10 ? ordinal(n, kFeminineNames.contains(previous)) : cardinal(n);
       case RomanRole::AFTER: { // la Segunda Guerra, el primer congreso, el vigesimotercer festival
         bool feminine = kFeminineRomanNouns.contains(strings::to_lower(match.context.after()));
-        std::u32string words = ordinal(n, feminine);
-        if (!feminine && (words.ends_with(U"primero") || words.ends_with(U"tercero"))) {
-          words.pop_back();
+        std::u32string reading = ordinal(n, feminine);
+        if (!feminine && (reading.ends_with(U"primero") || reading.ends_with(U"tercero"))) {
+          reading.pop_back();
         }
-        return words;
+        return reading;
       }
       default: // siglo quinto, Vaticano segundo, but siglo veintiuno; capítulo cuatro
         return (previous.starts_with(U"siglo") || previous == U"vaticano") && n <= 10 ? ordinal(n, false) : cardinal(n);
@@ -840,11 +865,16 @@ protected:
     // primer piso
     std::u32string_view suffix = match.suffix;
     std::u32string after = match.context.after();
-    bool degree = suffix.ends_with(U'°'), article = kOrdinalArticles.contains(match.context.before());
-    bool feminine_noun = article ? kFeminineOrdinalArticles.contains(match.context.before()) : feminine(after);
+    // 11º fecha, su 56° semana, la 2° Regimiento: a listed noun after it outweighs the article
+    bool degree = suffix.ends_with(U'°') || suffix.ends_with(U'º'),
+         article = kOrdinalArticles.contains(match.context.before());
+    bool noun = kOrdinalNouns.contains(strings::to_lower(after));
+    bool feminine_noun = noun    ? feminine(after) :
+                         article ? kFeminineOrdinalArticles.contains(match.context.before()) :
+                                   suffix.ends_with(U'°') && feminine(after);
     std::u32string words = ordinal(n, suffix.ends_with(U'a') || suffix.ends_with(U'ª') || (degree && feminine_noun));
     // 3.º día: tercer día, but 1º Ciclo, a name, stays primero
-    bool before_noun = !feminine_noun && kOrdinalNouns.contains(degree ? strings::to_lower(after) : after);
+    bool before_noun = !feminine_noun && (suffix.ends_with(U'°') ? noun : kOrdinalNouns.contains(after));
     if (suffix.ends_with(U"er") || suffix.ends_with(U"ᵉʳ") || before_noun) {
       // 11.ᵉʳ: decimoprimer, as undécimo has no short form
       if (words.ends_with(U"undécimo")) {
@@ -860,7 +890,12 @@ protected:
   }
 
   std::optional<std::u32string> read_decade(const Match& match) const override {
-    return read_number(match.numbers[0], match) + U"s"; // los 80s: los ochentas
+    // los 80s, los 1980s: los ochenta; but iPhone 6s, los 7s
+    uint64_t n = value(match.numbers[0]);
+    if (n % 10 || n == 0) {
+      return read_number(match.numbers[0], match) + U"s";
+    }
+    return n > 1900 && n < 2000 ? cardinal(n % 100) : read_number(match.numbers[0], match);
   }
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {
@@ -925,15 +960,41 @@ protected:
     if (match.unit == U"s" && match.text.find(U' ') == std::u32string_view::npos) {
       return std::nullopt;
     }
+    // 2020 ha recaído: the verb before a participle, not hectares
+    std::u32string next = strings::to_lower(match.context.after());
+    if (match.unit == U"ha" && (next.ends_with(U"ado") || next.ends_with(U"ido") || next.ends_with(U"ído"))) {
+      return std::nullopt;
+    }
     const Forms& unit = kUnits.at(std::u32string(match.unit));
     // 4,51/s: cuatro coma cincuenta y uno por segundo
     One one = unit.one.starts_with(U"por ") ? One::UNO : feminine(first_word(unit.one)) ? One::UNA : One::UN;
     return number_with(number, one) + U" " + (is_one(number) ? unit.one : unit.many);
   }
 
-  // 10-17 años keeps its hyphen, but a score is "a": ganó 2-0 (dos a cero)
-  std::u32string read_range(const Number& /*from*/, const Number& /*to*/, const Match& match) const override {
-    return is_score(match, kSportWords) ? joiners().score : joiners().range;
+  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero); a code keeps its hyphen: 14-2b, 0810-666,
+  // 4,5-5,5, 18:30-20:30, 6-4/6-3
+  std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
+    std::u32string_view head = match.context.head(), tail = match.context.tail();
+    size_t start = head.size() - from.integer.size(), end = to.integer.size();
+    auto glued = [](std::u32string_view text, size_t i, bool after) {
+      char32_t c = text[i];
+      bool digit_next = after && i + 1 < text.size() && unicode::isdigit(text[i + 1]);
+      return unicode::isalpha(c) || strings::contains(U"-/", c) ||
+             (strings::contains(U".,:", c) && (!after || digit_next));
+    };
+    bool code = (start > 0 && glued(head, start - 1, false)) || (end < tail.size() && glued(tail, end, true)) ||
+                from.integer.starts_with(U'0') || from.integer.size() > 4 || to.integer.size() > 4 ||
+                (from.integer.size() == 4 && to.integer.size() == 1); // 2009-1: a term
+    // 2022-23: the end year in full, dos mil veintidós a dos mil veintitrés
+    uint64_t year = value(from);
+    bool short_year =
+        from.integer.size() == 4 && to.integer.size() == 2 && is_year_value(year, 1900, 2099) && value(to) > year % 100;
+    if (short_year && !code) {
+      return joiners().score + cardinal(year - year % 100) + U" ";
+    }
+    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22
+    bool falling = value(to) <= value(from);
+    return code || (falling && !is_score(match, kSportWords)) ? joiners().range : joiners().score;
   }
 
 private:
@@ -955,7 +1016,10 @@ private:
   // An amount with its scale: dos millones, un billón, cinco mil
   std::u32string scaled(const Number& number, const Match& match) const {
     const std::u32string& scale = kScales.at(std::u32string(match.scale));
-    std::u32string word = scale == U"mil" || is_one(number) ? scale : scale.substr(0, scale.size() - 2) + U"ones";
+    bool mil = scale == U"mil" || scale == U"mil millones";
+    std::u32string word = mil || is_one(number)  ? scale :
+                          scale.ends_with(U"ón") ? scale.substr(0, scale.size() - 2) + U"ones" :
+                                                   scale + U"s"; // millardos
     return number_with(number, One::UN) + U" " + word;
   }
 };
