@@ -31,4 +31,15 @@ SHARED = {
     "long number": rf"\b{DIGIT}{{5,}}\b",
 }
 
-LANGUAGES = {}
+LANGUAGES = {
+    "nl": {
+        "date with month": rf"{DIGIT}{{1,2}} (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)",
+        "time word": rf"{DIGIT}\s?(uur|u)\b",
+        "ordinal": rf"\b{DIGIT}+(e|ste|de)\b",
+        "decade word": rf"jaren '?{DIGIT}0|{DIGIT}0er",
+        "abbreviation": r"\b(o\.a\.|bijv\.|bv\.|ca\.|nr\.|dhr\.|mevr\.|t/m|enz\.|d\.w\.z\.|i\.p\.v\.|m\.b\.t\.|t\.o\.v\.|blz\.|mr\.|dr\.|prof\.|St\.)",
+        "scale": rf"{DIGIT}\s?(miljoen|miljard|mln|mld|k)\b",
+        "money word": rf"{DIGIT}\s?(euro|dollar|cent)\b",
+        "regnal": r"\b(Willem|Karel|Lodewijk|Filips|paus \w+) [IVX]+\b",
+    },
+}

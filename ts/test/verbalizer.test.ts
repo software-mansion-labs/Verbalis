@@ -20,7 +20,7 @@ describe("Verbalizer", () => {
   });
 
   test("languages", () => {
-    for (const code of ["de", "en-us", "en-gb", "es", "fr", "hi", "it", "pl", "pt", "zh"]) {
+    for (const code of ["de", "en-us", "en-gb", "es", "fr", "hi", "it", "nl", "pl", "pt", "zh"]) {
       expect(Verbalizer.languages()).toContain(code);
     }
     expect(() => new Verbalizer("xx")).toThrow(new RangeError("Unsupported language: xx"));
@@ -31,5 +31,11 @@ describe("Verbalizer", () => {
     expect(parseValue("18,8")).toBeUndefined();
     expect(parseValue("\u0661\u0662")).toBeUndefined();
     expect(parseValue("")).toBeUndefined();
+  });
+
+  test("a number glued to a word takes its whole decimal", () => {
+    expect(new Verbalizer("nl").process("6,3procent en 610,640C,620NCP")).toBe(
+      "zes komma drie procent en zeshonderdtien,zeshonderdveertig C,zeshonderdtwintig NCP",
+    );
   });
 });

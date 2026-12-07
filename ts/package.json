@@ -51,6 +51,10 @@
       "types": "./dist/it.d.ts",
       "default": "./dist/it.js"
     },
+    "./nl": {
+      "types": "./dist/nl.d.ts",
+      "default": "./dist/nl.js"
+    },
     "./pl": {
       "types": "./dist/pl.d.ts",
       "default": "./dist/pl.js"

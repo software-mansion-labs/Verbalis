@@ -5,6 +5,7 @@ import { language as es } from "./es/spanish.ts";
 import { language as fr } from "./fr/french.ts";
 import { language as hi } from "./hi/hindi.ts";
 import { language as it } from "./it/italian.ts";
+import { language as nl } from "./nl/dutch.ts";
 import { language as pl } from "./pl/polish.ts";
 import { language as pt } from "./pt/portuguese.ts";
 import { language as zh } from "./zh/mandarin.ts";
@@ -19,6 +20,7 @@ const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
   ["fr", fr],
   ["hi", hi],
   ["it", it],
+  ["nl", nl],
   ["pl", pl],
   ["pt", pt],
   ["zh", zh],
