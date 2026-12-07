@@ -32,6 +32,8 @@ three expose the same API: `Verbalizer(language, options)` with `process(text)` 
 - `ts/`: the TypeScript package, a pure port of the C++ (`src/` mirrors `cpp/src/verbalis/`). If you
   have `knowledge/`, read `knowledge/ts-port.md` before porting or changing it.
 - `ts/test/`: vitest: the API (`verbalizer.test.ts`) and the parity contract (`parity.test.ts`).
+- `tools/xval/`: the blind cross-validation of a language (pick sets, three blind readers, vote, score), with its
+  agent prompts; its data stays outside the repo, one root per set (`--data` or `VERBALIS_XVAL`). See its `README.md`.
 
 ## Commands
 
@@ -43,7 +45,8 @@ uv venv && uv pip install ".[test]" && .venv/bin/pytest     # Python package: bu
 (cd ts && npm ci && npm run lint && npx vitest run)        # TypeScript: format and types, API and parity tests
 .venv/bin/python tests/parity/regen.py                      # write the parity outputs, and print what a change alters
 .venv/bin/python tests/lang/score.py [--corpus pl]        # accuracy against the corpus and the gold set, as a ratchet
-HERMES=<hermes-engine destroot> tools/hermes/run.sh       # parity on Hermes (React Native), after a rule change
+VERBALIS_XVAL=<data root> .venv/bin/python tools/xval/score.py pl  # accuracy against the blind readers' vote
+HERMES=<hermes-engine destroot> tools/hermes/run.sh       # parity on Hermes (React Native), after a rule change; run.sh says where to get Hermes
 npx readme-aura build -f <fonts>                          # README.md and .github/assets/ from readme.source.md (Inter.ttf, InterBold.ttf)
 ```
 
@@ -59,10 +62,11 @@ A refactor must keep every parity output identical.
   committed.
 - Offsets in `process_with_changes` count Unicode code points in C++ and Python, and UTF-16 code units in TypeScript
   (converted in `ts/src/core.ts`, so they index JavaScript strings); `api.jsonl` records code points.
-- Correctness: `tests/lang/<lang>/corpus.jsonl` is the target, the expected reading of every reviewed real sentence,
-  frozen at tag `corpus-v2` (never edit it; a new version is the user's decision); the gold set adds NeMo's and
-  WeTextProcessing's cases. A behaviour change must fail no case that `tests/lang/failures.json` doesn't list; remove
-  newly passing ones with `score.py --write`. `score.py --corpus <lang>` lists the sentences Verbalis still misreads.
+- Correctness: `tests/lang/<lang>/corpus.jsonl` is the target: the blind three-reader reference that `tools/xval`
+  builds, the expected reading of every real sentence. Where the readers disagreed, it also holds the readings the judge
+  accepted (rows marked `graded`); `tests/lang/corpus.sha256` pins it. The gold set adds NeMo's and WeTextProcessing's
+  cases. A behaviour change must fail no case that `tests/lang/failures.json` doesn't list; remove newly passing ones
+  with `score.py --write`. `score.py --corpus <lang>` lists the sentences Verbalis still misreads.
 
 ## Code style
 

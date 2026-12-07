@@ -1,0 +1,34 @@
+"""The kinds of things Verbalis reads, as patterns for picking pool sentences (pick.py) and scoring them (score.py).
+
+SHARED holds the patterns every language needs; LANGUAGES adds each language's own (month names, time words,
+ordinal markers, abbreviations, units, regnal names). A pattern is a regular expression searched in a sentence; a
+sentence can match several kinds. Add a language by adding its entry; add a one-off kind with pick.py --kind.
+"""
+
+# Digits in the scripts the languages write them in: 0-9, Arabic-Indic, Eastern Arabic-Indic, full-width
+DIGIT = r"[0-9٠-٩۰-۹０-９]"
+
+SHARED = {
+    "digit": DIGIT,
+    "decimal": rf"{DIGIT}[.,٫]{DIGIT}",
+    "grouped": rf"{DIGIT}[.  ,٬]{DIGIT}{{3}}\b",
+    "percent": rf"{DIGIT}\s?[%٪％‰]",
+    "money symbol": rf"[€$£¥₺﷼]\s?{DIGIT}|{DIGIT}\s?[€$£¥₺]",
+    "range or score": rf"{DIGIT}{{1,4}}\s?[-–]\s?{DIGIT}{{1,4}}",
+    "time": rf"\b{DIGIT}{{1,2}}[:.]{DIGIT}{{2}}\b",
+    "numeric date": rf"\b{DIGIT}{{1,2}}[-/.]{DIGIT}{{1,2}}[-/.]{DIGIT}{{2,4}}\b|\b{DIGIT}{{4}}-{DIGIT}{{2}}-{DIGIT}{{2}}\b",
+    "fraction": rf"\b{DIGIT}{{1,2}}/{DIGIT}{{1,2}}\b|[½¼¾⅓]",
+    "negative": rf"(^|\s)[-−]{DIGIT}",
+    "phone": rf"\+{DIGIT}{{2,3}}[\s-]?{DIGIT}|\b0{DIGIT}{{1,3}}[\s-]?{DIGIT}{{3}}[\s-]?{DIGIT}{{2,4}}\b",
+    "web or email": r"www\.|https?://|\b\w+@\w+\.\w+|\b\w+\.(com|org|net|eu)\b",
+    "code": rf"\b[A-Z]{{1,5}}-?{DIGIT}{{1,4}}[a-z]?\b",
+    "unit": rf"{DIGIT}\s?(km|kg|cm|mm|ml|m²|m2|m³|km²|km/h|°C|°F|kWh|MW|GW|GB|MB|TB|ha|mg|µg|dB)\b",
+    "degree": rf"{DIGIT}\s?°",
+    "symbol": r"\s[&=+]\s|#\w|§|±|≈|~\s?\d|[<>]\s?\d",
+    "roman numeral": r"\b(?=[IVXLC]{2,}\b)C{0,3}(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})\b",
+    "ordinal suffix": rf"\b{DIGIT}+\.?(st|nd|rd|th|e|er|de|ste|nci|ncı|ncü|ncu|\.)\s",
+    "decade": rf"'{DIGIT}0|{DIGIT}0'?s\b",
+    "long number": rf"\b{DIGIT}{{5,}}\b",
+}
+
+LANGUAGES = {}

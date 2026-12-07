@@ -62,14 +62,15 @@ void SymbolReader::apply(Document& document, bool conditional) const {
       end++;
     }
 
-    // 2. The words, separated from the text around by single spaces (none before punctuation).
+    // 2. The words, separated from the text around by single spaces (none before punctuation but an opening
+    // parenthesis: "Z+ (abo" -> "Z plus (abo").
     // A run right after another one already has its space: "™ &" -> "trademark and"
     bool left = start > 0 && !unicode::isspace(text[start - 1]);
     std::u32string replacement;
     if (words.empty()) {
       replacement = left && end < text.size() ? U" " : U"";
     } else {
-      bool right = end < text.size() && !strings::contains(kPunctuation, text[end]);
+      bool right = end < text.size() && (!strings::contains(kPunctuation, text[end]) || text[end] == U'(');
       replacement = (left ? U" " : U"") + join(words) + (right ? U" " : U"");
     }
     document.replace({start, end}, replacement);

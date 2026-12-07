@@ -62,14 +62,15 @@ export class SymbolReader {
         end++;
       }
 
-      // 2. The words, separated from the text around by single spaces (none before punctuation).
+      // 2. The words, separated from the text around by single spaces (none before punctuation but an opening
+      // parenthesis: "Z+ (abo" -> "Z plus (abo").
       // A run right after another one already has its space: "™ &" -> "trademark and"
       const left = start > 0 && !isSpace(text[start - 1]);
       let replacement: string;
       if (words.length === 0) {
         replacement = left && end < text.length ? " " : "";
       } else {
-        const right = end < text.length && !contains(PUNCTUATION, text[end]);
+        const right = end < text.length && (!contains(PUNCTUATION, text[end]) || text[end] === "(");
         replacement = (left ? " " : "") + join(words) + (right ? " " : "");
       }
       document.replace({ begin: start, end }, replacement);

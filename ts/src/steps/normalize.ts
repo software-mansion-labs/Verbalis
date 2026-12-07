@@ -7,6 +7,9 @@ interface CharacterClass {
   readonly characters: string; // « » „ “ ” ‟ ˝
   readonly canonical: string; // "; empty to remove them
   readonly letter?: boolean; // A letter read in the wrong encoding (zupe³nie): replaced only next to a letter
+  // A letter class character that is a letter elsewhere too (è in Molière, ø in Bjørn): replaced only first in a word
+  // before a vowel (èást) or in a sure text (spoleèný nìmecký, ètyøce)
+  readonly doubtful?: boolean;
 }
 
 export type Characters = readonly CharacterClass[];
@@ -266,16 +269,23 @@ function readEntity(text: Text, position: number): Edit | undefined {
  *
  * UTF-8 read as Windows-1252 is repaired first: siÄ™ -> się, â€™ -> '; then HTML entities: &oacute; -> ó.
  */
+// The vowels after which a doubtful letter first in a word is one: Èeský, èásti, but not Ørsted
+const VOWELS = "aeiouyáéíóúůýěAEIOUYÁÉÍÓÚŮÝĚ";
+
 export class Normalizer {
   readonly #canonical = new Map<string, string>(); // Of each character of the classes: ’ -> '
   readonly #letters = new Set<string>(); // The characters of letter classes
+  readonly #doubtful = new Set<string>(); // Those of them that are doubtful
 
   constructor(characters: Characters = DEFAULT_CHARACTERS) {
-    for (const { characters: members, canonical, letter } of characters) {
+    for (const { characters: members, canonical, letter, doubtful } of characters) {
       for (const c of members) {
         this.#canonical.set(c, canonical);
         if (letter) {
           this.#letters.add(c);
+        }
+        if (doubtful) {
+          this.#doubtful.add(c);
         }
       }
     }
@@ -283,6 +293,20 @@ export class Normalizer {
 
   apply(document: Document): void {
     const text = document.text();
+    // Sure: a text with a sure letter class character, a doubtful one first in a word before a vowel (Èeská), or a
+    // word with two doubtful ones for different letters (ètyøce); but not Bjørn, Søren, Ørsted, or Niccolò and Alèdua
+    let sure = false;
+    const doubtful = new Set<string>(); // Of the current word
+    for (let i = 0; i < text.length && !sure && this.#doubtful.size > 0; ++i) {
+      if (!isAlpha(text[i]) && !this.#letters.has(text[i])) {
+        doubtful.clear();
+      } else if (this.#letters.has(text[i]) && this.#isLetter(text, i)) {
+        if (this.#doubtful.has(text[i])) {
+          doubtful.add(this.#canonical.get(text[i])!.toLowerCase());
+        }
+        sure = !this.#doubtful.has(text[i]) || doubtful.size > 1 || this.#isDoubtfulLetter(text, i, false);
+      }
+    }
     for (let i = 0; i < text.length;) {
       const edit =
         readUtf8(text, i) ??
@@ -306,7 +330,8 @@ export class Normalizer {
       } else if (
         canonical !== undefined &&
         !isGuillemet(text[i], canonical) &&
-        (!this.#letters.has(text[i]) || this.#isLetter(text, i))
+        (!this.#letters.has(text[i]) || this.#isLetter(text, i)) &&
+        (!this.#doubtful.has(text[i]) || this.#isDoubtfulLetter(text, i, sure))
       ) {
         document.replace({ begin: i, end: i + 1 }, canonical);
       }
@@ -342,6 +367,12 @@ export class Normalizer {
       }
     }
     return edit;
+  }
+
+  // A doubtful letter class character at a position stands for a letter
+  #isDoubtfulLetter(text: Text, position: number, sure: boolean): boolean {
+    const first = position === 0 || !(isAlpha(text[position - 1]) || this.#letters.has(text[position - 1]));
+    return sure || (first && position + 1 < text.length && VOWELS.includes(text[position + 1]));
   }
 
   // A letter class character at a position stands for a letter: next to a letter, but not after a metric unit (m³)

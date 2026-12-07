@@ -38,15 +38,19 @@ describe("outputs", () => {
   const files = readdirSync(join(PARITY, "outputs")).filter((file) => file.endsWith(".jsonl"));
   for (const file of files) {
     const records = lines<OutputRecord>(join(PARITY, "outputs", file));
-    test.skipIf(!SUPPORTED.has(records[0].lang))(file, () => {
-      const verbalizer = new Verbalizer(records[0].lang);
-      const mismatches = records.filter((record) => verbalizer.process(record.input) !== record.output);
-      const first = mismatches[0];
-      expect(
-        mismatches.length,
-        first && `first: ${first.input}\n  expected: ${first.output}\n  got:      ${verbalizer.process(first.input)}`,
-      ).toBe(0);
-    });
+    test.skipIf(!SUPPORTED.has(records[0].lang))(
+      file,
+      () => {
+        const verbalizer = new Verbalizer(records[0].lang);
+        const mismatches = records.filter((record) => verbalizer.process(record.input) !== record.output);
+        const first = mismatches[0];
+        expect(
+          mismatches.length,
+          first && `first: ${first.input}\n  expected: ${first.output}\n  got:      ${verbalizer.process(first.input)}`,
+        ).toBe(0);
+      },
+      60_000,
+    ); // A language's outputs (about 2,000 sentences for ar) take longer than the default 5 seconds
   }
 });
 

@@ -3,9 +3,13 @@
 #
 #   HERMES=<path to a hermes-engine pod's destroot> tools/hermes/run.sh
 #
-# The destroot holds bin/hermesc and Library/Frameworks/macosx/hermesvm.framework, as in an app's
-# ios/Pods/hermes-engine/destroot after `pod install` (React Native 0.88 was checked). Builds the TypeScript package
-# first. Hermes shares one binding of a loop's let among closures made in the loop: this run catches such bugs.
+# The destroot holds bin/hermesc and Library/Frameworks/macosx/hermesvm.framework. Take it from the official release
+# React Native ships, outside the repo (React Native 0.88.1 pins Hermes 260318099.0.5; older Hermes rejects classes):
+#
+#   v=260318099.0.5 && curl -sSfL https://repo1.maven.org/maven2/com/facebook/hermes/hermes-ios/$v/hermes-ios-$v-hermes-ios-release.tar.gz | tar xz
+#
+# Builds the TypeScript package first. Hermes shares one binding of a loop's let among closures made in the loop: this
+# run catches such bugs.
 set -e
 : "${HERMES:?Set HERMES to a hermes-engine destroot}"
 here=$(cd "$(dirname "$0")" && pwd)

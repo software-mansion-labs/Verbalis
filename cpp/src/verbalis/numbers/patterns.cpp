@@ -130,7 +130,7 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   patterns.push_back(std::make_unique<PercentPattern>(notation));
   patterns.push_back(std::make_unique<UnitPattern>(notation));
   patterns.push_back(std::make_unique<CompoundPattern>(notation));
-  patterns.push_back(std::make_unique<CodePattern>());
+  patterns.push_back(std::make_unique<CodePattern>(notation));
   patterns.push_back(std::make_unique<NumberPattern>(notation));
   return patterns;
 }
@@ -668,6 +668,13 @@ std::optional<Match> UnitPattern::match(std::u32string_view text, size_t positio
         if (!is_clear_after(text, unit_end, U"'") || (unit == U"″" && !is_inches(text, position, numbers.back()))) {
           continue;
         }
+        // 1980s, '80s: a decade, not seconds (nor pages, Icelandic s.)
+        const Number& n = numbers.back();
+        bool apostrophe = position > 0 && strings::contains(kPrimes, text[position - 1]);
+        if ((unit == U"s" || unit == U"s.") && start == end && numbers.size() == 1 && n.fraction.empty() &&
+            n.integer.ends_with(U'0') && (n.integer.size() == 4 || (n.integer.size() == 2 && apostrophe))) {
+          continue;
+        }
         // A dot closing both the unit and the text stays with the text: 5 Min.
         if (unit.ends_with(U'.') && is_sentence_end(text, unit_end)) {
           unit_end--;
@@ -724,9 +731,25 @@ std::optional<Match> CodePattern::match(std::u32string_view text, size_t positio
 
   // A token of word characters, apostrophes, dots and hyphens, with both a digit and a Latin letter
   size_t start = text[position] == U'.' ? position + 1 : position;
+  // A decimal comma after the number starting it, so the code takes the whole decimal: 6,3procent; only letters
+  // follow its decimals, to the end of the code and of a list (not 18,33b-37, 610,640C,620NCP)
+  auto decimal_comma = [&](size_t i) {
+    if (text[i] != U',' || !strings::contains(notation_.decimal_separators, U',') || i <= start ||
+        digits_end(text, start) != i || !is_digit_after(text, i + 1)) {
+      return false;
+    }
+    size_t letters = digits_end(text, i + 1), end = letters;
+    while (end < text.size() && unicode::isalpha(text[end])) {
+      end++;
+    }
+    return end > letters &&
+           (end == text.size() || !(unicode::isword(text[end]) || text[end] == U'\'' || text[end] == U'-' ||
+                                    ((text[end] == U'.' || text[end] == U',') && is_digit_after(text, end + 1))));
+  };
   bool digit = false, letter = false;
-  for (size_t i = start;
-       i < text.size() && (unicode::isword(text[i]) || text[i] == U'\'' || text[i] == U'.' || text[i] == U'-'); ++i) {
+  for (size_t i = start; i < text.size() && (unicode::isword(text[i]) || text[i] == U'\'' || text[i] == U'.' ||
+                                             text[i] == U'-' || decimal_comma(i));
+       ++i) {
     digit |= unicode::isdigit(text[i]);
     letter |= unicode::is_latin(text[i]);
   }
@@ -737,7 +760,7 @@ std::optional<Match> CodePattern::match(std::u32string_view text, size_t positio
   // A dot only continues it before a digit: H.264
   size_t end = start + 1;
   while (end < text.size() && (unicode::isword(text[end]) || text[end] == U'\'' || text[end] == U'-' ||
-                               (text[end] == U'.' && is_digit_after(text, end + 1)))) {
+                               (text[end] == U'.' && is_digit_after(text, end + 1)) || decimal_comma(end))) {
     end++;
   }
   return Match{.kind = Kind::CODE, .span = {position, end}};
@@ -841,7 +864,27 @@ std::optional<Match> DatePattern::match(std::u32string_view text, size_t positio
   // A named month needs no year: (19.ago)
   bool named = !unicode::isdigit(text[month]);
   if (format_.year_required && !named) {
-    return std::nullopt;
+    // 21/11-18/12: a range of days of months needs no year. Its numbers are both days and months. Only with
+    // slashes (3.5-5.6 is decimals), in order, and with a day above its month (1/6-1/3 is fractions).
+    size_t dash = skip_space(text, month_end);
+    if (separator != U'/' || dash == text.size() || text[dash] != U'-') {
+      return std::nullopt;
+    }
+    size_t day = skip_space(text, dash + 1);
+    size_t to_day_end = digits_end(text, day);
+    if (to_day_end == day || to_day_end > day + 2 || to_day_end >= text.size() || text[to_day_end] != separator) {
+      return std::nullopt;
+    }
+    size_t to_month_end = digits_end(text, to_day_end + 1);
+    int to_d = small_value(text.substr(day, to_day_end - day));
+    int to_m = small_value(text.substr(to_day_end + 1, to_month_end - to_day_end - 1));
+    if (to_month_end == to_day_end + 1 || to_month_end > to_day_end + 3 || to_d < 1 || to_d > 31 || to_m < 1 ||
+        to_m > 12 || to_m * 100 + to_d <= m * 100 + d || (d <= m && to_d <= to_m)) {
+      return std::nullopt;
+    }
+    date.numbers.push_back(digits_at(text, day));
+    date.numbers.push_back(digits_at(text, to_day_end + 1));
+    return complete(text, date, to_month_end);
   }
   return complete(text, date, format_.closing_separator ? month_end + 1 : month_end);
 }
@@ -1092,6 +1135,54 @@ std::u32string_view around(std::u32string_view text, size_t begin, size_t end, i
   return text.substr(begin, end - begin);
 }
 } // namespace
+
+std::optional<Match> CoordinatePattern::match(std::u32string_view text, size_t position) const {
+  size_t degrees_end = digits_end(text, position);
+  if (!is_clear_before(text, position, kNumberBoundaries) || degrees_end == position || degrees_end > position + 3 ||
+      degrees_end >= text.size() || text[degrees_end] != U'°') {
+    return std::nullopt;
+  }
+  size_t minutes = skip_space(text, degrees_end + 1);
+  size_t minutes_end = digits_end(text, minutes);
+  if (minutes_end == minutes || minutes_end > minutes + 2 ||
+      small_value(text.substr(minutes, minutes_end - minutes)) > 59 || !prime_at(text, minutes_end)) {
+    return std::nullopt;
+  }
+  Match coordinate{
+      .kind = Kind::TIME, .numbers = {digits_at(text, position), digits_at(text, minutes)}, .separator = U'°'};
+  // A compass letter at a position, after an optional space: N, V
+  auto compass_at = [&](size_t at) -> std::u32string_view {
+    size_t start = skip_space(text, at);
+    for (auto key : keys_at(text, start, compass_)) {
+      if (is_clear_after(text, start + key.size())) {
+        return key;
+      }
+    }
+    return {};
+  };
+  size_t end = minutes_end + 1;
+  size_t seconds = skip_space(text, end);
+  size_t seconds_end = digits_end(text, seconds);
+  Number second = digits_at(text, seconds);
+  // 46,13" or 10.2": seconds with a fraction, before their mark
+  if (seconds_end + 1 < text.size() && (text[seconds_end] == U',' || text[seconds_end] == U'.') &&
+      unicode::isdigit(text[seconds_end + 1]) && double_prime_at(text, digits_end(text, seconds_end + 1)) > 0) {
+    second.decimal_mark = text[seconds_end];
+    second.span.end = digits_end(text, seconds_end + 1);
+    second.fraction = text.substr(seconds_end + 1, second.span.end - seconds_end - 1);
+  }
+  size_t mark = double_prime_at(text, second.span.end);
+  if (seconds_end > seconds && seconds_end <= seconds + 2 && (mark > 0 || !compass_at(seconds_end).empty())) {
+    coordinate.numbers.push_back(second);
+    end = second.span.end + mark;
+  }
+  if (auto compass = compass_at(end); !compass.empty()) {
+    coordinate.suffix = compass;
+    end = skip_space(text, end) + compass.size();
+  }
+  coordinate.span = {position, end};
+  return coordinate;
+}
 
 std::optional<Match> PrimePattern::match(std::u32string_view text, size_t position) const {
   // Not within a number (39 404'', 7:00", RJ-116", R$5,00"), nor the minutes or seconds of coordinates: 43°39'38",

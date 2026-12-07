@@ -66,6 +66,23 @@ bool before_value(const Context& context) {
   return i > number && !closed && !heart;
 }
 
+bool between_numbers(const Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  bool spaced = !head.empty() && unicode::isspace(head.back());
+  size_t left = head.size() - (spaced ? 1 : 0);
+  size_t right = spaced ? skip_space(tail, 0) : 0;
+  char32_t previous = left == 0 ? U' ' : head[left - 1];
+  bool operand = (spaced ? unicode::isdigit(previous) : unicode::isalnum(previous)) || previous == U')';
+  if (left == 0 || (spaced && right == 0) || !operand) {
+    return false;
+  }
+  if (right < tail.size() && strings::contains(std::u32string_view(U"$€£("), tail[right])) {
+    right++;
+  }
+  return is_digit_after(tail, right);
+}
+
 bool before_name(const Context& context) {
   std::u32string word = context.after();
   return !word.empty() && unicode::isupper(word[0]);

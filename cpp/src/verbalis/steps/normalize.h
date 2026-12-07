@@ -18,6 +18,9 @@ struct CharacterClass {
   std::u32string characters; // « » „ “ ” ‟ ˝
   std::u32string canonical;  // "; empty to remove them
   bool letter = false;       // A letter read in the wrong encoding (zupe³nie): replaced only next to a letter
+  // A letter class character that is a letter elsewhere too (è in Molière, ø in Bjørn): replaced only first in a word
+  // before a vowel (èást) or in a sure text (spoleèný nìmecký, ètyøce)
+  bool doubtful = false;
 };
 
 using Characters = std::vector<CharacterClass>;
@@ -55,7 +58,11 @@ private:
   // A letter class character at a position stands for a letter: next to a letter, but not after a metric unit (m³)
   bool is_letter(std::u32string_view text, size_t position) const;
 
-  std::unordered_set<char32_t> letters_; // The characters of letter classes
+  // A doubtful letter class character at a position stands for a letter
+  bool is_doubtful_letter(std::u32string_view text, size_t position, bool sure) const;
+
+  std::unordered_set<char32_t> letters_;  // The characters of letter classes
+  std::unordered_set<char32_t> doubtful_; // Those of them that are doubtful
   /**
    * A dash at a position: "-" inside a word or a number (1990–2000), and " - " for a run of dashes with
    * the spaces around it elsewhere (a – b), except between numbers, which stay a range (2020 – 2022 -> 2020-2022).

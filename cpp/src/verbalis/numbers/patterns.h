@@ -161,6 +161,22 @@ private:
   std::unordered_set<std::u32string> heights_;
 };
 
+// 07°19', 43°39'38": degrees with minutes, and maybe seconds. A TIME match with the separator °: its numbers are the
+// degrees, the minutes, and the seconds.
+class CoordinatePattern : public Pattern {
+public:
+  /**
+   * @param compass letters which may follow it, after an optional space, as its suffix (39°29'43N); seconds before one
+   * need no ″.
+   */
+  explicit CoordinatePattern(Keys compass = {}) : Pattern(Kind::TIME), compass_(std::move(compass)) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Keys compass_;
+};
+
 // XIXe, XIIवीं: an ordinal written in Roman numerals, with a suffix; one letter only if it is I, V or X.
 class RomanOrdinalPattern : public Pattern {
 public:
@@ -320,12 +336,16 @@ private:
   Notation notation_;
 };
 
-// MP3, A380, COVID-19, H.264: a token mixing letters and digits.
+// MP3, A380, COVID-19, H.264: a token mixing letters and digits. A number starting it keeps its decimal comma, where
+// the notation has one: 6,3procent.
 class CodePattern : public Pattern {
 public:
-  CodePattern() : Pattern(Kind::CODE) {}
+  explicit CodePattern(const Notation& notation) : Pattern(Kind::CODE), notation_(notation) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Notation notation_;
 };
 
 // 42, 1 000,5, .5: any other number.
