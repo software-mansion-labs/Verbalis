@@ -1,11 +1,11 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
-import type { Context } from "../../text/context.ts";
+import { type Context, wordsOf } from "../../text/context.ts";
 import { beforeName, beforeNumber, beforeValue, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
-import { isDigit } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
 import { Case, Gender, Prime, type Joiners } from "../grammar.ts";
 
 // A noun's forms after a number: singular, then plural, each in the order of Case.
@@ -117,6 +117,12 @@ export const COMBINING: ReadonlyMap<bigint, string> = new Map([
 ]);
 
 // Hyphenated endings which make a number an ordinal (lat 70-tych), with the adjective ending they stand for.
+// Starts of adjectives and nouns made from a number, which may follow it after a spaced hyphen: 22 - letni, 10- latka
+export const COMPOUND_STEMS: readonly string[] = [
+  "letn", "latk", "latek", "minutow", "godzinn", "dniow", "tygodniow", "miesięczn", "procentow", "metrow",
+  "osobow", "krotn",
+];
+
 export const ORDINAL_SUFFIXES: ReadonlyMap<string, string> = new Map([
   ["tych", "ych"], ["ych", "ych"], ["ty", "y"],    ["y", "y"],     ["szy", "y"],    ["gi", "y"],
   ["ci", "y"],     ["go", "ego"],  ["ego", "ego"], ["tego", "ego"], ["ej", "ej"],    ["tej", "ej"],
@@ -156,7 +162,7 @@ export const CURRENCIES: Readonly<Record<string, Noun>> = {
   "CHF": noun("frank szwajcarski|franka szwajcarskiego|frankowi szwajcarskiemu|frank szwajcarski|frankiem szwajcarskim|franku szwajcarskim|franki szwajcarskie|franków szwajcarskich|frankom szwajcarskim|franki szwajcarskie|frankami szwajcarskimi|frankach szwajcarskich"),
   // Prices per unit: 100 zł/m² sto złotych za metr kwadratowy
   "zł/m²": followed(ZLOTY, "za metr kwadratowy"), "zł/m2": followed(ZLOTY, "za metr kwadratowy"),
-  "zł/h": followed(ZLOTY, "za godzinę"),           "zł/godz.": followed(ZLOTY, "za godzinę"),
+  "zł/h": followed(ZLOTY, "za godzinę"),           "zł/godz.": followed(ZLOTY, "na godzinę"),
   "zł/kg": followed(ZLOTY, "za kilogram"),         "zł/szt.": followed(ZLOTY, "za sztukę"),
   "zł/l": followed(ZLOTY, "za litr"),              "zł/os.": followed(ZLOTY, "za osobę"),
   "zł/km": followed(ZLOTY, "za kilometr"),         "zł/mies.": followed(ZLOTY, "miesięcznie"),
@@ -164,7 +170,10 @@ export const CURRENCIES: Readonly<Record<string, Noun>> = {
 };
 
 export const SCALES: Readonly<Record<string, Noun>> = {
-  "tys.": THOUSAND, "mln": MILLION, "mld": BILLION,
+  "tys.": THOUSAND, "tys": THOUSAND, "mln": MILLION, "mld": BILLION,
+  // Written out, so that a currency sign before the number moves after them: $80 milionów
+  "milion": MILLION, "miliony": MILLION, "milionów": MILLION, "miliona": MILLION,
+  "miliard": BILLION, "miliardy": BILLION, "miliardów": BILLION, "miliarda": BILLION,
 };
 
 // A noun with an adjective after it, from the adjective's twelve forms: metr kwadratowy, metrów kwadratowych.
@@ -214,9 +223,15 @@ export const UNITS: Readonly<Record<string, Noun>> = {
   "V": masculine("wolt", "wolcie"),            "GB": masculine("gigabajt", "gigabajcie"),
   "MB": masculine("megabajt", "megabajcie"),   "TB": masculine("terabajt", "terabajcie"),
   "kWh": noun("kilowatogodzina kilowatogodziny kilowatogodzinie kilowatogodzinę kilowatogodziną kilowatogodzinie kilowatogodziny kilowatogodzin kilowatogodzinom kilowatogodziny kilowatogodzinami kilowatogodzinach"),
+  "MWh": noun("megawatogodzina megawatogodziny megawatogodzinie megawatogodzinę megawatogodziną megawatogodzinie megawatogodziny megawatogodzin megawatogodzinom megawatogodziny megawatogodzinami megawatogodzinach"),
+  "GWh": noun("gigawatogodzina gigawatogodziny gigawatogodzinie gigawatogodzinę gigawatogodziną gigawatogodzinie gigawatogodziny gigawatogodzin gigawatogodzinom gigawatogodziny gigawatogodzinami gigawatogodzinach"),
+  "TWh": noun("terawatogodzina terawatogodziny terawatogodzinie terawatogodzinę terawatogodziną terawatogodzinie terawatogodziny terawatogodzin terawatogodzinom terawatogodziny terawatogodzinami terawatogodzinach"),
+  "GJ": masculine("gigadżul", "gigadżulu"),     "MJ": masculine("megadżul", "megadżulu"),
   "Hz": noun("herc herca hercowi herc hercem hercu herce herców hercom herce hercami hercach"),
   "°C": CELSIUS,
+  "st. C": CELSIUS,
   "°": noun(DEGREE),
+  "º": noun(DEGREE),
   "t": noun("tona tony tonie tonę toną tonie tony ton tonom tony tonami tonach"),
   "h": noun("godzina godziny godzinie godzinę godziną godzinie godziny godzin godzinom godziny godzinami godzinach"),
   "min": noun("minuta minuty minucie minutę minutą minucie minuty minut minutom minuty minutami minutach"),
@@ -227,6 +242,7 @@ export const UNITS: Readonly<Record<string, Noun>> = {
   "mkw": qualified(METRE, SQUARE),
   "㎡": qualified(METRE, SQUARE),
   "m sześc.": qualified(METRE, CUBIC),
+  "km kw.": qualified(KILOMETRE, SQUARE),
   "ms": noun("milisekunda milisekundy milisekundzie milisekundę milisekundą milisekundzie milisekundy milisekund milisekundom milisekundy milisekundami milisekundach"),
   "sek.": noun("sekunda sekundy sekundzie sekundę sekundą sekundzie sekundy sekund sekundom sekundy sekundami sekundach"),
   "szt.": noun("sztuka sztuki sztuce sztukę sztuką sztuce sztuki sztuk sztukom sztuki sztukami sztukach"),
@@ -250,6 +266,8 @@ export const MONTH_WORDS: ReadonlySet<string> = new Set([
   "października", "listopada", "grudnia", "styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec",
   "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień", "styczniu", "lutym", "marcu",
   "kwietniu", "maju", "czerwcu", "lipcu", "sierpniu", "wrześniu", "październiku", "listopadzie", "grudniu",
+  // Seasons: od wiosny 2008, latem 2020
+  "wiosny", "jesieni", "zimy", "wiosną", "latem", "jesienią", "zimą",
 ]);
 
 // The case a preposition gives the number after it: od pięciu, z trzema
@@ -261,7 +279,7 @@ export const PREPOSITION_CASES: ReadonlyMap<string, Case> = new Map<string, Case
   ["znad", Case.GENITIVE], ["oprócz", Case.GENITIVE], ["prócz", Case.GENITIVE], ["zamiast", Case.GENITIVE],
   ["wokół", Case.GENITIVE], ["dookoła", Case.GENITIVE], ["naprzeciwko", Case.GENITIVE],
   ["blisko", Case.GENITIVE], ["niedaleko", Case.GENITIVE], ["powyżej", Case.GENITIVE],
-  ["poniżej", Case.GENITIVE],
+  ["poniżej", Case.GENITIVE], ["pomimo", Case.GENITIVE], ["mimo", Case.GENITIVE], ["wobec", Case.GENITIVE],
   ["dzięki", Case.DATIVE], ["przeciw", Case.DATIVE], ["przeciwko", Case.DATIVE], ["ku", Case.DATIVE],
   ["wbrew", Case.DATIVE],
   ["przez", Case.ACCUSATIVE], ["ponad", Case.ACCUSATIVE], ["na", Case.ACCUSATIVE], ["o", Case.ACCUSATIVE],
@@ -278,7 +296,7 @@ export const LOCATIVE_PREPOSITIONS: ReadonlySet<string> = new Set(["w", "we", "o
 export const COMPLEX_PREPOSITIONS: ReadonlyMap<string, string> = new Map([
   ["ciągu", "w"], ["trakcie", "w"], ["czasie", "w"], ["wyniku", "w"], ["przypadku", "w"],
   ["zakresie", "w"], ["ramach", "w"], ["celu", "w"], ["postaci", "w"], ["powodu", "z"],
-  ["przeciągu", "w"], ["okresie", "w"], ["kierunku", "w"],
+  ["przeciągu", "w"], ["okresie", "w"], ["kierunku", "w"], ["granicach", "w"], ["śmierci", "o"],
 ]);
 
 // Stems of amount nouns: a number after them is their genitive attribute (od kwoty trzystu tysięcy)
@@ -287,8 +305,22 @@ export const AMOUNT_NOUNS = [
   "poziom", "stan", "strat", "strac", "wartoś", "liczb", "cen", "koszt", "opłat", "kar", "moc",
   "wag", "wadz", "pojemnoś", "powierzchn", "prędkoś", "temperatur", "objętoś", "odległoś", "armi",
   "grup", "okres", "limit", "próg", "prog", "budżet", "deficyt", "nadwyżk", "dochod", "dochód",
-  "przychod", "przychód", "wydatk", "wzrost", "spad", "zysk", "dotacj", "wynagrodzen", "pensj", "list",
+  "przychod", "przychód", "wydatk", "wzrost", "spad", "zysk", "dotacj", "wynagrodzen", "pensj", "list", "kąt", "kąc",
+  "granic",
 ] as const;
+
+// Words which carry on a legal citation after the number of an article: art. 66 ust. 1, art. 160 § 2
+export const CITATION_WORDS = new Set(["ustęp", "ust", "paragraf", "par", "punkt", "pkt", "litera", "lit"]);
+
+// Forms of "mieć", after which an amount noun names the number: ma długość sto dwadzieścia metrów
+export const HAVE_VERBS = new Set(["ma", "mają", "miał", "miała", "miało", "miały", "mieć"]);
+
+// Adjectives in the genitive plural before a number, which make it genitive: kolejnych dwudziestu siedmiu osób
+export const GENITIVE_ADJECTIVES = new Set(["kolejnych", "dodatkowych", "następnych"]);
+
+// Nouns before a range of an amount which read it from "od": na wysokości 800-890 m (od ośmiuset do ośmiuset
+// dziewięćdziesięciu metrów)
+export const RANGE_NOUNS: ReadonlySet<string> = new Set(["wysokości", "pojemności", "przedziale"]);
 
 export const NOUN_ENDINGS: ReadonlySet<string> = new Set([
   "", "a", "ą", "ę", "y", "i", "u", "e", "ie", "em", "iem", "om", "ów", "ami", "ach", "ć", "ci",
@@ -313,6 +345,10 @@ export const PARTICLES: ReadonlySet<string> = new Set([
   "nawet", "aż", "prawie", "niemal", "zaledwie", "tylko", "jedynie",
 ]);
 
+// Adverbs of quantity before a fraction, which make it one and leave its case to the word before them: ponad 1/4
+// (ponad jedna czwarta), co najmniej 1/3, o ponad 1/4 (o ponad jedną czwartą); and the particles of PARTICLES
+export const FRACTION_ADVERBS = new Set(["ponad", "przynajmniej", "najmniej", "niespełna"]);
+
 // Adverbs of degree between an ordinal and its adjective: 21. najbardziej zakorkowanym
 export const DEGREE_ADVERBS: ReadonlySet<string> = new Set(["najbardziej", "najmniej", "bardziej", "mniej"]);
 
@@ -329,6 +365,12 @@ export const NUMBER_ABBREVIATION = "nr";
 
 // Signs between a preposition and its number: do minus siedmiu stopni, od +12°C
 export const SIGNS: ReadonlySet<string> = new Set(["minus", "plus", "+"]);
+
+// Places of publication, after which a year is a nominative ordinal: Lwów tysiąc dziewięćset trzydziesty trzeci
+export const PUBLICATION_PLACES: ReadonlySet<string> = new Set([
+  "warszawa", "kraków", "wrocław", "lwów", "poznań", "łódź", "lublin", "gdańsk", "katowice", "toruń",
+  "wilno", "białystok", "bydgoszcz", "szczecin", "rzeszów", "opole", "kielce", "olsztyn", "piw",
+]);
 
 // Prepositions before a bare year (od 2020 do 2022), with the case of the year ordinal after them
 export const YEAR_PREPOSITIONS: ReadonlyMap<string, Case> = new Map<string, Case>([
@@ -353,7 +395,8 @@ export const VIRILE_NOUNS: ReadonlySet<string> = new Set([
   "finalistów", "laureatów", "absolwentów", "ochotników", "wolontariuszy", "funkcjonariuszy", "oficerów",
   "generałów", "księży", "biskupów", "więźniów", "zakładników", "pracowników", "robotników", "sportowców",
   "trenerów", "graczy", "chłopaków", "panów", "emerytów", "rodziców", "ojców", "dziadków", "wnuków", "sąsiadów",
-  "świadków", "podejrzanych", "zatrzymanych", "rannych", "zabitych",
+  "świadków", "podejrzanych", "zatrzymanych", "rannych", "zabitych", "cywilów", "powstańców", "deputowanych",
+  "parlamentarzystów", "europosłów", "wyborców", "demonstrantów",
 ]);
 
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
@@ -366,18 +409,36 @@ export const CENTS: ReadonlySet<string> = new Set(["€", "EUR", "$", "USD"]);
 
 export const CURRENCY_WORDS: ReadonlySet<string> = new Set(["zł", "złoty", "złote", "złotych"]);
 
+// Scale words written out, after which zł reads złotych: 2,5 tysiąca zł; and their genitives in -a, after which 1
+// is a genitive: 1 miliarda zł (jednego miliarda złotych)
+export const SCALE_WORDS: ReadonlySet<string> = new Set([
+  "tysiąc", "tysiące", "tysięcy", "tysiąca", "milion", "miliony", "milionów", "miliona", "miliard",
+  "miliardy", "miliardów", "miliarda",
+]);
+export const SCALE_GENITIVES: ReadonlySet<string> = new Set(["tysiąca", "miliona", "miliarda"]);
+
 // Stems of nouns whose numbers are feminine: dwie osoby, dwie godziny
 export const FEMININE_PLURALS = [
   "osob", "osób", "godzin", "minut", "sekund", "złotówk", "kobiet", "stron", "sztuk", "rzecz", "częś",
   "noc", "dob", "klas", "wersj", "sesj", "edycj", "zapał", "tablic", "butelk", "szklank", "łyżk",
   "dziewczyn", "dziewcząt", "córk", "córek", "siostr", "sióstr", "matk", "matek", "rodzin", "uczennic",
-  "zawodniczk", "zawodniczek", "kropl", "łyżecz", "cukini",
+  "zawodniczk", "zawodniczek", "kropl", "łyżecz", "cukini", "bramki", "bramek",
+  "dwójki", "trójki", "czwórki", "piątki", "szóstki", "siódemki", "ósemki", "dziewiątki", "dziesiątki",
+  "jedenastki", "dwunastki", "setki",
 ] as const;
+
+// Words after an hour, which make "o 4" a time: o 4 rano (o czwartej), o 5 nad ranem
+export const TIMES_OF_DAY: ReadonlySet<string> = new Set(["rano", "wieczorem", "nad"]);
 
 // Words before a time with a dot, which make it a time: o 18.30
 export const TIME_WORDS: ReadonlySet<string> = new Set([
-  "o", "godzinie", "godz", "od", "do", "około", "koło", "po", "przed", "na", "między", "za",
+  "o", "godzinie", "godziny", "godzina", "godzinę", "godz", "od", "do", "około", "koło", "po", "przed", "na", "między", "za",
 ]);
+
+// Words before a day and month with a dot which make it a time instead: o 17.05 (siedemnastej pięć); od and do too
+// when a sentence names hours (HOUR_STEMS)
+export const CLOCK_WORDS: ReadonlySet<string> = new Set(["o", "około", "koło"]);
+export const HOUR_STEMS: Keys = ["godz"];
 
 // Nouns which often follow an ordinal, with their twelve forms, so that the ordinal agrees: w 3. rundzie (trzeciej),
 // na 3. piętrze (trzecim), z 1. miejsca (pierwszego), 18. urodziny (osiemnaste)
@@ -436,7 +497,16 @@ export const ORDINAL_NOUNS: readonly (readonly [Gender, string])[] = [
   [Gender.MASCULINE, "kongres kongresu kongresowi kongres kongresem kongresie kongresy kongresów kongresom kongresy kongresami kongresach"],
   [Gender.MASCULINE, "krok kroku krokowi krok krokiem kroku kroki kroków krokom kroki krokami krokach"],
   [Gender.MASCULINE, "rząd rzędu rzędowi rząd rzędem rzędzie rzędy rzędów rzędom rzędy rzędami rzędach"],
+  [Gender.MASCULINE, "metr metra metrowi metr metrem metrze metry metrów metrom metry metrami metrach"],
+  [Gender.MASCULINE, "równoleżnik równoleżnika równoleżnikowi równoleżnik równoleżnikiem równoleżniku równoleżniki równoleżników równoleżnikom równoleżniki równoleżnikami równoleżnikach"],
+  [Gender.MASCULINE, "południk południka południkowi południk południkiem południku południki południków południkom południki południkami południkach"],
+  [Gender.MASCULINE, "artykuł artykułu artykułowi artykuł artykułem artykule artykuły artykułów artykułom artykuły artykułami artykułach"],
   [Gender.MASCULINE, "kilometr kilometra kilometrowi kilometr kilometrem kilometrze kilometry kilometrów kilometrom kilometry kilometrami kilometrach"],
+  [Gender.FEMININE, "dywizja dywizji dywizji dywizję dywizją dywizji dywizje dywizji dywizjom dywizje dywizjami dywizjach"],
+  [Gender.FEMININE, "flotylla flotylli flotylli flotyllę flotyllą flotylli flotylle flotylli flotyllom flotylle flotyllami flotyllach"],
+  [Gender.FEMININE, "brygada brygady brygadzie brygadę brygadą brygadzie brygady brygad brygadom brygady brygadami brygadach"],
+  [Gender.MASCULINE, "batalion batalionu batalionowi batalion batalionem batalionie bataliony batalionów batalionom bataliony batalionami batalionach"],
+  [Gender.MASCULINE, "pułk pułku pułkowi pułk pułkiem pułku pułki pułków pułkom pułki pułkami pułkach"],
   [Gender.MASCULINE, "numer numeru numerowi numer numerem numerze numery numerów numerom numery numerami numerach"],
 ];
 
@@ -471,7 +541,7 @@ export const HOUR_WORDS: ReadonlyMap<string, Case> = new Map<string, Case>([
 // Stems of headings: Punkt 3., w punkcie 5., w numerze 9. (but numer 82. stays a label); the ones of
 // ORDINAL_HEADINGS read as ordinals even without a dot
 export const HEADINGS = [
-  "podpunkt", "punkt", "punkc", "rozdział", "paragraf", "artykuł", "pkt", "ustęp", "numerz", "poziom",
+  "podpunkt", "punkt", "punkc", "rozdział", "paragraf", "artykuł", "pkt", "ustęp", "numerz", "poziom", "temat",
 ] as const;
 export const ORDINAL_HEADINGS = ["podpunkt", "punkt", "punkc", "paragraf", "pkt", "częś"] as const;
 
@@ -488,6 +558,9 @@ export const LIST_CONJUNCTIONS: ReadonlySet<string> = new Set(["a", "i", "lub", 
 
 // XIX w.: the abbreviation of wiek after a Roman numeral
 export const CENTURY_ABBREVIATIONS: Keys = ["w."];
+
+// Names of a model whose Roman numeral reads as a cardinal: Mark II (dwa), Gulfstream IV (cztery)
+export const ROMAN_MODELS: ReadonlySet<string> = new Set(["mark", "mk", "gulfstream", "falcon"]);
 
 // Names which take a regnal number, by case (nominative, genitive, dative, accusative, instrumental, locative)
 // and gender: Jan Paweł II (drugi), Jana Pawła II (drugiego), Elżbiety II (drugiej)
@@ -522,6 +595,7 @@ export const REGNAL_NAMES: ReadonlyArray<readonly [string, Gender]> = [
   ["leopold leopolda leopoldowi leopolda leopoldem leopoldzie", Gender.MASCULINE],
   ["klemens klemensa klemensowi klemensa klemensem klemensie", Gender.MASCULINE],
   ["iwan iwana iwanowi iwana iwanem iwanie", Gender.MASCULINE],
+  ["baldwin baldwina baldwinowi baldwina baldwinem baldwinie", Gender.MASCULINE],
   ["elżbieta elżbiety elżbiecie elżbietę elżbietą elżbiecie", Gender.FEMININE],
   ["katarzyna katarzyny katarzynie katarzynę katarzyną katarzynie", Gender.FEMININE],
 ];
@@ -545,7 +619,8 @@ export const ROMAN_NOUNS: ReadonlyArray<readonly [string, Gender]> = [
   ["fazę", Gender.FEMININE], ["grupa", Gender.FEMININE], ["grupy", Gender.FEMININE], ["grupie", Gender.FEMININE],
   ["miejsce", Gender.NEUTER], ["miejsca", Gender.NEUTER], ["miejscu", Gender.NEUTER], ["część", Gender.FEMININE],
   ["części", Gender.FEMININE], ["tom", Gender.MASCULINE], ["tomu", Gender.MASCULINE], ["tomie", Gender.MASCULINE],
-  ["sezon", Gender.MASCULINE], ["sezonu", Gender.MASCULINE], ["sezonie", Gender.MASCULINE],
+  ["sezon", Gender.MASCULINE], ["sezonu", Gender.MASCULINE], ["sezonie", Gender.MASCULINE], ["klas", Gender.FEMININE], ["olimpiad-", Gender.FEMININE],
+  ["rund-", Gender.FEMININE], ["rzęd-", Gender.MASCULINE], ["rząd", Gender.MASCULINE],
 ];
 
 // --- Notation: how numbers are written ---
@@ -559,7 +634,7 @@ export const PER: Readonly<Record<string, string>> = {
 };
 
 export const NOTATION = notation({
-  groupSeparators: "   .", decimalSeparators: ",.", timeSeparators: ":.",
+  groupSeparators: "   .'", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
 });
 
@@ -644,9 +719,32 @@ export const CHARACTERS: Characters = [
   { characters: "ñ", canonical: "ń", letter: true },   { characters: "Ñ", canonical: "Ń", letter: true },
 ];
 
+// (+1668), (+ 1986): a cross before the year of a death, in parentheses after a name (but 1136 (+309) is a difference)
+function beforeDeathYear(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  let open = head.length - 1;
+  while (open >= 0 && head[open] === " ") {
+    open--;
+  }
+  let word = open - 1;
+  while (word >= 0 && head[word] === " ") {
+    word--;
+  }
+  let year = 0;
+  while (year < tail.length && tail[year] === " ") {
+    year++;
+  }
+  if (open < 0 || head[open] !== "(" || word < 0 || !isAlpha(head[word]) || year > 1 || tail.length < year + 5 || tail[year + 4] !== ")") {
+    return false;
+  }
+  const digits = tail.slice(year, year + 4);
+  return digits.every((c) => isDigit(c)) && digits[0] !== "0" && digits.join("") <= "2030";
+}
+
 export const SYMBOLS: Readings = {
-  "&": ["end"],        "+": ["plus"],           "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
-  "#": [""],           "/": [""],               "²": ["do kwadratu"], "³": ["do sześcianu"],
+  "&": ["end"],        "+": [{ words: "zmarły w roku", when: beforeDeathYear }, "plus"],       "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
+  "#": [""],           "/": [""],               "/km²": [" na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
   "π": ["pi"],         "×": ["razy"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
   "±": ["plus minus"], "+/-": ["plus minus"], "+-": ["plus minus"], "‰": ["promili"],        "§": ["paragraf"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -669,8 +767,9 @@ export const SYMBOLS: Readings = {
 const LOCATIVE_WORDS: ReadonlySet<string> = new Set(["w", "we", "na", "o", "po", "przy"]);
 const GENITIVE_WORDS: ReadonlySet<string> = new Set([
   "od", "do", "z", "ze", "u", "obok", "koło", "około", "ok", "wzdłuż", "dla", "spod", "sprzed", "zza",
-  "naprzeciwko", "blisko", "niedaleko", "wokół", "bez", "róg", "rogu", "okolicach", "okolice",
+  "naprzeciwko", "blisko", "niedaleko", "wokół", "bez", "róg", "rogu", "okolicach", "okolice", "podstawie", "mocy",
   // A title after the name of a street or a patron: ul. ks. Popiełuszki, im. prof. Nowaka
+  "numer", "numeru", "numerem", "numerze",
   "ul", "al", "pl", "os", "ulica", "ulicy", "aleja", "alei", "plac", "placu", "im", "imienia", "pw",
 ]);
 const INSTRUMENTAL_WORDS: ReadonlySet<string> = new Set(["pod", "nad", "przed", "między", "pomiędzy"]);
@@ -722,6 +821,15 @@ function declined(forms: string, when?: Condition): Reading[] {
   return readings;
 }
 
+// ks. before a man's name in the genitive, which ends in -a: posługa ks. Jana (księdza); otherwise as declined
+function priest(forms: string): Reading[] {
+  const genitive = (context: Context): boolean => {
+    const next = toLower(context.after());
+    return abbreviationCase(context) === Case.NOMINATIVE && [...next].length > 1 && next.endsWith("a");
+  };
+  return [{ words: forms.split("|")[1], when: genitive }, ...declined(forms)];
+}
+
 // The readings of an abbreviation which mostly ends a sentence, with its dot when a capitalized word follows: itd. Potem
 function closing(words: string): Reading[] {
   return [{ words: `${words}.`, when: beforeName }, words];
@@ -758,14 +866,57 @@ function beforeAlias(context: Context): boolean {
 }
 
 // Between numbers: the "m." of mieszkanie in ul. Mickiewicza 3 m. 4
+// Before a word in capitals, or a code that starts with one: nr KRS, nr PR1P/00108594/7
+function beforeAcronym(context: Context): boolean {
+  const next = [...context.after()];
+  return next.length > 1 && next.every((c) => isUpper(c) || isDigit(c) || c === "/" || c === "-") && isUpper(next[0]);
+}
+
+// Before a range of numbers: s. 98–99 (strony)
+function beforeRange(context: Context): boolean {
+  const tail = context.tail();
+  let i = 0;
+  while (i < tail.length && tail[i] === " ") {
+    i++;
+  }
+  let end = i;
+  while (end < tail.length && isDigit(tail[end])) {
+    end++;
+  }
+  return end > i && end + 1 < tail.length && (tail[end] === "-" || tail[end] === "–") && isDigit(tail[end + 1]);
+}
+
+// Before a capitalized name, after a word rather than a number: m. Łodzi, but not the metre of "2,5 m. Jednak"
+function beforeTown(context: Context): boolean {
+  const before = [...context.before()];
+  return (
+    beforeName(context) && (before.length === 0 || isAlpha(before[before.length - 1])) && !before.some((c) => isDigit(c))
+  );
+}
+
+// Before a name, or a title abbreviated before it: im. Jana Pawła II, im. św. Jana
+function beforePatron(context: Context): boolean {
+  const words = wordsOf(context.tail());
+  return beforeName(context) || (words.length > 0 && words[0].length > 2 && words[0][words[0].length - 1] === "." && isAlpha(words[0][0]));
+}
+
+// Between numbers: the "m." of mieszkanie in ul. Mickiewicza 3 m. 4
 function afterNumberBeforeNumber(context: Context): boolean {
   const before = context.before();
   return beforeNumber(context) && before !== "" && isDigit(before[before.length - 1]);
 }
 
-// Before a number or an hour: ok. 5, ok. godz. 12
+// Before a number, but not after one: na km 4 (kilometrze), but 5 km 300 m stays a unit
+function beforeNumberNotAfter(context: Context): boolean {
+  const before = context.before();
+  return beforeNumber(context) && (before === "" || !isDigit(before[before.length - 1]));
+}
+
+// Before a number, a signed one, an amount of money or an hour: ok. 5, ok. -6, ok. $175, ok. godz. 12
 function beforeAmount(context: Context): boolean {
-  return beforeNumber(context) || toLower(context.after()).startsWith("godz");
+  const next = context.after();
+  const sign = next.length > 1 && "-–−+$€£".includes(next[0]) && isDigit(next[1]);
+  return beforeNumber(context) || sign || toLower(next).startsWith("godz");
 }
 
 // Before a number after a space: do temp. 180, but temp.100% stays
@@ -773,10 +924,63 @@ function beforeSpacedNumber(context: Context): boolean {
   return context.tail()[0] === " " && beforeNumber(context);
 }
 
+// godz. after a slash stays, for the unit before it to read it: 4 zł/godz. (cztery złote na godzinę)
+function afterSlash(readings: Reading[]): Reading[] {
+  return [{ words: "godz.", when: (context: Context) => context.head().at(-1) === "/" }, ...readings];
+}
+
+// l. of lat after an age in parentheses, by the form the age counts: (23 l.) lata, (49 l.) lat
+function age(form: number): Condition {
+  return (context: Context) => {
+    const head = context.head();
+    const open = head.lastIndexOf("(");
+    if (context.tail()[0] !== ")" || open < 0 || head.at(-1) !== " ") {
+      return false;
+    }
+    const number = head.slice(open + 1, head.length - 1);
+    if (number.length === 0 || number.length > 3 || !number.every((c) => c >= "0" && c <= "9")) {
+      return false;
+    }
+    const n = Number(number.join(""));
+    const found = n === 1 ? 1 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 2 : 5;
+    return found === form;
+  };
+}
+
 // After a Roman numeral, the kw. of kwartał: w III kw. (trzecim kwartale), but stopy kw.
 function afterRoman(context: Context): boolean {
   const before = context.before();
-  return before !== "" && [...before].every((c) => "ivx".includes(c));
+  return before !== "" && [...before].every((c) => "ivx-–".includes(c));
+}
+
+// A unit after a dot ordinal, as the noun it numbers, in the case the word before the ordinal gives it: na 50. km
+// (pięćdziesiątym kilometrze), w 8. min (ósmej minucie). Its six forms, in the order of Case, separated by "|".
+function afterOrdinal(forms: string): Reading[] {
+  const ordinal = (context: Context): boolean => {
+    const head = context.head();
+    let end = head.length - 1;
+    while (end >= 0 && head[end] === " ") {
+      end--;
+    }
+    if (end < 0) {
+      return false;
+    }
+    let start = end;
+    while (start > 0 && head[start - 1] !== " ") {
+      start--;
+    }
+    const word = head.slice(start, end + 1);
+    return word.length > 1 && word[word.length - 1] === "." && word.slice(0, -1).every((c) => isDigit(c));
+  };
+  const words = forms.split("|");
+  const inside = (prepositions: ReadonlySet<string>): Condition => (context) =>
+    ordinal(context) && prepositions.has(context.before(2));
+  return [
+    { words: words[5], when: inside(LOCATIVE_WORDS) },
+    { words: words[1], when: inside(GENITIVE_WORDS) },
+    { words: words[4], when: inside(INSTRUMENTAL_WORDS) },
+    { words: words[0], when: ordinal },
+  ];
 }
 
 const QUARTER: readonly Reading[] = [
@@ -824,23 +1028,32 @@ const SAINT: readonly Reading[] = [
 export const TERMS: Terms = {
   abbreviations: {
     // Before a number only: nr 5
-    "nr": [{ words: "numer", when: beforeNumber }],
-    "Nr": [{ words: "numer", when: beforeNumber }],
+    "nr": [{ words: "numer", when: beforeNumber }, { words: "numer", when: beforeAcronym }], // nr KRS
+    "Nr": [{ words: "numer", when: beforeNumber }, { words: "numer", when: beforeAcronym }],
     "nr.": [{ words: "numer", when: beforeNumber }],
     "ust.": [{ words: "ustęp", when: beforeNumber }],
     "pkt": [{ words: "punkt", when: beforeNumber }],
     "pkt.": [{ words: "punkt", when: beforeNumber }],
-    "art.": declined("artykuł|artykułu|artykułowi|artykuł|artykułem|artykule", beforeNumber),
+    // chodzi o art. 296: an accusative after "o" (artykuł)
+    "art.": [
+      { words: "artykuł", when: (context: Context) => beforeNumber(context) && context.before() === "o" },
+      ...declined("artykuł|artykułu|artykułowi|artykuł|artykułem|artykule", beforeNumber),
+    ],
+    "Art.": declined("Artykuł|Artykułu|Artykułowi|Artykuł|Artykułem|Artykule", beforeNumber),
     "str.": declined("strona|strony|stronie|stronę|stroną|stronie", beforeNumber),
     "poz.": [{ words: "pozycja", when: beforeNumber }],
     "cz.": [{ words: "część", when: beforeSpacedNumber }],
     "ok.": [{ words: "około", when: beforeAmount }],
     ok: [{ words: "około", when: beforeAmount }], // ok 50°C; "jest ok" stays
     "Ok.": [{ words: "Około", when: beforeAmount }],
-    "s.": [{ words: "strona", when: beforeNumber }],
+    "s.": [{ words: "strony", when: beforeRange }, { words: "strona", when: beforeNumber }],
     "temp.": declined("temperatura|temperatury|temperaturze|temperaturę|temperaturą|temperaturze", beforeSpacedNumber),
     "lok.": [{ words: "lokal", when: beforeNumber }],
-    "m.": [{ words: "mieszkanie", when: afterNumberBeforeNumber }], // ul. Mickiewicza 3 m. 4
+    "m.": [
+      { words: "mieszkanie", when: afterNumberBeforeNumber }, // ul. Mickiewicza 3 m. 4
+      { words: "miasta", when: (context) => beforeTown(context) && beforeEnding(["y", "i", "a", "u"])(context) },
+      { words: "miasto", when: beforeTown },
+    ],
     "#": [{ words: "numer", when: beforeNumber }],
     "§": declined("paragraf|paragrafu|paragrafowi|paragraf|paragrafem|paragrafie", beforeNumber),
     // Inflected nouns: przy ul. Długiej, z prof. Nowakiem
@@ -850,7 +1063,11 @@ export const TERMS: Terms = {
     "Al.": declined("Aleje|Alej|Alejom|Aleje|Alejami|Alejach", beforeName),
     "pl.": declined("plac|placu|placowi|plac|placem|placu", beforeName),
     "os.": declined("osiedle|osiedla|osiedlu|osiedle|osiedlem|osiedlu", beforeName),
-    "godz.": declined("godzina|godziny|godzinie|godzinę|godziną|godzinie"),
+    "godz.": afterSlash(declined("godzina|godziny|godzinie|godzinę|godziną|godzinie")),
+    "l.": [
+      { words: "lata", when: age(2) },
+      { words: "lat", when: age(5) },
+    ],
     "Godz.": declined("Godzina|Godziny|Godzinie|Godzinę|Godziną|Godzinie"),
     "w godz.": ["w godzinach"], // w godz. 8-16
     "W godz.": ["W godzinach"],
@@ -861,19 +1078,31 @@ export const TERMS: Terms = {
     "prof.": declined("profesor|profesora|profesorowi|profesora|profesorem|profesorze"),
     "Prof.": declined("Profesor|Profesora|Profesorowi|Profesora|Profesorem|Profesorze"),
     "Dr": declined("Doktor|Doktora|Doktorowi|Doktora|Doktorem|Doktorze"),
-    "Ks.": declined("Ksiądz|Księdza|Księdzu|Księdza|Księdzem|Księdzu"),
+    "Ks.": priest("Ksiądz|Księdza|Księdzu|Księdza|Księdzem|Księdzu"),
     "Gen.": declined("Generał|Generała|Generałowi|Generała|Generałem|Generale"),
     "mgr": declined("magister|magistra|magistrowi|magistra|magistrem|magistrze"),
     "inż.": declined("inżynier|inżyniera|inżynierowi|inżyniera|inżynierem|inżynierze"),
     "dyr.": declined("dyrektor|dyrektora|dyrektorowi|dyrektora|dyrektorem|dyrektorze"),
     "gen.": declined("generał|generała|generałowi|generała|generałem|generale"),
     "płk": declined("pułkownik|pułkownika|pułkownikowi|pułkownika|pułkownikiem|pułkowniku"),
-    "ks.": declined("ksiądz|księdza|księdzu|księdza|księdzem|księdzu"),
+    "ks.": priest("ksiądz|księdza|księdzu|księdza|księdzem|księdzu"),
     "św.": SAINT,
     "bp": declined("biskup|biskupa|biskupowi|biskupa|biskupem|biskupie", beforeName),
     "kmdr": declined("komandor|komandora|komandorowi|komandora|komandorem|komandorze"),
     "mł. asp.": declined("młodszy aspirant|młodszego aspiranta|młodszemu aspirantowi|młodszego aspiranta|młodszym aspirantem|młodszym aspirancie"),
     "kw.": QUARTER,
+    km2: [{ words: "kilometr kwadratowy", when: afterWord(["na"]) }], // osób na km2
+    "km²": [{ words: "kilometr kwadratowy", when: afterWord(["na"]) }],
+    // na 50. km (pięćdziesiątym kilometrze); a kilometre of a road before its number: na km 4 (kilometrze)
+    "km": [
+      ...afterOrdinal("kilometr|kilometra|kilometrowi|kilometr|kilometrem|kilometrze"),
+      ...declined("kilometr|kilometra|kilometrowi|kilometr|kilometrem|kilometrze", beforeNumberNotAfter),
+    ],
+    "min": afterOrdinal("minuta|minuty|minucie|minutę|minutą|minucie"),
+    "poł.": [
+      { words: "połowie", when: (context) => afterRoman(context) && LOCATIVE_WORDS.has(context.before(2)) },
+      { words: "połowy", when: afterRoman },
+    ], // z II poł. (drugiej połowy)
     "hab.": ["habilitowany"],
     // tzw. by the ending of the noun after it; -ie is mostly the dative or locative of a feminine noun (strefie)
     "tzw.": [
@@ -907,19 +1136,27 @@ export const TERMS: Terms = {
     "wg.": ["według"],
     "Wg.": ["Według"],
     "ds.": ["do spraw"],
-    "im.": [{ words: "imienia", when: beforeName }],
-    "pt.": [{ words: "pod tytułem", when: beforeName }],
+    "im.": [{ words: "imienia", when: beforePatron }],
+    "pt.": [{ words: "pod tytułem", when: beforeAlias }],
+    "zł": [{ words: "złotych", when: (context) => SCALE_WORDS.has(context.before()) }], // 2,5 tysiąca zł
     "nt.": ["na temat"],
     "ws.": ["w sprawie"],
     "pw.": ["pod wezwaniem"],
     "zob.": ["zobacz"],
     "Zob.": ["Zobacz"],
     "dn.": ["dnia"],
+    "kat.": ["kategoria"],
+    "C": [{ words: "Celsjusza", when: afterWord(["stopni", "stopnie", "stopnia", "stopień", "stopniach", "stopniami"]) }],
+    "z d.": [{ words: "z domu", when: beforeName }],
     "br.": ofYear("bieżącego", "bieżącym"),
     "ub.r.": ofYear("ubiegłego", "ubiegłym"),
     "ub. r.": ofYear("ubiegłego", "ubiegłym"),
     "ub.": past(),
-    "r.": declined("rok|roku|rokowi|rok|rokiem|roku", beforeNumber), // w r. 1786
+    // w r. 1786, but not the r. of a year before a number: 2.12.2020 r. 1060
+    "r.": declined("rok|roku|rokowi|rok|rokiem|roku", (context) => {
+      const before = context.before();
+      return beforeNumber(context) && (before === "" || !isDigit(before[before.length - 1]));
+    }),
     mjr: declined("major|majora|majorowi|majora|majorem|majorze"),
     "mjr.": declined("major|majora|majorowi|majora|majorem|majorze"),
     "kpt.": declined("kapitan|kapitana|kapitanowi|kapitana|kapitanem|kapitanie"),
@@ -930,7 +1167,22 @@ export const TERMS: Terms = {
     "ur.": ["urodzony"],
     "p.n.e.": closing("przed naszą erą"),
     "n.e.": closing("naszej ery"),
-    "nr tel.": ["numer telefonu"],
+    "nr tel.": [{ words: "numerem telefonu", when: afterWord(["pod"]) }, "numer telefonu"],
+    "nr rej.": ["numer rejestru"],
+    "l.dz.": [{ words: "liczby dziennika", when: afterWord(["numer", "nr"]) }, "liczba dziennika"],
+    "przeł.": ["przełożył"],
+    "wew.": ["wewnętrzny"],
+    "złp": ["złotych polskich"],
+    "niem.": ["niemiecki"],
+    "prob.": declined("proboszcz|proboszcza|proboszczowi|proboszcza|proboszczem|proboszczu"),
+    // ww. by the ending of the noun after it, as tzw.
+    "ww.": [
+      { words: "wyżej wymieniona", when: beforeEnding(["a"]) }, { words: "wyżej wymienioną", when: beforeEnding(["ą"]) },
+      { words: "wyżej wymienionego", when: beforeEnding(["ego", "u"]) }, { words: "wyżej wymienionej", when: beforeEnding(["ej", "ie"]) },
+      { words: "wyżej wymienionych", when: beforeEnding(["ych", "ów"]) }, { words: "wyżej wymienionym", when: beforeEnding(["ym"]) },
+      { words: "wyżej wymienione", when: beforeEnding(["e", "o"]) }, "wyżej wymienionych",
+    ],
+    "odc.": declined("odcinek|odcinka|odcinkowi|odcinek|odcinkiem|odcinku"),
     "Nr tel.": ["Numer telefonu"],
     "tel. kom.": ["telefon komórkowy"],
     "Tel. kom.": ["Telefon komórkowy"],
@@ -943,5 +1195,6 @@ export const TERMS: Terms = {
   },
   web: { dot: "kropka", at: "małpa", slash: "ukośnik", hyphen: "myślnik", underscore: "podkreślnik",
     digits: ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć"],
+    cut: true, cutBare: true, www: "wu wu wu", labels: new Map([["pl", "pe el"], ["lt", "el te"]]),
   },
 };

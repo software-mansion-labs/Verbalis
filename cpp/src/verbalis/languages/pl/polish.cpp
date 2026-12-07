@@ -321,8 +321,16 @@ std::optional<Context> enumerated(const Context& context) {
 // The case of a number governed by an amount noun, a genitive verb or a negation right before it.
 std::optional<Case> governed(const std::vector<std::u32string>& before) {
   std::u32string w1 = before.empty() ? U"" : before.back();
+  if (kGenitiveAdjectives.contains(w1)) {
+    return Case::GENITIVE; // kolejnych dwudziestu siedmiu osób
+  }
   for (const auto& stem : kAmountNouns) {
-    if (w1.starts_with(stem) && kNounEndings.contains(std::u32string(w1.substr(stem.size())))) {
+    std::u32string ending = w1.starts_with(stem) ? w1.substr(stem.size()) : U"-";
+    // but a nominative opening its clause names the number: Kwota 5 mln euro, kara -200 punktów; and so does the
+    // object of "mieć": ma długość 120 m
+    bool subject = before.size() == 1 && (ending.empty() || ending == U"a");
+    bool had = ending == U"ć" && before.size() >= 2 && kHaveVerbs.contains(before[before.size() - 2]);
+    if (kNounEndings.contains(ending) && !subject && !had) {
       return Case::GENITIVE; // od kwoty trzystu tysięcy
     }
   }
@@ -402,6 +410,9 @@ NounForm noun_form(std::u32string_view word, std::u32string_view preposition) {
       {U"ami", {Case::INSTRUMENTAL, Gender::MASCULINE, true}},
       {U"ach", {Case::LOCATIVE, Gender::MASCULINE, true}},
       {U"ych", {Case::GENITIVE, Gender::MASCULINE, true}},
+      {U"ego", {Case::GENITIVE, Gender::MASCULINE}},
+      {U"ej", {locative ? Case::LOCATIVE : Case::GENITIVE, Gender::FEMININE}},
+      {U"im", {locative ? Case::LOCATIVE : Case::INSTRUMENTAL, Gender::MASCULINE}},
       {U"ów", {Case::GENITIVE, Gender::MASCULINE, true}},
       {U"iem", {Case::INSTRUMENTAL, Gender::MASCULINE}},
       {U"em", {Case::INSTRUMENTAL, Gender::MASCULINE}},
@@ -430,10 +441,50 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   std::u32string w2 = before.size() < 2 ? U"" : before[before.size() - 2];
   std::u32string w3 = before.size() < 3 ? U"" : before[before.size() - 3];
   std::u32string noun = year_abbreviation ? U"roku" : next; // 2020 r.
+  // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
+  auto year_word = [](std::u32string_view w) { return w.size() == 4 && made_of(w, kDigits); };
+  if (is_year_value(n) && noun != U"roku") {
+    auto after = words_of(context.tail());
+    size_t i = 0;
+    while (i < after.size() && (year_word(stripped(after[i])) || stripped(after[i]).empty() ||
+                                kListConjunctions.contains(std::u32string(after[i])))) {
+      i++;
+    }
+    // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
+    auto read_year = [&](size_t k) {
+      for (size_t j = k; j < after.size() && j < k + 6; ++j) {
+        std::u32string_view w = stripped(after[j]);
+        if (w == U"roku" && j > k) {
+          return true;
+        }
+        bool cardinal = w == U"tysiąc" || w == U"dwa" || w == U"tysiące" || w.ends_with(U"set") ||
+                        w.ends_with(U"sta") || w == U"sto" || w == U"dwieście";
+        if (!cardinal && !w.ends_with(U"ego") && !w.ends_with(U"ym")) {
+          return false;
+        }
+      }
+      return false;
+    };
+    if (i > 0 && i < after.size() && (after[i] == U"r." || stripped(after[i]) == U"roku" || read_year(i))) {
+      noun = U"roku";
+    }
+  }
 
   // do lat 3, od lat 5: an age in the case of the preposition before "lat" (but z lat 1991-2020 are years)
   if (w1 == U"lat" && kPrepositionCases.contains(w2) && n < 100) {
     return {Form::CARDINAL, kPrepositionCases.at(w2)};
+  }
+
+  // lat 60 XX w., lat '80 i '90: a decade without its dot (an apostrophe alone is no word)
+  std::vector<std::u32string> words;
+  std::ranges::copy_if(before, std::back_inserter(words), [](const auto& w) { return !w.empty(); });
+  size_t k = words.size();
+  std::u32string decade = k >= 3 && kListConjunctions.contains(words[k - 1]) && made_of(words[k - 2], kDigits) ?
+                              words[k - 3] :
+                          k >= 1 ? words[k - 1] :
+                                   U"";
+  if (auto it = kDecadeWords.find(decade); it != kDecadeWords.end() && n % 10 == 0 && n >= 10 && n < 100 && !decimal) {
+    return {Form::ORDINAL, it->second, Gender::MASCULINE, true};
   }
 
   // 1990-1994: the end of a range of years stays a cardinal, as its start (but od 2020 do 2022 reads ordinals)
@@ -443,7 +494,8 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   }
 
   // 1. Years, days and headings are ordinals
-  bool locative = kLocativePrepositions.contains(w1);
+  // w roku 1995 roku: the second "roku" repeats the first
+  bool locative = kLocativePrepositions.contains(w1) || (w1 == U"roku" && kLocativePrepositions.contains(w2));
   if ((noun == U"roku" || noun == U"rok" || noun == U"rokiem") && !decimal) {
     Case c = noun == U"rok"                                             ? Case::NOMINATIVE :
              noun == U"rokiem" || (year_abbreviation && w1 == U"przed") ? Case::INSTRUMENTAL :
@@ -457,6 +509,12 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   if (auto hour = kHourWords.find(w1); hour != kHourWords.end() && n <= 24 && !decimal && !counted(noun)) {
     return {Form::ORDINAL, hour->second, Gender::FEMININE}; // o godzinie piętnastej
   }
+  if ((w1 == U"między" || w1 == U"pomiędzy") && kHourWords.contains(w2) && n <= 24 && !decimal && !counted(noun)) {
+    return {Form::ORDINAL, Case::INSTRUMENTAL, Gender::FEMININE}; // w godzinach między dziewiątą a jedenastą
+  }
+  if (w1 == U"o" && n <= 24 && !decimal && kTimesOfDay.contains(noun)) {
+    return {Form::ORDINAL, Case::LOCATIVE, Gender::FEMININE}; // o 4 rano: o czwartej
+  }
   // w (samym) roku 2016; but roku 76 pracowników counts
   if ((w1 == U"roku" || w1 == U"rok") && !counted(noun)) {
     bool w2_locative =
@@ -464,9 +522,13 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     return {Form::ORDINAL, w1 == U"rok" ? Case::NOMINATIVE : w2_locative ? Case::LOCATIVE : Case::GENITIVE};
   }
   // od pierwszego do piątego lipca: the first day of a range, before "do" and a day of a month
+  // 23 i 24 sierpnia, 14, 15 września, z 17 na 18 sierpnia: the first of two days, too
   auto after = words_of(context.tail());
+  std::u32string joiner = after.empty() ? U"" : strings::to_lower(stripped(after[0]));
+  bool joined = joiner == U"do" || joiner == U"na" || kListConjunctions.contains(joiner) ||
+                (joiner.empty() && context.tail().starts_with(U','));
   bool month_after_range =
-      noun == U"do" && after.size() >= 3 && made_of(stripped(after[1]), kDigits) &&
+      joined && after.size() >= 3 && made_of(stripped(after[1]), kDigits) &&
       std::ranges::find(kMonthsGenitive, strings::to_lower(stripped(after[2]))) != kMonthsGenitive.end();
   if ((std::ranges::find(kMonthsGenitive, noun) != kMonthsGenitive.end() || month_after_range) && n >= 1 && n <= 31) {
     // od pierwszego kwietnia, po pierwszym maja, przed dwudziestym czwartym grudnia, na szóstego grudnia, był
@@ -494,21 +556,54 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   if (day_after_month || year_after_day) {
     return {Form::ORDINAL, Case::GENITIVE};
   }
+  if (kPublicationPlaces.contains(w1) && is_year_value(n) && !counted(noun)) {
+    return {Form::ORDINAL, Case::NOMINATIVE}; // Warszawa 1992, s. 98: a place and year of publication
+  }
+  // na jesień 2021!, sezon 2019.: a year closing its sentence after a common noun names a season or a period (but not
+  // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
+  // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
+  std::u32string last = written.empty() ? U"" : std::u32string(stripped(written.back()));
+  bool verb = std::ranges::any_of(std::array<std::u32string_view, 5>{U"ł", U"ła", U"ło", U"li", U"ły"},
+                                  [&](auto ending) { return last.ends_with(ending); });
+  std::u32string_view rest = context.tail();
+  if (is_year_value(n, 1900, 2031) && !decimal && !w1.empty() && unicode::isalpha(last.back()) &&
+      !unicode::isupper(last[0]) && !verb && !kPrepositionCases.contains(w1) && !kCopulas.contains(w1) && w2 != U"w" &&
+      w2 != U"we" && w2 != U"z" && w2 != U"ze" &&
+      (rest.empty() ||
+       (strings::contains(std::u32string_view(U".!?"), rest[0]) && (rest.size() == 1 || unicode::isspace(rest[1])))) &&
+      !governed(before)) {
+    return {Form::ORDINAL, Case::GENITIVE};
+  }
   if ((w1 == U"w" || w1 == U"we") && is_year_value(n) && !genitive_plurals().contains(noun)) {
     return {Form::ORDINAL, Case::LOCATIVE};
   }
   if (auto it = kYearPrepositions.find(w1); it != kYearPrepositions.end() && is_year_value(n, 1900) && !counted(noun)) {
     return {Form::ORDINAL, it->second}; // od dwa tysiące dwudziestego do dwa tysiące dwudziestego drugiego
   }
-  if (starts_with_any(w1, kOrdinalHeadings) && n < 100 && !counted(noun)) {
+  // art. 296 (artykuł dwieście dziewięćdziesiąty szósty), od równoleżnika 40° (czterdziestego stopnia): any number
+  // names them; but a citation which goes on stays cardinal: art. 66 ust. 1, and so does a road chainage: w km 407
+  std::u32string_view cited_tail = context.tail();
+  auto cited_words = words_of(cited_tail.starts_with(U", ") ? cited_tail.substr(1) : cited_tail);
+  bool cited = (!cited_tail.empty() && !strings::contains(std::u32string_view(U" ),.;:"), cited_tail[0])) ||
+               cited_tail.starts_with(U" §") ||
+               (!cited_words.empty() && kCitationWords.contains(strings::to_lower(stripped(cited_words[0]))));
+  bool numbered =
+      (w1.starts_with(U"artyku") && !cited) || w1.starts_with(U"równoleżnik") || w1.starts_with(U"południk");
+  if (((starts_with_any(w1, kOrdinalHeadings) && n < 100) || (numbered && !decimal)) && !counted(noun)) {
     NounForm heading = noun_form(w1, w2);
     return {Form::ORDINAL, heading.grammatical_case, heading.gender}; // w punkcie drugim, część druga
   }
   // w 4 lidze, na 6 kroku, 22 urodziny: before a form of a noun no count takes (a singular, or a noun with no
-  // singular), a number is an ordinal agreeing with it; but nr 4 turnieju is a label
+  // singular), a number is an ordinal agreeing with it, and before "ligi", which a count rarely takes (kolejce 4
+  // ligi); but nr 4 turnieju is a label
+  // 92 Dywizji: a capitalized name, even in a form a count also takes
+  std::u32string written_next = context.after();
+  bool name = !written_next.empty() && unicode::isupper(written_next[0]);
   if (auto it = ordinal_nouns().find(noun);
-      it != ordinal_nouns().end() && n >= 2 && !decimal && !w1.starts_with(kNumberStem) && w1 != kNumberAbbreviation &&
-      std::ranges::none_of(it->second, [](const NounForm& form) { return form.plural && !form.plural_only; })) {
+      it != ordinal_nouns().end() && n >= 2 && n < 1000 && !decimal && !w1.starts_with(kNumberStem) &&
+      w1 != kNumberAbbreviation &&
+      (name || noun == U"ligi" ||
+       std::ranges::none_of(it->second, [](const NounForm& form) { return form.plural && !form.plural_only; }))) {
     NounForm form = noun_form(noun, w1);
     return {Form::ORDINAL, form.grammatical_case, form.gender, form.plural};
   }
@@ -525,35 +620,60 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   } else if (auto governing = decimal || kCopulas.contains(noun) ? std::nullopt : governed(before)) {
     result.grammatical_case = *governing;
   } else if (auto earlier = enumerated(context)) {
-    result.grammatical_case = inflection_of(*earlier, 0, false).grammatical_case;
+    // Zginęło 7 cywilów, a 17: its count too, for a noun of men (but not a day: 24 sierpnia, 2013)
+    Inflection first = inflection_of(*earlier, parse_value(earlier->text()).value_or(0), false);
+    result.grammatical_case =
+        first.form == Form::CARDINAL ? first.grammatical_case : inflection_of(*earlier, 0, false).grammatical_case;
   }
 
   // 3. The noun after it, as it agrees with the number, or with the end of the range it starts: 4-5 godzin agrees
   // with pięć, so cztery-pięć godzin
   std::u32string_view tail = context.tail();
   if (tail.size() > 1 && tail[0] == U'-' && unicode::isdigit(tail[1])) {
-    n = parse_value(tail.substr(1, digits_end(tail, 1) - 1)).value_or(n);
+    size_t end = digits_end(tail, 1);
+    n = parse_value(tail.substr(1, end - 1)).value_or(n);
+    // w 80-95%: a locative, as w 10-15 proc.
+    if ((w1 == U"w" || w1 == U"we") && result.grammatical_case == Case::ACCUSATIVE &&
+        tail.substr(end).starts_with(U"%")) {
+      result.grammatical_case = Case::LOCATIVE;
+    }
+  } else if ((w1 == U"w" || w1 == U"we") && result.grammatical_case == Case::ACCUSATIVE && tail.starts_with(U" do ")) {
+    // The end may be read already: w 80-95% (do dziewięćdziesięciu pięciu procent)
+    auto tail_words = words_of(tail.substr(4));
+    auto percent = std::ranges::find_if(tail_words, [](auto w) { return stripped(w) == U"procent"; });
+    if (percent != tail_words.end() && percent - tail_words.begin() < 4 &&
+        std::all_of(tail_words.begin(), percent,
+                    [](auto w) { return made_of(w, U"abcdefghijklmnopqrstuwyząćęłńóśźż"); })) {
+      result.grammatical_case = Case::LOCATIVE;
+    }
   }
   bool few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
   bool nominative = result.grammatical_case == Case::NOMINATIVE || result.grammatical_case == Case::ACCUSATIVE;
-  if ((noun.ends_with(U"ami") || noun.ends_with(U"mi")) && noun.size() > 4) {
+  // na 2 równe części: the noun after an adjective; w 846 oficjalnych meczach: its case too
+  bool adjective = noun.ends_with(U'e') || noun.ends_with(U"ych") || noun.ends_with(U"ich");
+  std::u32string head_noun = adjective && after.size() >= 2 ? strings::to_lower(stripped(after[1])) : noun;
+  std::u32string_view cased = noun.ends_with(U'e') ? noun : head_noun;
+  if ((cased.ends_with(U"ami") || cased.ends_with(U"mi")) && cased.size() > 4) {
     result.grammatical_case = Case::INSTRUMENTAL;
-  } else if (noun.ends_with(U"ach") && noun.size() > 4) {
+  } else if (cased.ends_with(U"ach") && cased.size() > 4) {
     result.grammatical_case = Case::LOCATIVE;
-  } else if (noun.ends_with(U"om") && noun.size() > 4 && !decimal) {
+  } else if (cased.ends_with(U"om") && cased.size() > 4 && !decimal) {
     result.grammatical_case = Case::DATIVE; // pomogliśmy czterem rodzinom
   } else if (nominative && n >= 2 && n % 1000 != 0 && kVirileNouns.contains(noun)) {
     result.grammatical_case = Case::GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
-  } else if (nominative && few && counted(noun) && !kSameInBothCases.contains(noun)) {
+  } else if (nominative && few && n < 1000 && !name && counted(noun) && !kSameInBothCases.contains(noun)) {
     result.grammatical_case = Case::GENITIVE; // trzech osób: the noun is genitive, so the number is too
   }
 
-  // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a)
-  bool nominative_feminine = noun.ends_with(U'a') && result.grammatical_case == Case::NOMINATIVE;
+  // 1 miliarda zł: the genitive of a masculine noun in -a, as the noun says
+  if (n == 1 && kScaleGenitives.contains(noun)) {
+    result.grammatical_case = Case::GENITIVE;
+  }
+  // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a); nr 1 na trawniku: but not a
+  // preposition
+  bool nominative_feminine = noun.ends_with(U'a') && noun.size() > 2 && !kPrepositionCases.contains(noun) &&
+                             result.grammatical_case == Case::NOMINATIVE;
   bool genitive_feminine = (noun.ends_with(U'y') || noun.ends_with(U'i')) && result.grammatical_case == Case::GENITIVE;
-  // na 2 równe części: the noun after an adjective
-  bool adjective = noun.ends_with(U'e') || noun.ends_with(U"ych") || noun.ends_with(U"ich");
-  std::u32string head_noun = adjective && after.size() >= 2 ? strings::to_lower(stripped(after[1])) : noun;
   if (((nominative_feminine || genitive_feminine) && n == 1) || starts_with_any(head_noun, kFemininePlurals)) {
     result.gender = Gender::FEMININE;
   } else if (noun == U"euro") {
@@ -577,14 +697,15 @@ std::u32string ordinal_cue(const Context& context) {
 
 // The gender of a counted noun, for the number before it: dwie tony, dwa metry
 Gender gender_of(const Noun& noun) {
-  const auto& nominative = noun.singular[index(Case::NOMINATIVE)];
+  std::u32string_view nominative = noun.singular[index(Case::NOMINATIVE)];
+  nominative = nominative.substr(0, nominative.find(U' ')); // stopień Celsjusza
   return nominative.ends_with(U'a') ? Gender::FEMININE : nominative == U"euro" ? Gender::NEUTER : Gender::MASCULINE;
 }
 
 // A decimal number in a case: dwa przecinek pięć, półtora, dwa i pół
-std::u32string decimal(const Number& number, Case c) {
-  // 801.04, 4.0: a dotted code rather than a decimal (but 0.05 is a decimal)
-  if (number.decimal_mark == U'.' && number.integer != U"0" &&
+std::u32string decimal(const Number& number, Case c, bool amount = false) {
+  // 801.04, 4.0: a dotted code rather than a decimal (but 0.05 is a decimal, and so is 18.57 m)
+  if (number.decimal_mark == U'.' && number.integer != U"0" && !amount &&
       (number.fraction.size() == 2 || number.fraction == U"0")) {
     uint64_t f = parse_value(number.fraction).value_or(0);
     return cardinal(value(number)) + U" " + (number.fraction[0] == U'0' ? digits(number.fraction) : cardinal(f));
@@ -606,7 +727,8 @@ std::u32string decimal(const Number& number, Case c) {
   size_t zeros = number.fraction.find_first_not_of(U'0');
   words.insert(words.end(), std::min(zeros, number.fraction.size()), U"zero");
   if (zeros != std::u32string::npos) {
-    words.push_back(cardinal(parse_value(number.fraction).value_or(0), c));
+    words.push_back(cardinal(
+        parse_value(number.fraction).value_or(0))); // its digits stay nominative: do trzydziestu pięciu przecinek jeden
   }
   return head + join(words);
 }
@@ -615,7 +737,7 @@ std::u32string decimal(const Number& number, Case c) {
 std::u32string amount(const Number& number, const Noun& noun, Case c) {
   std::u32string words;
   if (!number.fraction.empty()) {
-    words = decimal(number, c);
+    words = decimal(number, c, true);
   } else {
     auto n = parse_value(number.integer);
     words = !n || is_spoken_digits(number, 7) ? digits(number.integer) : cardinal(*n, c, gender_of(noun));
@@ -647,6 +769,7 @@ Cues cues_of(const Match& match) {
       }
       auto hour = kHourWords.find(w1);
       cues.grammatical_case = hour != kHourWords.end()                                      ? hour->second :
+                              w1 == U"godzin"                                               ? Case::GENITIVE :
                               w1 == U"o" || w1 == U"po"                                     ? Case::LOCATIVE :
                               w1 == U"do" || w1 == U"od" || w1 == U"około" || w1 == U"koło" ? Case::GENITIVE :
                               w1 == U"przed" || w1 == U"między" || w1 == U"pomiędzy"        ? Case::INSTRUMENTAL :
@@ -668,8 +791,16 @@ Cues cues_of(const Match& match) {
         // 21. najbardziej zakorkowanym: the word after an adverb of degree
         auto words = words_of(context.tail());
         size_t i = !words.empty() && kDegreeAdverbs.contains(strings::to_lower(stripped(words[0]))) ? 1 : 0;
+        // 50. i 56. pozycję: the noun of the ordinal after
+        if (words.size() > 2 && kListConjunctions.contains(strings::to_lower(words[0])) && words[1].ends_with(U'.') &&
+            made_of(words[1].substr(0, words[1].size() - 1), kDigits)) {
+          i = 2;
+        }
         std::u32string word = words.size() > i ? strings::to_lower(stripped(words[i])) : U"";
-        NounForm next = noun_form(word, w1);
+        // na miejscu 884. w rankingu: with no noun after it, the ordinal agrees with the noun before it
+        bool unnamed = word.empty() || kPrepositionCases.contains(word) || kConjunctions.contains(word);
+        NounForm next =
+            unnamed && ordinal_nouns().contains(w1) ? noun_form(w1, context.before(2)) : noun_form(word, w1);
         // został 11. kierowcą: an instrumental after a form of "zostać" or "być", in the gender of the verb
         std::u32string verb = kCopulas.contains(w1) || w1.starts_with(kBecomeStem) ? w1 : context.before(2);
         if (word.ends_with(U'ą') && (kCopulas.contains(verb) || verb.starts_with(kBecomeStem))) {
@@ -718,6 +849,10 @@ Cues cues_of(const Match& match) {
     static_cast<Inflection&>(cues) = first.fraction.empty() ?
                                          inflection_of(context, value(first), false, year_abbreviation) :
                                          inflection_of(context, 0, true, year_abbreviation);
+    // do minus 0, do -0,5: zero after minus stays nominative (do minus zero)
+    if (value(first) == 0 && context.before() == U"minus") {
+      cues.grammatical_case = Case::NOMINATIVE;
+    }
 
     const Number& last = match.numbers.back();
     bool grosze = match.kind == Kind::MONEY && match.scale.empty() && last.fraction.size() == 2 && is_zloty(match.unit);
@@ -775,6 +910,100 @@ public:
   }
 };
 
+// z 10. Wojskowego Szpitala, 76. Rocznicy: a capitalized adjective, or a noun of kOrdinalNouns, after an ordinal
+bool named_ordinal(std::u32string_view word) {
+  std::u32string lower = strings::to_lower(word);
+  return !word.empty() && unicode::isupper(word[0]) &&
+         (ordinal_nouns().contains(lower) ||
+          std::ranges::any_of(std::array{U"ego", U"ej", U"ym", U"im", U"ych", U"ich"},
+                              [&](const char32_t* e) { return lower.ends_with(e); }));
+}
+
+// 76. Rocznicy: an ordinal before a capitalized word of a name, its dot no sentence's end
+class NamedOrdinalPattern : public Pattern {
+public:
+  NamedOrdinalPattern() : Pattern(Kind::ORDINAL) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t dot = digits_end(text, position);
+    if (!is_clear_before(text, position, U".,") || dot == position || dot + 2 >= text.size() || text[dot] != U'.' ||
+        text[dot + 1] != U' ') {
+      return std::nullopt;
+    }
+    auto words = words_of(text.substr(dot + 2, 40));
+    if (words.empty() || !named_ordinal(stripped(words[0]))) {
+      return std::nullopt;
+    }
+    return Match{
+        .kind = Kind::ORDINAL, .span = {position, dot + 1}, .numbers = {digits_at(text, position)}, .suffix = U"."};
+  }
+};
+
+// 22 - letni, 10- latka: a compound of a number written with a spaced hyphen, before a stem of kCompoundStems
+class SpacedCompoundPattern : public Pattern {
+public:
+  SpacedCompoundPattern() : Pattern(Kind::COMPOUND) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t end = digits_end(text, position);
+    size_t hyphen = skip_space(text, end);
+    if (!is_clear_before(text, position, U".,-") || end == position || hyphen >= text.size() || text[hyphen] != U'-') {
+      return std::nullopt;
+    }
+    size_t word = skip_space(text, hyphen + 1);
+    if (word == hyphen + 1 && hyphen == end) {
+      return std::nullopt; // 22-letni is a compound of its own
+    }
+    size_t word_end = word;
+    while (word_end < text.size() && unicode::isalpha(text[word_end])) {
+      word_end++;
+    }
+    std::u32string_view suffix = text.substr(word, word_end - word);
+    if (!starts_with_any(suffix, kCompoundStems)) {
+      return std::nullopt;
+    }
+    return Match{
+        .kind = Kind::COMPOUND, .span = {position, word_end}, .numbers = {digits_at(text, position)}, .suffix = suffix};
+  }
+};
+
+// klasy I–III, w I-III kw.: a range of two Roman numerals
+class RomanRangePattern : public Pattern {
+public:
+  RomanRangePattern() : Pattern(Kind::ROMAN) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    if (!is_clear_before(text, position, U"'.-/")) {
+      return std::nullopt;
+    }
+    auto numeral_at = [&](size_t at) -> std::optional<Number> {
+      size_t end = at;
+      while (end < text.size() && strings::contains(std::u32string_view(U"IVXLCDM"), text[end])) {
+        end++;
+      }
+      std::u32string_view numeral = text.substr(at, end - at);
+      auto value = roman_value(numeral);
+      if (!value || (numeral.size() == 1 && numeral != U"I" && numeral != U"V" && numeral != U"X")) {
+        return std::nullopt;
+      }
+      return Number{.span = {at, end}, .integer = to_digits(*value)};
+    };
+    auto from = numeral_at(position);
+    if (!from) {
+      return std::nullopt;
+    }
+    size_t dash = skip_space(text, from->span.end);
+    if (dash >= text.size() || (text[dash] != U'-' && text[dash] != U'–')) {
+      return std::nullopt;
+    }
+    auto to = numeral_at(skip_space(text, dash + 1));
+    if (!to || !is_clear_after(text, to->span.end) || value(*to) <= value(*from)) {
+      return std::nullopt;
+    }
+    return Match{.kind = Kind::ROMAN, .span = {position, to->span.end}, .numbers = {*from, *to}};
+  }
+};
+
 // 1/2 kg, 3/4 l: a fraction of a unit, read with the unit's genitive (pół kilograma, trzy czwarte litra)
 class FractionUnitPattern : public Pattern {
 public:
@@ -814,7 +1043,9 @@ public:
   YearlessDatePattern() : Pattern(Kind::DATE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    if (!is_clear_before(text, position, U".,-/")) {
+    // o godzinie 12.02: a time
+    if (!is_clear_before(text, position, U".,-/") ||
+        kHourWords.contains(strings::to_lower(Context(text, {position, position}).before()))) {
       return std::nullopt;
     }
     auto date_at = [&](size_t at) -> std::optional<std::pair<Number, Number>> {
@@ -835,6 +1066,14 @@ public:
       return std::nullopt;
     }
     size_t end = first->second.span.end;
+    // o 17.05, od 8.05 do 17.05 (godz.): a time, unless a year follows (o 17.05 2020)
+    Context around(text, {position, end});
+    std::u32string cue = strings::to_lower(around.before()), next = around.after();
+    bool year = next.size() == 4 && std::ranges::all_of(next, unicode::isdigit);
+    if (value(first->first) <= 24 && !year &&
+        (kClockWords.contains(cue) || ((cue == U"od" || cue == U"do") && mentions(around, kHourStems)))) {
+      return std::nullopt;
+    }
     // 23.07-22.08: a range
     if (end < text.size() && text[end] == U'-') {
       if (auto second = date_at(end + 1); second && is_clear_after(text, second->second.span.end) &&
@@ -899,6 +1138,83 @@ public:
   }
 };
 
+// Lipca'80, grudnia'70: a month glued to a year of two digits after an apostrophe (lipca tysiąc dziewięćset
+// osiemdziesiątego)
+class MonthYearPattern : public Pattern {
+public:
+  MonthYearPattern() : Pattern(Kind::DATE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    if (position > 0 && unicode::isalpha(text[position - 1])) {
+      return std::nullopt;
+    }
+    auto name = std::ranges::find_if(kMonthsGenitive,
+                                     [&](auto m) { return strings::to_lower(text.substr(position, m.size())) == m; });
+    if (name == kMonthsGenitive.end()) {
+      return std::nullopt;
+    }
+    size_t year = position + name->size() + 1;
+    if (year >= text.size() || text[year - 1] != U'\'' || digits_end(text, year) != year + 2 ||
+        !is_clear_after(text, year + 2)) {
+      return std::nullopt;
+    }
+    return Match{.kind = Kind::DATE,
+                 .span = {position, year + 2},
+                 .numbers = {{.integer = to_digits(static_cast<uint64_t>(name - kMonthsGenitive.begin()) + 1)},
+                             digits_at(text, year)},
+                 .separator = U'\''};
+  }
+};
+
+// 10^-6, 2^10: the power of a number (only the caret and the exponent are matched), as a difference, which is matched
+// before the sign of -6
+class PowerPattern : public Pattern {
+public:
+  PowerPattern() : Pattern(Kind::DIFFERENCE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t digits = position + 1 < text.size() && text[position + 1] == U'-' ? position + 2 : position + 1;
+    if (position == 0 || text[position] != U'^' || !unicode::isdigit(text[position - 1]) ||
+        !is_digit_after(text, digits)) {
+      return std::nullopt;
+    }
+    Number exponent = digits_at(text, digits);
+    if (!is_clear_after(text, exponent.span.end)) {
+      return std::nullopt;
+    }
+    return Match{
+        .kind = Kind::DIFFERENCE, .span = {position, exponent.span.end}, .numbers = {exponent}, .separator = U'^'};
+  }
+};
+
+// 1:17,66, 0:58,1: a race time of minutes, seconds and their decimal fraction (a score has no fraction)
+class RaceTimePattern : public Pattern {
+public:
+  RaceTimePattern() : Pattern(Kind::TIME) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t colon = digits_end(text, position);
+    if (!is_clear_before(text, position, U".,:") || colon == position || colon > position + 2 ||
+        colon + 4 >= text.size() || text[colon] != U':' || digits_end(text, colon + 1) != colon + 3 ||
+        text[colon + 3] != U',') {
+      return std::nullopt;
+    }
+    size_t end = digits_end(text, colon + 4);
+    Number seconds = digits_at(text, colon + 1);
+    if (end == colon + 4 || end > colon + 7 || !is_clear_after(text, end) || is_digit_after(text, end, U".,:") ||
+        value(seconds) > 59) {
+      return std::nullopt;
+    }
+    seconds.span.end = end;
+    seconds.fraction = std::u32string(text.substr(colon + 4, end - colon - 4));
+    seconds.decimal_mark = U',';
+    return Match{.kind = Kind::TIME,
+                 .span = {position, end},
+                 .numbers = {digits_at(text, position), seconds},
+                 .separator = U','};
+  }
+};
+
 // 5.VI, 5.VI.2024: a date with its month in Roman numerals
 class RomanDatePattern : public Pattern {
 public:
@@ -944,6 +1260,50 @@ public:
   }
 };
 
+// Grudnia '70, Lipca'80, w roku '00: a year of two digits after an apostrophe, read in full when the words before it
+// make it a year (tysiąc dziewięćset siedemdziesiątego)
+std::optional<std::u32string> apostrophe_year(const Number& number, const Match& match) {
+  std::u32string_view head = match.context.head();
+  if (match.kind != Kind::NUMBER || match.numbers.size() != 1 || number.integer.size() != 2 ||
+      !number.fraction.empty() || !head.ends_with(U'\'') || inflection_of(match.context, value(number), false).plural) {
+    return std::nullopt; // lat '80 i '90: decades
+  }
+  uint64_t year = value(number) + (value(number) <= 30 ? 2000 : 1900);
+  Span span = match.context.span();
+  std::u32string_view text(head.data(), head.size() + match.context.text().size() + match.context.tail().size());
+  Inflection inflection = inflection_of(Context(text, {span.begin - 1, span.end}), year, false);
+  if (inflection.form != Form::ORDINAL) {
+    return std::nullopt;
+  }
+  return ordinal(year, inflection.grammatical_case, inflection.gender);
+}
+
+// A number in the inflection its cues give it
+std::u32string number_words(const Number& number, const Match& match) {
+  if (auto year = apostrophe_year(number, match)) {
+    return *year;
+  }
+  Cues cues = cues_of(match);
+  if (!number.fraction.empty()) {
+    return decimal(number, cues.grammatical_case);
+  }
+
+  auto n = parse_value(number.integer);
+  // km 409+013: the metres of a road chainage drop their leading zeros (trzynaście), but 0+000 reads zero zero zero.
+  // Earlier steps have written its words already: kilometra 409 plus 013
+  auto written = words_of(match.context.head());
+  size_t count = written.size();
+  bool chainage = count > 2 && written[count - 1] == U"plus" && made_of(written[count - 2], kDigits) &&
+                  written[count - 3].starts_with(U"kilometr");
+  if (!n || (is_spoken_digits(number, 7) && !(chainage && *n > 0))) {
+    return digits(number.integer);
+  }
+  if (cues.form == Form::ORDINAL) {
+    return ordinal(*n, cues.grammatical_case, cues.gender, cues.plural);
+  }
+  return cardinal(*n, cues.grammatical_case, cues.gender);
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -960,33 +1320,30 @@ public:
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
     add_pattern(std::make_unique<YearlessDatePattern>());
     add_pattern(std::make_unique<GluedDatePattern>());
+    add_pattern(std::make_unique<MonthYearPattern>());
     add_pattern(std::make_unique<RomanDatePattern>());
+    add_pattern(std::make_unique<RaceTimePattern>());
+    add_pattern(std::make_unique<PowerPattern>());
     add_pattern(std::make_unique<FractionUnitPattern>());
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.cues = kPrimeCues, .heights = kHeightCues}));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
     add_pattern(std::make_unique<DecadeRangePattern>());
+    add_pattern(std::make_unique<SpacedCompoundPattern>());
+    add_pattern(std::make_unique<NamedOrdinalPattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true, true));
     add_pattern(std::make_unique<SuffixPattern>(Kind::NUMBER, kYearSuffixes, kYearFormat));
+    add_pattern(std::make_unique<RomanRangePattern>());
     add_pattern(std::make_unique<RomanPattern>(false, kCenturyAbbreviations));
   }
 
 protected:
   std::u32string read_number(const Number& number, const Match& match) const override {
-    Cues cues = cues_of(match);
-    if (!number.fraction.empty()) {
-      return decimal(number, cues.grammatical_case);
-    }
-
-    auto n = parse_value(number.integer);
-    if (!n || is_spoken_digits(number, 7)) {
-      return digits(number.integer);
-    }
-    if (cues.form == Form::ORDINAL) {
-      return ordinal(*n, cues.grammatical_case, cues.gender, cues.plural);
-    }
-    return cardinal(*n, cues.grammatical_case, cues.gender);
+    // na wysokości 800-890 m: od ośmiuset do ośmiuset dziewięćdziesięciu metrów, the start of a range (whose "do"
+    // the range has already written)
+    bool from = kRangeNouns.contains(match.context.before()) && match.context.tail().starts_with(U" do ");
+    return (from ? U"od " : U"") + number_words(number, match);
   }
 
   std::u32string read_code_digits(std::u32string_view text) const override {
@@ -995,6 +1352,11 @@ protected:
   }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.separator == U'\'') { // Lipca'80: '30 and earlier are 20xx
+      uint64_t year = value(match.numbers[1]);
+      return std::u32string(kMonthsGenitive[value(match.numbers[0]) - 1]) + U" " +
+             ordinal(year + (year <= 30 ? 2000 : 1900), Case::GENITIVE);
+    }
     // 23.07-22.08: dwudziestego trzeciego lipca do dwudziestego drugiego sierpnia
     if (match.numbers.size() == 4) {
       return ordinal(value(match.numbers[0]), cues_of(match).grammatical_case) + U" " +
@@ -1046,6 +1408,13 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 1:17,66: jedna minuta siedemnaście przecinek sześćdziesiąt sześć sekundy
+    if (match.separator == U',') {
+      std::u32string seconds = amount(match.numbers[1], kUnits.at(U"s"), Case::NOMINATIVE);
+      return value(match.numbers[0]) == 0 ?
+                 seconds :
+                 amount(match.numbers[0], kUnits.at(U"min"), Case::NOMINATIVE) + U" " + seconds;
+    }
     const auto& minutes = match.numbers[1].integer;
     bool round = minutes == U"00" || minutes == U"15" || minutes == U"30" || minutes == U"45";
     bool decimal = match.separator == U'.' && !round && !kTimeWords.contains(match.context.before());
@@ -1064,13 +1433,34 @@ protected:
   }
 
   std::optional<std::u32string> read_roman(const Match& match) const override {
-    uint64_t n = value(match.numbers[0]);
-    std::u32string previous = match.context.before();
-    // w XX czy XXI wieku: the second of two numerals takes the case of the word before the first
-    std::u32string first = match.context.before(2); // lowercased: xix
-    if (kConjunctions.contains(previous) && !first.empty() && made_of(first, U"ivxlcdm")) {
-      previous = match.context.before(3);
+    // klasy I–III: a range, both ends agreeing with the noun
+    bool range = match.numbers.size() == 2;
+    auto first = roman_ordinal(value(match.numbers[0]), match, range);
+    if (!range || !first) {
+      return first;
     }
+    auto second = roman_ordinal(value(match.numbers[1]), match, true);
+    return second ? std::optional(*first + U"-" + *second) : std::nullopt;
+  }
+
+private:
+  // A Roman numeral as an ordinal; one of several (a range, or a list) agrees with a plural noun in the singular:
+  // Rozdziały II, IV i VI (drugi, czwarty i szósty)
+  std::optional<std::u32string> roman_ordinal(uint64_t n, const Match& match, bool range) const {
+    if (kRomanModels.contains(match.context.before())) {
+      return cardinal(n); // Mark II: dwa
+    }
+    // w XX czy XXI wieku, Rozdziały II, IV i VI: a numeral of a list takes the word before the first (lowercased: xix)
+    auto numeral = [](const std::u32string& w) { return !w.empty() && made_of(w, U"ivxlcdm-–"); };
+    size_t k = 1;
+    while (k < 8 && (numeral(match.context.before(k)) ||
+                     (kConjunctions.contains(match.context.before(k)) && numeral(match.context.before(k + 1))))) {
+      k++;
+    }
+    std::u32string previous = match.context.before(k);
+    auto after = words_of(match.context.tail());
+    auto word = std::ranges::find_if(after, [](auto w) { return !stripped(w).empty(); });
+    bool several = range || k > 1 || (word != after.end() && roman_value(stripped(*word)));
 
     // XIX w.: dziewiętnastego wieku, w dziewiętnastym wieku; opening its sentence or clause, osiemnasty wiek
     std::u32string next = strings::to_lower(match.context.after());
@@ -1112,10 +1502,10 @@ protected:
     }
 
     // XXI wieku, II wojna, w II połowie; rozdział czwarty, w rozdziale czwartym: agreeing with its noun, after it first
-    auto gender_of = [](std::u32string_view word) -> std::optional<Gender> {
+    auto gender_of = [](std::u32string_view noun) -> std::optional<Gender> {
       for (const auto& [form, gender] : kRomanNouns) {
         bool prefix = form.ends_with(U'-');
-        if (prefix ? word.starts_with(form.substr(0, form.size() - 1)) : word == form) {
+        if (prefix ? noun.starts_with(form.substr(0, form.size() - 1)) : noun == form) {
           return gender;
         }
       }
@@ -1132,26 +1522,31 @@ protected:
       }
       return form;
     };
-    // XIX i XX wieku: the first of two numerals shares the noun of the second
-    if (kConjunctions.contains(next) && roman_value(match.context.after(2))) {
-      next = strings::to_lower(match.context.after(3));
+    // XIX i XX wieku: the first of two numerals shares the noun of the second; XIX Ogólnopolskiego Festiwalu: the
+    // noun after an adjective
+    size_t a = kConjunctions.contains(next) && roman_value(match.context.after(2)) ? 3 : 1;
+    next = strings::to_lower(match.context.after(a));
+    if (!gender_of(next) && std::ranges::any_of(std::array{U"ego", U"ej", U"ym", U"im", U"ych", U"ich"},
+                                                [&](const char32_t* e) { return next.ends_with(e); })) {
+      next = strings::to_lower(match.context.after(a + 1));
     }
     if (auto gender = gender_of(next)) {
       NounForm noun = form_of(next, previous);
-      return ordinal(n, noun.grammatical_case, *gender, noun.plural);
+      return ordinal(n, noun.grammatical_case, *gender, noun.plural && !several);
     }
     std::u32string_view head = match.context.head();
     size_t last = head.size();
     while (last > 0 && unicode::isspace(head[last - 1])) {
       last--;
     }
-    if (auto gender = gender_of(previous); gender && last > 0 && unicode::isalpha(head[last - 1])) {
-      NounForm noun = form_of(previous, match.context.before(2));
-      return ordinal(n, noun.grammatical_case, *gender, noun.plural);
+    if (auto gender = gender_of(previous); gender && (k > 1 || (last > 0 && unicode::isalpha(head[last - 1])))) {
+      NounForm noun = form_of(previous, match.context.before(k + 1));
+      return ordinal(n, noun.grammatical_case, *gender, noun.plural && !several);
     }
     return std::nullopt;
   }
 
+public:
   std::optional<std::u32string> read_ordinal(const Match& match) const override {
     // An ordinal agrees with the noun after it: "29. sesji", but "Punkt 3. Dalej" ends a sentence
     std::u32string w1 = ordinal_cue(match.context);
@@ -1164,7 +1559,7 @@ protected:
     if (kDecadeWords.contains(w1) && !decade) {
       return std::nullopt;
     }
-    if (!decade && !heading && (next.empty() || !unicode::islower(next[0]))) {
+    if (!decade && !heading && !named_ordinal(next) && (next.empty() || !unicode::islower(next[0]))) {
       return std::nullopt;
     }
 
@@ -1211,7 +1606,10 @@ protected:
     const Noun& currency = kCurrencies.at(std::u32string(match.unit));
     Case c = amount_case(match);
     if (!match.scale.empty()) {
-      return amount(number, kScales.at(std::u32string(match.scale)), c) + U" " + currency.plural[index(Case::GENITIVE)];
+      // $80 miliardów dolarów: the currency named again after the scale is said once
+      std::u32string named = currency.plural[index(Case::GENITIVE)];
+      bool again = strings::to_lower(match.context.after()) == named;
+      return amount(number, kScales.at(std::u32string(match.scale)), c) + (again ? U"" : U" " + named);
     }
 
     // dwanaście złotych dziewięćdziesiąt dziewięć groszy; 5,00 zł pięć złotych; 0,99 zł dziewięćdziesiąt dziewięć
@@ -1250,6 +1648,13 @@ protected:
 
   std::optional<std::u32string> read_unit(const Number& number, const Match& match) const override {
     const Noun& unit = kUnits.at(std::u32string(match.unit));
+    // od równoleżnika 40°: an ordinal names the unit (czterdziestego stopnia)
+    Cues cues = cues_of(match);
+    std::u32string w1 = strings::to_lower(match.context.before());
+    bool line = w1.starts_with(U"równoleżnik") || w1.starts_with(U"południk");
+    if (line && cues.form == Form::ORDINAL && match.numbers.size() == 1 && number.fraction.empty()) {
+      return ordinal(value(number), cues.grammatical_case) + U" " + unit.singular[index(cues.grammatical_case)];
+    }
     return amount(number, unit, amount_case(match));
   }
 
@@ -1257,6 +1662,14 @@ protected:
     // Only where it divides a noun after it (2/3 głosów), after "ułamek", or after a whole number: 10/12 may be a
     // house number, and 7/10 a score
     auto [a, b] = fraction_of(match);
+    // w sezonie 2010/2011, rozgrywki 2007/08: a season of two years, dwa tysiące siedem do dwa tysiące osiem
+    if (match.numbers.size() == 2 && match.unit.empty() && match.numbers[0].integer.size() == 4 && a >= 1900 &&
+        a < 2100) {
+      uint64_t next = match.numbers[1].integer.size() == 2 ? a / 100 * 100 + b : b;
+      if (next == a + 1 && (match.numbers[1].integer.size() == 2 || match.numbers[1].integer.size() == 4)) {
+        return cardinal(a) + U" do " + cardinal(next);
+      }
+    }
     // 1/2 kg pół kilograma, 3/4 l trzy czwarte litra: a unit's genitive after the fraction
     if (!match.unit.empty()) {
       if (b < 2 || a == 0 || a >= b) {
@@ -1278,8 +1691,9 @@ protected:
     bool month = std::ranges::find(kMonthsGenitive, next) != kMonthsGenitive.end(); // 3/4 maja: two days
     bool noun = !next.empty() && unicode::isalpha(next[0]) && !kFractionStops.contains(next) && !month;
     bool compared = match.context.before() == U"niż" && !kFractionStops.contains(next); // większy niż 1/2
-    bool marked =
-        match.numbers.size() == 3 || match.context.before().starts_with(U"ułam") || compared || noun; // większy niż 1/2
+    bool quantity = kFractionAdverbs.contains(match.context.before()) || kParticles.contains(match.context.before());
+    bool marked = match.numbers.size() == 3 || match.context.before().starts_with(U"ułam") || compared || noun ||
+                  quantity; // większy niż 1/2
     std::u32string_view head = match.context.head();
     bool decimal = head.size() >= 2 && head.back() == U',' && unicode::isdigit(head[head.size() - 2]); // 10,8/12 V
     bool common = b <= 10 || b == 12 || b == 16 || b == 20 || b == 100 || b == 1000;
@@ -1289,6 +1703,10 @@ protected:
 
     // pół szklanki; jedna trzecia, dwie trzecie, pięć ósmych; około jednej piątej, w jednej czwartej finału
     Case c = fraction_case(match.context);
+    // meczu 1/8 finału, na 1/8 finału: the name of a round, a genitive unless a preposition gives it a case
+    if (next == U"finału" && (c == Case::NOMINATIVE || c == Case::ACCUSATIVE)) {
+      c = match.context.before() == U"na" ? Case::LOCATIVE : Case::GENITIVE;
+    }
     bool direct = c == Case::NOMINATIVE || c == Case::ACCUSATIVE;
     if (a == 1 && b == 2 && noun && direct) {
       return U"pół";
@@ -1328,6 +1746,9 @@ private:
   // The case of a fraction, from the word before it: około jednej piątej, w jednej czwartej, zjadł jedną szóstą
   static Case fraction_case(const Context& context) {
     std::u32string before = context.before();
+    if (kFractionAdverbs.contains(before) || kParticles.contains(before)) {
+      before = context.before(2); // o ponad jedną czwartą: an adverb of quantity leaves the case to the word before it
+    }
     if (before == U"w" || before == U"we") {
       return Case::LOCATIVE;
     }
@@ -1349,6 +1770,11 @@ private:
 
 public:
   std::optional<std::u32string> read_joiner(const Match& match) const override {
+    // 10^-6: dziesięć do minus szóstej (potęgi)
+    if (match.separator == U'^') {
+      return U" do " + std::u32string(match.text.find(U'-') == std::u32string_view::npos ? U"" : U"minus ") +
+             ordinal(value(match.numbers[0]), Case::GENITIVE, Gender::FEMININE);
+    }
     if (match.kind == Kind::DIMENSION) {
       // 5 × 3 = 15, oblicz 5 × 3: a product; 60 × 35 cm, wymiary 20 × 30: a dimension
       static const std::unordered_set<std::u32string> math = {U"oblicz", U"policz", U"ile", U"pomnóż", U"wynik"};
@@ -1361,6 +1787,14 @@ public:
     // 1990 - 1994: a spaced dash between numbers is a range, unless an equation follows (5 - 3 = 2)
     if (match.kind == Kind::DIFFERENCE && match.text == U" - " && match.context.after(2) != U"=") {
       return U" do ";
+    }
+    // 1 maja -26 września, 34%-36%: a dash before a number after a month or a percent ends a range, not a sign
+    if (match.kind == Kind::SIGN) {
+      std::u32string_view head = match.context.head();
+      bool month = std::ranges::find(kMonthsGenitive, match.context.before()) != kMonthsGenitive.end();
+      if (month || head.ends_with(U'%')) {
+        return head.ends_with(U' ') ? U"do " : U" do ";
+      }
     }
     return PatternLanguage::read_joiner(match);
   }
@@ -1385,7 +1819,10 @@ public:
             std::u32string(stripped(after[1])) :
             U"";
     bool counted = !noun.empty() && unicode::islower(noun[0]) && !kUnits.contains(noun) && !kCurrencies.contains(noun);
-    return counted && !(year(from) && year(to)) ? U"-" : U" do ";
+    // na poziomie 300-400 nowych zakażeń: a range in a case, read with "do"
+    Case c = cues_of(match).grammatical_case;
+    bool direct = c == Case::NOMINATIVE || c == Case::ACCUSATIVE;
+    return counted && direct && !(year(from) && year(to)) ? U"-" : U" do ";
   }
 };
 } // namespace
