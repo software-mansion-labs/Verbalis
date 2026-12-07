@@ -13,6 +13,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/de/german.cpp
   src/verbalis/languages/en/english.cpp
   src/verbalis/languages/es/spanish.cpp
+  src/verbalis/languages/fi/finnish.cpp
   src/verbalis/languages/fr/french.cpp
   src/verbalis/languages/hi/hindi.cpp
   src/verbalis/languages/id/indonesian.cpp

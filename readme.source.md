@@ -73,11 +73,11 @@ Verbalis rewrites text the way it's read aloud. It's the text front end of a tex
 dates, times, phone numbers, money, units, symbols, abbreviations, and web addresses become words before the text
 reaches the model.
 
-- **21 languages:** Arabic, Chinese, Czech, Danish, Dutch, English (US and UK), French, German, Hindi, Icelandic,
-  Indonesian, Italian, Japanese, Norwegian (Bokmål), Polish, Portuguese, Romanian, Slovak, Spanish, Swedish, and
-  Turkish.
+- **22 languages:** Arabic, Chinese, Czech, Danish, Dutch, English (US and UK), Finnish, French, German, Hindi,
+  Icelandic, Indonesian, Italian, Japanese, Norwegian (Bokmål), Polish, Portuguese, Romanian, Slovak, Spanish,
+  Swedish, and Turkish.
 - **One output, three packages:** a C++17 library, a Python package, and a TypeScript package that produce identical
-  text, checked on all 29,090 test sentences.
+  text, checked on all 30,290 test sentences.
 - **No runtime dependencies:** the TypeScript package runs in Node.js, browsers, and React Native (Hermes), and bundles
   only the languages you import.
 - **Traceable:** `process_with_changes` maps every replacement back to its place in the input.

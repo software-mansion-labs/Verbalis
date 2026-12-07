@@ -156,4 +156,18 @@ LANGUAGES = {
         "unit": rf"{DIGIT}+\s?(キロ|メートル|センチ|グラム|リットル|km|kg|m|cm|℃)",
         "percent word": rf"{DIGIT}+\s?(%|％|パーセント|割)",
     },
+    "fi": {
+        "date with month": rf"{DIGIT}{{1,2}}\. ?(tammi|helmi|maalis|huhti|touko|kesä|heinä|elo|syys|loka|marras|joulu)kuuta",
+        "numeric date": rf"\b{DIGIT}{{1,2}}\.{DIGIT}{{1,2}}\.({DIGIT}{{2,4}})?",
+        "time word": rf"\b(klo|kello) ?{DIGIT}",
+        "ordinal": rf"\b{DIGIT}+\. [a-zäö]|{DIGIT}+:(s|nne\w*|nte\w*)\b",
+        "case ending": rf"{DIGIT}\s?(%|[a-zA-Z²]+)?:[a-zäö]+",
+        "decade word": rf"{DIGIT}0-(luku|luvu|luvun|luvulla|luvulta|luvulle|luvusta|luvussa|luvuille|luvuilla)",
+        "abbreviation": r"\b(esim\.|n\.|ns\.|mm\.|jne\.|ym\.|yms\.|tms\.|klo|milj\.|mrd\.|v\.|s\.|ks\.|vrt\.|nro|ry)(\s|$)",
+        "scale": rf"{DIGIT}\s?(miljoonaa|miljoona|miljardia|miljardi|milj\.|mrd\.)",
+        "money word": rf"{DIGIT}\s?(euroa|euron|eurolla|euro|€|senttiä|dollaria|dollarin)\b",
+        "percent word": rf"{DIGIT}\s?(prosenttia|prosentin|prosentilla|prosenttiin|prosentista|prosenttiyksikköä)\b",
+        "inflected number": rf"{DIGIT}\s[a-zäö]+(ssa|ssä|lla|llä|lle|ksi|sta|stä|lta|ltä|aan|ään|een|iin)\b",
+        "regnal": r"\b(Kustaa|Kaarle|Juhana|Eerik|Aleksanteri|Nikolai|Pietari|Katariina|Elisabet|Paavali) [IVX]+\b",
+    },
 }

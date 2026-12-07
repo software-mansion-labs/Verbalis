@@ -51,6 +51,10 @@
       "types": "./dist/es.d.ts",
       "default": "./dist/es.js"
     },
+    "./fi": {
+      "types": "./dist/fi.d.ts",
+      "default": "./dist/fi.js"
+    },
     "./fr": {
       "types": "./dist/fr.d.ts",
       "default": "./dist/fr.js"

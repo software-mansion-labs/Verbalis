@@ -28,6 +28,7 @@ describe("Verbalizer", () => {
       "en-us",
       "en-gb",
       "es",
+      "fi",
       "fr",
       "hi",
       "id",
