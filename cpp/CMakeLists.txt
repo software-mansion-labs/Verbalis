@@ -7,6 +7,7 @@ include(GNUInstallDirs)
 option(VERBALIS_INSTALL "Install the library, its header, and a CMake package" ${PROJECT_IS_TOP_LEVEL})
 
 add_library(verbalis STATIC
+  src/verbalis/languages/da/danish.cpp
   src/verbalis/languages/de/german.cpp
   src/verbalis/languages/en/english.cpp
   src/verbalis/languages/es/spanish.cpp

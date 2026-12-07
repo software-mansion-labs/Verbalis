@@ -1,0 +1,32 @@
+#include "test.h"
+#include "verbalize.h"
+
+namespace verbalis::test {
+
+REGISTER_TEST(numbers_da_test) {
+  ASSERT_EQUALS(U"I nitten hundrede og femogfirs var der et tusind fem hundrede mennesker, toogtyve børn og en hund.",
+                verbalize("da", U"I 1985 var der 1.500 mennesker, 22 børn og 1 hund.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"den syttende maj to tusind og fireogtyve, klokken fjorten tredive og syv nul fem",
+                verbalize("da", U"den 17. maj 2024, klokken 14.30 og 7:05", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Det kostede to hundrede og niogfyrre kroner og halvtreds øre og to komma fem millioner kroner.",
+                verbalize("da", U"Det kostede 249,50 kr. og 2,5 mio. kr..", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"tre komma fem procent, en million, to millioner, et hundrede og en og to tusind fire hundrede og halvtreds",
+      verbalize("da", U"3,5 %, 1.000.000, 2.000.000, 101 og 2.450", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Han tog tredje pladsen, hun blev enogtyvende i den anden verdenskrig og Christian den Fjerde.",
+                verbalize("da", U"Han tog 3. pladsen, hun blev 21. i den 2. verdenskrig og Christian IV.",
+                          only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"Det skete i to tusind og treogtyve. Han kom fredag den femte, et år og et kilo senere.",
+      verbalize("da", U"Det skete i 2023. Han kom fredag den 5., 1 år og 1 kg senere.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"ti til femten kilometer, to tredjedele af medlemmerne, den syttende maj og nittenhalvfemserne",
+                verbalize("da", U"10-15 km, 2/3 af medlemmerne, den 17/5 og 1990'erne", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Holdet vandt kampen to-et efter et-et ved pausen, og den femogfyrreårige scorede.",
+                verbalize("da", U"Holdet vandt kampen 2-1 efter 1-1 ved pausen, og den 45-årige scorede.",
+                          only(&Options::numbers)));
+  ASSERT_EQUALS(U"blandt andet for eksempel cirka og så videre, klokken nummer 5, stykke 2",
+                verbalize("da", U"bl.a. f.eks. ca. osv., kl. nr. 5, stk. 2", only(&Options::terms)));
+  return true;
+}
+
+} // namespace verbalis::test

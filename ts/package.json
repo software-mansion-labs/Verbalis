@@ -27,6 +27,10 @@
       "types": "./dist/core.d.ts",
       "default": "./dist/core.js"
     },
+    "./da": {
+      "types": "./dist/da.d.ts",
+      "default": "./dist/da.js"
+    },
     "./de": {
       "types": "./dist/de.d.ts",
       "default": "./dist/de.js"

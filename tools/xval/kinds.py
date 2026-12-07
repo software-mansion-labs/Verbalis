@@ -61,4 +61,13 @@ LANGUAGES = {
         "regnal": r"\b(Gustav|Karl|Carl|Erik|Johan|Oscar|Kristina) [IVX]+\b",
         "decade word": rf"\b{DIGIT}{{2,4}}-tal(et|ets)?\b",
     },
+    "da": {
+        "date with month": rf"{DIGIT}{{1,2}}\. (januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)",
+        "time word": rf"\bkl\.? ?{DIGIT}|{DIGIT}[.:]{DIGIT}{{2}}",
+        "ordinal": rf"\b{DIGIT}+\. [a-zæøå]",
+        "abbreviation": r"\b(bl\.a\.|f\.eks\.|ca\.|nr\.|kr\.|mio\.|mia\.|osv\.|dvs\.|pga\.|jf\.|evt\.|hhv\.)",
+        "scale": rf"{DIGIT}\s?(millioner|million|milliarder|milliard|mio\.|mia\.)",
+        "money word": rf"{DIGIT}\s?(kroner|kr\.?|DKK|euro|dollar)\b",
+        "regnal": r"\b(Christian|Frederik|Margrethe|Valdemar|Erik|Knud) [IVX]+\b",
+    },
 }
