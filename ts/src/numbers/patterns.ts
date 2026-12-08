@@ -1054,7 +1054,10 @@ export class TimePattern extends Pattern {
 
   // Whether a time may end at a position: not a longer number, nor a measure (1.30 min), unless a suffix closes it
   #endsAt(text: Text, position: number, suffixed = false): boolean {
-    if (!isClearAfter(text, position) || (!suffixed && isDigitAfter(text, position, ".,:"))) {
+    // à 10:32Ce qui: a capital right after the minutes starts the next sentence, glued on as scraped text has it (a
+    // lowercase letter is a unit: 10:32h)
+    const glued = !suffixed && position < text.length && isUpper(text[position]);
+    if (!(isClearAfter(text, position) || glued) || (!suffixed && isDigitAfter(text, position, ".,:"))) {
       return false;
     }
     for (const start of [position, skipSpace(text, position)]) {

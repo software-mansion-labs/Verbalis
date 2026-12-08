@@ -566,7 +566,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   bool verb = std::ranges::any_of(std::array<std::u32string_view, 5>{U"ł", U"ła", U"ło", U"li", U"ły"},
                                   [&](auto ending) { return last.ends_with(ending); });
   std::u32string_view rest = context.tail();
-  if (is_year_value(n, 1900, 2031) && !decimal && !w1.empty() && unicode::isalpha(last.back()) &&
+  if (is_year_value(n, 1900, 2031) && !decimal && !w1.empty() && !last.empty() && unicode::isalpha(last.back()) &&
       !unicode::isupper(last[0]) && !verb && !kPrepositionCases.contains(w1) && !kCopulas.contains(w1) && w2 != U"w" &&
       w2 != U"we" && w2 != U"z" && w2 != U"ze" &&
       (rest.empty() ||
@@ -1138,8 +1138,8 @@ public:
   }
 };
 
-// Lipca'80, grudnia'70: a month glued to a year of two digits after an apostrophe (lipca tysiąc dziewięćset
-// osiemdziesiątego)
+// Lipca'80, Grudnia '70: a month before a year of two digits after an apostrophe (lipca tysiąc dziewięćset
+// osiemdziesiątego), the apostrophe included
 class MonthYearPattern : public Pattern {
 public:
   MonthYearPattern() : Pattern(Kind::DATE) {}
@@ -1154,6 +1154,9 @@ public:
       return std::nullopt;
     }
     size_t year = position + name->size() + 1;
+    if (year < text.size() && text[year - 1] == U' ') {
+      year++;
+    }
     if (year >= text.size() || text[year - 1] != U'\'' || digits_end(text, year) != year + 2 ||
         !is_clear_after(text, year + 2)) {
       return std::nullopt;
@@ -1666,6 +1669,9 @@ public:
     if (match.numbers.size() == 2 && match.unit.empty() && match.numbers[0].integer.size() == 4 && a >= 1900 &&
         a < 2100) {
       uint64_t next = match.numbers[1].integer.size() == 2 ? a / 100 * 100 + b : b;
+      if (match.numbers[1].integer.size() == 2 && next < a) {
+        next += 100; // 1999/00: the next century
+      }
       if (next == a + 1 && (match.numbers[1].integer.size() == 2 || match.numbers[1].integer.size() == 4)) {
         return cardinal(a) + U" do " + cardinal(next);
       }

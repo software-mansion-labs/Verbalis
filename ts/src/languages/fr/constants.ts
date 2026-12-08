@@ -177,7 +177,7 @@ export const PRIME_UNITS: Readonly<Record<Prime, Forms>> = {
 // XIXe, Ier, Ire: the suffixes of an ordinal in Roman numerals
 export const ROMAN_ORDINAL_SUFFIXES: Keys = ["er", "re", "ère", "e", "ème"];
 
-// Louis XIV (quatorze), Final Fantasy VII (sept), chapitre III (trois), le XXI siècle (vingt et unième); XIXe and
+// Louis XIV (quatorze), chapitre III (trois), Final Fantasy I (un), le XXI siècle (vingt et unième); XIXe and
 // Ier have their own pattern
 export const ROMAN_CUES: RomanCues = {
   names: new Set([
@@ -185,12 +185,11 @@ export const ROMAN_CUES: RomanCues = {
     "grégoire", "clément", "innocent", "napoléon", "élisabeth", "édouard", "george", "georges", "guillaume",
     "frédéric", "nicolas", "alexandre", "pierre", "ramsès", "ferdinand", "alphonse", "carlos", "felipe",
     "victor-emmanuel", "emmanuel", "catherine", "marie", "victoria", "richard", "mehmet", "léopold", "elizabeth",
-    "fantasy", "warcraft", "astron",
   ]),
   before: new Set([
     "chapitre", "tome", "livre", "acte", "scène", "titre", "article", "partie", "volume", "saison", "épisode",
     "annexe", "phase", "vatican", "niveau", "type", "classe", "catégorie", "l'acte",
-    "l'article", "l'annexe", "l'épisode",
+    "l'article", "l'annexe", "l'épisode", "fantasy", "warcraft", "astron",
   ]),
   after: new Set([
     "siècle", "siècles", "millénaire", "république", "empire", "arrondissement", "congrès", "édition", "festival",

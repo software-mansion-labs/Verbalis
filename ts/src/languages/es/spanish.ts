@@ -947,14 +947,16 @@ class Spanish extends PatternLanguage {
       const words = ordinal(n, previous === "la" || previous === "las");
       return words.endsWith("primero") || words.endsWith("tercero") ? words.slice(0, -1) : words;
     }
-    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more is a number; but
-    // not after a capitalized article or other stop word: La CD (a committee) stays as written
+    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more of I, V and X is
+    // a number; but not after a capitalized article or other stop word: La CD (a committee) stays as written, and so
+    // does Washington DC
     const head = match.context.head();
     const words = wordsOf(head);
     if (
       role === undefined &&
       match.text.length >= 2 &&
       n < 1000n &&
+      /^[IVX]+$/.test(match.text) &&
       head[head.length - 1] === " " &&
       words.length > 0
     ) {
@@ -1028,10 +1030,18 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readDecade(match: Match): string | undefined {
-    // los 80s, los 1980s: los ochenta; but iPhone 6s, los 7s
+    // los 80s, los 1980s: los ochenta; but los 7s (sietes, and seis stays seis), and after a name, a letter: iPhone 6s
+    // (seis ese)
     const n = value(match.numbers[0]);
     if (n % 10n || n === 0n) {
-      return `${this.readNumber(match.numbers[0], match)}s`;
+      const words = this.readNumber(match.numbers[0], match);
+      const head = match.context.head();
+      const name = wordsOf(head);
+      const last = name.length > 0 ? name[name.length - 1] : [];
+      if (head[head.length - 1] === " " && last.some((c) => isUpper(c)) && !STOP_WORDS.has(toLower(str(last)))) {
+        return `${words} ese`;
+      }
+      return words.endsWith("s") ? words : `${words}s`;
     }
     return n > 1900n && n < 2000n ? cardinal(n % 100n) : this.readNumber(match.numbers[0], match);
   }
@@ -1115,8 +1125,19 @@ class Spanish extends PatternLanguage {
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
     const head = match.context.head();
     const tail = match.context.tail();
-    const start = head.length - from.integer.length;
-    const end = to.integer.length;
+    let start = head.length - from.integer.length;
+    let end = to.integer.length;
+    // 1.000-2.000: the hyphen sees only the groups beside it (000 and 2); take in the whole grouped numbers
+    let grouped = false;
+    while (start > 1 && head[start - 1] === "." && isDigit(head[start - 2])) {
+      grouped = true;
+      for (start--; start > 0 && isDigit(head[start - 1]); start--) {
+        // the digits of the group before
+      }
+    }
+    while (end + 1 < tail.length && tail[end] === "." && isDigit(tail[end + 1])) {
+      end = digitsEnd(tail, end + 1);
+    }
     const glued = (text: Text, i: number, after: boolean): boolean => {
       const c = text[i];
       const digitNext = after && i + 1 < text.length && isDigit(text[i + 1]);
@@ -1125,7 +1146,7 @@ class Spanish extends PatternLanguage {
     const code =
       (start > 0 && glued(head, start - 1, false)) ||
       (end < tail.length && glued(tail, end, true)) ||
-      from.integer[0] === "0" ||
+      (!grouped && from.integer[0] === "0") ||
       from.integer.length > 4 ||
       to.integer.length > 4 ||
       (from.integer.length === 4 && to.integer.length === 1); // 2009-1: a term
@@ -1139,8 +1160,10 @@ class Spanish extends PatternLanguage {
     if (shortYear && !code) {
       return `${this.joiners().score}${cardinal(year - (year % 100n))} `;
     }
-    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22
-    const falling = value(to) <= value(from);
+    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22; grouped numbers compare
+    // whole (1.500-2.500 rises)
+    const whole = (written: Text) => parseValue(written.filter((c) => isDigit(c)).join("")) ?? 0n;
+    const falling = whole(tail.slice(0, end)) <= whole(head.slice(start));
     return code || (falling && !isScore(match, SPORT_WORDS)) ? this.joiners().range : this.joiners().score;
   }
 

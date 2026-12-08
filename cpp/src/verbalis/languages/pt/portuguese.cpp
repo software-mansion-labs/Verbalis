@@ -697,7 +697,7 @@ protected:
     }
     // (-5º): no ordinal is negative, so this is a temperature
     if (match.context.head().ends_with(joiners().minus + U" ") && !match.suffix.ends_with(U'ª')) {
-      return cardinal(n) + U" graus";
+      return cardinal(n) + (n == 1 ? U" grau" : U" graus");
     }
     // 2° takes the gender of its article or noun: na 5° edição
     bool feminine_degree =
@@ -793,13 +793,9 @@ protected:
   }
 
   std::optional<std::u32string> read_joiner(const Match& match) const override {
-    // Fundo -99,7%, covid -19: a hyphen after a capitalized word inside the text, or after "covid", is a dash, not a
-    // minus; but Por -81kg
-    if (match.kind == Kind::SIGN) {
-      auto words = words_of(match.context.head());
-      if ((words.size() > 1 && unicode::isupper(words.back()[0])) || match.context.before() == U"covid") {
-        return U"- ";
-      }
+    // Covid -19: a hyphen after "covid" is a dash, not a minus
+    if (match.kind == Kind::SIGN && match.context.before() == U"covid") {
+      return U"- ";
     }
     return PatternLanguage::read_joiner(match);
   }

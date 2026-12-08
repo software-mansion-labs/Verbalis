@@ -712,8 +712,10 @@ public:
 protected:
   std::u32string read_number(const Number& number, const Match& match) const override {
     if (number.fraction.empty()) {
-      // 911, the emergency number: nine one one, 911 calls (but a Porsche 911)
-      if (number.integer == U"911" && match.context.before() != U"porsche") {
+      // 911, the emergency number: called 911, 911 calls (nine one one); but 911 people, 911%
+      if (number.integer == U"911" && match.kind == Kind::NUMBER &&
+          (kCallWords.contains(match.context.before()) ||
+           kEmergencyWords.contains(strings::to_lower(match.context.after())))) {
         return U"nine one one";
       }
       return integer(number, cues_of(match));

@@ -7,6 +7,7 @@
 #include <verbalis/text/unicode.h>
 
 #include <algorithm>
+#include <iterator>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -819,10 +820,13 @@ protected:
       std::u32string words = ordinal(n, previous == U"la" || previous == U"las");
       return words.ends_with(U"primero") || words.ends_with(U"tercero") ? words.substr(0, words.size() - 1) : words;
     }
-    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more is a number; but
-    // not after a capitalized article or other stop word: La CD (a committee) stays as written
+    // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more of I, V and X is
+    // a number; but not after a capitalized article or other stop word: La CD (a committee) stays as written, and so
+    // does Washington DC
     auto words = words_of(match.context.head());
-    if (!role && match.text.size() >= 2 && n < 1000 && match.context.head().ends_with(U' ') && !words.empty()) {
+    if (!role && match.text.size() >= 2 && n < 1000 &&
+        match.text.find_first_not_of(U"IVX") == std::u32string_view::npos && match.context.head().ends_with(U' ') &&
+        !words.empty()) {
       std::u32string_view word = words.back();
       size_t letter = 0;
       while (letter < word.size() && !unicode::isalpha(word[letter])) {
@@ -890,10 +894,18 @@ protected:
   }
 
   std::optional<std::u32string> read_decade(const Match& match) const override {
-    // los 80s, los 1980s: los ochenta; but iPhone 6s, los 7s
+    // los 80s, los 1980s: los ochenta; but los 7s (sietes, and seis stays seis), and after a name, a letter: iPhone 6s
+    // (seis ese)
     uint64_t n = value(match.numbers[0]);
     if (n % 10 || n == 0) {
-      return read_number(match.numbers[0], match) + U"s";
+      std::u32string words = read_number(match.numbers[0], match);
+      std::u32string_view head = match.context.head();
+      auto name = words_of(head);
+      if (!name.empty() && head.ends_with(U' ') && std::ranges::any_of(name.back(), unicode::isupper) &&
+          !kStopWords.contains(strings::to_lower(name.back()))) {
+        return words + U" ese";
+      }
+      return words.ends_with(U's') ? words : words + U"s";
     }
     return n > 1900 && n < 2000 ? cardinal(n % 100) : read_number(match.numbers[0], match);
   }
@@ -976,6 +988,16 @@ protected:
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
     std::u32string_view head = match.context.head(), tail = match.context.tail();
     size_t start = head.size() - from.integer.size(), end = to.integer.size();
+    // 1.000-2.000: the hyphen sees only the groups beside it (000 and 2); take in the whole grouped numbers
+    bool grouped = false;
+    while (start > 1 && head[start - 1] == U'.' && unicode::isdigit(head[start - 2])) {
+      grouped = true;
+      for (start--; start > 0 && unicode::isdigit(head[start - 1]); start--) {
+      }
+    }
+    while (end + 1 < tail.size() && tail[end] == U'.' && unicode::isdigit(tail[end + 1])) {
+      end = digits_end(tail, end + 1);
+    }
     auto glued = [](std::u32string_view text, size_t i, bool after) {
       char32_t c = text[i];
       bool digit_next = after && i + 1 < text.size() && unicode::isdigit(text[i + 1]);
@@ -983,7 +1005,7 @@ protected:
              (strings::contains(U".,:", c) && (!after || digit_next));
     };
     bool code = (start > 0 && glued(head, start - 1, false)) || (end < tail.size() && glued(tail, end, true)) ||
-                from.integer.starts_with(U'0') || from.integer.size() > 4 || to.integer.size() > 4 ||
+                (!grouped && from.integer.starts_with(U'0')) || from.integer.size() > 4 || to.integer.size() > 4 ||
                 (from.integer.size() == 4 && to.integer.size() == 1); // 2009-1: a term
     // 2022-23: the end year in full, dos mil veintidós a dos mil veintitrés
     uint64_t year = value(from);
@@ -992,8 +1014,14 @@ protected:
     if (short_year && !code) {
       return joiners().score + cardinal(year - year % 100) + U" ";
     }
-    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22
-    bool falling = value(to) <= value(from);
+    // A falling range is a score only in a text about sport: ganó 2-0, but decreto 109-22; grouped numbers compare
+    // whole (1.500-2.500 rises)
+    auto whole = [](std::u32string_view written) {
+      std::u32string digits;
+      std::ranges::copy_if(written, std::back_inserter(digits), unicode::isdigit);
+      return parse_value(digits).value_or(0);
+    };
+    bool falling = whole(tail.substr(0, end)) <= whole(head.substr(start));
     return code || (falling && !is_score(match, kSportWords)) ? joiners().range : joiners().score;
   }
 

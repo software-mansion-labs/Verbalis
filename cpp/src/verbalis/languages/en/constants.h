@@ -197,6 +197,10 @@ inline const std::unordered_set<std::u32string> kRecordWords = {U"went", U"go", 
 // Words around 24-7 which make it a score, not "around the clock": won 24-7, a 24-7 lead
 inline const std::unordered_set<std::u32string> kScoreWords = {U"won", U"beat", U"lost", U"led", U"trailed", U"defeated", U"win", U"lead", U"victory", U"loss", U"defeat"};
 
+// Words around 911 which make it the emergency number (nine one one): called 911, 911 calls; else a count (911 people)
+inline const std::unordered_set<std::u32string> kCallWords = {U"call", U"called", U"calling", U"calls", U"dial", U"dialed", U"dialled", U"dialing", U"dialling"};
+inline const std::unordered_set<std::u32string> kEmergencyWords = {U"call", U"calls", U"caller", U"callers", U"dispatcher", U"dispatchers", U"dispatch", U"communicator", U"communicators", U"operator", U"operators", U"center", U"centre", U"system", U"line", U"service", U"emergency"};
+
 // Months, also abbreviated (lowercase)
 inline const std::unordered_set<std::u32string> kMonthWords = {
   U"january", U"february", U"march", U"april", U"may", U"june", U"july", U"august", U"september", U"october",
@@ -582,9 +586,12 @@ inline const Terms kTerms = [] {
   for (const auto& [abbreviation, name] : kStreetTypes) {
     terms.closing.insert(abbreviation + U".");
   }
+  // NE: Northeast around a street, beside Nebraska after a town
   for (const auto& [abbreviation, name] : kDirections) {
     for (const auto& key : {abbreviation, abbreviation + U"."}) {
-      terms.abbreviations[key] = {{name, between_number_and_street}, {name, around_street}};
+      auto& readings = terms.abbreviations[key];
+      readings.push_back({name, between_number_and_street});
+      readings.push_back({name, around_street});
     }
   }
   return terms;

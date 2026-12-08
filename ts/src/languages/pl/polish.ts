@@ -723,6 +723,7 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
     isYearValue(n, 1900n, 2031n) &&
     !decimal &&
     w1 !== "" &&
+    last !== "" &&
     isAlpha([...last].at(-1)) &&
     !isUpper(String.fromCodePoint(last.codePointAt(0)!)) &&
     !verb &&
@@ -1387,8 +1388,8 @@ class FractionUnitPattern extends Pattern {
   }
 }
 
-// Lipca'80, grudnia'70: a month glued to a year of two digits after an apostrophe (lipca tysiąc dziewięćset
-// osiemdziesiątego)
+// Lipca'80, Grudnia '70: a month before a year of two digits after an apostrophe (lipca tysiąc dziewięćset
+// osiemdziesiątego), the apostrophe included
 class MonthYearPattern extends Pattern {
   constructor() {
     super(Kind.DATE);
@@ -1402,7 +1403,10 @@ class MonthYearPattern extends Pattern {
     if (index < 0) {
       return undefined;
     }
-    const year = position + size(MONTHS_GENITIVE[index]) + 1;
+    let year = position + size(MONTHS_GENITIVE[index]) + 1;
+    if (year < text.length && text[year - 1] === " ") {
+      year++;
+    }
     if (
       year >= text.length ||
       text[year - 1] !== "'" ||
@@ -1972,7 +1976,10 @@ class Polish extends PatternLanguage {
       a >= 1900n &&
       a < 2100n
     ) {
-      const next = match.numbers[1].integer.length === 2 ? (a / 100n) * 100n + b : b;
+      let next = match.numbers[1].integer.length === 2 ? (a / 100n) * 100n + b : b;
+      if (match.numbers[1].integer.length === 2 && next < a) {
+        next += 100n; // 1999/00: the next century
+      }
       if (next === a + 1n && (match.numbers[1].integer.length === 2 || match.numbers[1].integer.length === 4)) {
         return `${cardinal(a)} do ${cardinal(next)}`;
       }

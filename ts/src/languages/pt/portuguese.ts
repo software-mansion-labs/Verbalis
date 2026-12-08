@@ -826,7 +826,7 @@ class Portuguese extends PatternLanguage {
     }
     // (-5º): no ordinal is negative, so this is a temperature
     if (str(match.context.head()).endsWith(`${this.joiners().minus} `) && !match.suffix.endsWith("ª")) {
-      return `${cardinal(n)} graus`;
+      return `${cardinal(n)} ${n === 1n ? "grau" : "graus"}`;
     }
     // 2° takes the gender of its article or noun: na 5° edição
     const before = match.context.before();
@@ -935,13 +935,9 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readJoiner(match: Match): string | undefined {
-    // Fundo -99,7%, covid -19: a hyphen after a capitalized word inside the text, or after "covid", is a dash, not a
-    // minus; but Por -81kg
-    if (match.kind === Kind.SIGN) {
-      const words = wordsOf(match.context.head());
-      if ((words.length > 1 && isUpper(words[words.length - 1][0])) || match.context.before() === "covid") {
-        return "- ";
-      }
+    // Covid -19: a hyphen after "covid" is a dash, not a minus
+    if (match.kind === Kind.SIGN && match.context.before() === "covid") {
+      return "- ";
     }
     return super.readJoiner(match);
   }

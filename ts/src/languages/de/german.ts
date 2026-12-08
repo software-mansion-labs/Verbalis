@@ -407,11 +407,12 @@ function cuesOf(match: Match): Cues {
   const counted = capitalized(next) && measure && !month;
   const previous = context.before();
   const times = next === "mal" || previous === "mal";
-  // 1449 €, 1750 °C, +1170: an amount or a signed number is no year
+  // 1449 €, 1750 °C, +1170, -1170: an amount or a signed number is no year (the sign step has already read "-" as
+  // "minus")
   const measured =
     match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.PERCENT || match.kind === Kind.SCALE;
   const written = context.head();
-  const sign = written.length > 0 && contains("+−±", written[written.length - 1]);
+  const sign = previous === JOINERS.minus || (written.length > 0 && contains("+−±", written[written.length - 1]));
   result.year = !times && !measured && !sign && (YEAR_CUES.has(previous) || !counted);
   return result;
 }
@@ -784,8 +785,9 @@ class German extends PatternLanguage {
         const genitive = end > 0 && (head[end - 1] === "'" || head[end - 1] === "’");
         return regnal(n, FEMININE_NAMES.has(previous), genitive ? Case.GENITIVE : Case.NOMINATIVE);
       }
-      if (previous.endsWith("s") && ROMAN_CUES.names.has(previous.slice(0, -1))) {
-        return regnal(n, false, Case.GENITIVE);
+      const stem = previous.slice(0, -1);
+      if (previous.endsWith("s") && ROMAN_CUES.names.has(stem)) {
+        return regnal(n, FEMININE_NAMES.has(stem), Case.GENITIVE); // Elisabeths II.: der Zweiten
       }
       if (start === end || end === head.length || !isUpper(head[start])) {
         return undefined;
@@ -820,7 +822,8 @@ class German extends PatternLanguage {
     const words = match.numbers.map((number, i) => {
       const unit = UNITS[i === 0 ? "°" : i === 1 ? "min" : "s"];
       const one = value(number) === 1n;
-      return `${one && i > 0 ? "eine" : cardinal(value(number))} ${one ? unit.one : unit.many}`;
+      // ein Grad, but eine Minute, eine Sekunde
+      return `${one ? (i === 0 ? "ein" : "eine") : cardinal(value(number))} ${one ? unit.one : unit.many}`;
     });
     return join(words);
   }
@@ -953,8 +956,8 @@ class German extends PatternLanguage {
       if ((head === "" || head === `${this.joiners().minus} `) && match.context.tail().length === 0) {
         return `${cardinal(a)} durch ${cardinal(b)}`;
       }
-      const read = (n: string) => (n.length > 1 && n[0] === "0" ? digits(n) : cardinal(parseValue(n) as bigint));
-      return `${read(first)}/${read(second)}`;
+      const read = (n: string, v: bigint) => (n.length > 1 && n[0] === "0" ? digits(n) : cardinal(v));
+      return `${read(first, a)}/${read(second, b)}`;
     }
     let denominator = ordinal(b, "el");
     if (b === 100n || b === 1000n) {

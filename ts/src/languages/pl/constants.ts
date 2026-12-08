@@ -738,8 +738,13 @@ function beforeDeathYear(context: Context): boolean {
   if (open < 0 || head[open] !== "(" || word < 0 || !isAlpha(head[word]) || year > 1 || tail.length < year + 5 || tail[year + 4] !== ")") {
     return false;
   }
+  // After a name: Jan Kowalski (+2000), but zysk (+2000) is a plus
+  let start = word;
+  while (start > 0 && isAlpha(head[start - 1])) {
+    start--;
+  }
   const digits = tail.slice(year, year + 4);
-  return digits.every((c) => isDigit(c)) && digits[0] !== "0" && digits.join("") <= "2030";
+  return isUpper(head[start]) && digits.every((c) => isDigit(c)) && digits[0] !== "0" && digits.join("") <= "2030";
 }
 
 export const SYMBOLS: Readings = {

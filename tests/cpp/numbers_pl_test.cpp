@@ -193,6 +193,10 @@ REGISTER_TEST(numbers_pl_numbered_nouns_test) {
   ASSERT_EQUALS(U"w klubie Energy dwa tysiące.", verbalize("pl", U"w klubie Energy 2000."));
   ASSERT_EQUALS(U"modne w karnawale dwa tysiące dwadzieścia cztery?", verbalize("pl", U"modne w karnawale 2024?"));
   ASSERT_EQUALS(U"z historii dwa tysiące dwadzieścia cztery?", verbalize("pl", U"z historii 2024?"));
+  // Review of #12: a plus that isn't a death, a season across centuries, a year after a spaced apostrophe
+  ASSERT_EQUALS(U"zysk ( plus dwa tysiące), sezon tysiąc dziewięćset dziewięćdziesiąt dziewięć do dwa tysiące",
+                verbalize("pl", U"zysk (+2000), sezon 1999/00"));
+  ASSERT_EQUALS(U"Wydarzenia grudnia tysiąc dziewięćset siedemdziesiątego", verbalize("pl", U"Wydarzenia Grudnia '70"));
   return true;
 }
 

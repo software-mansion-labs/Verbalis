@@ -176,6 +176,10 @@ export const RECORD_WORDS: ReadonlySet<string> = new Set(["went", "go", "goes", 
 // Words around 24-7 which make it a score, not "around the clock": won 24-7, a 24-7 lead
 export const SCORE_WORDS: ReadonlySet<string> = new Set(["won", "beat", "lost", "led", "trailed", "defeated", "win", "lead", "victory", "loss", "defeat"]);
 
+// Words around 911 which make it the emergency number (nine one one): called 911, 911 calls; else a count (911 people)
+export const CALL_WORDS: ReadonlySet<string> = new Set(["call", "called", "calling", "calls", "dial", "dialed", "dialled", "dialing", "dialling"]);
+export const EMERGENCY_WORDS: ReadonlySet<string> = new Set(["call", "calls", "caller", "callers", "dispatcher", "dispatchers", "dispatch", "communicator", "communicators", "operator", "operators", "center", "centre", "system", "line", "service", "emergency"]);
+
 export const RANGE_WORDS: ReadonlySet<string> = new Set(["aged", "ages", "sizes", "between"]);
 
 // Months, also abbreviated (lowercase)
@@ -546,9 +550,11 @@ export const TERMS: Terms = (() => {
       abbreviations[key] = [{ words: name, when: afterStreet }, ...(abbreviations[key] ?? [])];
     }
   }
+  // NE: Northeast around a street, beside Nebraska after a town
   for (const [abbreviation, name] of DIRECTIONS) {
     for (const key of [abbreviation, `${abbreviation}.`]) {
       abbreviations[key] = [
+        ...(abbreviations[key] ?? []),
         { words: name, when: betweenNumberAndStreet },
         { words: name, when: aroundStreet },
       ];

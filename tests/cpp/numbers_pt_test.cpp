@@ -5,6 +5,10 @@ namespace verbalis::test {
 
 // Portuguese readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_pt_test) {
+  // Review of #12: one degree below zero, a minus after a place name, but Covid -19
+  ASSERT_EQUALS(U"Fez menos um grau em Moscou menos quinze graus Celsius, e a Covid - dezenove.",
+                verbalize("pt", U"Fez -1º em Moscou -15°C, e a Covid -19."));
+  ASSERT_EQUALS(U"Fechou o Ibovespa menos dois vírgula três por cento.", verbalize("pt", U"Fechou o Ibovespa -2,3%."));
 
   ASSERT_EQUALS(
       U"No dia vinte e quatro de março de dois mil e vinte e dois e sete de novembro de dois mil e dezoito, às catorze "

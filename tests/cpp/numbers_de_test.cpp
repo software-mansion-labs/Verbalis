@@ -33,6 +33,11 @@ REGISTER_TEST(numbers_de_test) {
       verbalize("de", U"Es ist 1920 mal 1080 und 10-15 km entfernt, 20 % mehr.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Es fiel um minus ein Drittel und minus zwei ein Drittel Grad.",
                 verbalize("de", U"Es fiel um -1/3 und -2 1/3 Grad.", only(&Options::numbers)));
+  // Review of #12: a feminine genitive name, one degree, a negative four-digit number, English spellings of names
+  ASSERT_EQUALS(
+      U"Die Krönung Elisabeths der Zweiten bei ein Grad dreißig Minuten, auf minus eintausendeinhundertsiebzig.",
+      verbalize("de", U"Die Krönung Elisabeths II. bei 1° 30′, auf -1170."));
+  ASSERT_EQUALS(U"Victoria die Zweite und Henry der Achte.", verbalize("de", U"Victoria II. und Henry VIII."));
   ASSERT_EQUALS(
       U"Er zahlte achtzehntausendachthundertachtzig Euro für eine Billiarde zweihundert Billionen, PLZ vier null "
       U"vier sieben vier.",

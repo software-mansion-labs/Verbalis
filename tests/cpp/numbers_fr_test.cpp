@@ -5,6 +5,10 @@ namespace verbalis::test {
 
 // French readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_fr_test) {
+  // Review of #12: années once, a game's number, a time glued to the next sentence, and 10:32h
+  ASSERT_EQUALS(
+      U"Les années quatre-vingt, Final Fantasy un, à dix heures trente-deuxCe qui, à dix heures trente-deux demain.",
+      verbalize("fr", U"Les années 80's, Final Fantasy I, à 10:32Ce qui, à 10:32h demain."));
 
   ASSERT_EQUALS(
       U"Le premier janvier deux mille vingt à dix-huit heures trente, vingt et une personnes, trois euros cinquante.",

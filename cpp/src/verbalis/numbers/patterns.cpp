@@ -476,7 +476,10 @@ bool TimePattern::after_suffix(std::u32string_view text, size_t position) const 
 }
 
 bool TimePattern::ends_at(std::u32string_view text, size_t position, bool suffixed) const {
-  if (!is_clear_after(text, position) || (!suffixed && is_digit_after(text, position, U".,:"))) {
+  // à 10:32Ce qui: a capital right after the minutes starts the next sentence, glued on as scraped text has it (a
+  // lowercase letter is a unit: 10:32h)
+  bool glued = !suffixed && position < text.size() && unicode::isupper(text[position]);
+  if (!(is_clear_after(text, position) || glued) || (!suffixed && is_digit_after(text, position, U".,:"))) {
     return false;
   }
   for (size_t start : {position, skip_space(text, position)}) {

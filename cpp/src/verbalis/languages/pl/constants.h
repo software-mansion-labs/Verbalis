@@ -758,8 +758,14 @@ inline bool before_death_year(const ::verbalis::text::Context& context) {
       tail.size() < year + 5 || tail[year + 4] != U')') {
     return false;
   }
+  // After a name: Jan Kowalski (+2000), but zysk (+2000) is a plus
+  size_t start = word;
+  while (start > 0 && ::verbalis::text::unicode::isalpha(head[start - 1])) {
+    start--;
+  }
   std::u32string_view digits = tail.substr(year, 4);
-  return std::ranges::all_of(digits, ::verbalis::text::unicode::isdigit) && digits[0] != U'0' && digits <= U"2030";
+  return ::verbalis::text::unicode::isupper(head[start]) &&
+         std::ranges::all_of(digits, ::verbalis::text::unicode::isdigit) && digits[0] != U'0' && digits <= U"2030";
 }
 
 inline const Readings kSymbols = {

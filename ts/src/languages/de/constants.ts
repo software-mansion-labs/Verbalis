@@ -233,7 +233,8 @@ export const ROMAN_CUES: RomanCues = {
     "leopold", "joseph", "franz", "georg", "eduard", "richard", "johannes", "paul", "benedikt", "leo", "pius",
     "gregor", "klemens", "innozenz", "elisabeth", "katharina", "maria", "viktoria", "philipp", "napoleon",
     "alexander", "nikolaus", "peter", "iwan", "konstantin", "ramses", "elizabeth", "gustav", "thutmosis", "alfonso",
-    "charles",
+    "charles", "victoria", "catherine", "mary", "george", "edward", "henry", "william", "louis", "john", "philip",
+    "frederick", "nicholas",
   ]),
   before: new Set([
     "kapitel", "teil", "band", "buch", "akt", "szene", "abschnitt", "artikel", "anhang", "phase", "stufe", "klasse",
@@ -247,7 +248,7 @@ export const ROMAN_CUES: RomanCues = {
 
 // Names with a regnal number which are feminine: Elisabeth die Zweite
 export const FEMININE_NAMES: ReadonlySet<string> = new Set([
-  "elisabeth", "elizabeth", "katharina", "maria", "viktoria",
+  "elisabeth", "elizabeth", "katharina", "maria", "viktoria", "victoria", "catherine", "mary",
 ]);
 // Titles between a regnal name and the word which gives it its case: von Papst Pius VI.
 export const TITLES: ReadonlySet<string> = new Set([

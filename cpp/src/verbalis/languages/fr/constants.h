@@ -198,7 +198,7 @@ inline const std::unordered_map<Prime, Forms> kPrimeUnits = {
 // XIXe, Ier, Ire: the suffixes of an ordinal in Roman numerals
 inline const Keys kRomanOrdinalSuffixes = {U"er", U"re", U"ère", U"e", U"ème"};
 
-// Louis XIV (quatorze), Final Fantasy VII (sept), chapitre III (trois), le XXI siècle (vingt et unième); XIXe and
+// Louis XIV (quatorze), chapitre III (trois), Final Fantasy I (un), le XXI siècle (vingt et unième); XIXe and
 // Ier have their own pattern
 inline const RomanCues kRomanCues = {
   .names = {
@@ -206,12 +206,12 @@ inline const RomanCues kRomanCues = {
     U"pie", U"grégoire", U"clément", U"innocent", U"napoléon", U"élisabeth", U"édouard", U"george", U"georges",
     U"guillaume", U"frédéric", U"nicolas", U"alexandre", U"pierre", U"ramsès", U"ferdinand", U"alphonse", U"carlos",
     U"felipe", U"victor-emmanuel", U"emmanuel", U"catherine", U"marie", U"victoria", U"richard", U"mehmet",
-    U"léopold", U"elizabeth", U"fantasy", U"warcraft", U"astron"
+    U"léopold", U"elizabeth"
   },
   .before = {
     U"chapitre", U"tome", U"livre", U"acte", U"scène", U"titre", U"article", U"partie", U"volume", U"saison",
     U"épisode", U"annexe", U"phase", U"vatican", U"niveau", U"type", U"classe", U"catégorie", U"l'acte",
-    U"l'article", U"l'annexe", U"l'épisode"
+    U"l'article", U"l'annexe", U"l'épisode", U"fantasy", U"warcraft", U"astron"
   },
   .after = {
     U"siècle", U"siècles", U"millénaire", U"république", U"empire", U"arrondissement", U"congrès", U"édition",

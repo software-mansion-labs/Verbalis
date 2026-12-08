@@ -315,10 +315,12 @@ Cues cues_of(const Match& match) {
   bool counted = capitalized(next) && measure && !month;
   std::u32string previous = context.before();
   bool times = next == U"mal" || previous == U"mal";
-  // 1449 €, 1750 °C, +1170: an amount or a signed number is no year
+  // 1449 €, 1750 °C, +1170, -1170: an amount or a signed number is no year (the sign step has already read "-" as
+  // "minus")
   bool measured =
       match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::PERCENT || match.kind == Kind::SCALE;
-  bool sign = !context.head().empty() && strings::contains(std::u32string_view(U"+−±"), context.head().back());
+  bool sign = previous == kJoiners.minus ||
+              (!context.head().empty() && strings::contains(std::u32string_view(U"+−±"), context.head().back()));
   cues.year = !times && !measured && !sign && (kYearCues.contains(previous) || !counted);
   return cues;
 }
@@ -671,8 +673,9 @@ protected:
         bool genitive = head.substr(0, end).ends_with(U"'") || head.substr(0, end).ends_with(U"’");
         return regnal(n, kFeminineNames.contains(previous), genitive ? Case::GENITIVE : Case::NOMINATIVE);
       }
-      if (previous.ends_with(U's') && kRomanCues.names.contains(previous.substr(0, previous.size() - 1))) {
-        return regnal(n, false, Case::GENITIVE);
+      if (std::u32string stem = previous.substr(0, previous.size() - 1);
+          previous.ends_with(U's') && kRomanCues.names.contains(stem)) {
+        return regnal(n, kFeminineNames.contains(stem), Case::GENITIVE); // Elisabeths II.: der Zweiten
       }
       if (start == end || end == head.size() || !unicode::isupper(head[start])) {
         return std::nullopt;
@@ -713,7 +716,8 @@ protected:
     for (size_t i = 0; i < match.numbers.size(); ++i) {
       const Forms& unit = kUnits.at(i == 0 ? U"°" : i == 1 ? U"min" : U"s");
       bool one = value(match.numbers[i]) == 1;
-      words.push_back((one && i > 0 ? U"eine" : cardinal(value(match.numbers[i]))) + U" " +
+      // ein Grad, but eine Minute, eine Sekunde
+      words.push_back((one ? i == 0 ? U"ein" : U"eine" : cardinal(value(match.numbers[i]))) + U" " +
                       (one ? unit.one : unit.many));
     }
     return join(words);
@@ -842,10 +846,10 @@ private:
       if ((head.empty() || head == joiners().minus + U" ") && match.context.tail().empty()) {
         return cardinal(a) + U" durch " + cardinal(b);
       }
-      auto read = [](const std::u32string& part) {
-        return part.size() > 1 && part[0] == U'0' ? digits(part) : cardinal(*parse_value(part));
+      auto read = [](const std::u32string& part, uint64_t value) {
+        return part.size() > 1 && part[0] == U'0' ? digits(part) : cardinal(value);
       };
-      return read(first) + U"/" + read(second);
+      return read(first, a) + U"/" + read(second, b);
     }
     std::u32string denominator = ordinal(b, U"el");
     if (b == 100 || b == 1000) {

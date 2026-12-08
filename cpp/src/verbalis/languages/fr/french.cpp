@@ -351,25 +351,6 @@ public:
   }
 };
 
-// le 25/01/2015 à 10:32Ce qui: a comment's time, glued to the text after it
-class GluedTimePattern : public Pattern {
-public:
-  GluedTimePattern() : Pattern(Kind::TIME) {}
-
-  std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    size_t hours_end = digits_end(text, position);
-    if (position < 2 || text.substr(position - 2, 2) != U"à " || hours_end == position || hours_end > position + 2 ||
-        hours_end >= text.size() || text[hours_end] != U':' || digits_end(text, hours_end + 1) != hours_end + 3 ||
-        hours_end + 3 >= text.size() || !unicode::isalpha(text[hours_end + 3])) {
-      return std::nullopt;
-    }
-    return Match{.kind = Kind::TIME,
-                 .span = {position, hours_end + 3},
-                 .numbers = {digits_at(text, position), digits_at(text, hours_end + 1)},
-                 .separator = U':'};
-  }
-};
-
 // à 2'50'', 4'30 d'avance: minutes and seconds in any text, as French writes feet "pi"; the seconds' mark is optional
 class MinutesPattern : public Pattern {
 public:
@@ -406,7 +387,6 @@ public:
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
     add_pattern(std::make_unique<DatePattern>(kDashDateFormat));
     add_pattern(std::make_unique<PhonePattern>(kPhoneFormat));
-    add_pattern(std::make_unique<GluedTimePattern>());
     add_pattern(std::make_unique<EuroCentsPattern>());
     add_pattern(std::make_unique<MetersPattern>());
     add_pattern(std::make_unique<HalfUnitPattern>());
@@ -445,7 +425,9 @@ protected:
     if (match.kind == Kind::FRACTION && !match.unit.empty()) {
       return cardinal(value(number)) + U" " + number_form(number, kUnits.at(std::u32string(match.unit)));
     }
-    if (match.kind == Kind::NUMBER && number.fraction.empty() && kOrdinalNouns.contains(match.context.after()) &&
+    // after() keeps the case: la 3 Édition
+    std::u32string next = strings::to_lower(match.context.after());
+    if (match.kind == Kind::NUMBER && number.fraction.empty() && kOrdinalNouns.contains(next) &&
         kOrdinalArticles.contains(match.context.before())) {
       return ordinal(value(number), feminine(match.context.after()));
     }
@@ -584,7 +566,8 @@ protected:
     if (n % 10 != 0 || (n >= 100 && n < 1000) || n >= 10000) {
       return std::nullopt;
     }
-    return U"années " + cardinal(n, false, false); // des 80's: des années quatre-vingt
+    // des 80's: des années quatre-vingt; les années 80's already says it
+    return (match.context.before() == U"années" ? U"" : U"années ") + cardinal(n, false, false);
   }
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {

@@ -254,7 +254,8 @@ inline const RomanCues kRomanCues = {
     U"ferdinand", U"leopold", U"joseph", U"franz", U"georg", U"eduard", U"richard", U"johannes", U"paul", U"benedikt",
     U"leo", U"pius", U"gregor", U"klemens", U"innozenz", U"elisabeth", U"katharina", U"maria", U"viktoria", U"philipp",
     U"napoleon", U"alexander", U"nikolaus", U"peter", U"iwan", U"konstantin", U"ramses", U"elizabeth", U"gustav",
-    U"thutmosis", U"alfonso", U"charles"
+    U"thutmosis", U"alfonso", U"charles", U"victoria", U"catherine", U"mary", U"george", U"edward", U"henry",
+    U"william", U"louis", U"john", U"philip", U"frederick", U"nicholas"
   },
   .before = {
     U"kapitel", U"teil", U"band", U"buch", U"akt", U"szene", U"abschnitt", U"artikel", U"anhang", U"phase", U"stufe",
@@ -268,7 +269,7 @@ inline const RomanCues kRomanCues = {
 
 // Names with a regnal number which are feminine: Elisabeth die Zweite
 inline const std::unordered_set<std::u32string> kFeminineNames = {
-  U"elisabeth", U"elizabeth", U"katharina", U"maria", U"viktoria"
+  U"elisabeth", U"elizabeth", U"katharina", U"maria", U"viktoria", U"victoria", U"catherine", U"mary"
 };
 // Titles between a regnal name and the word which gives it its case: von Papst Pius VI.
 inline const std::unordered_set<std::u32string> kTitles = {

@@ -74,6 +74,8 @@ import {
   RANGE_WORDS,
   RECORD_WORDS,
   SCORE_WORDS,
+  CALL_WORDS,
+  EMERGENCY_WORDS,
   SCALE_WORDS,
   SCALES,
   STOP_WORDS,
@@ -885,8 +887,12 @@ class English extends PatternLanguage {
 
   protected override readNumber(number: Numeral, match: Match): string {
     if (number.fraction === "") {
-      // 911, the emergency number: nine one one, 911 calls (but a Porsche 911)
-      if (number.integer === "911" && match.context.before() !== "porsche") {
+      // 911, the emergency number: called 911, 911 calls (nine one one); but 911 people, 911%
+      if (
+        number.integer === "911" &&
+        match.kind === Kind.NUMBER &&
+        (CALL_WORDS.has(match.context.before()) || EMERGENCY_WORDS.has(toLower(match.context.after())))
+      ) {
         return "nine one one";
       }
       return this.#integer(number, cuesOf(match));

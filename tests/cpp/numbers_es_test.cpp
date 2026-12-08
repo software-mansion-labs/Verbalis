@@ -5,6 +5,9 @@ namespace verbalis::test {
 
 // Spanish readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_es_test) {
+  // Review of #12: DC is no numeral, 6s after a name is a letter, a range of grouped numbers
+  ASSERT_EQUALS(U"En Washington DC compré un iPhone seis ese, los sietes y los seis, para mil a dos mil personas.",
+                verbalize("es", U"En Washington DC compré un iPhone 6s, los 7s y los 6s, para 1.000-2.000 personas."));
 
   ASSERT_EQUALS(U"La Ley dos de dos mil dieciocho entró en vigor el catorce de julio de dos mil veintitrés.",
                 verbalize("es", U"La Ley 2/2018 entró en vigor el 14/07/2023.", only(&Options::numbers)));

@@ -445,36 +445,6 @@ class DayListPattern extends Pattern {
   }
 }
 
-// le 25/01/2015 à 10:32Ce qui: a comment's time, glued to the text after it
-class GluedTimePattern extends Pattern {
-  constructor() {
-    super(Kind.TIME);
-  }
-
-  match(text: Text, position: number): Match | undefined {
-    const hoursEnd = digitsEnd(text, position);
-    if (
-      position < 2 ||
-      str(text, position - 2, position) !== "à " ||
-      hoursEnd === position ||
-      hoursEnd > position + 2 ||
-      hoursEnd >= text.length ||
-      text[hoursEnd] !== ":" ||
-      digitsEnd(text, hoursEnd + 1) !== hoursEnd + 3 ||
-      hoursEnd + 3 >= text.length ||
-      !isAlpha(text[hoursEnd + 3])
-    ) {
-      return undefined;
-    }
-    return match({
-      kind: Kind.TIME,
-      span: { begin: position, end: hoursEnd + 3 },
-      numbers: [digitsAt(text, position), digitsAt(text, hoursEnd + 1)],
-      separator: ":",
-    });
-  }
-}
-
 // à 2'50'', 4'30 d'avance: minutes and seconds in any text, as French writes feet "pi"; the seconds' mark is optional
 class MinutesPattern extends Pattern {
   constructor() {
@@ -523,7 +493,6 @@ class French extends PatternLanguage {
     this.addPattern(new DatePattern(DATE_FORMAT));
     this.addPattern(new DatePattern(DASH_DATE_FORMAT));
     this.addPattern(new PhonePattern(PHONE_FORMAT));
-    this.addPattern(new GluedTimePattern());
     this.addPattern(new EuroCentsPattern());
     this.addPattern(new MetersPattern());
     this.addPattern(new HalfUnitPattern());
@@ -572,10 +541,11 @@ class French extends PatternLanguage {
     if (match.kind === Kind.FRACTION && match.unit !== "") {
       return `${cardinal(value(number))} ${numberForm(number, UNITS[match.unit])}`;
     }
+    // after() keeps the case: la 3 Édition
     if (
       match.kind === Kind.NUMBER &&
       number.fraction === "" &&
-      ORDINAL_NOUNS.has(match.context.after()) &&
+      ORDINAL_NOUNS.has(toLower(match.context.after())) &&
       ORDINAL_ARTICLES.has(match.context.before())
     ) {
       return ordinal(value(number), feminine(match.context.after()));
@@ -725,7 +695,8 @@ class French extends PatternLanguage {
     if (n % 10n !== 0n || (n >= 100n && n < 1000n) || n >= 10000n) {
       return undefined;
     }
-    return `années ${cardinal(n, false, false)}`; // des 80's: des années quatre-vingt
+    // des 80's: des années quatre-vingt; les années 80's already says it
+    return `${match.context.before() === "années" ? "" : "années "}${cardinal(n, false, false)}`;
   }
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
