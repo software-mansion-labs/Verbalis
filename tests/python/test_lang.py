@@ -1,4 +1,4 @@
-"""The gold set and the corpus (tests/lang/) as a ratchet: no case recorded as passing in scores.json may fail."""
+"""The gold set and the corpus (tests/lang/) as a ratchet: no case may fail that failures.json doesn't list."""
 
 import subprocess
 import sys

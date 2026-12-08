@@ -1,8 +1,9 @@
 """Writes the parity outputs: what the C++ core (through the installed Python package) says for every input of the
 corpus (tests/lang/<lang>/corpus.jsonl) and of the gold set (tests/lang/<lang>/gold.jsonl), one file per language in
 tests/parity/outputs/, and the expected text and changes of every case in tests/parity/api.jsonl. Every
-implementation must reproduce them exactly. Run after a behaviour change, and commit the outputs with it; prints each
-changed output.
+implementation must reproduce them exactly. The outputs aren't committed: run it before the TypeScript parity test
+or the Hermes run, and after a behaviour change to see what changed (it prints each changed output). CI generates
+them for every pull request, and reports the outputs that differ from the base branch's.
 
 An API case is {"lang", "options", "input"}; the script sets "output" and "changes" ([start, end, replacement],
 offsets in code points). A new case needs only the first three keys.

@@ -1,19 +1,19 @@
 """Scores Verbalis against the corpus (the target) and the gold set (NeMo and WeTextProcessing cases), as a ratchet.
 
-    .venv/bin/python tests/lang/score.py              # accuracy per language, and changes since scores.json
+    .venv/bin/python tests/lang/score.py              # accuracy per language, and changes since failures.json
     .venv/bin/python tests/lang/score.py --classes    # also per class
     .venv/bin/python tests/lang/score.py --show de    # every failing case of a language
-    .venv/bin/python tests/lang/score.py --write      # record the current passing cases in scores.json
+    .venv/bin/python tests/lang/score.py --write      # record the current failing cases in failures.json
     .venv/bin/python tests/lang/score.py --corpus pl  # every corpus sentence of a language Verbalis misreads
 
 A case passes when the output equals one of its acceptable readings, after normalization: case, whitespace, and
 punctuation are ignored ("twenty-one" = "twenty one"). "exact" counts equality as written. A case with an
 "out_of_scope" reason (markup, malformed input, gold that contradicts itself) is left out of the score and counted
-apart; tests/lang/<lang>/notes.md lists them. Exits 1 if a case that
-passed in scores.json fails now: a behaviour change may fix gold cases, but must not break them.
+apart; tests/lang/<lang>/notes.md lists them. Exits 1 if a case fails that
+failures.json doesn't list: a behaviour change may fix cases, but must not break them.
 
 The corpus (tests/lang/<lang>/corpus.jsonl) holds real sentences with reviewed readings: the target Verbalis must reach,
-frozen between versions (tag corpus-v2, tests/lang/corpus.sha256). Its passing sentences join the ratchet. tests/lang/accepted.jsonl
+frozen between versions (tag corpus-v2, tests/lang/corpus.sha256). Its failing sentences join the ratchet. tests/lang/accepted.jsonl
 adds, per sentence, a reading the user accepted where it differs from the corpus (one line per decision); a sentence
 passes when it matches either. "approved" are outputs a
 reviewer passed; "written" are readings a reviewer or judge wrote, which Verbalis may not reach yet; "cross-checked"
@@ -31,7 +31,7 @@ from pathlib import Path
 from verbalis import Verbalizer
 
 ROOT = Path(__file__).parent
-SCORES = ROOT / "scores.json"
+FAILURES = ROOT / "failures.json"
 ACCEPTED = ROOT / "accepted.jsonl"
 
 parser = argparse.ArgumentParser()
@@ -51,7 +51,7 @@ def key(case: dict) -> str:
     return f"{case['source']}/{case['class']}/{case['input']}"
 
 
-passing, totals, failures, excluded = defaultdict(list), {}, defaultdict(list), defaultdict(int)
+failing, totals, failures, excluded = defaultdict(list), {}, defaultdict(list), defaultdict(int)
 for path in sorted(ROOT.glob("*/gold.jsonl")):
     cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
     lang = cases[0]["lang"]
@@ -69,9 +69,8 @@ for path in sorted(ROOT.glob("*/gold.jsonl")):
             counts[0] += 1
             counts[1] += exact
             counts[2] += ok
-        if ok:
-            passing[lang].append(key(case))
-        else:
+        if not ok:
+            failing[lang].append(key(case))
             failures[lang].append((case, output))
     totals[lang] = by_class
 
@@ -96,9 +95,9 @@ if args.show:
         print(f"[{case['source']}/{case['class']}] {case['input']}\n   got:      {output}\n   expected: "
               + " | ".join(case["outputs"]))
 
-# The corpus: real sentences with reviewed readings, the target (frozen at tag corpus-v2). Its passing sentences join
+# The corpus: real sentences with reviewed readings, the target (frozen at tag corpus-v2). Its failing sentences join
 # the ratchet under "corpus/<lang>", by a hash of the input.
-corpus_passing = {}
+corpus_failing = {}
 print(f"\n{'corpus':10}{'sentences':>10}{'match':>9}   {'approved':>18}   {'written':>18}   {'by a person':>12}"
       f"{'cross-checked':>15}{'disputed':>10}")
 accepted = defaultdict(set)  # (lang, input) -> readings the user accepted beyond the corpus's
@@ -112,7 +111,7 @@ for path in sorted(ROOT.glob("*/corpus.jsonl")):
         continue
     lang, verbalizer = rows[0]["lang"], Verbalizer(rows[0]["lang"])
     counts = defaultdict(lambda: [0, 0, 0])  # sentences, exact, normalized
-    passing_inputs = []
+    failing_inputs = []
     disputed = sum("disputed" in row for row in rows)
     for row in rows:
         if "disputed" in row:  # DeepSeek reads it otherwise: no expected reading to score against
@@ -123,28 +122,28 @@ for path in sorted(ROOT.glob("*/corpus.jsonl")):
         for name in ("all", row["how"], row["by"]):
             counts[name][0] += 1
             counts[name][2] += ok
-        if ok:
-            passing_inputs.append(hashlib.sha1(row["input"].encode()).hexdigest()[:12])
+        if not ok:
+            failing_inputs.append(hashlib.sha1(row["input"].encode()).hexdigest()[:12])
         if not ok and args.corpus == lang:
             print(f"[{row['by']} {row['how']}] {row['input']}\n   got:      {output}\n   expected: "
                   + " | ".join(row["outputs"]))
     n, _, ok = counts["all"]
-    corpus_passing[f"corpus/{lang}"] = passing_inputs
+    corpus_failing[f"corpus/{lang}"] = failing_inputs
     print(f"{lang:10}{n:>10}{100 * ok / n:>8.1f}%   {share(counts['approved']):>18}   {share(counts['written']):>18}"
           f"   {counts['human'][0] or '-':>12}{counts['cross'][0]:>15}{disputed:>10}")
 
-# The ratchet: compare with the recorded passing cases
-passing.update(corpus_passing)
-recorded = json.loads(SCORES.read_text(encoding="utf-8")) if SCORES.exists() else {}
-broken = {lang: sorted(set(keys) - set(passing.get(lang, []))) for lang, keys in recorded.items()}
-fixed = {lang: sorted(set(keys) - set(recorded.get(lang, []))) for lang, keys in passing.items()}
+# The ratchet: every failing case must be one failures.json already lists
+failing.update(corpus_failing)
+recorded = json.loads(FAILURES.read_text(encoding="utf-8")) if FAILURES.exists() else {}
+broken = {lang: sorted(set(keys) - set(recorded.get(lang, []))) for lang, keys in failing.items()}
+fixed = {lang: sorted(set(keys) - set(failing.get(lang, []))) for lang, keys in recorded.items()}
 for lang in sorted(set(broken) | set(fixed)):
-    for k in fixed.get(lang, []) if recorded else []:
+    for k in fixed.get(lang, []):
         print(f"newly passing [{lang}] {k}")
     for k in broken.get(lang, []):
         print(f"NO LONGER PASSING [{lang}] {k}")
 if args.write:
-    SCORES.write_text(json.dumps({lang: sorted(keys) for lang, keys in sorted(passing.items())}, ensure_ascii=False,
-                                 indent=1) + "\n", encoding="utf-8")
-    print(f"recorded {sum(len(k) for k in passing.values())} passing cases in {SCORES.name}")
+    FAILURES.write_text(json.dumps({lang: sorted(keys) for lang, keys in sorted(failing.items())}, ensure_ascii=False,
+                                   indent=1) + "\n", encoding="utf-8")
+    print(f"recorded {sum(len(k) for k in failing.values())} failing cases in {FAILURES.name}")
 sys.exit(1 if any(broken.values()) and not args.write else 0)

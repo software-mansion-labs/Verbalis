@@ -148,8 +148,8 @@ uv venv && uv pip install ".[test]" && .venv/bin/pytest   # Python: build the ex
 (cd ts && npm ci && npm run lint && npx vitest run)        # TypeScript: format, types, and ts/test
 ```
 
-The parity tests check the C++, Python, and TypeScript output against `tests/parity/outputs/`, which every
-implementation must match.
+The parity tests check that TypeScript reproduces what the C++ says for every corpus and gold sentence:
+`tests/parity/regen.py` writes it to `tests/parity/outputs/`, and CI does so for every pull request.
 
 ## License
 
