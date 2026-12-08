@@ -358,6 +358,8 @@ inline const Terms kTerms = {
     {U"p.", {{U"página", before_number}}},
     {U"pp.", {{U"páginas", before_number}}},
     {U"Dr.", {{U"Doutor", before_name}}},
+    {U"Sr.", {{U"senhor", before_name}}},
+    {U"Sra.", {{U"senhora", before_name}}},
     {U"Tlm", {U"telemóvel"}},
     {U"Arq.", {U"arquiteto"}},
   },

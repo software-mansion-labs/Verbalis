@@ -26,6 +26,7 @@ REGISTER_TEST(numbers_es_test) {
                 verbalize("es", U"Mide 1 km y 21 km, 1,5 kg de harina, 1 ha.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Llegó primero y segunda, el tercer puesto y el primer día, la quinta.",
                 verbalize("es", U"Llegó 1º y 2ª, el 3er puesto y el 1er día, la 5ta.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"El tercer día.", verbalize("es", U"El 3.º día.", only(&Options::numbers)));
   ASSERT_EQUALS(
       U"Quedó cuarto en la primera ronda, el primer día, y vigesimoprimero en la decimotercera.",
       verbalize("es", U"Quedó 4.º en la 1.ª ronda, el 1.er día, y 21.º en la 13.ª.", only(&Options::numbers)));

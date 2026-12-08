@@ -3,7 +3,7 @@ import { contains, str, toLower, type Text } from "./strings.ts";
 import { isSpace } from "./unicode.ts";
 
 // Punctuation stripped from the words around a match
-export const PUNCTUATION = ".,;:!?\"'()[]«»„“”…";
+export const PUNCTUATION = ".,;:!?\"'()[]«»„“”…।॥";
 
 /**
  * The surroundings of a span of a text: the words before and after it.

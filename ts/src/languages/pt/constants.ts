@@ -322,6 +322,8 @@ export const TERMS: Terms = {
     "p.": [{ words: "página", when: beforeNumber }],
     "pp.": [{ words: "páginas", when: beforeNumber }],
     "Dr.": [{ words: "Doutor", when: beforeName }],
+    "Sr.": [{ words: "senhor", when: beforeName }],
+    "Sra.": [{ words: "senhora", when: beforeName }],
     Tlm: ["telemóvel"],
     "Arq.": ["arquiteto"],
   },

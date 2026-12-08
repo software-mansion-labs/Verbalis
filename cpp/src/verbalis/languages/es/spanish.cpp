@@ -843,7 +843,8 @@ protected:
     bool degree = suffix.ends_with(U'°'), article = kOrdinalArticles.contains(match.context.before());
     bool feminine_noun = article ? kFeminineOrdinalArticles.contains(match.context.before()) : feminine(after);
     std::u32string words = ordinal(n, suffix.ends_with(U'a') || suffix.ends_with(U'ª') || (degree && feminine_noun));
-    bool before_noun = degree && !feminine_noun && kOrdinalNouns.contains(strings::to_lower(after));
+    // 3.º día: tercer día, but 1º Ciclo, a name, stays primero
+    bool before_noun = !feminine_noun && kOrdinalNouns.contains(degree ? strings::to_lower(after) : after);
     if (suffix.ends_with(U"er") || suffix.ends_with(U"ᵉʳ") || before_noun) {
       // 11.ᵉʳ: decimoprimer, as undécimo has no short form
       if (words.ends_with(U"undécimo")) {
