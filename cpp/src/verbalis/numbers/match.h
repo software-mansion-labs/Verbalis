@@ -51,9 +51,9 @@ enum class Kind {
 
 // A number as written: "1 000,5" -> integer "1000", fraction "5".
 struct Number {
-  Span span;                 // Where it is written
-  std::u32string integer;    // Digits without group separators; empty in ".5"
-  std::u32string fraction;   // Digits after the decimal mark; empty if none
+  Span span{};               // Where it is written
+  std::u32string integer{};  // Digits without group separators; empty in ".5"
+  std::u32string fraction{}; // Digits after the decimal mark; empty if none
   char32_t decimal_mark = 0; // The decimal mark as written, if any
   bool grouped = false;      // Written with group separators: 1 000, 1,000
 };
@@ -61,14 +61,14 @@ struct Number {
 // A numeric expression found in a text: its structure only, with no decision on how to read it.
 struct Match {
   Kind kind = Kind::NUMBER;
-  Span span;
-  std::u32string_view text;    // As written
-  std::vector<Number> numbers; // In written order: one for most kinds, two for ranges, three for dates
-  std::u32string_view unit;    // A unit or currency key ("km", "zł"), or a law word of a DATE ("Ley")
-  std::u32string_view scale;   // A scale key ("mln", "million")
-  std::u32string_view suffix;  // Marks after the number: "st", "er", "." (ordinals), "ige" (8%ige), "pm", "r."
-  char32_t separator = 0;      // The symbol between numbers: '-', ':', '.', '/', 'h', 'x'
-  Context context;             // The words around it, set when it is read
+  Span span{};
+  std::u32string_view text{};    // As written
+  std::vector<Number> numbers{}; // In written order: one for most kinds, two for ranges, three for dates
+  std::u32string_view unit{};    // A unit or currency key ("km", "zł"), or a law word of a DATE ("Ley")
+  std::u32string_view scale{};   // A scale key ("mln", "million")
+  std::u32string_view suffix{};  // Marks after the number: "st", "er", "." (ordinals), "ige" (8%ige), "pm", "r."
+  char32_t separator = 0;        // The symbol between numbers: '-', ':', '.', '/', 'h', 'x'
+  Context context{};             // The words around it, set when it is read
 };
 
 } // namespace verbalis::numbers

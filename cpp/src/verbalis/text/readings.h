@@ -17,8 +17,8 @@ using Condition = std::function<bool(const Context&)>;
 // A way of saying a written phrase (a symbol, an abbreviation), when its condition holds.
 struct Reading {
   // Implicit, so tables list a plain reading as its words: {U"nr", {U"numer"}}
-  Reading(const char32_t* words, Condition when = nullptr) : words(words), when(std::move(when)) {}
-  Reading(std::u32string words, Condition when = nullptr) : words(std::move(words)), when(std::move(when)) {}
+  Reading(const char32_t* text, Condition condition = nullptr) : words(text), when(std::move(condition)) {}
+  Reading(std::u32string text, Condition condition = nullptr) : words(std::move(text)), when(std::move(condition)) {}
 
   std::u32string words; // Empty words drop the phrase
   Condition when;       // Always, if none

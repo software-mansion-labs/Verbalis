@@ -24,7 +24,7 @@ public:
   // A span of a text, with the text in its place.
   struct Edit {
     Span span;
-    std::u32string text;
+    std::u32string text{};
   };
 
   // A piece of the current text: a copy of a span of the original text, or the text which replaced it.

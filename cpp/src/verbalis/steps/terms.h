@@ -25,8 +25,8 @@ struct WebWords {
   std::u32string hyphen;     // my hyphen site dot com; the hyphen stays as written if empty
   std::u32string underscore; // jan underscore nowak at example dot com; stays as written if empty
   // C colon backslash Users: paths (/home/desktop, C:\Users) and file names (report.pdf) stay as written if empty
-  std::u32string backslash;
-  std::u32string colon;
+  std::u32string backslash{};
+  std::u32string colon{};
   std::vector<std::u32string> digits; // The names of the digits 0-9, read one by one: covid one nine dot gov
 };
 
@@ -36,7 +36,7 @@ struct Terms {
   Readings abbreviations;
   WebWords web;
   // Abbreviations whose dot may also close a sentence before a capital: etc. The, 1st St. About
-  std::unordered_set<std::u32string> closing;
+  std::unordered_set<std::u32string> closing{};
 };
 
 /**
