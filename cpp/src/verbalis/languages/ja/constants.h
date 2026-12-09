@@ -244,9 +244,14 @@ inline bool equals_word(const ::verbalis::text::Context& context) {
   size_t opening = head.rfind(U'=');
   bool closing = opening != std::u32string_view::npos && opening > 0 && head[opening - 1] == U')' &&
                  head.find_first_of(U"、。", opening) == std::u32string_view::npos;
+  // 5 - 3 = 2, 1 - 2 = -1: numbers on both sides, maybe spaced, the right one maybe negative
+  size_t left = head.find_last_not_of(U' '), right = tail.find_first_not_of(U' ');
+  bool numbers = left != std::u32string_view::npos && right != std::u32string_view::npos &&
+                 ::verbalis::text::unicode::isdigit(head[left]) &&
+                 (::verbalis::text::unicode::isdigit(tail[right]) ||
+                  (tail[right] == U'-' && right + 1 < tail.size() && ::verbalis::text::unicode::isdigit(tail[right + 1])));
   return !head.empty() && !tail.empty() && head.back() != U')' && !closing && !(katakana(head.back()) && katakana(tail[0])) &&
-         !(::verbalis::text::unicode::isdigit(head.back()) && ::verbalis::text::unicode::isdigit(tail[0])) &&
-         tail[0] != U'約';
+         !numbers && tail[0] != U'約';
 }
 
 inline const ::verbalis::text::Readings kSymbols = {

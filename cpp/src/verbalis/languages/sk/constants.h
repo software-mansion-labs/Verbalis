@@ -369,7 +369,11 @@ inline const std::unordered_set<std::u32string> kWeekdays = {
 };
 
 // Time zones after a clock time: 12.37.26 UT
-inline const std::unordered_set<std::u32string> kTimeZones = {U"UT", U"UTC", U"SEČ", U"SELČ"};
+// Nouns of a citation, as terms read them, whose number is a label: odsek jeden, článok tri
+inline const std::unordered_set<std::u32string> kCitationNouns = {U"odsek", U"odseku", U"článok", U"článku", U"bod", U"bodu", U"paragraf", U"paragrafu"};
+
+// With the first word terms read SEČ and SELČ with: 12.37.26 SEČ
+inline const std::unordered_set<std::u32string> kTimeZones = {U"UT", U"UTC", U"SEČ", U"SELČ", U"stredoeurópskeho"};
 
 // Starts of words of odds and ratios, which make 2,5:1 a ratio (dve celé päť ku jednej) rather than a score
 inline const Keys kRatioWords = {U"kurz", U"šanc", U"pomer"};
@@ -822,6 +826,14 @@ inline const std::vector<Reading> kSaint = {
 };
 
 // A text cut after a paragraph's number (§ 2 ods., § 19 zák.): the readers read the genitive (odseku, zákona)
+// A lettered item of a law: písm. a)
+inline bool before_item(const Context& context) {
+  std::u32string_view tail = context.tail();
+  size_t letter = tail.find_first_not_of(U' ');
+  return letter != std::u32string_view::npos && letter + 1 < tail.size() &&
+         ::verbalis::text::unicode::islower(tail[letter]) && tail[letter + 1] == U')';
+}
+
 inline bool cut_after_paragraph(const Context& context) {
   std::u32string number = context.before();
   return context.after().empty() && !number.empty() && context.head().ends_with(U"§ " + number + U" ");
@@ -912,7 +924,7 @@ inline const Terms kTerms = {
     {U"s", page_readings()},
     {U"ods.", {{U"odseku", cut_after_paragraph}, {U"odseku", after_genitive_paragraph}, {U"odsek", before_number}}},
     {U"zák.", {{U"zákona", cut_after_paragraph}}},
-    {U"písm.", {{U"písmeno", before_name}}},
+    {U"písm.", {{U"písmeno", before_name}, {U"písmeno", before_item}}},
     {U"r.", {{U"roku", before_number}}},
     // After an ordinal: 19. stor.
     {U"stor.", century_readings()},

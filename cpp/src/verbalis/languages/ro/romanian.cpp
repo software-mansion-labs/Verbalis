@@ -484,7 +484,7 @@ protected:
     auto cent = kCents.find(currency.one);
     auto n = parse_value(amount.integer.empty() ? U"0" : amount.integer);
     if (!n || (!amount.fraction.empty() && (amount.fraction.size() != 2 || cent == kCents.end()))) {
-      return read_number(amount, match) + U" " + currency.many;
+      return read_number(number, match) + U" " + currency.many; // 20,5 CHF: virgulă cinci, as written
     }
     uint64_t cents = parse_value(amount.fraction).value_or(0);
     if (cents == 0) {
@@ -559,8 +559,9 @@ private:
 
   // A number with a noun: two kilometers, douăzeci de kilometri; a decimal takes no "de" (doi virgulă cinci kilometri)
   std::u32string counted(const Number& number, const Match& match, const Noun& noun) const {
+    // 2,00 kg reads as 2 kg: două kilograme, douăzeci de kilograme
     auto n = parse_value(number.integer);
-    if (!n || !number.fraction.empty()) {
+    if (!n || number.fraction.find_first_not_of(U'0') != std::u32string::npos) {
       return read_number(number, match) + U" " + noun.many;
     }
     return count(*n, noun);

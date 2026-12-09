@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 // The modern counting, which Språkrådet recommends: sju, tjue, tjueen
@@ -92,7 +92,7 @@ export const FRACTIONS: Fractions = {
 
 // Words before numbers joined by a slash, which number something: sak 6/15, gnr 26/51
 export const SLASH_WORDS: ReadonlySet<string> = new Set([
-  "sak", "gnr", "gnr.", "bnr", "bnr.", "nummer", "nr", "nr.",
+  "sak", "gnr", "gnr.", "bnr", "bnr.", "nummer", "nr", "nr.", "gårdsnummer", "bruksnummer", // as terms read gnr, bnr
 ]);
 
 // Days before a date written with a slash: tirsdag 6/11
@@ -140,6 +140,7 @@ export const DURATION_WORDS: ReadonlySet<string> = new Set([
 export const NEUTER_NOUNS: ReadonlySet<string> = new Set([
   "år", "barn", "mål", "poeng", "minutt", "sekund", "døgn", "kvarter", "kilo", "tonn", "hus", "land",
   "liv", "menneske", "stykk", "eksemplar", "lag", "sett", "spill", "skudd", "tilfelle", "forslag",
+  "gram", "kilogram", "milligram", "pund",
 ]);
 
 // Starts of words of sport, which make a range of goals a score: vant 3-0, en 2-2-kamp. Not poeng or lag,
@@ -210,6 +211,8 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  // €5,-, 249,-: a round price, its ",-" unsaid
+  ",-": [{ words: "", when: afterDigit }],
   "&": ["og"],       "€": ["euro"],      "$": ["dollar"],  "£": ["pund"],     "+": ["pluss"],
   "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": ["emneknagg"],
   "²": ["i andre"],  "π": ["pi"],        "×": ["ganger"],  "½": ["en halv"],  "§": ["paragraf"],

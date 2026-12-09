@@ -271,8 +271,11 @@ class Norwegian extends PatternLanguage {
     // A long number is a code (kontonummer 12345678, Vinter-OL 20185), unless it is an amount; but five digits after
     // a word in lowercase count: 13300 mennesker
     const preceding = wordsOf(head);
+    // and so do five digits before one, even after a capitalized first word: Over 13300 mennesker
     const named = preceding.length > 0 && preceding[preceding.length - 1].some((c) => isUpper(c));
-    const code = isSpokenDigits(number, 5) && (size >= 6 || named || number.integer[0] === "0");
+    const next = match.context.after();
+    const counting = size === 5 && next !== "" && isLower(String.fromCodePoint(next.codePointAt(0)!));
+    const code = isSpokenDigits(number, 5) && (size >= 6 || (named && !counting) || number.integer[0] === "0");
     const amount =
       match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.PERCENT || match.kind === Kind.SCALE;
     if (n === undefined || (code && !(amount && number.integer[0] !== "0"))) {
@@ -447,8 +450,11 @@ class Norwegian extends PatternLanguage {
     // 86°34'N: åttiseks grader trettifire minutter nord
     const words = match.numbers.map((number, i) => {
       const unit = UNITS[i === 0 ? "°" : i === 1 ? "min" : "sek"];
-      const n = value(number);
-      return `${cardinal(n)} ` + (n === 1n ? unit.one : unit.many);
+      // 46,13": førtiseks komma en tre sekunder, the decimal kept
+      const one = isOne(number) && number.fraction === "";
+      // (a whole number as a cardinal: 80°05', åtti grader fem minutter)
+      const amount = number.fraction === "" ? cardinal(value(number)) : this.readNumber(number, match);
+      return `${amount} ` + (one ? unit.one : unit.many);
     });
     if (match.suffix !== "") {
       words.push(COMPASS[match.suffix]);
@@ -485,12 +491,12 @@ class Norwegian extends PatternLanguage {
       next.length === 0 ||
       !isAlpha(next[0]) ||
       (!isLower(next[0]) && !article) ||
-      match.numbers[0].integer.length > 3 ||
+      (match.numbers[0].integer.length > 3 && !article) ||
       CLOCK_WORDS.has(match.context.before())
     ) {
       return undefined;
     }
-    return ordinal(value(match.numbers[0]));
+    return value(match.numbers[0]) === 1000n ? "tusende" : ordinal(value(match.numbers[0])); // den 1000. kunden
   }
 
   protected override readDecade(match: Match): string | undefined {
@@ -553,7 +559,12 @@ class Norwegian extends PatternLanguage {
       // Bastø VI, DNB Norge IV: a name's number, said as a cardinal; not a word in capitals (NÅ VI)
       const head = wordsOf(match.context.head());
       const last = head.length > 0 ? head[head.length - 1] : [];
-      const name = match.text.length >= 2 && last.length > 0 && isUpper(last[0]) && !last.every((c) => isUpper(c));
+      const name =
+        match.text.length >= 2 &&
+        last.length > 0 &&
+        isUpper(last[0]) &&
+        !last.every((c) => isUpper(c)) &&
+        /^[IVX]+$/.test(match.text); // not DC, XL, CV
       return name ? cardinal(n) : undefined;
     }
     switch (role) {
@@ -598,7 +609,8 @@ class Norwegian extends PatternLanguage {
   protected override readUnit(number: Numeral, match: Match): string | undefined {
     const unit = UNITS[match.unit];
     const one = isOne(number) && number.fraction === "";
-    return closed(`${this.readNumber(number, match)} ` + (one ? unit.one : unit.many), match);
+    const amount = one && NEUTER_NOUNS.has(unit.one) ? "ett" : this.readNumber(number, match); // ett minutt
+    return closed(`${amount} ` + (one ? unit.one : unit.many), match);
   }
 
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
@@ -620,7 +632,7 @@ class Norwegian extends PatternLanguage {
     const noun = tail[0] === "-" && keysAt(tail, 1, SCORE_NOUNS).length > 0;
     const falls = value(to) <= value(from);
     const after = wordsOf(tail);
-    const counted = after.length > 0 && RANGE_NOUNS.has(str(after[0]));
+    const counted = after.length > 0 && RANGE_NOUNS.has(str(stripped(after[0]))); // 2-3 uker.
     const sport = !counted && mentions(match.context, SPORT_WORDS);
     // (Manchester United - Atlético Madrid 0-1): two teams before it in parentheses
     const group = str(head);
@@ -640,14 +652,17 @@ class Norwegian extends PatternLanguage {
     const amount = number.fraction.length === 1 ? { ...number, fraction: `${number.fraction}0` } : number;
     const one = isOne(amount) && amount.fraction === "";
     if (amount.fraction.length !== 2) {
-      return `${this.readNumber(amount, match)} ` + (one ? currency.noun.one : currency.noun.many);
+      const neuter = one && NEUTER_NOUNS.has(currency.noun.one); // £1: ett pund
+      return `${neuter ? "ett" : this.readNumber(amount, match)} ` + (one ? currency.noun.one : currency.noun.many);
     }
     const hundredths = parseValue(amount.fraction) ?? 0n;
     const hundredth = currency.hundredth;
     if (value(amount) === 0n && hundredth !== "") {
       return `${cardinal(hundredths)} ${hundredth}`;
     }
-    const words = `${cardinal(value(amount))} ` + (value(amount) === 1n ? currency.noun.one : currency.noun.many);
+    const neuter = value(amount) === 1n && NEUTER_NOUNS.has(currency.noun.one);
+    const words =
+      `${neuter ? "ett" : cardinal(value(amount))} ` + (value(amount) === 1n ? currency.noun.one : currency.noun.many);
     if (hundredths === 0n) {
       return words;
     }

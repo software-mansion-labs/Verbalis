@@ -15,6 +15,12 @@ function code(c: string | undefined): number {
 }
 
 // A Latin letter, accented ones included
+// Kana and CJK ideographs, of scripts written without spaces between words
+export function isCjk(c: string | undefined): boolean {
+  const n = code(c);
+  return (n >= 0x3040 && n <= 0x30ff) || (n >= 0x3400 && n <= 0x4dbf) || (n >= 0x4e00 && n <= 0x9fff);
+}
+
 export function isLatin(c: string | undefined): boolean {
   const n = code(c);
   return (

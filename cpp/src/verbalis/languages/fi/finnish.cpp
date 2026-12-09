@@ -501,6 +501,13 @@ public:
         end++;
       }
     }
+    // 13. heinäkuuta 1935 – 2. toukokuuta 2009: the dot of the day, which its ordinal says, goes with it
+    if (end + 1 < text.size() && text[end] == U'.' && text[end + 1] == U' ') {
+      auto after = words_of(text.substr(end + 1));
+      if (!after.empty() && after[0].ends_with(U"kuuta")) {
+        end++;
+      }
+    }
     if (!is_clear_after(text, end)) {
       return std::nullopt;
     }
@@ -723,7 +730,8 @@ protected:
   std::optional<std::u32string> read_time(const Match& match) const override {
     // A race time, or a time after ajassa or ajalla, is a duration: 13.16,4, kolmetoista minuuttia kuusitoista pilkku
     // neljä sekuntia; ajassa 9.55
-    if (match.separator == U',' || match.context.before().starts_with(U"aja")) {
+    std::u32string before = match.context.before();
+    if (match.separator == U',' || before == U"ajassa" || before == U"ajalla") { // but Bussi ajaa 14:30
       std::vector<std::u32string> words;
       size_t first = 3 - match.numbers.size();
       for (size_t i = 0; i < match.numbers.size(); ++i) {
@@ -928,7 +936,10 @@ protected:
     size_t hyphen = match.text.find(U"%-");
     if (hyphen != std::u32string_view::npos) {
       std::u32string rest(match.text.substr(hyphen + 2));
-      return spoken(number, word_case(rest), match) + U" " + std::u32string(kPercent.nominative) + rest;
+      // 5-10 %-yksikköä: viidestä kymmeneen, the last number of a range said to, as in amount()
+      Case c = word_case(rest);
+      return spoken(number, match.numbers.size() == 2 && c == Case::NOMINATIVE ? Case::ILLATIVE : c, match) + U" " +
+             std::u32string(kPercent.nominative) + rest;
     }
     return amount(number, match, kPercent);
   }
@@ -998,7 +1009,8 @@ protected:
     const Number &from = match.numbers[0], &to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
     auto next = words_of(match.context.tail());
-    if (next.size() >= 2 && next[0] == U"." && next[1].ends_with(U"kuuta")) {
+    if ((next.size() >= 2 && next[0] == U"." && next[1].ends_with(U"kuuta")) ||
+        (match.text.ends_with(U'.') && !next.empty() && next[0].ends_with(U"kuuta"))) {
       return cardinal(value(from), Case::NOMINATIVE) + U" – " + ordinal(value(to), Case::NOMINATIVE);
     }
     // 13–19-vuotiaat: kolmetoista yhdeksäntoistavuotiaat; 2–0-voitto: kaksi nollavoitto (a hyphen would join the

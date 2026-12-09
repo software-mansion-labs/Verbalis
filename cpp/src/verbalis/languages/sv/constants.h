@@ -156,7 +156,8 @@ inline const std::map<std::pair<uint64_t, uint64_t>, std::u32string> kFractions 
 
 // Words before a clock time written with a dot: klockan 14.30, kl. 14.30 (kl. reads klockan first)
 inline const std::unordered_set<std::u32string> kTimeWords = {
-  U"klockan", U"kl", U"vid", U"från", U"till", U"mellan", U"efter", U"före", U"innan", U"sedan", U"runt", U"strax"
+  U"klockan", U"kl", U"vid", U"från", U"till", U"mellan", U"efter", U"före", U"innan", U"sedan", U"runt", U"strax",
+  U"börjar", U"startar", U"spelas", U"avgår", U"öppnar", U"stänger" // Matchen börjar 19.30: a clock time
 };
 
 // Starts of words of sport, which make a range of goals a score: vann med 3-0, 2-2 i halvtid
@@ -238,10 +239,13 @@ inline const Joiners kJoiners = {
 using ::verbalis::text::after_any;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
+using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  // 25:-: a round price in crowns
+  {U":-", {{U"kronor", after_digit}}},
   {U"&", {U"och"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},      {U"£", {U"pund"}},   {U"+", {U"plus"}},
   {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {U"hashtagg"}},
   {U"²", {U"i kvadrat"}}, {U"π", {U"pi"}},        {U"×", {U"gånger"}},      {U"½", {U"en halv"}}, {U"§", {U"paragraf"}},

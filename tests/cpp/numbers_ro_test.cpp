@@ -39,4 +39,11 @@ REGISTER_TEST(numbers_ro_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_ro_review_test) {
+  ASSERT_EQUALS(U"douăzeci virgulă cinci franci elvețieni", verbalize("ro", U"20,5 CHF"));
+  ASSERT_EQUALS(U"două kilograme și douăzeci de kilograme", verbalize("ro", U"2,00 kg și 20,00 kg"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -14,6 +14,11 @@ constexpr inline bool is_ascii(char32_t c) {
   return c < 0x80;
 }
 
+// Kana and CJK ideographs, of scripts written without spaces between words
+constexpr inline bool is_cjk(char32_t c) {
+  return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x4DBF) || (c >= 0x4E00 && c <= 0x9FFF);
+}
+
 // A Latin letter, accented ones included
 constexpr inline bool is_latin(char32_t c) {
   return (c >= U'A' && c <= U'Z') || (c >= U'a' && c <= U'z') || (c >= U'À' && c <= U'Ö') || (c >= U'Ø' && c <= U'ö') ||

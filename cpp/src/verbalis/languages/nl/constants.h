@@ -180,11 +180,14 @@ inline const Joiners kJoiners = {
 using ::verbalis::text::after_any;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
+using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  // €5,-, 249,-: a round price, its ",-" unsaid
+  {U",-", {{U"", after_digit}}},
   {U"&", {U"en"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},     {U"£", {U"pond"}},    {U"+", {U"plus"}},
   {U"=", {U"is"}},      {U"@", {U"apenstaartje"}}, {U"%", {U"procent"}},  {U"°", {U"graden"}},  {U"#", {U"hekje"}},
   {U"²", {U"kwadraat"}}, {U"π", {U"pi"}},        {U"×", {U"keer"}},       {U"½", {U"een half"}}, {U"§", {U"paragraaf"}},
@@ -285,7 +288,7 @@ inline const Terms kTerms = {
     {U"max.", {U"maximaal"}},
     {U"resp.", {U"respectievelijk"}},
     {U"ong.", {U"ongeveer"}},
-    {U"tel.", {U"telefoon"}},
+    {U"tel.", {{U"telefoon", before_number}}}, // but "Wacht een tel."
     {U"jl.", {U"jongstleden"}},
     {U"a.s.", {U"aanstaande"}},
     {U"vs.", {U"versus"}},

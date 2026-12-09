@@ -1,7 +1,15 @@
-import { CoordinatePattern, DatePattern, PhonePattern, RomanPattern, SuffixPattern } from "../../numbers/patterns.ts";
-import { Kind, type Match, type Numeral } from "../../numbers/match.ts";
+import {
+  CoordinatePattern,
+  DatePattern,
+  Pattern,
+  PhonePattern,
+  RomanPattern,
+  SuffixPattern,
+} from "../../numbers/patterns.ts";
+import { Kind, match, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
+  digitsAt,
   fitsClock,
   fractionOf,
   isOne,
@@ -16,9 +24,9 @@ import {
   value,
 } from "../../numbers/scanning.ts";
 import { stripped, wordsOf } from "../../text/context.ts";
-import { join } from "../../text/scan.ts";
+import { digitsEnd, join } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
-import { isDigit, isLower, isUpper, toUpper } from "../../text/unicode.ts";
+import { isDigit, isLower, isSpace, isUpper, isWord, toUpper } from "../../text/unicode.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
   CURRENCIES,
@@ -110,9 +118,43 @@ function digits(text: string): string {
   return join([...text].map((c) => ONES[c.charCodeAt(0) - 48]));
 }
 
+// jaren '90, uit '85: a year of two digits after an apostrophe, which is not said; not a quote the next apostrophe
+// closes ('10 procent'), nor '80s and '50/60, which SuffixPattern and the ranges read
+class ShortYearPattern extends Pattern {
+  constructor() {
+    super(Kind.DECADE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const end = position + 3;
+    if (
+      text[position] !== "'" ||
+      (position > 0 && !isSpace(text[position - 1]) && text[position - 1] !== "(") ||
+      digitsEnd(text, position + 1) !== end ||
+      (end < text.length && (isWord(text[end]) || text[end] === "'" || text[end] === "/"))
+    ) {
+      return undefined;
+    }
+    // The next apostrophe, if it closes a word
+    const next = text.indexOf("'", end);
+    if (next !== -1 && (next + 1 === text.length || !isWord(text[next + 1]))) {
+      return undefined;
+    }
+    return match({ kind: Kind.DECADE, span: { begin: position, end }, numbers: [digitsAt(text, position + 1)] });
+  }
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
+
+// voor de 3-0, met 2-1: after de or met, a score, unless a rising pair counts a plural noun: met 2-3 personen, de
+// 10-15 deelnemers
+function cued(from: Numeral, to: Numeral, previous: string, noun: string): boolean {
+  const falls = value(to) <= value(from);
+  const plural = noun.length > 2 && (noun.endsWith("en") || noun.endsWith("s"));
+  return (previous === "de" || previous === "met") && (falls || !plural);
+}
 
 class Dutch extends PatternLanguage {
   constructor() {
@@ -124,6 +166,7 @@ class Dutch extends PatternLanguage {
     }
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
+    this.addPattern(new ShortYearPattern());
     this.addPattern(new RomanPattern());
   }
 
@@ -150,10 +193,15 @@ class Dutch extends PatternLanguage {
     const n = parseValue(number.integer);
     const amount =
       match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.PERCENT || match.kind === Kind.SCALE;
-    // Five digits after a word in lower case are a count: zijn 16695 exemplaren, pagina 32197; not HD 26965
+    // Five digits after a word in lower case, or opening the sentence before one, are a count: zijn 16695 exemplaren,
+    // pagina 32197, 16695 exemplaren; not HD 26965
     const headWords = wordsOf(match.context.head());
+    const next = match.context.after();
     const counted =
-      number.integer.length === 5 && headWords.length > 0 && headWords[headWords.length - 1].every((c) => isLower(c));
+      number.integer.length === 5 &&
+      (headWords.length === 0
+        ? next !== "" && isLower(String.fromCodePoint(next.codePointAt(0)!))
+        : headWords[headWords.length - 1].every((c) => isLower(c)));
     if (n === undefined || (isSpokenDigits(number, 5) && !((amount || counted) && number.integer[0] !== "0"))) {
       return digits(number.integer);
     }
@@ -346,6 +394,9 @@ class Dutch extends PatternLanguage {
   protected override readDecade(match: Match): string | undefined {
     // 60er jaren: zestiger jaren; 1980s, '80s: jaren tachtig; only a round number of tens
     const n = value(match.numbers[0]);
+    if (match.suffix === "") {
+      return cardinal(n); // jaren '90: negentig
+    }
     if (n % 10n !== 0n || (match.suffix === "s" && n % 100n === 0n)) {
       return undefined;
     }
@@ -373,7 +424,7 @@ class Dutch extends PatternLanguage {
     const small = from.integer.length <= 2 && to.integer.length <= 2 && !time;
     const score =
       isScore(match, SPORT_WORDS) ||
-      (small && (mentions(match.context, SPORT_WORDS) || sportNoun || previous === "de" || previous === "met"));
+      (small && (mentions(match.context, SPORT_WORDS) || sportNoun || cued(from, to, previous, unit)));
     return score ? this.joiners().score : this.joiners().range;
   }
 

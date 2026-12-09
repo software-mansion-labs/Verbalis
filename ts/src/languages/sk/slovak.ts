@@ -49,6 +49,7 @@ import {
   DENOMINATORS,
   DIGITS,
   TIME_ZONES,
+  CITATION_NOUNS,
   FEW,
   HOUR,
   HOUR_NOUNS,
@@ -764,7 +765,13 @@ function agreementOf(context: Context): Agreement {
     size(previous) > 3 &&
     (contains("uyaei", last(previous)) || endsAny(previous, ["ch", "ov", "om"])) &&
     !endsAny(previous, ["la", "lo", "li", "ly"]);
-  if (attribute) {
+  // Prišiel do Bratislavy. 1. kniha: a full stop ends the noun's phrase, as in Czech
+  const head = context.head();
+  let end = head.length;
+  while (end > 0 && isSpace(head[end - 1])) {
+    end--;
+  }
+  if (attribute && head[end - 1] !== ".") {
     likely.unshift(Case.GENITIVE);
   }
 
@@ -1027,7 +1034,14 @@ class SpacedRangePattern extends Pattern {
     // A whole number of 1, 2 or 4 digits on both sides, or a decimal on both
     const shape = (s: string): number | undefined => {
       const comma = s.indexOf(",");
-      if (s === "" || !isDigit(s[0]) || !isDigit(s[s.length - 1]) || (comma >= 0 && s.indexOf(",", comma + 1) >= 0)) {
+      // Within what a double compares exactly, as in the C++, whose std::stod would throw
+      if (
+        s === "" ||
+        s.length > 15 ||
+        !isDigit(s[0]) ||
+        !isDigit(s[s.length - 1]) ||
+        (comma >= 0 && s.indexOf(",", comma + 1) >= 0)
+      ) {
         return undefined;
       }
       return comma < 0 ? s.length : 0;
@@ -1137,6 +1151,10 @@ class Slovak extends PatternLanguage {
     if (n === undefined || isSpokenDigits(number, 7)) {
       return digits(number.integer);
     }
+    // ods. 1 písm. a), článok 3: a label after a noun of a citation, which counts nothing: odsek jeden
+    if (match.kind === Kind.NUMBER && CITATION_NOUNS.has(context.before())) {
+      return cardinal(n, Case.NOMINATIVE, Gender.MASCULINE);
+    }
     const counted = Slovak.#counted(match);
     if (counted) {
       const c = amountCase(context);
@@ -1197,7 +1215,8 @@ class Slovak extends PatternLanguage {
       c = Case.GENITIVE;
     }
     // Living beings: videl jedného hráča, dvoch hráčov; dvaja hráči, but zomrelo dvoch ľudí
-    if (entry?.animate === true && n <= 4n) {
+    if (entry?.animate === true && n >= 1n && n <= 4n) {
+      // but pre 0 hráčov: nula
       if (c === Case.ACCUSATIVE || (c === Case.NOMINATIVE && n >= 2n && countedNoun === entry.plural[1])) {
         c = Case.GENITIVE;
       } else if (c === Case.NOMINATIVE && n >= 2n && countedNoun === entry.plural[0]) {
@@ -1388,7 +1407,8 @@ class Slovak extends PatternLanguage {
       isNumeral(str(stripped(after[1])));
     // je 14.30: štrnásť tridsať; after a preposition the hour is a feminine ordinal: o štrnástej tridsať, o jednej
     let words =
-      c === Case.NOMINATIVE || hours === 0n
+      // o 0:00: o nultej hodine, the ordinal too
+      c === Case.NOMINATIVE
         ? cardinal(hours, c, Gender.FEMININE)
         : hours === 1n
           ? ONE[1][c]
@@ -1477,8 +1497,9 @@ class Slovak extends PatternLanguage {
     if (match.context.before() === "strana") {
       return undefined;
     }
-    // 1. FC Košice, 1. SNP: an ordinal naming a club, before its abbreviation
-    if (next.length >= 2 && next.every((c) => isUpper(c))) {
+    // 1. FC Košice, 1. SNP: an ordinal naming a club, before its abbreviation; but a year or an amount ending a
+    // sentence stays a number: v roku 2024. USA
+    if (n < 100n && next.length >= 2 && next.every((c) => isUpper(c))) {
       return ordinal(n);
     }
     if (next.length === 0 || !isLower(next[0])) {
@@ -1682,7 +1703,8 @@ class Slovak extends PatternLanguage {
         points.every((c) => isAlpha(c)) &&
         !contains("aáäeéiíoóôuúyý", points[points.length - 1]);
       if (angle !== undefined || consonant) {
-        return `${combining(value(number))}stupňov${consonant ? "ý" : angle}`;
+        // pod 45° uhlom: the listed noun's ending first (stupňovým), then the nominative of an unlisted one
+        return `${combining(value(number))}stupňov${angle ?? "ý"}`;
       }
     }
     // vo výške 5 cm: piatich centimetrov (but v nadmorskej výške 579 m, vo výške asi 58°)

@@ -103,9 +103,12 @@ function harmonized(words: string, written: string): string {
       break;
     }
   }
-  // The ki of 2023'teki keeps its vowel
-  const fixed = suffix.length > 2 && written.endsWith("ki") ? suffix.length - 1 : suffix.length;
-  for (let i = 0; i < fixed; ++i) {
+  // The ki of 2023'teki keeps its vowel, which then leads what follows: altıdakiler, ondakini
+  for (let i = 0; i < suffix.length; ++i) {
+    if (i >= 2 && suffix[i - 1] === "k" && suffix[i] === "i" && (suffix[i - 2] === "a" || suffix[i - 2] === "e")) {
+      last = "i";
+      continue;
+    }
     const front = contains("eiöü", last);
     const round = contains("oöuü", last);
     if (suffix[i] === "e" || suffix[i] === "a") {
@@ -599,7 +602,7 @@ class Turkish extends PatternLanguage {
     // Away wins rise (0-1, 2-4), so any pair of goals in a text of sport is a score, and so is a falling pair with a
     // suffix (1-0'lık), and a pair before ile, which a range can't take: 2-1 ile tur atladı
     const small = from.integer.length <= 2 && to.integer.length <= 2;
-    const after = match.context.tail().slice(to.integer.length);
+    const after = match.context.tail().slice(to.integer.length); // slice clamps: €100-150., from readAmount
     const suffixed = after[0] === "'" && value(to) <= value(from);
     const score =
       isScore(match, SPORT_WORDS) ||

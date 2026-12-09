@@ -55,7 +55,7 @@ REGISTER_TEST(numbers_ja_pipeline_test) {
   ASSERT_EQUALS(U"平均は七十二万二千五百五十円で、三点一パーセント増、六メートル。",
                 verbalize("ja", U"平均は７２万２５５０円で、３・１％増、６㍍。"));
   ASSERT_EQUALS(U"チームは二対一で勝った", verbalize("ja", U"チームは２―１で勝った"));
-  ASSERT_EQUALS(U"CX イコール 東映、さん(二十八)=JA職員=と、サン=ジル、VR かける 三D",
+  ASSERT_EQUALS(U"CX イコール東映、さん(二十八)=JA職員=と、サン=ジル、VR かける三D",
                 verbalize("ja", U"CX＝東映、さん（２８）＝ＪＡ職員＝と、サン＝ジル、VR×3D"));
   ASSERT_EQUALS(U"info アットマーク example ドット com", verbalize("ja", U"info@example.com"));
   return true;
@@ -123,6 +123,16 @@ REGISTER_TEST(numbers_ja_blind_readers_test) {
   ASSERT_EQUALS(U"千九百八十年代、六十年代 Dream、七十年代、T四百九十s、TOKYO二千二十s、三点零s",
                 numbers(U"1980s、60's Dream、'70s、T490s、TOKYO2020s、3.0s"));
   ASSERT_EQUALS(U"Wiley アンド Sons、馬場アンド ジャンボ、Q&A", verbalize("ja", U"Wiley & Sons、馬場& ジャンボ、Q&A"));
+  return true;
+}
+
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_ja_review_test) {
+  ASSERT_EQUALS(U"十点零五パーセント", verbalize("ja", U"10.05%"));
+  ASSERT_EQUALS(U"五マイナス三イコール二", verbalize("ja", U"5 - 3 = 2"));
+  ASSERT_EQUALS(U"一マイナス二イコールマイナス一", verbalize("ja", U"1 - 2 = -1"));
+  ASSERT_EQUALS(U"A 対 B", verbalize("ja", U"A vs. B"));
+  ASSERT_EQUALS(U"気温はプラス三度です。", verbalize("ja", U"気温は+3℃です。"));
   return true;
 }
 

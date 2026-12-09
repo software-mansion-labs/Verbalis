@@ -62,4 +62,12 @@ REGISTER_TEST(numbers_ar_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_ar_review_test) {
+  ASSERT_EQUALS(U"من ألفين وخمسة إلى ألفين وستة", verbalize("ar", U"من 2005-06"));
+  ASSERT_EQUALS(U"درجة الحرارة سالب خمس درجات مئوية.", verbalize("ar", U"درجة الحرارة -5 °C."));
+  ASSERT_EQUALS(U"الكيلومتر الواحد", verbalize("ar", U"الـ1 كم"));
+  return true;
+}
+
 } // namespace verbalis::test

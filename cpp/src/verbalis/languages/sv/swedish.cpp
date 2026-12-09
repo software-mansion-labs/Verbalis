@@ -317,8 +317,9 @@ protected:
         return U"den " + ordinal(d) + U" " + kMonths[m - 1] + U" " + year(y);
       }
     }
-    // ringde 112: ett ett två
-    if (context.before().starts_with(U"ring")) {
+    // ringde 112: ett ett två; but ringde 10 gånger counts
+    std::u32string counted_word = context.after();
+    if (context.before().starts_with(U"ring") && !(!counted_word.empty() && unicode::islower(counted_word[0]))) {
       return digits(number.integer);
     }
     // 1 Tessalonikerbrevet: första
@@ -364,7 +365,16 @@ protected:
     auto words = words_of(context.head());
     auto name = words.empty() ? std::u32string_view() : stripped(words.back());
     bool named = !name.empty() && unicode::isupper(name[0]) && context.after().size() == 2;
-    if (match.kind == Kind::SIGN && (kYearWords.contains(context.before()) || named)) {
+    // but a temperature is below zero: I januari -15 grader, Stockholm -10 °C
+    std::u32string_view tail = context.tail();
+    size_t end = digits_end(tail, 0);
+    if (end + 1 < tail.size() && (tail[end] == U',' || tail[end] == U'.') && unicode::isdigit(tail[end + 1])) {
+      end = digits_end(tail, end + 1);
+    }
+    end = skip_space(tail, end);
+    bool temperature = (end < tail.size() && tail[end] == U'°') || tail.substr(end).starts_with(U"grader") ||
+                       tail.substr(end).starts_with(U"minusgrader");
+    if (match.kind == Kind::SIGN && (kYearWords.contains(context.before()) || named) && !temperature) {
       return U"";
     }
     // 25:26 kronor, 1:02 till 1:04 kronor: kronor and öre, read as money
@@ -414,7 +424,11 @@ protected:
     bool closed = tail.empty() || (!unicode::isalnum(tail[0]) && tail[0] != U' ') ||
                   (tail.size() > 1 && tail[0] == U' ' && !unicode::islower(tail[1]));
     bool day_and_month = match.numbers.size() == 2 && a != b && a >= 1 && a <= 31 && b >= 1 && b <= 12;
-    if (day_and_month && closed && kDatePrepositions.contains(match.context.before())) {
+    // med only as till och med: En ökning med 1/2. is a half
+    std::u32string preposition = match.context.before();
+    bool dated =
+        kDatePrepositions.contains(preposition) && (preposition != U"med" || match.context.before(2) == U"och");
+    if (day_and_month && closed && dated) {
       return U"den " + ordinal(a) + U" " + kMonths[b - 1];
     }
     if (auto words = named_fraction(kFractions, match)) {
@@ -441,9 +455,11 @@ protected:
     if (match.numbers.size() == 2 && cued && a != b && a >= 1 && a <= 31 && b >= 1 && b <= 12) {
       return (match.context.before() == U"den" ? U"" : U"den ") + ordinal(a) + U" " + kMonths[b - 1];
     }
-    // ledare 3/9, radio (6/4): with no word to cue it, a date alone before punctuation reads with den
-    if (match.numbers.size() == 2 && closed && !paper && match.context.before() != U"och" && a != b && a >= 1 &&
-        a <= 31 && b >= 1 && b <= 12) {
+    // ledare 3/9, radio (6/4): with no word to cue it, a date alone before punctuation reads with den; but a half, a
+    // third or a quarter is a fraction: 3/4, Han åt 1/4.
+    bool simple = a < b && b <= 4;
+    if (match.numbers.size() == 2 && closed && !paper && !simple && match.context.before() != U"och" && a != b &&
+        a >= 1 && a <= 31 && b >= 1 && b <= 12) {
       return U"den " + ordinal(a) + U" " + kMonths[b - 1];
     }
 
@@ -638,8 +654,11 @@ protected:
     // två mot noll, noll mot ett
     auto opened = context.head();
     size_t open = opened.find_last_of(U'(');
+    // and only where the pair closes the parentheses or the list: (10-15 minuter) is a range
+    std::u32string_view rest = context.tail().substr(std::min(to.integer.size(), context.tail().size()));
     bool listed = open != std::u32string_view::npos &&
-                  opened.find_first_not_of(U"0123456789 ,-–", open + 1) == std::u32string_view::npos;
+                  opened.find_first_not_of(U"0123456789 ,-–", open + 1) == std::u32string_view::npos &&
+                  (rest.starts_with(U')') || rest.starts_with(U','));
     // but the half-time or period scores after a final score read as it does: 1–7 (0–3), ett-sju (noll-tre)
     size_t last = listed && open > 0 ? opened.find_last_not_of(U' ', open - 1) : std::u32string_view::npos;
     if (small && listed && last != std::u32string_view::npos && unicode::isdigit(opened[last])) {
@@ -676,7 +695,7 @@ private:
       second.integer.erase(0, 1); // 1.08,13: åtta
     }
     std::u32string words = with_noun(whole, match, {U"minut", U"minuter"});
-    return words + U" och " + read_number(second, match) + U" sekunder";
+    return words + U" och " + with_noun(second, match, {U"sekund", U"sekunder"}); // 18.01: en sekund
   }
 
   // An amount with its noun: en kilometer, ett kilo, tre komma fem kilo

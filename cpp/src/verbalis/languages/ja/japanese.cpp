@@ -176,9 +176,13 @@ std::optional<std::u32string> to_cardinal(std::u32string_view number) {
       integer += c;
     }
   }
+  // Too long to name (over 20 digits): digit by digit, so every caller gets words
   auto words = integer_to_words(integer);
   if (!words) {
-    return std::nullopt;
+    words.emplace();
+    for (char32_t c : integer) {
+      *words += kDigits[static_cast<size_t>(digit_value(c))];
+    }
   }
 
   *words = sign + *words;
@@ -288,8 +292,9 @@ std::optional<Reading> read_sign(std::u32string_view s, size_t i) {
       (c == U'x' && before(s, i) > 0x3000 && at(s, i + 1) > 0x3000)) {
     return Reading{c == U'x' ? 1U : 3U, c == U'x' ? kTimes : U" " + kTimes + U" "};
   }
+  // vs. with its dot: "A vs. B" -> "A 対 B"
   if ((starts_with(s, i, U"vs") || starts_with(s, i, U"VS")) && !is_letter(before(s, i)) && !is_letter(at(s, i + 2))) {
-    return Reading{2, kVersus};
+    return Reading{at(s, i + 2) == U'.' ? 3U : 2U, kVersus};
   }
   for (const auto& [form, company] : kCompanies) {
     if (starts_with(s, i, form)) {
@@ -586,6 +591,11 @@ std::optional<Reading> read_date(std::u32string_view s, size_t i) {
   }
 
   bool dotted = separator == U'.';
+  // 10.05%, $12.05, 11.08秒, 2020.12km: a decimal amount, which money, percentages and units read
+  if (dotted &&
+      (unicode::is_latin(at(s, j)) || is_one_of(at(s, j), U"%％秒分時円") || is_one_of(before(s, i), U"$€£¥￥"))) {
+    return std::nullopt;
+  }
   auto words = [&](std::u32string_view year, std::u32string_view month, std::u32string_view day) {
     return Reading{j - i, date_words(year, month, day)};
   };
@@ -1118,12 +1128,14 @@ std::optional<Reading> read_math(std::u32string_view s, size_t i) {
     if (at(s, k) == U' ') {
       k++;
     }
-    size_t n = number_at(s, k);
-    auto operand = to_cardinal(s.substr(k, n));
+    // A negative operand: "1 - 2 = -1" -> "...イコールマイナス一"
+    size_t sign = at(s, k) == U'-' && is_digit(at(s, k + 1)) ? 1 : 0;
+    size_t n = number_at(s, k + sign);
+    auto operand = to_cardinal(s.substr(k, sign + n));
     if (n == 0 || !operand) {
       break;
     }
-    j = k + n;
+    j = k + sign + n;
     *words += op->word + *operand;
     operations.emplace_back(op->symbol, j, *words);
   }

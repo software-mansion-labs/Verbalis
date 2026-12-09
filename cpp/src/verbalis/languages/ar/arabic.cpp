@@ -469,11 +469,14 @@ bool measured_after(std::u32string_view tail) {
       unicode::isdigit(tail[end + 1])) {
     return true;
   }
-  if (end < tail.size() && (tail[end] == U'°' || tail[end] == U'%')) {
+  // -5°C, -5 °C, -10 درجات مئوية
+  size_t mark = skip_space(tail, end);
+  if (mark < tail.size() && (tail[mark] == U'°' || tail[mark] == U'%')) {
     return true;
   }
   auto words = words_of(tail.substr(end));
-  return !words.empty() && (words[0] == U"بالمائة" || words[0] == U"بالمئة" || words[0] == U"درجة");
+  return !words.empty() &&
+         (words[0] == U"بالمائة" || words[0] == U"بالمئة" || words[0] == U"درجة" || words[0] == U"درجات");
 }
 
 // ص-1: a variable minus a number, which SignPattern leaves, as the hyphen touches the letter
@@ -566,7 +569,12 @@ public:
         kBetweenWords.contains(between.starts_with(U'و') ? between.substr(1) : between)) {
       return std::nullopt;
     }
+    // 2005-06, 1999-00: a season's short year follows the first; 2020-05 is no season (a year and month)
     bool season = is_year(found->numbers[0]) && found->numbers[1].integer.size() == 2;
+    uint64_t short_first = value(found->numbers[0]) % 100, short_second = value(found->numbers[1]);
+    if (season && short_second != short_first + 1 && !(short_first == 99 && short_second == 0)) {
+      return std::nullopt;
+    }
     found->span = {position, season ? found->numbers[1].span.end : found->span.end};
     return within(text, *found);
   }
@@ -815,7 +823,8 @@ protected:
     if (number.integer.size() == 4 && n % 100 == 0 && n < 2000) {
       return U"القرن " + ordinal(n / 100 + 1, false, true);
     }
-    if (number.integer.size() != 4 || n % 10 != 0 || n % 100 < 20) {
+    // The ordinals reach the ninety-ninth century: 9920s stays as written
+    if (number.integer.size() != 4 || n % 10 != 0 || n % 100 < 20 || n / 100 + 1 > 99) {
       return std::nullopt;
     }
     std::u32string decade(kDecades[n % 100 / 10]);
@@ -1020,12 +1029,12 @@ private:
       return U"ما بين " + genitive(read_number(from, match)) + U" و" + genitive(read_number(to, match));
     }
     std::u32string words = U"من " + genitive(read_number(from, match)) + joiners().range;
+    auto after = words_of(match.context.tail());
     if (match.span.end == to.span.end) {
       uint64_t first = value(from), second = first - first % 100 + value(to);
-      return words + genitive(cardinal(second > first ? second : second + 100));
-    }
-    auto after = words_of(match.context.tail());
-    if (after.size() > 1 && from.integer.size() <= 2 && value(from) >= 1 && value(from) <= 31 && is_month(after[1])) {
+      words += genitive(cardinal(second > first ? second : second + 100)); // 1999-00: into the next century
+    } else if (after.size() > 1 && from.integer.size() <= 2 && value(from) >= 1 && value(from) <= 31 &&
+               is_month(after[1])) {
       words = U"من " + ordinal(value(from), false, true) + joiners().range;
     }
     // Not after من itself, a word of about (بنحو 30-40, بنحو ثلاثين إلى أربعين) or of a time (عام 1940-1941), nor
@@ -1225,8 +1234,12 @@ private:
     }
     std::vector<std::u32string> out;
     for (auto word : strings::split(words, U' ')) {
-      bool conjunction = !out.empty() && word.starts_with(U'و') && !word.starts_with(U"وال");
-      out.push_back(conjunction ? U"وال" + std::u32string(word.substr(1)) : std::u32string(word));
+      // The و of واحد is its root, not and: الكيلومتر الواحد
+      bool one = !out.empty() && (word == U"واحد" || word == U"واحدة");
+      bool conjunction = !out.empty() && !one && word.starts_with(U'و') && !word.starts_with(U"وال");
+      out.push_back(conjunction ? U"وال" + std::u32string(word.substr(1)) :
+                    one         ? U"ال" + std::u32string(word) :
+                                  std::u32string(word));
     }
     return join(out);
   }

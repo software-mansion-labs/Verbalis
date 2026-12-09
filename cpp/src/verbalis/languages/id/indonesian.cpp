@@ -217,11 +217,16 @@ protected:
       return std::nullopt;
     }
     // 14.30 only after pukul, before WIB, or in a span of such times: otherwise a number (14.300 is grouped)
+    // s.d. reads sampai dengan, two words: 08.30 s.d. 12.30 WIB
     const Context& context = match.context;
+    bool spelled_before = context.before() == U"dengan" && context.before(2) == U"sampai";
+    bool spelled_after =
+        strings::to_lower(context.after()) == U"sampai" && strings::to_lower(context.after(2)) == U"dengan";
     bool cued = kTimeWords.contains(context.before()) || kTimeZones.contains(strings::to_lower(context.after())) ||
                 (kRangeWords.contains(context.before()) && is_clock(context.before(2))) ||
-                (kRangeWords.contains(strings::to_lower(context.after())) &&
-                 kTimeZones.contains(strings::to_lower(context.after(3))));
+                (spelled_before && is_clock(context.before(3))) ||
+                ((kRangeWords.contains(strings::to_lower(context.after())) || spelled_after) &&
+                 kTimeZones.contains(strings::to_lower(context.after(spelled_after ? 4 : 3))));
     if (match.numbers.size() == 2 && (!fits_clock(match) || (match.separator == U'.' && !cued))) {
       return std::nullopt;
     }

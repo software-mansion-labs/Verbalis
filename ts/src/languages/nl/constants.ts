@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -152,6 +152,8 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  // €5,-, 249,-: a round price, its ",-" unsaid
+  ",-": [{ words: "", when: afterDigit }],
   "&": ["en"],      "€": ["euro"],       "$": ["dollar"],     "£": ["pond"],    "+": ["plus"],
   "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": ["hekje"],
   "²": ["kwadraat"], "π": ["pi"],        "×": ["keer"],       "½": ["een half"], "§": ["paragraaf"],
@@ -243,7 +245,7 @@ export const TERMS: Terms = {
     "max.": ["maximaal"],
     "resp.": ["respectievelijk"],
     "ong.": ["ongeveer"],
-    "tel.": ["telefoon"],
+    "tel.": [{ words: "telefoon", when: beforeNumber }], // but "Wacht een tel."
     "jl.": ["jongstleden"],
     "a.s.": ["aanstaande"],
     "vs.": ["versus"],

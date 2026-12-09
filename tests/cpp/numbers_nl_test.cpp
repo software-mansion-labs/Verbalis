@@ -4,6 +4,9 @@
 namespace verbalis::test {
 
 REGISTER_TEST(numbers_nl_test) {
+  // A year of two digits after an apostrophe, but not a quote
+  ASSERT_EQUALS(U"In de jaren negentig, een hit uit vijfentachtig. Hij zei 'tien procent'.",
+                verbalize("nl", U"In de jaren '90, een hit uit '85. Hij zei '10 procent'."));
   ASSERT_EQUALS(U"Op eenentwintig maart tweeduizend vierentwintig om veertien uur dertig kostte het vijf euro vijftig.",
                 verbalize("nl", U"Op 21 maart 2024 om 14.30 uur kostte het € 5,50.", only(&Options::numbers)));
   ASSERT_EQUALS(
@@ -48,6 +51,15 @@ REGISTER_TEST(numbers_nl_test) {
   // x.0 next to a name in capitals is a version
   ASSERT_EQUALS(U"de Polo GTI twee punt nul, de twee punt nul VTEC, een vier komma nul liter V acht",
                 verbalize("nl", U"de Polo GTI 2.0, de 2.0 VTEC, een 4.0 liter V8", only(&Options::numbers)));
+  return true;
+}
+
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_nl_review_test) {
+  ASSERT_EQUALS(U"Wacht een tel.", verbalize("nl", U"Wacht een tel."));
+  ASSERT_EQUALS(U"met twee tot drie personen", verbalize("nl", U"met 2-3 personen"));
+  ASSERT_EQUALS(U"zestienduizend zeshonderdvijfennegentig exemplaren", verbalize("nl", U"16695 exemplaren"));
+  ASSERT_EQUALS(U"Een kaartje kost vijf euro per persoon.", verbalize("nl", U"Een kaartje kost €5,- per persoon."));
   return true;
 }
 

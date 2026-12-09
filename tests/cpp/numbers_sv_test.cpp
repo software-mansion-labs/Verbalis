@@ -59,4 +59,16 @@ REGISTER_TEST(numbers_sv_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_sv_review_test) {
+  ASSERT_EQUALS(U"I januari minus femton grader", verbalize("sv", U"I januari -15 grader"));
+  ASSERT_EQUALS(U"Han åt en fjärdedel.", verbalize("sv", U"Han åt 1/4."));
+  ASSERT_EQUALS(U"Matchen börjar klockan nitton och trettio", verbalize("sv", U"Matchen börjar 19.30"));
+  ASSERT_EQUALS(U"(tio till femton minuter)", verbalize("sv", U"(10-15 minuter)"));
+  ASSERT_EQUALS(U"mål arton minuter och en sekund", verbalize("sv", U"mål 18.01"));
+  ASSERT_EQUALS(U"Han ringde tio gånger", verbalize("sv", U"Han ringde 10 gånger"));
+  ASSERT_EQUALS(U"Det kostar tjugofem kronor och nittionio kronor.", verbalize("sv", U"Det kostar 25:- och 99:-."));
+  return true;
+}
+
 } // namespace verbalis::test

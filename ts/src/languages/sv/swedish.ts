@@ -388,8 +388,12 @@ class Swedish extends PatternLanguage {
         return `den ${ordinal(d)} ${MONTHS[Number(m) - 1]} ${year(y)}`;
       }
     }
-    // ringde 112: ett ett två
-    if (context.before().startsWith("ring")) {
+    // ringde 112: ett ett två; but ringde 10 gånger counts
+    const countedWord = context.after();
+    if (
+      context.before().startsWith("ring") &&
+      !(countedWord !== "" && isLower(String.fromCodePoint(countedWord.codePointAt(0)!)))
+    ) {
       return digits(number.integer);
     }
     // 1 Tessalonikerbrevet: första
@@ -450,7 +454,16 @@ class Swedish extends PatternLanguage {
     const words = wordsOf(context.head());
     const name = words.length > 0 ? stripped(words[words.length - 1]) : [];
     const named = name.length > 0 && isUpper(name[0]) && size(context.after()) === 2;
-    if (match.kind === Kind.SIGN && (YEAR_WORDS.has(context.before()) || named)) {
+    // but a temperature is below zero: I januari -15 grader, Stockholm -10 °C
+    const tail = context.tail();
+    let end = digitsEnd(tail, 0);
+    if (end + 1 < tail.length && (tail[end] === "," || tail[end] === ".") && isDigit(tail[end + 1])) {
+      end = digitsEnd(tail, end + 1);
+    }
+    end = skipSpace(tail, end);
+    const after = str(tail.slice(end));
+    const temperature = tail[end] === "°" || after.startsWith("grader") || after.startsWith("minusgrader");
+    if (match.kind === Kind.SIGN && (YEAR_WORDS.has(context.before()) || named) && !temperature) {
       return "";
     }
     // 25:26 kronor: kronor and öre, read as money
@@ -505,7 +518,10 @@ class Swedish extends PatternLanguage {
       (!isAlnum(tail[0]) && tail[0] !== " ") ||
       (tail.length > 1 && tail[0] === " " && !isLower(tail[1]));
     const dayAndMonth = match.numbers.length === 2 && a !== b && a >= 1n && a <= 31n && b >= 1n && b <= 12n;
-    if (dayAndMonth && closed && DATE_PREPOSITIONS.has(match.context.before())) {
+    // med only as till och med: En ökning med 1/2. is a half
+    const preposition = match.context.before();
+    const dated = DATE_PREPOSITIONS.has(preposition) && (preposition !== "med" || match.context.before(2) === "och");
+    if (dayAndMonth && closed && dated) {
       return `den ${ordinal(a)} ${MONTHS[Number(b) - 1]}`;
     }
     const words = namedFraction(FRACTIONS, match);
@@ -533,11 +549,14 @@ class Swedish extends PatternLanguage {
     if (match.numbers.length === 2 && cued && a !== b && a >= 1n && a <= 31n && b >= 1n && b <= 12n) {
       return (match.context.before() === "den" ? "" : "den ") + `${ordinal(a)} ${MONTHS[Number(b) - 1]}`;
     }
-    // ledare 3/9, radio (6/4): with no word to cue it, a date alone before punctuation reads with den
+    // ledare 3/9, radio (6/4): with no word to cue it, a date alone before punctuation reads with den; but a half, a
+    // third or a quarter is a fraction: 3/4, Han åt 1/4.
+    const simple = a < b && b <= 4n;
     if (
       match.numbers.length === 2 &&
       closed &&
       !paper &&
+      !simple &&
       match.context.before() !== "och" &&
       a !== b &&
       a >= 1n &&
@@ -757,10 +776,13 @@ class Swedish extends PatternLanguage {
     while (last >= 0 && opened[last] === " ") {
       last--;
     }
-    if (small && open >= 0 && opened[open] === "(" && last >= 0 && isDigit(opened[last])) {
+    // and only where the pair closes the parentheses or the list: (10-15 minuter) is a range
+    const rest = context.tail().slice(to.integer.length);
+    const listed = open >= 0 && opened[open] === "(" && (rest[0] === ")" || rest[0] === ",");
+    if (small && listed && last >= 0 && isDigit(opened[last])) {
       return this.joiners().score;
     }
-    if (small && open >= 0 && opened[open] === "(") {
+    if (small && listed) {
       return " mot ";
     }
     // Basketball scores read with mot: 85–65, åttiofem mot sextiofem
@@ -800,7 +822,7 @@ class Swedish extends PatternLanguage {
         ? { ...seconds, integer: seconds.integer.slice(1) }
         : seconds;
     const words = this.#withNoun(whole, match, { one: "minut", many: "minuter" });
-    return `${words} och ${this.readNumber(second, match)} sekunder`;
+    return `${words} och ${this.#withNoun(second, match, { one: "sekund", many: "sekunder" })}`; // 18.01: en sekund
   }
 
   // An amount with its noun: en kilometer, ett kilo, tre komma fem kilo

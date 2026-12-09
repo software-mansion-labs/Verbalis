@@ -307,6 +307,9 @@ inline const std::vector<Noun> kNouns = {
 };
 
 // Currencies by symbol, code, or abbreviation
+// Subjects, after which á is the verb eiga: Ég á 1 hest
+inline const std::unordered_set<std::u32string> kSubjectPronouns = {U"ég", U"þú", U"hann", U"hún", U"það", U"við", U"þið", U"þeir", U"þær", U"þau"};
+
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
   {U"kr.", kKrona}, {U"kr", kKrona}, {U"ISK", kKrona}, {U"€", kEuro}, {U"EUR", kEuro},
   {U"$", kDollar},  {U"US$", kUsDollar}, {U"USD", kDollar}, {U"£", kPound}, {U"GBP", kPound}
@@ -333,7 +336,7 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"m²", kSquareMetre}, {U"m2", kSquareMetre}, {U"fm", kSquareMetre}, {U"km²", kSquareKilometre}, {U"km2", kSquareKilometre},
   {U"ha", kHectare}, {U"l", kLitre}, {U"ml", kMillilitre}, {U"kg", kKilo}, {U"g", kGram}, {U"t", kTonne},
   {U"°C", kDegree}, {U"° C", kDegree}, {U"°", kDegree}, {U"klst.", kHour}, {U"klst", kHour}, {U"mín.", kMinute},
-  {U"sek.", kSecondNoun}, {U"mg", kMilligram}, {U"gr", kGram}, {U"°c", kDegree}, {U"° c", kDegree},
+  {U"sek.", kSecondNoun}, {U"mg", kMilligram}, {U"gr", kGram}, {U"gr.", kGram}, {U"°c", kDegree}, {U"° c", kDegree},
   {U"kWh", kKilowattHour}, {U"GWst", kGigawattHour}, {U"atm", kAtmosphere}, {U"atm.", kAtmosphere}, {U"yd", kYard},
   {U"K", kKelvin}, {U"Gbit/s", kGigabitPerSecond}, {U"tsk", kTeaspoon}, {U"s.", kPage}, {U"W", kWatt}, {U"kW", kKilowatt}, {U"MW", kMegawatt},
   {U"kw", kKilowatt}, {U"mín", kMinute}, {U"mb", kMillibar}, {U"℃", kDegree}, {U"TWh", kTerawattHour},
@@ -475,6 +478,7 @@ using ::verbalis::text::after_any;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
+using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
 using ::verbalis::text::Readings;
 
@@ -595,7 +599,7 @@ inline const Terms kTerms = {
     {U"4ra", {U"fjögurra"}},
     // ma. is a scale after a number (3 ma. kr.), meðal annars elsewhere
     {U"ma.", {{U"meðal annars", not_after_number}}},
-    {U"gr.", {U"grein"}},
+    {U"gr.", {{U"gr.", after_digit}, {U"grein"}}}, // 500 gr. sykur: grams, for the numbers step
     {U"St.", {{U"Sankti", before_name}}},
     {U"m.kr.", {U"milljónir króna"}},
     {U"mkv.", {U"mælikvarða"}},

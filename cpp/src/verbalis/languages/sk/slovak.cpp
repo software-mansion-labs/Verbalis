@@ -613,7 +613,12 @@ Agreement agreement_of(const Context& context) {
                    (strings::contains(std::u32string_view(U"uyaei"), previous.back()) ||
                     ends_any(previous, {U"ch", U"ov", U"om"})) &&
                    !ends_any(previous, {U"la", U"lo", U"li", U"ly"});
-  if (attribute) {
+  // Prišiel do Bratislavy. 1. kniha: a full stop ends the noun's phrase, as in Czech
+  std::u32string_view head = context.head();
+  while (!head.empty() && unicode::isspace(head.back())) {
+    head.remove_suffix(1);
+  }
+  if (attribute && !head.ends_with(U'.')) {
     likely.insert(likely.begin(), Case::GENITIVE);
   }
 
@@ -823,7 +828,8 @@ public:
     // A whole number of 1, 2 or 4 digits on both sides, or a decimal on both
     auto shape = [](std::u32string_view s) -> std::optional<size_t> {
       size_t comma = s.find(U',');
-      if (s.empty() || !unicode::isdigit(s.front()) || !unicode::isdigit(s.back()) ||
+      // Within what a double compares exactly, so std::stod below never throws
+      if (s.empty() || s.size() > 15 || !unicode::isdigit(s.front()) || !unicode::isdigit(s.back()) ||
           (comma != std::u32string_view::npos && s.find(U',', comma + 1) != std::u32string_view::npos)) {
         return std::nullopt;
       }
@@ -927,6 +933,10 @@ protected:
       return digits(number.integer);
     }
     uint64_t n = value(number);
+    // ods. 1 písm. a), článok 3: a label after a noun of a citation, which counts nothing: odsek jeden
+    if (match.kind == Kind::NUMBER && kCitationNouns.contains(context.before())) {
+      return cardinal(n, Case::NOMINATIVE, Gender::MASCULINE);
+    }
     if (const Noun* noun = counted(match)) {
       Case c = amount_case(context);
       return cardinal(n, c, gender_for(*noun, n, c));
@@ -978,7 +988,7 @@ protected:
       c = Case::GENITIVE;
     }
     // Living beings: videl jedného hráča, dvoch hráčov; dvaja hráči, but zomrelo dvoch ľudí
-    if (entry && entry->animate && n <= 4) {
+    if (entry && entry->animate && n >= 1 && n <= 4) { // but pre 0 hráčov: nula
       if (c == Case::ACCUSATIVE || (c == Case::NOMINATIVE && n >= 2 && counted_noun == entry->plural[1])) {
         c = Case::GENITIVE;
       } else if (c == Case::NOMINATIVE && n >= 2 && counted_noun == entry->plural[0]) {
@@ -1145,9 +1155,10 @@ protected:
     bool ranged = after.size() > 1 && (kCoordinators.contains(lower(after[0])) || lower(after[0]) == U"do") &&
                   is_numeral(stripped(after[1]));
     // je 14.30: štrnásť tridsať; after a preposition the hour is a feminine ordinal: o štrnástej tridsať, o jednej
-    std::u32string words = c == Case::NOMINATIVE || hours == 0 ? cardinal(hours, c, Gender::FEMININE) :
-                           hours == 1                          ? std::u32string(kOne[1][index(c)]) :
-                                                                 ordinal(hours, c, Gender::FEMININE);
+    // o 0:00: o nultej hodine, the ordinal too
+    std::u32string words = c == Case::NOMINATIVE ? cardinal(hours, c, Gender::FEMININE) :
+                           hours == 1            ? std::u32string(kOne[1][index(c)]) :
+                                                   ordinal(hours, c, Gender::FEMININE);
     std::u32string hour = c == Case::NOMINATIVE ? form(kHour, hours, c) : kHour.singular[index(c)];
     // 3. decembra 2014 06:30, 14. marec 2012, 11:30: a news item's time after its date, in hours and minutes
     std::u32string year = match.context.before(), month = match.context.before(2);
@@ -1227,8 +1238,9 @@ protected:
     if (match.context.before() == U"strana") {
       return std::nullopt;
     }
-    // 1. FC Košice, 1. SNP: an ordinal naming a club, before its abbreviation
-    if (next.size() >= 2 && std::ranges::all_of(next, unicode::isupper)) {
+    // 1. FC Košice, 1. SNP: an ordinal naming a club, before its abbreviation; but a year or an amount ending a
+    // sentence stays a number: v roku 2024. USA
+    if (n < 100 && next.size() >= 2 && std::ranges::all_of(next, unicode::isupper)) {
       return ordinal(n);
     }
     if (next.empty() || !unicode::islower(next[0])) {
@@ -1421,7 +1433,8 @@ protected:
                        std::ranges::all_of(next, unicode::isalpha) &&
                        !strings::contains(std::u32string_view(U"aáäeéiíoóôuúyý"), next.back());
       if (angle != angles.end() || consonant) {
-        return combining(value(number)) + U"stupňov" + (consonant ? U"ý" : angle->second);
+        // pod 45° uhlom: the listed noun's ending first (stupňovým), then the nominative of an unlisted one
+        return combining(value(number)) + U"stupňov" + (angle != angles.end() ? angle->second : U"ý");
       }
     }
     // vo výške 5 cm: piatich centimetrov (but v nadmorskej výške 579 m, vo výške asi 58°)

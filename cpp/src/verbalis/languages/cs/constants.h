@@ -908,6 +908,15 @@ inline bool after_number(const Context& context) {
   return !before.empty() && ::verbalis::text::unicode::isdigit(before.back());
 }
 
+// After 1, or after 2 to 4: 1 s. (jedna strana), 3 s. (tři strany), but 480 s. (stran)
+inline bool after_one(const Context& context) {
+  return context.before() == U"1";
+}
+inline bool after_few(const Context& context) {
+  std::u32string before = context.before();
+  return before == U"2" || before == U"3" || before == U"4";
+}
+
 // After an ordinal: 1. por.
 inline bool after_ordinal(const Context& context) {
   std::u32string before = context.before();
@@ -959,7 +968,8 @@ inline const Terms kTerms = {
     {U"Str.", {{U"Strany", before_pages}, {U"Strana", before_number}}},
     {U"S.", {{U"Strany", before_pages}, {U"Strana", before_number}}},
     {U"vz.", {{U"vzor", before_number}}},
-    {U"s.", {{U"strany", before_pages}, {U"strana", before_number}, {U"stran", after_number}}}, // s. 52; 480 s.
+    {U"s.", {{U"strany", before_pages}, {U"strana", before_number}, {U"strana", after_one}, {U"strany", after_few},
+             {U"stran", after_number}}}, // s. 52; 1 s., 3 s., 480 s.
     {U"odst.", {{U"odstavec", before_number}}},
     {U"r.", kYear},
     // Before a name: Ing. Novák, sv. Václava

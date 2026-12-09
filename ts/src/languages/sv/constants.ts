@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -136,6 +136,7 @@ export const FRACTIONS: Fractions = {
 // Words before a clock time written with a dot: klockan 14.30, kl. 14.30 (kl. reads klockan first)
 export const TIME_WORDS: ReadonlySet<string> = new Set([
   "klockan", "kl", "vid", "från", "till", "mellan", "efter", "före", "innan", "sedan", "runt", "strax",
+  "börjar", "startar", "spelas", "avgår", "öppnar", "stänger", // Matchen börjar 19.30: a clock time
 ]);
 
 // Starts of words of sport, which make a range of goals a score: vann med 3-0, 2-2 i halvtid
@@ -212,6 +213,8 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  // 25:-: a round price in crowns
+  ":-": [{ words: "kronor", when: afterDigit }],
   "&": ["och"],      "€": ["euro"],       "$": ["dollar"],      "£": ["pund"],    "+": ["plus"],
   "=": ["är lika med"], "@": ["snabel-a"], "%": ["procent"],     "°": ["grader"],  "#": ["hashtagg"],
   "²": ["i kvadrat"], "π": ["pi"],        "×": ["gånger"],      "½": ["en halv"], "§": ["paragraf"],

@@ -59,9 +59,12 @@ std::u32string harmonized(std::u32string words, std::u32string suffix) {
   auto vowel = std::find_if(words.rbegin(), words.rend(), is_vowel);
   // saat takes front vowels: kilovatsaate
   char32_t last = words.ends_with(U"saat") ? U'e' : vowel == words.rend() ? U'e' : *vowel;
-  // The ki of 2023'teki keeps its vowel
-  size_t fixed = suffix.size() > 2 && suffix.ends_with(U"ki") ? suffix.size() - 1 : suffix.size();
-  for (size_t i = 0; i < fixed; ++i) {
+  // The ki of 2023'teki keeps its vowel, which then leads what follows: altıdakiler, ondakini
+  for (size_t i = 0; i < suffix.size(); ++i) {
+    if (i >= 2 && suffix[i - 1] == U'k' && suffix[i] == U'i' && (suffix[i - 2] == U'a' || suffix[i - 2] == U'e')) {
+      last = U'i';
+      continue;
+    }
     bool front = strings::contains(std::u32string_view(U"eiöü"), last);
     bool round = strings::contains(std::u32string_view(U"oöuü"), last);
     if (suffix[i] == U'e' || suffix[i] == U'a') {
@@ -518,7 +521,8 @@ protected:
     // Away wins rise (0-1, 2-4), so any pair of goals in a text of sport is a score, and so is a falling pair with a
     // suffix (1-0'lık), and a pair before ile, which a range can't take: 2-1 ile tur atladı
     bool small = from.integer.size() <= 2 && to.integer.size() <= 2;
-    std::u32string_view after = match.context.tail().substr(to.integer.size());
+    std::u32string_view tail = match.context.tail(); // From read_amount, the span covers both numbers: €100-150.
+    std::u32string_view after = tail.substr(std::min(to.integer.size(), tail.size()));
     bool suffixed = after.starts_with(U'\'') && value(to) <= value(from);
     bool score = is_score(match, kSportWords) ||
                  (small && (suffixed || after.starts_with(U" ile ") || mentions(match.context, kSportWords)));

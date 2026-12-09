@@ -622,6 +622,13 @@ class WholeRangePattern extends Pattern {
         end++;
       }
     }
+    // 13. heinäkuuta 1935 – 2. toukokuuta 2009: the dot of the day, which its ordinal says, goes with it
+    if (end + 1 < text.length && text[end] === "." && text[end + 1] === " ") {
+      const after = wordsOf(text.slice(end + 1));
+      if (after.length > 0 && str(after[0]).endsWith("kuuta")) {
+        end++;
+      }
+    }
     if (!isClearAfter(text, end)) {
       return undefined;
     }
@@ -891,7 +898,9 @@ class Finnish extends PatternLanguage {
   protected override readTime(match: Match): string | undefined {
     // A race time, or a time after ajassa or ajalla, is a duration: 13.16,4, kolmetoista minuuttia kuusitoista pilkku
     // neljä sekuntia; ajassa 9.55
-    if (match.separator === "," || match.context.before().startsWith("aja")) {
+    const before = match.context.before();
+    if (match.separator === "," || before === "ajassa" || before === "ajalla") {
+      // but Bussi ajaa 14:30
       const words: string[] = [];
       const first = 3 - match.numbers.length;
       match.numbers.forEach((n, i) => {
@@ -1101,7 +1110,9 @@ class Finnish extends PatternLanguage {
     const hyphen = match.text.indexOf("%-");
     if (hyphen !== -1) {
       const rest = match.text.slice(hyphen + 2);
-      return `${spoken(number, wordCase(rest), match)} ${PERCENT.nominative}${rest}`;
+      // 5-10 %-yksikköä: viidestä kymmeneen, the last number of a range said to, as in amount()
+      const c = wordCase(rest);
+      return `${spoken(number, match.numbers.length === 2 && c === Case.NOMINATIVE ? Case.ILLATIVE : c, match)} ${PERCENT.nominative}${rest}`;
     }
     return amount(number, match, PERCENT);
   }
@@ -1182,7 +1193,10 @@ class Finnish extends PatternLanguage {
       to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
     const next = wordsOf(match.context.tail());
-    if (next.length >= 2 && str(next[0]) === "." && str(next[1]).endsWith("kuuta")) {
+    if (
+      (next.length >= 2 && str(next[0]) === "." && str(next[1]).endsWith("kuuta")) ||
+      (match.text.endsWith(".") && next.length > 0 && str(next[0]).endsWith("kuuta"))
+    ) {
       return `${cardinal(value(from), Case.NOMINATIVE)} – ${ordinal(value(to), Case.NOMINATIVE)}`;
     }
     // 13–19-vuotiaat: kolmetoista yhdeksäntoistavuotiaat; 2–0-voitto: kaksi nollavoitto (a hyphen would join the

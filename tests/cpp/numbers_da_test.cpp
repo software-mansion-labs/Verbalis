@@ -29,4 +29,13 @@ REGISTER_TEST(numbers_da_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_da_review_test) {
+  ASSERT_EQUALS(U"en krone og halvtreds øre og nul kroner.", verbalize("da", U"1,50 kr. og 0,00 kr."));
+  ASSERT_EQUALS(U"\"Christian den Fjerde\" og \"CV\"", verbalize("da", U"\"Christian IV\" og \"CV\""));
+  ASSERT_EQUALS(U"Det tog fem sekunder. Han gik.", verbalize("da", U"Det tog 5 sek. Han gik."));
+  ASSERT_EQUALS(U"otteoghalvfjerds grader et minut et sekund", verbalize("da", U"78° 1′ 1″"));
+  return true;
+}
+
 } // namespace verbalis::test

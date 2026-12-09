@@ -728,12 +728,17 @@ class Danish extends PatternLanguage {
     if (match.context.before() === "den" && ROMAN_CUES.names.has(match.context.before(2))) {
       return regnal;
     }
-    // "Arvingerne II": a title's sequel
+    // "Arvingerne II": a title's sequel, of I, V and X; but "Christian IV" is a king, and "X", "CV" letters
+    const role = romanRole(match, ROMAN_CUES);
     const tail = match.context.tail();
     if (tail.length > 0 && tail[0] === '"' && n > 1n) {
-      return cardinal(n);
+      if (ROMAN_CUES.names.has(match.context.before())) {
+        return `den ${regnal}`;
+      }
+      if (match.text.length >= 2 && /^[IVX]+$/.test(match.text)) {
+        return cardinal(n);
+      }
     }
-    const role = romanRole(match, ROMAN_CUES);
     if (role === undefined) {
       return afterTitle(match) ? cardinal(n) + genitive : undefined;
     }
@@ -808,11 +813,13 @@ class Danish extends PatternLanguage {
       );
     }
     const cents = parseValue(amount.fraction) ?? 0n;
-    if (value(amount) === 0n) {
+    if (value(amount) === 0n && cents) {
+      // 0,50 kr.: halvtreds øre, but 0,00 kr.: nul kroner
       return `${cents === 1n ? "en" : cardinal(cents)} ${currency.cents}`;
     }
     const whole = { ...amount, fraction: "" };
-    const words = `${this.readNumber(whole, match)} ` + (one ? currency.name.one : currency.name.many);
+    // 1,50 kr.: en krone og halvtreds øre, the crown counted by the whole part
+    const words = `${this.readNumber(whole, match)} ` + (isOne(whole) ? currency.name.one : currency.name.many);
     return cents ? `${words} og ${cents === 1n ? "en" : cardinal(cents)} ${currency.cents}` : words;
   }
 
@@ -827,7 +834,7 @@ class Danish extends PatternLanguage {
     }
     const unit = UNITS[match.unit];
     const one = isOne(number) && number.fraction === "";
-    return `${this.readNumber(number, match)} ` + (one ? unit.one : unit.many);
+    return `${this.readNumber(number, match)} ` + (one ? unit.one : unit.many) + closingDot(match); // 5 sek. Han
   }
 
   protected override readCoordinate(match: Match): string | undefined {
@@ -835,7 +842,9 @@ class Danish extends PatternLanguage {
     const words = match.numbers.map((number, i) => {
       const forms = UNITS[i === 0 ? "°" : i === 1 ? "min" : "s"];
       const n = value(number);
-      return `${cardinal(n)} ` + (n === 1n ? forms.one : forms.many);
+      // et minut, et sekund: neuter, unlike en grad
+      const amount = n === 1n && NEUTER.has(forms.one) ? "et" : cardinal(n);
+      return `${amount} ` + (n === 1n ? forms.one : forms.many);
     });
     return join(words);
   }

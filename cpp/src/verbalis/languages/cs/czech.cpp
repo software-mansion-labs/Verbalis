@@ -1057,7 +1057,9 @@ protected:
     }
     std::u32string noun = next_word(context);
     // Kolem 7 hodiny: an hour, a feminine ordinal in the case of its noun
-    if (auto hour = kHourNouns.find(noun); hour != kHourNouns.end() && n >= 5 && n <= 24 && !few(n)) {
+    // (but 7 1/2 hodiny counts hours: sedm a půl, as in Slovak)
+    if (auto hour = kHourNouns.find(noun);
+        hour != kHourNouns.end() && n >= 5 && n <= 24 && !few(n) && match.kind != Kind::FRACTION) {
       return ordinal(n, hour->second, Gender::FEMININE);
     }
     Case c = number_case(context, number, noun);
@@ -1358,8 +1360,9 @@ protected:
     auto words = words_of(context.tail());
     std::u32string_view next = words.empty() ? U"" : stripped(words[0]);
     uint64_t n = value(match.numbers[0]);
-    // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation
-    if (next.size() >= 2 && std::ranges::all_of(next, unicode::isupper)) {
+    // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation; but a year or an amount
+    // ending a sentence stays a number: v roce 2024. USA, cena 500. DPH
+    if (n < 100 && next.size() >= 2 && std::ranges::all_of(next, unicode::isupper)) {
       return ordinal(n);
     }
     if (next.empty() || !unicode::islower(next[0])) {

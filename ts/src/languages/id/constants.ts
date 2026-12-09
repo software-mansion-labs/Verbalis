@@ -207,10 +207,14 @@ export const SYMBOLS: Readings = {
   "*": [{ words: "kali", when: betweenNumbers }],
 };
 
-// H Anang, H. Sulaiman, H SN Prana: a word of two letters or more after, which is a name, not an initial (H. W. Koch)
+// H Anang, H. Sulaiman, H SN Prana: a word of two letters or more after, which is a name, not an initial (H. W. Koch),
+// nor after a noun the letter labels (Grup H Piala Dunia)
+// Nouns a letter labels, after which H is that letter: Grup H, Blok H, Vitamin H
+const LABEL_WORDS: ReadonlySet<string> = new Set(["grup", "blok", "vitamin", "kelompok", "huruf", "kelas", "tipe", "gedung", "ruang", "zona", "sektor", "pasal", "ayat", "lantai", "seri", "pintu", "jalur"]);
+
 function beforeFullName(context: Context): boolean {
   const word = [...context.after()];
-  return word.length > 1 && isUpper(word[0]) && isAlpha(word[1]);
+  return word.length > 1 && isUpper(word[0]) && isAlpha(word[1]) && !LABEL_WORDS.has(context.before());
 }
 
 export const TERMS: Terms = {

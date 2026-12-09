@@ -868,6 +868,14 @@ function afterNumber(context: Context): boolean {
   return before !== "" && isDigit(String.fromCodePoint(before.codePointAt(before.length - 1)!));
 }
 
+// After 1, or after 2 to 4: 1 s. (jedna strana), 3 s. (tři strany), but 480 s. (stran)
+function afterOne(context: Context): boolean {
+  return context.before() === "1";
+}
+function afterFew(context: Context): boolean {
+  return ["2", "3", "4"].includes(context.before());
+}
+
 // After an ordinal: 1. por.
 function afterOrdinal(context: Context): boolean {
   const before = [...context.before()];
@@ -914,7 +922,8 @@ export const TERMS: Terms = {
     "Str.": [{ words: "Strany", when: beforePages }, { words: "Strana", when: beforeNumber }],
     "S.": [{ words: "Strany", when: beforePages }, { words: "Strana", when: beforeNumber }],
     "vz.": [{ words: "vzor", when: beforeNumber }],
-    "s.": [{ words: "strany", when: beforePages }, { words: "strana", when: beforeNumber }, { words: "stran", when: afterNumber }], // s. 52; 480 s.
+    "s.": [{ words: "strany", when: beforePages }, { words: "strana", when: beforeNumber }, { words: "strana", when: afterOne },
+      { words: "strany", when: afterFew }, { words: "stran", when: afterNumber }], // s. 52; 1 s., 3 s., 480 s.
     "odst.": [{ words: "odstavec", when: beforeNumber }],
     "r.": YEAR,
     // Before a name: Ing. Novák, sv. Václava

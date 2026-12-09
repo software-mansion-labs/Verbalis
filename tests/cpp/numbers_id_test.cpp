@@ -40,4 +40,12 @@ REGISTER_TEST(numbers_id_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_id_review_test) {
+  ASSERT_EQUALS(U"delapan tiga puluh sampai dengan dua belas tiga puluh Waktu Indonesia Barat",
+                verbalize("id", U"08.30 s.d. 12.30 WIB"));
+  ASSERT_EQUALS(U"Grup H Piala Dunia", verbalize("id", U"Grup H Piala Dunia"));
+  return true;
+}
+
 } // namespace verbalis::test

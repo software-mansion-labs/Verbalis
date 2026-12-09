@@ -86,6 +86,29 @@ std::u32string digits(std::u32string_view text) {
   return join(words);
 }
 
+// jaren '90, uit '85: a year of two digits after an apostrophe, which is not said; not a quote the next apostrophe
+// closes ('10 procent'), nor '80s and '50/60, which SuffixPattern and the ranges read
+class ShortYearPattern final : public Pattern {
+public:
+  ShortYearPattern() : Pattern(Kind::DECADE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t end = position + 3;
+    if (text[position] != U'\'' ||
+        (position > 0 && !unicode::isspace(text[position - 1]) && text[position - 1] != U'(') ||
+        digits_end(text, position + 1) != end ||
+        (end < text.size() && (unicode::isword(text[end]) || text[end] == U'\'' || text[end] == U'/'))) {
+      return std::nullopt;
+    }
+    // The next apostrophe, if it closes a word
+    size_t next = text.find(U'\'', end);
+    if (next != std::u32string_view::npos && (next + 1 == text.size() || !unicode::isword(text[next + 1]))) {
+      return std::nullopt;
+    }
+    return Match{.kind = Kind::DECADE, .span = {position, end}, .numbers = {digits_at(text, position + 1)}};
+  }
+};
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -100,6 +123,7 @@ public:
     }
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
+    add_pattern(std::make_unique<ShortYearPattern>());
     add_pattern(std::make_unique<RomanPattern>());
   }
 
@@ -126,10 +150,13 @@ protected:
     auto n = parse_value(number.integer);
     bool amount = match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::PERCENT ||
                   match.kind == Kind::SCALE;
-    // Five digits after a word in lower case are a count: zijn 16695 exemplaren, pagina 32197; not HD 26965
+    // Five digits after a word in lower case, or opening the sentence before one, are a count: zijn 16695 exemplaren,
+    // pagina 32197, 16695 exemplaren; not HD 26965
     auto head_words = words_of(match.context.head());
+    std::u32string next = match.context.after();
     bool counted =
-        number.integer.size() == 5 && !head_words.empty() && std::ranges::all_of(head_words.back(), unicode::islower);
+        number.integer.size() == 5 && (head_words.empty() ? !next.empty() && unicode::islower(next[0]) :
+                                                            std::ranges::all_of(head_words.back(), unicode::islower));
     if (!n || (is_spoken_digits(number, 5) && !((amount || counted) && number.integer[0] != U'0'))) {
       return digits(number.integer);
     }
@@ -322,6 +349,9 @@ protected:
   std::optional<std::u32string> read_decade(const Match& match) const override {
     // 60er jaren: zestiger jaren; 1980s, '80s: jaren tachtig; only a round number of tens
     uint64_t n = value(match.numbers[0]);
+    if (match.suffix.empty()) {
+      return cardinal(n); // jaren '90: negentig
+    }
     if (n % 10 != 0 || (match.suffix == U"s" && n % 100 == 0)) {
       return std::nullopt;
     }
@@ -349,13 +379,20 @@ protected:
     std::u32string unit = strings::to_lower(match.context.after(2));
     bool time = previous == U"jaren" || kTimeNouns.contains(unit) || std::ranges::find(kMonths, unit) != kMonths.end();
     bool small = from.integer.size() <= 2 && to.integer.size() <= 2 && !time;
-    bool score =
-        is_score(match, kSportWords) ||
-        (small && (mentions(match.context, kSportWords) || sport_noun || previous == U"de" || previous == U"met"));
+    bool score = is_score(match, kSportWords) ||
+                 (small && (mentions(match.context, kSportWords) || sport_noun || cued(from, to, previous, unit)));
     return score ? joiners().score : joiners().range;
   }
 
 private:
+  // voor de 3-0, met 2-1: after de or met, a score, unless a rising pair counts a plural noun: met 2-3 personen, de
+  // 10-15 deelnemers
+  static bool cued(const Number& from, const Number& to, const std::u32string& previous, const std::u32string& noun) {
+    bool falls = value(to) <= value(from);
+    bool plural = noun.size() > 2 && (noun.ends_with(U"en") || noun.ends_with(U's'));
+    return (previous == U"de" || previous == U"met") && (falls || !plural);
+  }
+
   // 9.30 tot 10.00 uur, 19.00-21.00 uur: a clock time followed by a range to a time in hours
   static bool range_to_time(const Match& match) {
     auto words = words_of(match.context.tail());

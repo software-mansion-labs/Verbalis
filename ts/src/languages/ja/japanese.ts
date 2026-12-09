@@ -1,5 +1,6 @@
 import { Document } from "../../text/document.ts";
 import { contains, startsWith, str, type Text } from "../../text/strings.ts";
+import { isLatin } from "../../text/unicode.ts";
 import { Language, type LanguageHandle } from "../language.ts";
 import {
   ADDRESS_CUES,
@@ -228,10 +229,8 @@ function toCardinal(number: string): string | undefined {
 
   const point = number.indexOf(".");
   const integer = (point === -1 ? number : number.slice(0, point)).replaceAll(",", "");
-  let words = integerToWords(integer);
-  if (words === undefined) {
-    return undefined;
-  }
+  // Too long to name (over 20 digits): digit by digit, so every caller gets words
+  let words = integerToWords(integer) ?? [...integer].map((c) => DIGITS[digitValue(c)]).join("");
 
   words = sign + words;
   if (point !== -1 && point + 1 < number.length) {
@@ -350,8 +349,9 @@ function readSign(s: Text, i: number): Reading | undefined {
   ) {
     return { length: 1, words: PLUS };
   }
+  // vs. with its dot: "A vs. B" -> "A 対 B"
   if ((startsWith(s, i, "vs") || startsWith(s, i, "VS")) && !isLetter(before(s, i)) && !isLetter(at(s, i + 2))) {
-    return { length: 2, words: VERSUS };
+    return { length: at(s, i + 2) === "." ? 3 : 2, words: VERSUS };
   }
   for (const { symbol: form, word: company } of COMPANIES) {
     if (startsWith(s, i, form)) {
@@ -688,6 +688,10 @@ function readDate(s: Text, i: number): Reading | undefined {
   }
 
   const dotted = separator === ".";
+  // 10.05%, $12.05, 11.08秒, 2020.12km: a decimal amount, which money, percentages and units read
+  if (dotted && (isLatin(at(s, j)) || contains("%％秒分時円", at(s, j)) || contains("$€£¥￥", before(s, i)))) {
+    return undefined;
+  }
   const words = (year: string, month: string, day: string): Reading => ({
     length: j - i,
     words: dateWords(year, month, day),
@@ -1296,12 +1300,14 @@ function readMath(s: Text, i: number): Reading | undefined {
     if (at(s, k) === " ") {
       k++;
     }
-    const n = numberAt(s, k);
-    const operand = toCardinal(str(s, k, k + n));
+    // A negative operand: "1 - 2 = -1" -> "...イコールマイナス一"
+    const sign = at(s, k) === "-" && isDigit(at(s, k + 1)) ? 1 : 0;
+    const n = numberAt(s, k + sign);
+    const operand = toCardinal(str(s, k, k + sign + n));
     if (n === 0 || operand === undefined) {
       break;
     }
-    j = k + n;
+    j = k + sign + n;
     words += op.word + operand;
     operations.push({ symbol: op.symbol, end: j, words });
   }

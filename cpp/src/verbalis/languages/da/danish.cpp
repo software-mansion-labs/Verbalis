@@ -624,12 +624,17 @@ protected:
     if (match.context.before() == U"den" && kRomanCues.names.contains(match.context.before(2))) {
       return regnal;
     }
-    // "Arvingerne II": a title's sequel
+    // "Arvingerne II": a title's sequel, of I, V and X; but "Christian IV" is a king, and "X", "CV" letters
+    auto role = roman_role(match, kRomanCues);
     std::u32string_view tail = match.context.tail();
     if (!tail.empty() && tail[0] == U'"' && n > 1) {
-      return cardinal(n);
+      if (kRomanCues.names.contains(match.context.before())) {
+        return U"den " + regnal;
+      }
+      if (match.text.size() >= 2 && match.text.find_first_not_of(U"IVX") == std::u32string_view::npos) {
+        return cardinal(n);
+      }
     }
-    auto role = roman_role(match, kRomanCues);
     if (!role) {
       return after_title(match) ? std::optional(cardinal(n) + (match.suffix.empty() ? U"" : U"s")) : std::nullopt;
     }
@@ -667,12 +672,13 @@ protected:
              (one && number.fraction.empty() ? currency.name.one : currency.name.many);
     }
     uint64_t cents = parse_value(amount.fraction).value_or(0);
-    if (value(amount) == 0) {
+    if (value(amount) == 0 && cents) { // 0,50 kr.: halvtreds øre, but 0,00 kr.: nul kroner
       return (cents == 1 ? U"en" : cardinal(cents)) + U" " + currency.cents;
     }
     Number whole = amount;
     whole.fraction.clear();
-    std::u32string words = read_number(whole, match) + U" " + (one ? currency.name.one : currency.name.many);
+    // 1,50 kr.: en krone og halvtreds øre, the crown counted by the whole part
+    std::u32string words = read_number(whole, match) + U" " + (is_one(whole) ? currency.name.one : currency.name.many);
     return cents ? words + U" og " + (cents == 1 ? U"en" : cardinal(cents)) + U" " + currency.cents : words;
   }
 
@@ -697,7 +703,7 @@ protected:
     }
     const Forms& unit = kUnits.at(std::u32string(match.unit));
     bool one = is_one(number) && number.fraction.empty();
-    return read_number(number, match) + U" " + (one ? unit.one : unit.many);
+    return read_number(number, match) + U" " + (one ? unit.one : unit.many) + closing_dot(match); // 5 sek. Han
   }
 
   std::optional<std::u32string> read_coordinate(const Match& match) const override {
@@ -706,7 +712,9 @@ protected:
     for (size_t i = 0; i < match.numbers.size(); ++i) {
       const Forms& forms = kUnits.at(i == 0 ? U"°" : i == 1 ? U"min" : U"s");
       uint64_t n = value(match.numbers[i]);
-      words.push_back(cardinal(n) + U" " + (n == 1 ? forms.one : forms.many));
+      // et minut, et sekund: neuter, unlike en grad
+      std::u32string amount = n == 1 && kNeuter.contains(forms.one) ? U"et" : cardinal(n);
+      words.push_back(amount + U" " + (n == 1 ? forms.one : forms.many));
     }
     return join(words);
   }

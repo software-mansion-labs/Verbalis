@@ -79,4 +79,15 @@ REGISTER_TEST(numbers_is_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_is_review_test) {
+  ASSERT_EQUALS(U"núll deilt með tvö og núll komma núll núll núll", verbalize("is", U"0/2 og 0,000"));
+  ASSERT_EQUALS(U"fimm hundruð til eitt þúsund kílómetra", verbalize("is", U"500-1000 km"));
+  ASSERT_EQUALS(U"Washington DC", verbalize("is", U"Washington DC"));
+  ASSERT_EQUALS(U"Kafli tvö.", verbalize("is", U"Kafli 2."));
+  ASSERT_EQUALS(U"fimm hundruð grömm sykur", verbalize("is", U"500 gr. sykur"));
+  ASSERT_EQUALS(U"Þetta var í tvö þúsundasta sinn.", verbalize("is", U"Þetta var í 2000. sinn."));
+  return true;
+}
+
 } // namespace verbalis::test

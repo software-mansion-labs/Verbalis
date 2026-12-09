@@ -66,6 +66,7 @@ import {
   PERCENT,
   PHONE_FORMATS,
   PREPOSITIONS,
+  SUBJECT_PRONOUNS,
   QUARTER,
   ROMAN_CUES,
   SCALES,
@@ -213,7 +214,12 @@ function ordinal(n: bigint, c: Case, g: Gender): string {
   const parts: string[] = [];
   if (r === 0n && n > 0n) {
     if (n % 1000n === 0n) {
-      return n === 1000n ? weak("þúsundast", c, g) : cardinal(n);
+      if (n < 1000000n) {
+        // 2000.: tvö þúsundasta
+        const thousandth = weak("þúsundast", c, g);
+        return n === 1000n ? thousandth : `${cardinal(n / 1000n, Case.NOMINATIVE, Gender.NEUTER)} ${thousandth}`;
+      }
+      return cardinal(n);
     }
     const hundreds = (n / 100n) % 10n;
     pushParts(parts, n - hundreds * 100n, Case.NOMINATIVE, Gender.NEUTER);
@@ -426,7 +432,9 @@ function cuesOf(match: Match): Cues {
   // the noun's form decides between dative, accusative, and genitive (í 20 löndum, í 3 daga, á 4 ára fresti, í 2.
   // sæti). Without one, the noun's form decides, nominative first (2 menn fóru), and a measure or a price is mostly an
   // object: kostar tvo dollara, er tvo metra langur.
-  const preposition = PREPOSITIONS.get(before);
+  // Ég á 1 hest: á after a subject is the verb eiga, not the preposition
+  const verb = before === "á" && SUBJECT_PRONOUNS.has(match.context.before(2));
+  const preposition = verb ? undefined : PREPOSITIONS.get(before);
   const either = preposition !== undefined && EITHER_CASE.has(before);
   const first = (order: readonly Case[], otherwise: Case): Case => order.find((c) => (cases >> c) & 1) ?? otherwise;
   // A noun which can't be in the preposition's case follows something else: þar af 24 milljónir
@@ -821,6 +829,21 @@ class ScaledCurrencyPattern extends Pattern {
 // ----- Language -----
 // --------------------
 
+// 12,000 dollara, $2,500: a comma grouping thousands, as in English (but 0,000 is a decimal)
+function thousandsComma(number: Numeral, match: Match): boolean {
+  return (
+    (number.fraction === "000" || (number.fraction.length === 3 && match.unit === "$")) &&
+    number.decimalMark === "," &&
+    number.integer !== "" &&
+    value(number) > 0n
+  );
+}
+
+// The whole number a thousands comma groups
+function wholeOf(number: Numeral): Numeral {
+  return { ...number, integer: number.integer + number.fraction, fraction: "", decimalMark: "", grouped: true };
+}
+
 class Icelandic extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
@@ -846,16 +869,8 @@ class Icelandic extends PatternLanguage {
 
   protected override readNumber(number: Numeral, match: Match): string {
     const cues = cuesOf(match);
-    // 12,000 dollara, $2,500: a comma grouping thousands, as in English
-    if (
-      (number.fraction === "000" || (number.fraction.length === 3 && match.unit === "$")) &&
-      number.decimalMark === "," &&
-      number.integer !== ""
-    ) {
-      return this.readNumber(
-        { ...number, integer: number.integer + number.fraction, fraction: "", decimalMark: "", grouped: true },
-        match,
-      );
+    if (thousandsComma(number, match)) {
+      return this.readNumber(wholeOf(number), match);
     }
     // 3,5: þrír komma fimm (milljarðar), both parts agreeing with the noun (um eina komma fjórar milljónir, tveir komma
     // tveir karlmenn); 1,05 and longer decimals digit by digit
@@ -917,8 +932,16 @@ class Icelandic extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 500-5500 kílómetra: a range of what a noun counts, not a phone
-    if (match.text.includes("-") && formsOfNouns().has(match.context.after())) {
+    // 500-5500 kílómetra, 500-1000 km, 500-1000 kr.: a range of what a noun or unit counts, not a phone
+    const after = match.context.after();
+    if (
+      match.text.includes("-") &&
+      (formsOfNouns().has(after) ||
+        toLower(after) in UNITS ||
+        `${toLower(after)}.` in UNITS ||
+        after in CURRENCIES ||
+        `${after}.` in CURRENCIES)
+    ) {
       return undefined;
     }
     // ISBN 0-00-219037-0: núll bandstrik núll núll bandstrik ...
@@ -966,7 +989,8 @@ class Icelandic extends PatternLanguage {
     }
 
     // 1/5: einn fimmti, 2/5: tveir fimmtu; 24/7 and the like: tuttugu og fjórir deilt með sjö
-    if (a < b && b < 20n) {
+    if (a >= 1n && a < b && b < 20n) {
+      // but 0/2: núll deilt með tvö
       return a === 1n
         ? `${cardinal(1n, c, Gender.MASCULINE)} ${ordinalWord(b, c, Gender.MASCULINE)}`
         : `${cardinal(a, c, Gender.MASCULINE)} ${ORDINAL_STEMS[Number(b)]}u`;
@@ -1063,7 +1087,13 @@ class Icelandic extends PatternLanguage {
     // After a capitalized word and a space (not UTF-8.): a name, which a small number is the regnal number of
     const before = match.context.head();
     const head = wordsOf(before);
-    const name = head.length > 0 && capitalized(head[head.length - 1]) && before.at(-1) === " " && n < 30n;
+    // but a heading's number: Kafli 2. (kafli tvö)
+    const name =
+      head.length > 0 &&
+      capitalized(head[head.length - 1]) &&
+      before.at(-1) === " " &&
+      n < 30n &&
+      !ROMAN_CUES.before.has(toLower(str(stripped(head[head.length - 1]))));
     if (next.length === 0 || contains(PUNCTUATION, next[0])) {
       return name ? regnal(match, n) : undefined;
     }
@@ -1134,7 +1164,8 @@ class Icelandic extends PatternLanguage {
         capitalized(last) &&
         isAlpha(last[last.length - 1]) &&
         match.numbers[0].span.end - match.numbers[0].span.begin > 1 &&
-        !tail.startsWith(".");
+        !tail.startsWith(".") &&
+        /^[IVX]+$/.test(match.text); // not DC, XL, CV
       return title ? cardinal(n) : undefined;
     }
     return role === RomanRole.NAME ? regnal(match, n) : cardinal(n); // Kristján níundi, kafli þrjú
@@ -1252,7 +1283,9 @@ class Icelandic extends PatternLanguage {
   }
 
   #withNoun(number: Numeral, match: Match, noun: Noun, c: Case): string {
-    const one = number.fraction === "" && singular(value(number));
+    // $1,001: one thousand and one, which takes the singular
+    const whole = thousandsComma(number, match) ? wholeOf(number) : number;
+    const one = whole.fraction === "" && singular(value(whole));
     return `${this.readNumber(number, match)} ${form(noun, c, one)}`;
   }
 }

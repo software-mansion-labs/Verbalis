@@ -10,7 +10,7 @@ import {
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../../text/scan.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { toLower } from "../../text/strings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
@@ -291,6 +291,9 @@ export const NOUNS: readonly Noun[] = [
 ];
 
 // Currencies by symbol, code, or abbreviation
+// Subjects, after which á is the verb eiga: Ég á 1 hest
+export const SUBJECT_PRONOUNS: ReadonlySet<string> = new Set(["ég", "þú", "hann", "hún", "það", "við", "þið", "þeir", "þær", "þau"]);
+
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
   "kr.": KRONA, "kr": KRONA, "ISK": KRONA, "€": EURO, "EUR": EURO,
   "$": DOLLAR,  "US$": US_DOLLAR, "USD": DOLLAR, "£": POUND, "GBP": POUND,
@@ -311,7 +314,7 @@ export const UNITS: Readonly<Record<string, Noun>> = {
   "m²": SQUARE_METRE, "m2": SQUARE_METRE, "fm": SQUARE_METRE, "km²": SQUARE_KILOMETRE, "km2": SQUARE_KILOMETRE,
   "ha": HECTARE, "l": LITRE, "ml": MILLILITRE, "kg": KILO, "g": GRAM, "t": TONNE,
   "°C": DEGREE, "° C": DEGREE, "°": DEGREE, "klst.": HOUR, "klst": HOUR, "mín.": MINUTE,
-  "sek.": SECOND_NOUN, "mg": MILLIGRAM, "gr": GRAM, "°c": DEGREE, "° c": DEGREE,
+  "sek.": SECOND_NOUN, "mg": MILLIGRAM, "gr": GRAM, "gr.": GRAM, "°c": DEGREE, "° c": DEGREE,
   "kWh": KILOWATT_HOUR, "GWst": GIGAWATT_HOUR, "atm": ATMOSPHERE, "atm.": ATMOSPHERE, "yd": YARD,
   "K": KELVIN, "Gbit/s": GIGABIT_PER_SECOND, "tsk": TEASPOON, "s.": PAGE, "W": WATT, "kW": KILOWATT, "MW": MEGAWATT,
   "kw": KILOWATT, "mín": MINUTE, "mb": MILLIBAR, "℃": DEGREE, "TWh": TERAWATT_HOUR,
@@ -563,7 +566,7 @@ export const TERMS: Terms = {
     "4ra": ["fjögurra"],
     // ma. is a scale after a number (3 ma. kr.), meðal annars elsewhere
     "ma.": [{ words: "meðal annars", when: notAfterNumber }],
-    "gr.": ["grein"],
+    "gr.": [{ words: "gr.", when: afterDigit }, "grein"], // 500 gr. sykur: grams, for the numbers step
     "St.": [{ words: "Sankti", when: beforeName }],
     "m.kr.": ["milljónir króna"],
     "mkv.": ["mælikvarða"],

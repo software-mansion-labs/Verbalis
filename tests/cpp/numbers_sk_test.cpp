@@ -38,4 +38,18 @@ REGISTER_TEST(numbers_sk_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_sk_review_test) {
+  ASSERT_EQUALS(U"V roku dvetisíc dvadsaťštyri. USA oznámili sankcie.",
+                verbalize("sk", U"V roku 2024. USA oznámili sankcie."));
+  ASSERT_EQUALS(U"pod štyridsaťpäťstupňovým uhlom", verbalize("sk", U"pod 45° uhlom"));
+  ASSERT_EQUALS(U"Prišiel do Bratislavy. prvá kniha vyšla.",
+                verbalize("sk", U"Prišiel do Bratislavy. 1. kniha vyšla."));
+  ASSERT_EQUALS(U"o nultej hodine", verbalize("sk", U"o 0:00"));
+  ASSERT_EQUALS(U"dvanásť hodín tridsaťsedem minút dvadsaťšesť sekúnd stredoeurópskeho času",
+                verbalize("sk", U"12.37.26 SEČ"));
+  ASSERT_EQUALS(U"paragraf päť odsek jeden písmeno a)", verbalize("sk", U"§ 5 ods. 1 písm. a)"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -1285,7 +1285,8 @@ class Czech extends PatternLanguage {
     const noun = nextWord(context);
     // Kolem 7 hodiny: an hour, a feminine ordinal in the case of its noun
     const hour = HOUR_NOUNS.get(noun);
-    if (hour !== undefined && n >= 5n && n <= 24n && !few(n)) {
+    // (but 7 1/2 hodiny counts hours: sedm a půl, as in Slovak)
+    if (hour !== undefined && n >= 5n && n <= 24n && !few(n) && match.kind !== Kind.FRACTION) {
       return ordinal(n, hour, Gender.FEMININE);
     }
     let c = numberCase(context, number, noun);
@@ -1618,8 +1619,9 @@ class Czech extends PatternLanguage {
     const words = wordsOf(context.tail());
     const next = words.length === 0 ? [] : stripped(words[0]);
     const n = value(match.numbers[0]);
-    // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation
-    if (next.length >= 2 && next.every((c) => isUpper(c))) {
+    // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation; but a year or an amount
+    // ending a sentence stays a number: v roce 2024. USA, cena 500. DPH
+    if (n < 100n && next.length >= 2 && next.every((c) => isUpper(c))) {
       return ordinal(n);
     }
     if (next.length === 0 || !isLower(next[0])) {

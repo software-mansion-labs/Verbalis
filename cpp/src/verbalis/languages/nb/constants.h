@@ -113,7 +113,7 @@ inline const std::map<std::pair<uint64_t, uint64_t>, std::u32string> kFractions 
 
 // Words before numbers joined by a slash, which number something: sak 6/15, gnr 26/51
 inline const std::unordered_set<std::u32string> kSlashWords = {
-  U"sak", U"gnr", U"gnr.", U"bnr", U"bnr.", U"nummer", U"nr", U"nr."
+  U"sak", U"gnr", U"gnr.", U"bnr", U"bnr.", U"nummer", U"nr", U"nr.", U"gårdsnummer", U"bruksnummer" // as terms read gnr, bnr
 };
 
 // Days before a date written with a slash: tirsdag 6/11
@@ -162,7 +162,8 @@ inline const std::unordered_set<std::u32string> kDurationWords = {
 // Nouns of the neuter gender which a 1 counts: ett år, ett mål; other nouns take en
 inline const std::unordered_set<std::u32string> kNeuterNouns = {
   U"år", U"barn", U"mål", U"poeng", U"minutt", U"sekund", U"døgn", U"kvarter", U"kilo", U"tonn", U"hus", U"land",
-  U"liv", U"menneske", U"stykk", U"eksemplar", U"lag", U"sett", U"spill", U"skudd", U"tilfelle", U"forslag"
+  U"liv", U"menneske", U"stykk", U"eksemplar", U"lag", U"sett", U"spill", U"skudd", U"tilfelle", U"forslag",
+  U"gram", U"kilogram", U"milligram", U"pund"
 };
 
 // Starts of words of sport, which make a range of goals a score: vant 3-0, en 2-2-kamp. Not poeng or lag,
@@ -236,12 +237,15 @@ inline const Joiners kJoiners = {
 using ::verbalis::text::after_any;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
+using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  // €5,-, 249,-: a round price, its ",-" unsaid
+  {U",-", {{U"", after_digit}}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},      {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"pluss"}},
   {U"=", {U"er lik"}},   {U"@", {U"krøllalfa"}}, {U"%", {U"prosent"}}, {U"°", {U"grader"}},   {U"#", {U"emneknagg"}},
   {U"²", {U"i andre"}},  {U"π", {U"pi"}},        {U"×", {U"ganger"}},  {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},

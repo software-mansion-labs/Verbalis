@@ -537,7 +537,7 @@ class Romanian extends PatternLanguage {
     const cent = Object.hasOwn(CENTS, currency.one) ? CENTS[currency.one] : undefined;
     const n = parseValue(amount.integer === "" ? "0" : amount.integer);
     if (n === undefined || (amount.fraction !== "" && (amount.fraction.length !== 2 || cent === undefined))) {
-      return `${this.readNumber(amount, match)} ${currency.many}`;
+      return `${this.readNumber(number, match)} ${currency.many}`; // 20,5 CHF: virgulă cinci, as written
     }
     const cents = parseValue(amount.fraction) ?? 0n;
     if (cents === 0n) {
@@ -583,8 +583,9 @@ class Romanian extends PatternLanguage {
 
   // A number with a noun: doi kilometri, douăzeci de kilometri; a decimal takes no "de" (doi virgulă cinci kilometri)
   #counted(number: Numeral, match: Match, noun: Noun): string {
+    // 2,00 kg reads as 2 kg: două kilograme, douăzeci de kilograme
     const n = parseValue(number.integer);
-    if (n === undefined || number.fraction !== "") {
+    if (n === undefined || !/^0*$/.test(number.fraction)) {
       return `${this.readNumber(number, match)} ${noun.many}`;
     }
     return count(n, noun);

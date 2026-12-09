@@ -120,4 +120,12 @@ REGISTER_TEST(numbers_cs_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_cs_review_test) {
+  ASSERT_EQUALS(U"V roce dva tisíce dvacet čtyři. USA oznámily sankce.",
+                verbalize("cs", U"V roce 2024. USA oznámily sankce."));
+  ASSERT_EQUALS(U"sedm a půl hodiny, jedna strana, dvě strany.", verbalize("cs", U"7 1/2 hodiny, 1 s., 2 s."));
+  return true;
+}
+
 } // namespace verbalis::test

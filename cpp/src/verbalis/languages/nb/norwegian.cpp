@@ -205,9 +205,12 @@ protected:
 
     // A long number is a code (kontonummer 12345678, Vinter-OL 20185), unless it is an amount; but five digits after
     // a word in lowercase count: 13300 mennesker
+    // and so do five digits before one, even after a capitalized first word: Over 13300 mennesker
     auto preceding = words_of(head);
     bool named = !preceding.empty() && std::ranges::any_of(preceding.back(), unicode::isupper);
-    bool code = is_spoken_digits(number, 5) && (size >= 6 || named || number.integer[0] == U'0');
+    std::u32string next = match.context.after();
+    bool counting = size == 5 && !next.empty() && unicode::islower(next[0]);
+    bool code = is_spoken_digits(number, 5) && (size >= 6 || (named && !counting) || number.integer[0] == U'0');
     bool amount = match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::PERCENT ||
                   match.kind == Kind::SCALE;
     if (!n || (code && !(amount && number.integer[0] != U'0'))) {
@@ -365,8 +368,12 @@ protected:
     std::vector<std::u32string> words;
     for (size_t i = 0; i < match.numbers.size(); ++i) {
       const Forms& unit = kUnits.at(i == 0 ? U"°" : i == 1 ? U"min" : U"sek");
-      uint64_t n = value(match.numbers[i]);
-      words.push_back(cardinal(n) + U" " + (n == 1 ? unit.one : unit.many));
+      // 46,13": førtiseks komma en tre sekunder, the decimal kept
+      const Number& number = match.numbers[i];
+      bool one = is_one(number) && number.fraction.empty();
+      // (a whole number as a cardinal: 80°05', åtti grader fem minutter)
+      std::u32string amount = number.fraction.empty() ? cardinal(value(number)) : read_number(number, match);
+      words.push_back(amount + U" " + (one ? unit.one : unit.many));
     }
     if (!match.suffix.empty()) {
       words.push_back(kCompass.at(std::u32string(match.suffix)));
@@ -397,10 +404,11 @@ protected:
     std::u32string_view next = words.empty() ? U"" : words[0];
     bool article = kArticles.contains(match.context.before());
     if (next.empty() || !unicode::isalpha(next[0]) || (!unicode::islower(next[0]) && !article) ||
-        match.numbers[0].integer.size() > 3 || kClockWords.contains(match.context.before())) {
+        (match.numbers[0].integer.size() > 3 && !article) || kClockWords.contains(match.context.before())) {
+      // but den 1000. kunden: tusende
       return std::nullopt;
     }
-    return ordinal(value(match.numbers[0]));
+    return value(match.numbers[0]) == 1000 ? U"tusende" : ordinal(value(match.numbers[0])); // den 1000. kunden
   }
 
   std::optional<std::u32string> read_decade(const Match& match) const override {
@@ -446,7 +454,8 @@ protected:
       // Bastø VI, DNB Norge IV: a name's number, said as a cardinal; not a word in capitals (NÅ VI)
       auto head = words_of(match.context.head());
       bool name = match.text.size() >= 2 && !head.empty() && unicode::isupper(head.back()[0]) &&
-                  !std::ranges::all_of(head.back(), unicode::isupper);
+                  !std::ranges::all_of(head.back(), unicode::isupper) &&
+                  match.text.find_first_not_of(U"IVX") == std::u32string_view::npos; // not DC, XL, CV
       return name ? std::optional(cardinal(n)) : std::nullopt;
     }
     switch (*role) {
@@ -486,7 +495,8 @@ protected:
   std::optional<std::u32string> read_unit(const Number& number, const Match& match) const override {
     const Forms& unit = kUnits.at(std::u32string(match.unit));
     bool one = is_one(number) && number.fraction.empty();
-    return closed(read_number(number, match) + U" " + (one ? unit.one : unit.many), match);
+    std::u32string amount = one && kNeuterNouns.contains(unit.one) ? U"ett" : read_number(number, match); // ett minutt
+    return closed(amount + U" " + (one ? unit.one : unit.many), match);
   }
 
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
@@ -509,7 +519,7 @@ protected:
     bool noun = tail.starts_with(U'-') && !keys_at(tail, 1, kScoreNouns).empty();
     bool falls = value(to) <= value(from);
     auto after = words_of(tail);
-    bool counted = !after.empty() && kRangeNouns.contains(std::u32string(after[0]));
+    bool counted = !after.empty() && kRangeNouns.contains(std::u32string(stripped(after[0]))); // 2-3 uker.
     bool sport = !counted && mentions(match.context, kSportWords);
     // (Manchester United - Atlético Madrid 0-1): two teams before it in parentheses
     size_t open = head.rfind(U'(');
@@ -533,15 +543,17 @@ private:
     }
     bool one = is_one(amount) && amount.fraction.empty();
     if (amount.fraction.size() != 2) {
-      return read_number(amount, match) + U" " + (one ? currency.noun.one : currency.noun.many);
+      bool neuter = one && kNeuterNouns.contains(currency.noun.one); // £1: ett pund
+      return (neuter ? U"ett" : read_number(amount, match)) + U" " + (one ? currency.noun.one : currency.noun.many);
     }
     uint64_t hundredths = parse_value(amount.fraction).value_or(0);
     std::u32string_view hundredth = currency.hundredth;
     if (value(amount) == 0 && !hundredth.empty()) {
       return cardinal(hundredths) + U" " + std::u32string(hundredth);
     }
-    std::u32string words =
-        cardinal(value(amount)) + U" " + (value(amount) == 1 ? currency.noun.one : currency.noun.many);
+    bool neuter = value(amount) == 1 && kNeuterNouns.contains(currency.noun.one);
+    std::u32string words = (neuter ? U"ett" : cardinal(value(amount))) + U" " +
+                           (value(amount) == 1 ? currency.noun.one : currency.noun.many);
     if (hundredths == 0) {
       return words;
     }

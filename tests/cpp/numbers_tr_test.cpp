@@ -37,4 +37,11 @@ REGISTER_TEST(numbers_tr_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_tr_review_test) {
+  ASSERT_EQUALS(U"yüz ile yüz elli avro.", verbalize("tr", U"€100-150."));
+  ASSERT_EQUALS(U"iki bin yirmi altıdakiler", verbalize("tr", U"2026'dakiler"));
+  return true;
+}
+
 } // namespace verbalis::test

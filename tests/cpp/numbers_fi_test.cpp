@@ -72,4 +72,14 @@ REGISTER_TEST(numbers_fi_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_fi_review_test) {
+  ASSERT_EQUALS(U"Bussi ajaa neljätoista kolmekymmentä", verbalize("fi", U"Bussi ajaa 14:30"));
+  ASSERT_EQUALS(
+      U"kolmastoista heinäkuuta tuhatyhdeksänsataakolmekymmentäviisi – toinen toukokuuta kaksituhattayhdeksän",
+      verbalize("fi", U"13. heinäkuuta 1935 – 2. toukokuuta 2009"));
+  ASSERT_EQUALS(U"viidestä kymmeneen prosenttiyksikköä", verbalize("fi", U"5-10 %-yksikköä"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -228,10 +228,15 @@ inline const Readings kSymbols = {
 
 using ::verbalis::steps::Terms;
 
-// H Anang, H. Sulaiman, H SN Prana: a word of two letters or more after, which is a name, not an initial (H. W. Koch)
+// Nouns a letter labels, after which H is that letter: Grup H, Blok H, Vitamin H
+inline const std::unordered_set<std::u32string> kLabelWords = {U"grup", U"blok", U"vitamin", U"kelompok", U"huruf", U"kelas", U"tipe", U"gedung", U"ruang", U"zona", U"sektor", U"pasal", U"ayat", U"lantai", U"seri", U"pintu", U"jalur"};
+
+// H Anang, H. Sulaiman, H SN Prana: a word of two letters or more after, which is a name, not an initial (H. W. Koch),
+// nor after a noun the letter labels (Grup H Piala Dunia)
 inline bool before_full_name(const ::verbalis::text::Context& context) {
   std::u32string word = context.after();
-  return word.size() > 1 && ::verbalis::text::unicode::isupper(word[0]) && ::verbalis::text::unicode::isalpha(word[1]);
+  return word.size() > 1 && ::verbalis::text::unicode::isupper(word[0]) && ::verbalis::text::unicode::isalpha(word[1]) &&
+         !kLabelWords.contains(context.before());
 }
 
 inline const Terms kTerms = {

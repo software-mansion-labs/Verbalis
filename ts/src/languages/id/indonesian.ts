@@ -271,11 +271,16 @@ class Indonesian extends PatternLanguage {
     }
     // 14.30 only after pukul, before WIB, or in a span of such times: otherwise a number (14.300 is grouped)
     const context = match.context;
+    // s.d. reads sampai dengan, two words: 08.30 s.d. 12.30 WIB
+    const spelledBefore = context.before() === "dengan" && context.before(2) === "sampai";
+    const spelledAfter = toLower(context.after()) === "sampai" && toLower(context.after(2)) === "dengan";
     const cued =
       TIME_WORDS.has(context.before()) ||
       TIME_ZONES.has(toLower(context.after())) ||
       (RANGE_WORDS.has(context.before()) && isClock(context.before(2))) ||
-      (RANGE_WORDS.has(toLower(context.after())) && TIME_ZONES.has(toLower(context.after(3))));
+      (spelledBefore && isClock(context.before(3))) ||
+      ((RANGE_WORDS.has(toLower(context.after())) || spelledAfter) &&
+        TIME_ZONES.has(toLower(context.after(spelledAfter ? 4 : 3))));
     if (match.numbers.length === 2 && (!fitsClock(match) || (match.separator === "." && !cued))) {
       return undefined;
     }

@@ -4,7 +4,7 @@ import { type Context, wordsOf } from "../../text/context.ts";
 import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, str, toLower } from "../../text/strings.ts";
-import { isDigit, isUpper } from "../../text/unicode.ts";
+import { isDigit, isLower, isUpper } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
 
 // A noun's forms after a number, singular then plural, each in the order of Case, its gender, and whether it names
@@ -339,7 +339,11 @@ export const WEEKDAYS: ReadonlySet<string> = new Set([
 ]);
 
 // Time zones after a clock time: 12.37.26 UT
-export const TIME_ZONES: ReadonlySet<string> = new Set(["UT", "UTC", "SEČ", "SELČ"]);
+// Nouns of a citation, as terms read them, whose number is a label: odsek jeden, článok tri
+export const CITATION_NOUNS: ReadonlySet<string> = new Set(["odsek", "odseku", "článok", "článku", "bod", "bodu", "paragraf", "paragrafu"]);
+
+// With the first word terms read SEČ and SELČ with: 12.37.26 SEČ
+export const TIME_ZONES: ReadonlySet<string> = new Set(["UT", "UTC", "SEČ", "SELČ", "stredoeurópskeho"]);
 
 // Starts of words of odds and ratios, which make 2,5:1 a ratio (dve celé päť ku jednej) rather than a score
 export const RATIO_WORDS: Keys = ["kurz", "šanc", "pomer"];
@@ -775,6 +779,16 @@ const SAINT: readonly Reading[] = [
 ];
 
 // A text cut after a paragraph's number (§ 2 ods., § 19 zák.): the readers read the genitive (odseku, zákona)
+// A lettered item of a law: písm. a)
+function beforeItem(context: Context): boolean {
+  const tail = context.tail();
+  let letter = 0;
+  while (letter < tail.length && tail[letter] === " ") {
+    letter++;
+  }
+  return letter + 1 < tail.length && isLower(tail[letter]) && tail[letter + 1] === ")";
+}
+
 function cutAfterParagraph(context: Context): boolean {
   const number = context.before();
   return context.after() === "" && number !== "" && str(context.head()).endsWith(`§ ${number} `);
@@ -862,7 +876,7 @@ export const TERMS: Terms = {
       { words: "odsek", when: beforeNumber },
     ],
     "zák.": [{ words: "zákona", when: cutAfterParagraph }],
-    "písm.": [{ words: "písmeno", when: beforeName }],
+    "písm.": [{ words: "písmeno", when: beforeName }, { words: "písmeno", when: beforeItem }],
     "r.": [{ words: "roku", when: beforeNumber }],
     // After an ordinal: 19. stor.
     "stor.": centuryReadings(),

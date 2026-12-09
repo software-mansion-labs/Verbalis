@@ -583,11 +583,15 @@ function measuredAfter(tail: Text): boolean {
   if (end + 1 < tail.length && contains(".,ر", tail[end]) && isDigit(tail[end + 1])) {
     return true;
   }
-  if (end < tail.length && (tail[end] === "°" || tail[end] === "%")) {
+  // -5°C, -5 °C, -10 درجات مئوية
+  const mark = skipSpace(tail, end);
+  if (mark < tail.length && (tail[mark] === "°" || tail[mark] === "%")) {
     return true;
   }
   const words = wordsOf(tail.slice(end)).map((word) => str(word));
-  return words.length > 0 && (words[0] === "بالمائة" || words[0] === "بالمئة" || words[0] === "درجة");
+  return (
+    words.length > 0 && (words[0] === "بالمائة" || words[0] === "بالمئة" || words[0] === "درجة" || words[0] === "درجات")
+  );
 }
 
 // ص-1: a variable minus a number, which SignPattern leaves, as the hyphen touches the letter
@@ -731,7 +735,13 @@ class RangeStartPattern extends Pattern {
     ) {
       return undefined;
     }
+    // 2005-06, 1999-00: a season's short year follows the first; 2020-05 is no season (a year and month)
     const season = isYear(found.numbers[0]) && found.numbers[1].integer.length === 2;
+    const shortFirst = value(found.numbers[0]) % 100n;
+    const shortSecond = value(found.numbers[1]);
+    if (season && shortSecond !== shortFirst + 1n && !(shortFirst === 99n && shortSecond === 0n)) {
+      return undefined;
+    }
     found.span = { begin: position, end: season ? found.numbers[1].span.end : found.span.end };
     return RangeStartPattern.#within(text, found);
   }
@@ -959,7 +969,8 @@ class Arabic extends PatternLanguage {
     if (number.integer.length === 4 && n % 100n === 0n && n < 2000n) {
       return `القرن ${ordinal(Number(n / 100n) + 1, false, true)}`;
     }
-    if (number.integer.length !== 4 || n % 10n !== 0n || n % 100n < 20n) {
+    // The ordinals reach the ninety-ninth century: 9920s stays as written
+    if (number.integer.length !== 4 || n % 10n !== 0n || n % 100n < 20n || n / 100n + 1n > 99n) {
       return undefined;
     }
     const decade = DECADES[Number((n % 100n) / 10n)];
@@ -1178,13 +1189,12 @@ class Arabic extends PatternLanguage {
       return `ما بين ${genitive(this.readNumber(from, match))} و${genitive(this.readNumber(to, match))}`;
     }
     let words = `من ${genitive(this.readNumber(from, match))}${this.joiners().range}`;
+    const after = wordsOf(match.context.tail());
     if (match.span.end === to.span.end) {
       const first = value(from);
       const second = first - (first % 100n) + value(to);
-      return words + genitive(cardinal(second > first ? second : second + 100n));
-    }
-    const after = wordsOf(match.context.tail());
-    if (
+      words += genitive(cardinal(second > first ? second : second + 100n)); // 1999-00: into the next century
+    } else if (
       after.length > 1 &&
       from.integer.length <= 2 &&
       value(from) >= 1n &&
@@ -1428,8 +1438,10 @@ class Arabic extends PatternLanguage {
     }
     const out: string[] = [];
     for (const word of split(words, " ")) {
-      const conjunction = out.length > 0 && word.startsWith("و") && !word.startsWith("وال");
-      out.push(conjunction ? `وال${word.slice(1)}` : word);
+      // The و of واحد is its root, not and: الكيلومتر الواحد
+      const one = out.length > 0 && (word === "واحد" || word === "واحدة");
+      const conjunction = out.length > 0 && !one && word.startsWith("و") && !word.startsWith("وال");
+      out.push(conjunction ? `وال${word.slice(1)}` : one ? `ال${word}` : word);
     }
     return join(out);
   }

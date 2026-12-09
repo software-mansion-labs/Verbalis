@@ -43,6 +43,16 @@ export function beforeNumber(context: Context): boolean {
   return isDigitAfter(tail, skipSpace(tail, 0));
 }
 
+// A digit right before, possibly before a space: €5,-, 500 gr.
+export function afterDigit(context: Context): boolean {
+  const head = context.head();
+  let end = head.length;
+  while (end > 0 && head[end - 1] === " ") {
+    end--;
+  }
+  return end > 0 && isDigit(head[end - 1]);
+}
+
 // A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing
 // parenthesis before it, with a space on both sides or neither: B*256, 15*$50, 2 * (28 - 18); but not (*1954), nr *3450,
 // nor a list mark after a word (Breiðskífur * 1994)

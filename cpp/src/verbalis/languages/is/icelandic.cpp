@@ -163,8 +163,9 @@ std::u32string ordinal(uint64_t n, Case c, Gender g) {
   uint64_t r = n % 100;
   std::vector<std::u32string> parts;
   if (r == 0 && n > 0) {
-    if (n % 1000 == 0) {
-      return n == 1000 ? weak(U"þúsundast", c, g) : cardinal(n);
+    if (n % 1000 == 0 && n < 1000000) { // 2000.: tvö þúsundasta
+      std::u32string thousandth = weak(U"þúsundast", c, g);
+      return n == 1000 ? thousandth : cardinal(n / 1000, Case::NOMINATIVE, Gender::NEUTER) + U" " + thousandth;
     }
     uint64_t hundreds = n / 100 % 10;
     push_parts(parts, n - hundreds * 100, Case::NOMINATIVE, Gender::NEUTER);
@@ -373,7 +374,9 @@ Cues cues_of(const Match& match) {
   // object: kostar tvo dollara, er tvo metra langur.
   static const std::vector<Case> oblique = {Case::DATIVE, Case::ACCUSATIVE, Case::GENITIVE};
   static const std::vector<Case> plain = {Case::NOMINATIVE, Case::ACCUSATIVE, Case::DATIVE, Case::GENITIVE};
-  auto preposition = kPrepositions.find(before);
+  // Ég á 1 hest: á after a subject is the verb eiga, not the preposition
+  bool verb = before == U"á" && kSubjectPronouns.contains(match.context.before(2));
+  auto preposition = verb ? kPrepositions.end() : kPrepositions.find(before);
   bool either = preposition != kPrepositions.end() && kEitherCase.contains(before);
   auto first = [&](const std::vector<Case>& order, Case otherwise) {
     auto found = std::ranges::find_if(order, [&](Case c) { return (cases >> index(c)) & 1U; });
@@ -728,6 +731,20 @@ private:
 // ----- Language -----
 // --------------------
 
+// 12,000 dollara, $2,500: a comma grouping thousands, as in English (but 0,000 is a decimal)
+bool thousands_comma(const Number& number, const Match& match) {
+  return (number.fraction == U"000" || (number.fraction.size() == 3 && match.unit == U"$")) &&
+         number.decimal_mark == U',' && !number.integer.empty() && value(number) > 0;
+}
+
+// The whole number a thousands comma groups
+Number whole_of(Number number) {
+  number.integer += number.fraction;
+  number.fraction.clear();
+  number.grouped = true;
+  return number;
+}
+
 class Icelandic final : public PatternLanguage {
 public:
   Icelandic() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
@@ -754,14 +771,8 @@ public:
 protected:
   std::u32string read_number(const Number& number, const Match& match) const override {
     Cues cues = cues_of(match);
-    // 12,000 dollara, $2,500: a comma grouping thousands, as in English
-    if ((number.fraction == U"000" || (number.fraction.size() == 3 && match.unit == U"$")) &&
-        number.decimal_mark == U',' && !number.integer.empty()) {
-      Number whole = number;
-      whole.integer += whole.fraction;
-      whole.fraction.clear();
-      whole.grouped = true;
-      return read_number(whole, match);
+    if (thousands_comma(number, match)) {
+      return read_number(whole_of(number), match);
     }
     // 3,5: þrír komma fimm (milljarðar), both parts agreeing with the noun (um eina komma fjórar milljónir, tveir komma
     // tveir karlmenn); 1,05 and longer decimals digit by digit
@@ -815,8 +826,12 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 500-5500 kílómetra: a range of what a noun counts, not a phone
-    if (strings::contains(match.text, U'-') && noun_forms().contains(match.context.after())) {
+    // 500-5500 kílómetra, 500-1000 km, 500-1000 kr.: a range of what a noun or unit counts, not a phone
+    std::u32string after = match.context.after();
+    if (strings::contains(match.text, U'-') &&
+        (noun_forms().contains(after) || kUnits.contains(strings::to_lower(after)) ||
+         kUnits.contains(strings::to_lower(after) + U".") || kCurrencies.contains(after) ||
+         kCurrencies.contains(after + U"."))) {
       return std::nullopt;
     }
     // ISBN 0-00-219037-0: núll bandstrik núll núll bandstrik ...
@@ -868,7 +883,7 @@ protected:
     }
 
     // 1/5: einn fimmti, 2/5: tveir fimmtu; 24/7 and the like: tuttugu og fjórir deilt með sjö
-    if (a < b && b < 20) {
+    if (a >= 1 && a < b && b < 20) { // but 0/2: núll deilt með tvö
       return a == 1 ? cardinal(1, c, Gender::MASCULINE) + U" " + ordinal_word(b, c, Gender::MASCULINE) :
                       cardinal(a, c, Gender::MASCULINE) + U" " + std::u32string(kOrdinalStems[b]) + U"u";
     }
@@ -957,7 +972,9 @@ protected:
     // After a capitalized word and a space (not UTF-8.): a name, which a small number is the regnal number of
     std::u32string_view before = match.context.head();
     auto head = words_of(before);
-    bool name = !head.empty() && capitalized(head.back()) && before.ends_with(U' ') && n < 30;
+    // but a heading's number: Kafli 2. (kafli tvö)
+    bool name = !head.empty() && capitalized(head.back()) && before.ends_with(U' ') && n < 30 &&
+                !kRomanCues.before.contains(strings::to_lower(stripped(head.back())));
     if (next.empty() || strings::contains(kPunctuation, next[0])) {
       return name ? std::optional(regnal(match, n)) : std::nullopt;
     }
@@ -1021,7 +1038,8 @@ protected:
       auto head_words = words_of(head);
       bool title = !head_words.empty() && head.ends_with(U' ') && capitalized(head_words.back()) &&
                    unicode::isalpha(head_words.back().back()) &&
-                   match.numbers[0].span.end - match.numbers[0].span.begin > 1 && !tail.starts_with(U'.');
+                   match.numbers[0].span.end - match.numbers[0].span.begin > 1 && !tail.starts_with(U'.') &&
+                   match.text.find_first_not_of(U"IVX") == std::u32string_view::npos; // not DC, XL, CV
       return title ? std::optional(cardinal(n)) : std::nullopt;
     }
     return *role == RomanRole::NAME ? regnal(match, n) : cardinal(n); // Kristján níundi, kafli þrjú
@@ -1144,7 +1162,9 @@ private:
 
   // A number and the noun it counts, in the noun's gender and a case: tveir kílómetrar, einni krónu
   std::u32string with_noun(const Number& number, const Match& match, const Noun& noun, Case c) const {
-    bool one = number.fraction.empty() && singular(value(number));
+    // $1,001: one thousand and one, which takes the singular
+    Number whole = thousands_comma(number, match) ? whole_of(number) : number;
+    bool one = whole.fraction.empty() && singular(value(whole));
     return read_number(number, match) + U" " + form(noun, c, one);
   }
 };

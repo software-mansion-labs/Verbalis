@@ -226,8 +226,20 @@ function equalsWord(context: Context): boolean {
   const last = head[head.length - 1];
   const opening = head.lastIndexOf("=");
   const closing = opening > 0 && head[opening - 1] === ")" && !head.slice(opening).some((c) => c === "、" || c === "。");
+  // 5 - 3 = 2, 1 - 2 = -1: numbers on both sides, maybe spaced, the right one maybe negative
+  let left = head.length - 1;
+  while (left >= 0 && head[left] === " ") {
+    left--;
+  }
+  let right = 0;
+  while (right < tail.length && tail[right] === " ") {
+    right++;
+  }
+  const numbers =
+    left >= 0 && right < tail.length && isDigit(head[left]) &&
+    (isDigit(tail[right]) || (tail[right] === "-" && isDigit(tail[right + 1])));
   return head.length > 0 && tail.length > 0 && last !== ")" && !closing && !(katakana(last) && katakana(tail[0])) &&
-    !(isDigit(last) && isDigit(tail[0])) && tail[0] !== "約";
+    !numbers && tail[0] !== "約";
 }
 
 export const SYMBOLS: Readings = {

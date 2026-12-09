@@ -39,6 +39,7 @@ std::optional<std::u32string> read(const std::vector<Reading>& readings, const C
 
 bool after_name(const Context& context);    // Two letters right before, maybe then digits: Google+, LAB4+
 bool before_number(const Context& context); // A digit right after, possibly after a space: nr 5, nr5
+bool after_digit(const Context& context);   // A digit right before, possibly before a space: €5,-, 500 gr.
 bool before_name(const Context& context);   // A capitalized word after: St. Louis
 
 // A number after a comparison or approximation sign, maybe after a currency sign: p<0.05, ~$145, (< 60%).

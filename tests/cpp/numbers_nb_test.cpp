@@ -32,4 +32,16 @@ REGISTER_TEST(numbers_nb_test) {
   return true;
 }
 
+// The review of #13: each reading it found wrong, as now read
+REGISTER_TEST(numbers_nb_review_test) {
+  ASSERT_EQUALS(U"Washington DC", verbalize("nb", U"Washington DC"));
+  ASSERT_EQUALS(U"Over tretten tusen tre hundre mennesker", verbalize("nb", U"Over 13300 mennesker"));
+  ASSERT_EQUALS(U"Han var borte i to til tre uker.", verbalize("nb", U"Han var borte i 2-3 uker."));
+  ASSERT_EQUALS(U"Hun var den tusende kunden i dag.", verbalize("nb", U"Hun var den 1000. kunden i dag."));
+  ASSERT_EQUALS(U"ett minutt og ett pund", verbalize("nb", U"1 min og £1"));
+  ASSERT_EQUALS(U"Det koster to hundre og førtini kroner.", verbalize("nb", U"Det koster kr 249,-."));
+  ASSERT_EQUALS(U"gårdsnummer to skråstrek fem", verbalize("nb", U"gnr 2/5"));
+  return true;
+}
+
 } // namespace verbalis::test
