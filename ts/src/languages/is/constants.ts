@@ -114,7 +114,6 @@ export const MILLIARD: Noun = { gender: Gender.MASCULINE, forms: ["milljarður",
 // number's form (tveimur dögum, þrjár vikur)
 export const NOUNS: readonly Noun[] = [
   // nouns from is.jsonl: begin
-  { gender: Gender.MASCULINE, forms: ["bandaríkjadalur", "bandaríkjadals", "bandaríkjadal", "bandaríkjadal", "bandaríkjadalir", "bandaríkjadala", "bandaríkjadölum", "bandaríkjadali"] },
   { gender: Gender.MASCULINE, forms: ["biti", "bita", "bita", "bita", "bitar", "bita", "bitum", "bita"] },
   { gender: Gender.MASCULINE, forms: ["bær", "bæjar", "bæ", "bæ", "bæir", "bæja", "bæjum", "bæi"] },
   { gender: Gender.MASCULINE, forms: ["bíll", "bíls", "bíl", "bíl", "bílar", "bíla", "bílum", "bíla"] },
@@ -145,7 +144,6 @@ export const NOUNS: readonly Noun[] = [
   { gender: Gender.MASCULINE, forms: ["lögreglumaður", "lögreglumanns", "lögreglumanni", "lögreglumann", "lögreglumenn", "lögreglumanna", "lögreglumönnum", "lögreglumenn"] },
   { gender: Gender.MASCULINE, forms: ["maður", "manns", "manni", "mann", "menn", "manna", "mönnum", "menn"] },
   { gender: Gender.MASCULINE, forms: ["meðlimur", "meðlims", "meðlim", "meðlim", "meðlimir", "meðlima", "meðlimum", "meðlimi"] },
-  { gender: Gender.MASCULINE, forms: ["millimetri", "millimetra", "millimetra", "millimetra", "millimetrar", "millimetra", "millimetrum", "millimetra"] },
   { gender: Gender.MASCULINE, forms: ["miðill", "miðils", "miðli", "miðil", "miðlar", "miðla", "miðlum", "miðla"] },
   { gender: Gender.MASCULINE, forms: ["mánuður", "mánaðar", "mánuði", "mánuð", "mánuðir", "mánaða", "mánuðum", "mánuði"] },
   { gender: Gender.MASCULINE, forms: ["nemandi", "nemanda", "nemanda", "nemanda", "nemendur", "nemenda", "nemendum", "nemendur"] },
@@ -179,7 +177,6 @@ export const NOUNS: readonly Noun[] = [
   { gender: Gender.FEMININE, forms: ["flugvél", "flugvélar", "flugvél", "flugvél", "flugvélar", "flugvéla", "flugvélum", "flugvélar"] },
   { gender: Gender.FEMININE, forms: ["grein", "greinar", "grein", "grein", "greinar", "greina", "greinum", "greinar"] },
   { gender: Gender.FEMININE, forms: ["gröf", "grafar", "gröf", "gröf", "grafir", "grafa", "gröfum", "grafir"] },
-  { gender: Gender.FEMININE, forms: ["hola", "holu", "holu", "holu", "holur", "holna", "holum", "holur"] },
   { gender: Gender.FEMININE, forms: ["hæð", "hæðar", "hæð", "hæð", "hæðir", "hæða", "hæðum", "hæðir"] },
   { gender: Gender.FEMININE, forms: ["jörð", "jarðar", "jörðu", "jörð", "jarðir", "jarða", "jörðum", "jarðir"] },
   { gender: Gender.FEMININE, forms: ["klukka", "klukku", "klukku", "klukku", "klukkur", "klukkna", "klukkum", "klukkur"] },

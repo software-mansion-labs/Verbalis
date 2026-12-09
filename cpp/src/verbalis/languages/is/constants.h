@@ -129,7 +129,6 @@ inline constexpr Noun kMilliard = {MASCULINE, {U"milljarður", U"milljarðs", U"
 // number's form (tveimur dögum, þrjár vikur)
 inline const std::vector<Noun> kNouns = {
   // nouns from is.jsonl: begin
-  {MASCULINE, {U"bandaríkjadalur", U"bandaríkjadals", U"bandaríkjadal", U"bandaríkjadal", U"bandaríkjadalir", U"bandaríkjadala", U"bandaríkjadölum", U"bandaríkjadali"}},
   {MASCULINE, {U"biti", U"bita", U"bita", U"bita", U"bitar", U"bita", U"bitum", U"bita"}},
   {MASCULINE, {U"bær", U"bæjar", U"bæ", U"bæ", U"bæir", U"bæja", U"bæjum", U"bæi"}},
   {MASCULINE, {U"bíll", U"bíls", U"bíl", U"bíl", U"bílar", U"bíla", U"bílum", U"bíla"}},
@@ -160,7 +159,6 @@ inline const std::vector<Noun> kNouns = {
   {MASCULINE, {U"lögreglumaður", U"lögreglumanns", U"lögreglumanni", U"lögreglumann", U"lögreglumenn", U"lögreglumanna", U"lögreglumönnum", U"lögreglumenn"}},
   {MASCULINE, {U"maður", U"manns", U"manni", U"mann", U"menn", U"manna", U"mönnum", U"menn"}},
   {MASCULINE, {U"meðlimur", U"meðlims", U"meðlim", U"meðlim", U"meðlimir", U"meðlima", U"meðlimum", U"meðlimi"}},
-  {MASCULINE, {U"millimetri", U"millimetra", U"millimetra", U"millimetra", U"millimetrar", U"millimetra", U"millimetrum", U"millimetra"}},
   {MASCULINE, {U"miðill", U"miðils", U"miðli", U"miðil", U"miðlar", U"miðla", U"miðlum", U"miðla"}},
   {MASCULINE, {U"mánuður", U"mánaðar", U"mánuði", U"mánuð", U"mánuðir", U"mánaða", U"mánuðum", U"mánuði"}},
   {MASCULINE, {U"nemandi", U"nemanda", U"nemanda", U"nemanda", U"nemendur", U"nemenda", U"nemendum", U"nemendur"}},
@@ -194,7 +192,6 @@ inline const std::vector<Noun> kNouns = {
   {FEMININE, {U"flugvél", U"flugvélar", U"flugvél", U"flugvél", U"flugvélar", U"flugvéla", U"flugvélum", U"flugvélar"}},
   {FEMININE, {U"grein", U"greinar", U"grein", U"grein", U"greinar", U"greina", U"greinum", U"greinar"}},
   {FEMININE, {U"gröf", U"grafar", U"gröf", U"gröf", U"grafir", U"grafa", U"gröfum", U"grafir"}},
-  {FEMININE, {U"hola", U"holu", U"holu", U"holu", U"holur", U"holna", U"holum", U"holur"}},
   {FEMININE, {U"hæð", U"hæðar", U"hæð", U"hæð", U"hæðir", U"hæða", U"hæðum", U"hæðir"}},
   {FEMININE, {U"jörð", U"jarðar", U"jörðu", U"jörð", U"jarðir", U"jarða", U"jörðum", U"jarðir"}},
   {FEMININE, {U"klukka", U"klukku", U"klukku", U"klukku", U"klukkur", U"klukkna", U"klukkum", U"klukkur"}},

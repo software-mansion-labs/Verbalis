@@ -4,6 +4,9 @@
 namespace verbalis::test {
 
 REGISTER_TEST(numbers_cs_test) {
+  // A number agrees with a noun the table lists
+  ASSERT_EQUALS(U"Mám dvě sestry a jednoho syna. Má jednu sestru.",
+                verbalize("cs", U"Mám 2 sestry a 1 syna. Má 1 sestru."));
   ASSERT_EQUALS(U"Narodil se v roce devatenáct set osmdesát pět, prvního ledna ve čtrnáct třicet.",
                 verbalize("cs", U"Narodil se v roce 1985, 1. ledna ve 14:30.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Ve třinácté minutě, ve čtyřicátém osmém kole, z jedenáctého století a v devadesátých letech.",
