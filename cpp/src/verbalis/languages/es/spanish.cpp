@@ -7,9 +7,9 @@
 #include <verbalis/text/unicode.h>
 
 #include <algorithm>
-#include <iterator>
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -652,6 +652,16 @@ protected:
   std::optional<std::u32string> read_phone(const Match& match) const override {
     // 600 123 456 is a count, unless a word says it is a phone number
     if (match.kind == Kind::PHONE && match.separator == U' ' && !kPhoneWords.contains(match.context.before())) {
+      return std::nullopt;
+    }
+    // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number
+    std::u32string next = match.context.after(), lower = strings::to_lower(next);
+    auto names = [&](const auto& table) {
+      return std::ranges::any_of(table, [&](const auto& entry) {
+        return entry.first == next || entry.second.one == lower || entry.second.many == lower;
+      });
+    };
+    if (match.numbers.size() == 2 && strings::contains(match.text, U'-') && (names(kCurrencies) || names(kUnits))) {
       return std::nullopt;
     }
     // 1990-2000 is a range of years

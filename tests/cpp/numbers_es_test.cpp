@@ -6,6 +6,9 @@ namespace verbalis::test {
 // Spanish readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_es_test) {
   // Review of #12: DC is no numeral, 6s after a name is a letter, a range of grouped numbers
+  ASSERT_EQUALS(
+      U"Entre mil quinientos a dos mil quinientos euros, pero llame al uno dos tres cuatro cinco seis siete ocho.",
+      verbalize("es", U"Entre 1500-2500 euros, pero llame al 1234-5678."));
   ASSERT_EQUALS(U"En Washington DC compré un iPhone seis ese, los sietes y los seis, para mil a dos mil personas.",
                 verbalize("es", U"En Washington DC compré un iPhone 6s, los 7s y los 6s, para 1.000-2.000 personas."));
 

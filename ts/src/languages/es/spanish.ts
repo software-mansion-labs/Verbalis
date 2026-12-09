@@ -775,6 +775,14 @@ class Spanish extends PatternLanguage {
     if (match.kind === Kind.PHONE && match.separator === " " && !PHONE_WORDS.has(match.context.before())) {
       return undefined;
     }
+    // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number
+    const next = match.context.after();
+    const lower = toLower(next);
+    const names = (table: Readonly<Record<string, Forms>>): boolean =>
+      Object.entries(table).some(([key, forms]) => key === next || forms.one === lower || forms.many === lower);
+    if (match.numbers.length === 2 && match.text.includes("-") && (names(CURRENCIES) || names(UNITS))) {
+      return undefined;
+    }
     // 1990-2000 is a range of years
     const year = (n: Numeral): boolean => isYearValue(value(n));
     if (match.numbers.length === 2 && year(match.numbers[0]) && year(match.numbers[1])) {
