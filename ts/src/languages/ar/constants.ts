@@ -3,7 +3,7 @@ import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import { beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterDigit, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { isAlpha, isDigit } from "../../text/unicode.ts";
 import type { Joiners } from "../grammar.ts";
 
@@ -666,8 +666,9 @@ function afterDegree(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "م": [{ words: "مئوية", when: afterDegree }],
-    "ق.م": ["قبل الميلاد"],
-    "ق. م": ["قبل الميلاد"],
+    // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
+    "ق.م": [{ words: "قبل الميلاد", when: afterDigit }, "قبل الميلاد"],
+    "ق. م": [{ words: "قبل الميلاد", when: afterDigit }, "قبل الميلاد"],
     "ق.": [{ words: "قبل الميلاد", when: afterYear }],
     "ص.ب": ["صندوق بريد"],
     "د.": [

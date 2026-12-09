@@ -15,7 +15,13 @@ using numbers::code_parts;
 namespace unicode = text::unicode;
 
 PatternLanguage::PatternLanguage(Tables tables, const Notation& notation, Joiners joiners)
-    : Language(tables), joiners_(std::move(joiners)), per_(notation.per) {
+    : Language([&] {
+        tables.units = &notation.units; // The notations are the languages' constants, which outlive them
+        tables.per = &notation.per;
+        return tables;
+      }()),
+      joiners_(std::move(joiners)),
+      per_(notation.per) {
   for (auto& pattern : numbers::generic_patterns(notation)) {
     patterns_.push_back({std::move(pattern), true});
   }

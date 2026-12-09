@@ -56,6 +56,8 @@ public:
     if (options.terms && (tables.terms || !abbreviations.empty())) {
       steps::Terms terms = tables.terms ? *tables.terms : steps::Terms{};
       terms.abbreviations = merged(&terms.abbreviations, abbreviations);
+      terms.units = tables.units;
+      terms.per = tables.per;
       terms_.emplace(std::move(terms));
     }
     Readings symbol_words = readings_of(options.symbol_words);

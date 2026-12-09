@@ -24,6 +24,11 @@ REGISTER_TEST(terms_address_test) {
 }
 
 REGISTER_TEST(terms_abbreviation_test) {
+  // A unit after a number or a slash is the numbers step's, unless a reading for its context claims it
+  ASSERT_EQUALS(U"tien euro per vierkante meter", verbalize("nl", U"10 €/m²"));
+  ASSERT_EQUALS(U"un metru pătrat", verbalize("ro", U"1 m²"));
+  ASSERT_EQUALS(U"tolv kroner per styk.", verbalize("da", U"12 kr./stk."));
+  ASSERT_EQUALS(U"four hundred eight West Alexander Avenue", verbalize("en-us", U"408 W Alexander Avenue"));
 
   // Readings by context: before a number, before a name
   ASSERT_EQUALS(U"See page 12 and chapter 3, not p. a.",

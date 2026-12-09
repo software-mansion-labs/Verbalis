@@ -679,6 +679,8 @@ using ::verbalis::steps::Terms;
 using ::verbalis::text::Context;
 
 // A year right before, of three digits or more, not the minutes ق. also shortens: 4500 ق., 8500-4500 ق.
+using ::verbalis::text::after_digit; // After any number: 71 ق.م
+
 inline bool after_year(const Context& context) {
   std::u32string before = context.before();
   size_t start = before.size();
@@ -707,8 +709,9 @@ inline bool after_degree(const Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     {U"م", {{U"مئوية", after_degree}}},
-    {U"ق.م", {U"قبل الميلاد"}},
-    {U"ق. م", {U"قبل الميلاد"}},
+    // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
+    {U"ق.م", {{U"قبل الميلاد", after_digit}, {U"قبل الميلاد"}}},
+    {U"ق. م", {{U"قبل الميلاد", after_digit}, {U"قبل الميلاد"}}},
     {U"ق.", {{U"قبل الميلاد", after_year}}},
     {U"ص.ب", {U"صندوق بريد"}},
     {U"د.", {{U"الدكتورة", after_feminine_verb}, {U"الدكتور", before_name_word}}},

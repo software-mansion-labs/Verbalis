@@ -7,7 +7,7 @@ import type { Terms } from "../steps/terms.ts";
 import { Context } from "../text/context.ts";
 import { Document } from "../text/document.ts";
 import type { Readings } from "../text/readings.ts";
-import { digitsEnd, join, skipSpace } from "../text/scan.ts";
+import { digitsEnd, join, skipSpace, type Keys } from "../text/scan.ts";
 import { split, str } from "../text/strings.ts";
 import { isAlpha, isDigit } from "../text/unicode.ts";
 import { Prime, type Joiners } from "./grammar.ts";
@@ -17,6 +17,8 @@ export interface Tables {
   readonly characters?: Characters; // Its character classes, if not the default ones
   readonly terms?: Terms; // Its abbreviations and web words, if any
   readonly symbols?: Readings; // Its symbol words, if any
+  readonly units?: Keys; // The units its numbers step reads, which terms leave to it
+  readonly per?: Readonly<Record<string, string>>; // And its per-units
 }
 
 declare const opaque: unique symbol;
@@ -58,7 +60,7 @@ export abstract class PatternLanguage extends Language {
   readonly #per: Readonly<Record<string, string>>; // Notation.per
 
   protected constructor(tables: Tables, notation: Notation, joiners: Joiners) {
-    super(tables);
+    super({ ...tables, units: notation.units, per: notation.per });
     this.#joiners = joiners;
     this.#per = notation.per;
     for (const pattern of genericPatterns(notation)) {

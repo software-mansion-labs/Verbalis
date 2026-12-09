@@ -46,6 +46,10 @@ struct Terms {
   WebWords web;
   // Abbreviations whose dot may also close a sentence before a capital: etc. The, 1st St. About
   std::unordered_set<std::u32string> closing{};
+  // The units the numbers step reads, and its per-units: an abbreviation among them stays as written after a number or
+  // a slash (1 m², 10 €/m², 12 kr./stk.), for the numbers step to read with its number
+  const Keys* units = nullptr;
+  const std::unordered_map<std::u32string, std::u32string>* per = nullptr;
 };
 
 /**

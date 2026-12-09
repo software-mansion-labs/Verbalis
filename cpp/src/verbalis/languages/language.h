@@ -33,6 +33,8 @@ public:
     const Characters* characters = nullptr; // Its character classes, if not the default ones
     const Terms* terms = nullptr;           // Its abbreviations and web words, if any
     const Readings* symbols = nullptr;      // Its symbol words, if any
+    const text::Keys* units = nullptr;      // The units its numbers step reads, which terms leave to it
+    const std::unordered_map<std::u32string, std::u32string>* per = nullptr; // And its per-units
   };
 
   virtual ~Language() = default;
