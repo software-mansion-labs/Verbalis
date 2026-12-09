@@ -75,6 +75,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kUnits = {
   {U"ha", U"hektare"},          {U"kg", U"kilogram"},        {U"Kg", U"kilogram"},       {U"Gr", U"gram"},        {U"g", U"gram"},            {U"gr", U"gram"},
   {U"mg", U"miligram"},         {U"l", U"liter"},            {U"L", U"liter"},           {U"ml", U"mililiter"},
   {U"°C", U"derajat Celsius"},  {U"° C", U"derajat Celsius"}, {U"℃", U"derajat Celsius"}, {U"°", U"derajat"},
+  {U"s", U"detik"}, {U"h", U"jam"}, {U"min", U"menit"},
   {U"°F", U"derajat Fahrenheit"}, {U"° F", U"derajat Fahrenheit"}, {U"℉", U"derajat Fahrenheit"},
   {U"km/jam", U"kilometer per jam"}, {U"km/h", U"kilometer per jam"}, {U"mph", U"mil per jam"},
   {U"W", U"watt"},              {U"kW", U"kilowatt"},        {U"MW", U"megawatt"},       {U"GW", U"gigawatt"},
@@ -168,7 +169,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/4, 3 1/2, 4,5/5
@@ -205,6 +206,7 @@ inline bool after_measure(const ::verbalis::text::Context& context) {
 }
 
 inline const Readings kSymbols = {
+  {U"§§", {U"pasal"}},
   {U"&", {U"dan"}},      {U"€", {U"euro"}},      {U"$", {U"dolar"}},     {U"£", {U"pound sterling"}},
   {U"+", {U"plus"}},     {U"=", {U"sama dengan"}}, {U"@", {U"et"}},      {U"%", {U"persen"}},
   {U"°", {U"derajat"}},  {U"#", {U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},

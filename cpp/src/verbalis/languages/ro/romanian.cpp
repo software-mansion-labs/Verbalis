@@ -275,6 +275,8 @@ class Romanian final : public PatternLanguage {
 public:
   Romanian() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<CoordinatePattern>());
     for (const auto& format : kPhoneFormats) {
@@ -343,6 +345,8 @@ protected:
     bool noun = !next.empty() && unicode::islower(next[0]) && kNouns.contains(normalized(next));
     return read_number(number, match) + (takes_de(*n) && noun && !year ? U" de" : U"");
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 14.04.2022: paisprezece aprilie două mii douăzeci și doi; 1.12.1918: întâi decembrie
@@ -506,7 +510,9 @@ protected:
     if (match.unit == U"s" && match.context.tail().starts_with(U'-')) {
       return std::nullopt; // 1844 s-au: the pronoun s- (se) before a verb, not seconds
     }
-    return counted(number, match, kUnits.at(std::u32string(match.unit)));
+    std::u32string words = counted(number, match, kUnits.at(std::u32string(match.unit)));
+    // 5x: de cinci ori, but o dată
+    return match.unit == U"x" && !words.starts_with(U"o ") ? U"de " + words : words;
   }
 
   std::optional<std::u32string> read_coordinate(const Match& match) const override {

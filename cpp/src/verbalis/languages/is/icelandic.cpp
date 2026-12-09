@@ -507,37 +507,6 @@ public:
   }
 };
 
-// 3.-4., 17. - 18.: a range of two ordinals, read with "til"
-class OrdinalRangePattern : public Pattern {
-public:
-  OrdinalRangePattern() : Pattern(Kind::ORDINAL) {}
-
-  std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    size_t dot = digits_end(text, position);
-    if (!is_clear_before(text, position) || dot == position || dot - position > 2 || dot >= text.size() ||
-        text[dot] != U'.') {
-      return std::nullopt;
-    }
-    // Normalize leaves a dash after a dot spaced: 17.–18. is 17. - 18. here
-    size_t second = dot + 1;
-    for (std::u32string_view part : {U" ", U"-", U" "}) {
-      if (std::u32string_view(text).substr(second).starts_with(part)) {
-        second += part.size();
-      } else if (part == U"-") {
-        return std::nullopt;
-      }
-    }
-    size_t end = digits_end(text, second);
-    if (end == second || end - second > 2 || end >= text.size() || text[end] != U'.') {
-      return std::nullopt;
-    }
-    return Match{.kind = Kind::ORDINAL,
-                 .span = {position, end + 1},
-                 .numbers = {digits_at(text, position), digits_at(text, second)},
-                 .suffix = U"."};
-  }
-};
-
 // ISBN 0-00-219037-0: groups of digits after ISBN, read digit by digit as a phone is
 class IsbnPattern : public Pattern {
 public:
@@ -750,6 +719,8 @@ public:
   Icelandic() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<IsbnPattern>());
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
@@ -809,6 +780,8 @@ protected:
     auto n = code_value(text, 4);
     return n ? cardinal(*n) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17.06.1944: sautjánda júní nítján hundruð fjörutíu og fjögur
@@ -947,6 +920,8 @@ protected:
     auto words = ordinal_of(match);
     return words && !rest.empty() && unicode::isalpha(rest[0]) ? *words + U" " : words;
   }
+
+  std::optional<std::u32string> read_ordinal_range(const Match& match) const override { return read_ordinal(match); }
 
   std::optional<std::u32string> ordinal_of(const Match& match) const {
     uint64_t n = value(match.numbers[0]);

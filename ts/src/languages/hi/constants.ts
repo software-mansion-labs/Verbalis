@@ -87,6 +87,7 @@ const SCALES: Keys = ["हज़ार", "लाख", "करोड़", "अर
 
 // Units, invariable like the currencies: 5 km, 5 किमी -> पाँच किलोमीटर
 export const UNITS: Readonly<Record<string, string>> = {
+  "s": "सेकंड", "h": "घंटे",
   "km": "किलोमीटर",       "किमी": "किलोमीटर",     "m": "मीटर",             "cm": "सेंटीमीटर",
   "सेमी": "सेंटीमीटर",     "mm": "मिलीमीटर",       "मिमी": "मिलीमीटर",       "km²": "वर्ग किलोमीटर",
   "m²": "वर्ग मीटर",       "kg": "किलोग्राम",       "किग्रा": "किलोग्राम",     "g": "ग्राम",
@@ -157,7 +158,8 @@ export const ORDINAL_SUFFIXES: ReadonlyMap<string, number> = new Map([
 // --- Notation: how numbers are written ---
 export const NOTATION = notation({
   groupSeparators: ",", decimalSeparators: ".", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
-  scales: SCALES, units: keysOf(UNITS), fractions: true,
+  scales: SCALES, units: keysOf(UNITS), fractions: true, shortSeasons: true,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -167,10 +169,12 @@ export const JOINERS: Joiners = {
 };
 
 // 27.03.2026, 27-03-2026: the year has four digits. Without it (06-05), the reading decides.
-export const DATE_FORMAT = dateFormat({ separators: ".-/", yearRequired: false, shortYear: false });
+// (not after a hyphen: the 05-12 of 2020-05-12 is the month and day of an ISO date)
+export const DATE_FORMAT = dateFormat({ separators: ".-/", boundaries: ".,/-", yearRequired: false, shortYear: false });
 
 // TODO: not verified against a reference verbalizer yet
 export const SYMBOLS: Readings = {
+  "§§": ["धाराएँ"], "§": ["धारा"],
   "&": ["एंड"],       "+": ["प्लस"],     "=": ["बराबर"],    "%": ["प्रतिशत"],  "@": ["एट"],
   "±": ["प्लस माइनस"], "°": ["डिग्री"],    "$": ["डॉलर"],     "€": ["यूरो"],      "£": ["पाउंड"],    "₹": ["रुपये"],
 };
@@ -297,6 +301,7 @@ function beforeName(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "नंबर", when: beforeNumber }],
     // Titles before a name: डॉ. अमित -> डॉक्टर अमित
     "डॉ.": ["डॉक्टर"],
     "डॉ0": ["डॉक्टर"],

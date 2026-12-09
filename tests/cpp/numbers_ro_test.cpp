@@ -4,6 +4,7 @@
 namespace verbalis::test {
 
 REGISTER_TEST(numbers_ro_test) {
+  ASSERT_EQUALS(U"de cinci ori mai rapid, o dată", verbalize("ro", U"5x mai rapid, 1x"));
   ASSERT_EQUALS(
       U"Pe întâi iunie două mii douăzeci și patru, la ora paisprezece și treizeci, a costat doisprezece lei și "
       U"cincizeci de bani, iar un an are două luni libere și douăzeci și două de zile.",

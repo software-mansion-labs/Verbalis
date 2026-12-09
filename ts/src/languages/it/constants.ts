@@ -44,6 +44,8 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 
 // A singular ending in -a is feminine: una tonnellata, un'ora
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "volta", many: "volte" },
+  "s": { one: "secondo", many: "secondi" },
   "″": { one: "pollice", many: "pollici" },
   "km": { one: "chilometro", many: "chilometri" },          "m": { one: "metro", many: "metri" },
   "cm": { one: "centimetro", many: "centimetri" },          "mm": { one: "millimetro", many: "millimetri" },
@@ -242,7 +244,8 @@ export const PER: Readonly<Record<string, string>> = {
 
 export const NOTATION = notation({
   groupSeparators: ".'’", decimalSeparators: ",.", timeSeparators: ":.",
-  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -296,6 +299,7 @@ export const AGE_SUFFIXES: Keys = ["enne", "enni"];
 
 // "&" reads as "e", in names too: Gratta&Vinci, H&M
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafi"],
   "&": ["e"],       "+": ["più"],     "=": ["uguale a"],    "@": ["chiocciola"], "%": ["per cento"],
   "°": ["gradi"],   "#": ["hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
   "×": ["per"],     "€": ["euro"],    "$": ["dollari"],     "£": ["sterline"],   "§": ["paragrafo"],
@@ -311,6 +315,8 @@ export const SYMBOLS: Readings = {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": ["contro"],
+    "No.": [{ words: "numero", when: beforeNumber }],
     // Before a number only: n. 5
     "n.": [{ words: "numero", when: beforeNumber }],
     "N.": [{ words: "numero", when: beforeNumber }],
@@ -328,6 +334,7 @@ export const TERMS: Terms = {
     "pag.": [{ words: "pagina", when: beforeNumber }],
     "cap.": [{ words: "capitolo", when: beforeNumber }],
     "§": [{ words: "paragrafo", when: beforeNumber }],
+    "§§": [{ words: "paragrafi", when: beforeNumber }],
     "pp.": [{ words: "pagine", when: beforeNumber }],
     "fig.": [{ words: "figura", when: beforeNumber }],
     "Fig.": [{ words: "figura", when: beforeNumber }],

@@ -44,4 +44,10 @@ REGISTER_TEST(numbers_tr_review_test) {
   return true;
 }
 
+// Letters that look like Roman numerals stay letters: Washington DC, Size XL; GTA VI is a number
+REGISTER_TEST(numbers_tr_roman_letters_test) {
+  ASSERT_EQUALS(U"Washington DC, Size XL, GTA altı", verbalize("tr", U"Washington DC, Size XL, GTA VI"));
+  return true;
+}
+
 } // namespace verbalis::test

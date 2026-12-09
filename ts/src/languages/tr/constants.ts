@@ -41,6 +41,8 @@ export const SCALES: Readonly<Record<string, string>> = {
 
 // Units: singular after any number, as every Turkish noun
 export const UNITS: Readonly<Record<string, string>> = {
+  "x": "kat",
+  "s": "saniye", "h": "saat", "min": "dakika",
   "km": "kilometre",     "m": "metre",           "cm": "santimetre",     "mm": "milimetre",
   "m²": "metrekare",     "m2": "metrekare",      "km²": "kilometrekare", "km2": "kilometrekare",
   "m³": "metreküp",      "m3": "metreküp",       "ha": "hektar",         "kg": "kilogram",
@@ -113,8 +115,9 @@ export const PER: Readonly<Record<string, string>> = { "kg": "bölü kilogram" }
 
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.",
-  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
+  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true,
   per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,
@@ -125,6 +128,7 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragraflar"],
   "&": ["ve"],       "€": ["avro"],     "$": ["dolar"],    "£": ["sterlin"], "₺": ["lira"],
   "+": ["artı"],     "=": ["eşittir"],  "@": ["et"],       "%": ["yüzde"],   "°": ["derece"],   "°C": ["derece"],
   "#": ["diyez"],    "²": ["kare"],     "π": ["pi"],       "×": ["çarpı"],   "½": ["yarım"],

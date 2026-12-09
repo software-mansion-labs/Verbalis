@@ -114,6 +114,9 @@ const MILLILITRE = noun("مليلتر", "مليلتران", "مليلترات", 
 const MERCURY = noun("مليمتر زئبق", "مليمتر زئبق", "مليمتر زئبق", "مليمتر زئبق");
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": noun("مرة", "مرتان", "مرات", "مرة", true),
+  "s": noun("ثانية", "ثانيتان", "ثوان", "ثانية", true), "h": noun("ساعة", "ساعتان", "ساعات", "ساعة", true),
+  "min": noun("دقيقة", "دقيقتان", "دقائق", "دقيقة", true),
   "كم": KILOMETRE,         "كلم": KILOMETRE,         "km": KILOMETRE,
   "م": METRE,              "m": METRE,
   "سم": CENTIMETRE,        "cm": CENTIMETRE,
@@ -597,6 +600,7 @@ export const DATE_FORMAT = dateFormat({ separators: "/-.", boundaries: ".,/-", s
 export const NOTATION = notation({
   groupSeparators: ".,،", decimalSeparators: ".,،", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
   scales: keysOf(SCALES), units: [...keysOf(UNITS), "هـ", "ه", "ق.", "ق.م"], fractions: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4.5/5
@@ -624,6 +628,7 @@ function beforeHijriDashYear(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  "§§": ["الفقرات"], "§": ["الفقرة"],
   "&": ["و"],          "€": ["يورو"],      "$": ["دولار"],     "£": ["جنيه إسترليني"],
   "+": ["زائد"],       "=": ["يساوي"],     "@": ["آت"],        "%": ["في المائة"],
   "°": ["درجة"],       "×": ["ضرب"],       "±": ["زائد أو ناقص"],
@@ -665,6 +670,7 @@ function afterDegree(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "رقم", when: beforeNumber }],
     "م": [{ words: "مئوية", when: afterDegree }],
     // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
     "ق.م": [{ words: "قبل الميلاد", when: afterDigit }, "قبل الميلاد"],

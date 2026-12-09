@@ -151,11 +151,13 @@ class Norwegian final : public PatternLanguage {
 public:
   Norwegian() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
     add_pattern(std::make_unique<PrefixedMoneyPattern>(kNotation, kPrefixCurrencies));
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>());
     add_pattern(std::make_unique<JoinedOrdinalPattern>());
     add_pattern(std::make_unique<RomanPattern>());
@@ -259,6 +261,8 @@ protected:
     auto n = code_value(text, 4);
     return n ? (*n == 1000 ? U"tusen" : cardinal(*n)) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17.05.2024: syttende mai to tusen og tjuefire; 26.02.: tjuesjette februar; but 6-4-10 is a score
@@ -515,7 +519,8 @@ protected:
         head.size() > from.integer.size() && strings::contains(U".,:", head[head.size() - from.integer.size() - 1]);
     bool small =
         from.integer.size() <= 2 && to.integer.size() <= 2 && from.fraction.empty() && to.fraction.empty() && !time;
-    std::u32string_view tail = match.context.tail().substr(to.integer.size());
+    std::u32string_view tail = match.context.tail();
+    tail = tail.substr(std::min(to.integer.size(), tail.size())); // From read_amount, the span covers both numbers
     bool noun = tail.starts_with(U'-') && !keys_at(tail, 1, kScoreNouns).empty();
     bool falls = value(to) <= value(from);
     auto after = words_of(tail);

@@ -962,10 +962,14 @@ class Czech final : public PatternLanguage {
 public:
   Czech() : PatternLanguage({.characters = &kCharacters, .terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
+    add_pattern(std::make_unique<DatePattern>(kSlashDateFormat));
     add_pattern(std::make_unique<CoordinatePattern>());
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true, false));
     add_pattern(std::make_unique<GluedOrdinalPattern>());
     add_pattern(std::make_unique<SuffixPattern>(Kind::NUMBER, kYearSuffixes, kYearFormat));
@@ -1149,8 +1153,8 @@ protected:
     if (n && (rest.size() >= 3 || rest == U"x") && std::ranges::all_of(rest, unicode::islower)) {
       return glued(*n, rest);
     }
-    // 15W: a number glued to its unit
-    if (n && kUnits.contains(std::u32string(rest))) {
+    // 15W: a number glued to its unit; an s only as below (1900s is no seconds)
+    if (n && rest != U"s" && kUnits.contains(std::u32string(rest))) {
       return amount(Number{.integer = std::u32string(text.substr(0, end))}, kUnits.at(std::u32string(rest)),
                     Case::NOMINATIVE);
     }
@@ -1174,6 +1178,8 @@ protected:
     return PatternLanguage::read_code(match);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return std::u32string(kMonths[month - 1][0]); }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 28. 10. 2024: dvacátého osmého října dva tisíce dvacet čtyři; k 1. 1.: k prvnímu lednu
     const auto& numbers = match.numbers;
@@ -1196,8 +1202,8 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 777 123 456 is a count, unless a word says it is a phone number: telefon, volejte
-    if (match.kind == Kind::PHONE && !kPhoneWords.contains(match.context.before())) {
+    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volejte
+    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before())) {
       return std::nullopt;
     }
     std::vector<std::u32string> words;
@@ -1528,6 +1534,9 @@ protected:
   }
 
   std::optional<std::u32string> read_unit(const Number& number, const Match& match) const override {
+    if (match.unit == U"x" && number.fraction.empty()) {
+      return glued(value(number), match.unit); // 5x: five times, one word
+    }
     // pod -10 °C: below a temperature, an instrumental (but pod 150 dolarů)
     Case c = match.unit.starts_with(U'°') && governor(match.context) == U"pod" ? Case::INSTRUMENTAL :
                                                                                  amount_case(match.context);

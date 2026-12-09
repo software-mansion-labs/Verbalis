@@ -41,6 +41,12 @@ REGISTER_TEST(numbers_nb_review_test) {
   ASSERT_EQUALS(U"ett minutt og ett pund", verbalize("nb", U"1 min og £1"));
   ASSERT_EQUALS(U"Det koster to hundre og førtini kroner.", verbalize("nb", U"Det koster kr 249,-."));
   ASSERT_EQUALS(U"gårdsnummer to skråstrek fem", verbalize("nb", U"gnr 2/5"));
+  ASSERT_EQUALS(U"elleve komma null åtte sekunder, åtte timer, minus førti grader fahrenheit",
+                verbalize("nb", U"11.08 s, 8h, -40°F"));
+  // Primes: minutes and seconds when the seconds can't be inches; not after degrees
+  ASSERT_EQUALS(U"fem minutter tretti sekunder, to timer elleve minutter tretten sekunder, seks'to\"",
+                verbalize("nb", U"5'30\", 2h11'13\", 6'2\""));
+
   return true;
 }
 

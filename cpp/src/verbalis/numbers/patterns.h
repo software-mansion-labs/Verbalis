@@ -3,6 +3,7 @@
 #include "formats.h"
 #include "match.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -47,6 +48,18 @@ private:
 // The generic patterns of a language.
 std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation);
 
+// 2003-03: a year and its month; not a range of years, whose end is later (2003-04)
+class YearMonthPattern : public Pattern {
+public:
+  YearMonthPattern() : Pattern(Kind::DATE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+};
+// Where a phone number of the generic forms that starts at a position ends: the digits after a plus, which the
+// symbols may have said already (+48 123 456 789), or a leading zero and groups after spaces (0800 123 456); the
+// position if none does. For the languages without patterns.
+size_t phone_end(std::u32string_view text, size_t position, bool after_plus);
+
 // 2024-05-12: an ISO date. Its numbers are ordered as day, month, year.
 class IsoDatePattern : public Pattern {
 public:
@@ -58,18 +71,23 @@ public:
 // 3.8.10, 10.0.0.51; a chain of thousands groups (1.000.000) is left to numbers.
 class VersionPattern : public Pattern {
 public:
-  explicit VersionPattern(const Notation& notation);
+  VersionPattern() : Pattern(Kind::VERSION) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
-
-private:
-  std::u32string group_;
 };
 
 // The " - " of 5 - 3.
 class DifferencePattern : public Pattern {
 public:
   DifferencePattern() : Pattern(Kind::DIFFERENCE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+};
+
+// The "-" of 1-2=5 or 1- 2 = 5: the minus of an equation, not a range.
+class EquationMinusPattern : public Pattern {
+public:
+  EquationMinusPattern() : Pattern(Kind::DIFFERENCE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
@@ -86,6 +104,28 @@ public:
 class RangePattern : public Pattern {
 public:
   RangePattern() : Pattern(Kind::RANGE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+};
+
+// 2005-06, 1999/00: a year and a short later year which a range or a fraction would read as written (zero six, zero
+// zero): one with a leading zero, or the next one into the next century. Its span takes the mark and the short year; its second number is the full year (2006, 2000), or with
+// Notation::short_seasons the short one without its leading zero (6), but the full year into the next century (2000).
+class SeasonPattern : public Pattern {
+public:
+  explicit SeasonPattern(const Notation& notation) : Pattern(Kind::RANGE), short_(notation.short_seasons) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  bool short_;
+};
+
+// 1 000-2 000: a range of two numbers grouped by spaces, in a language whose numbers aren't (see generic_patterns),
+// which would read 000 digit by digit. Its span takes both numbers.
+class GroupedRangePattern : public Pattern {
+public:
+  GroupedRangePattern() : Pattern(Kind::RANGE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
@@ -143,6 +183,7 @@ public:
   PrimePattern(const Notation& notation, PrimeFormat format)
       : Pattern(Kind::TIME),
         decimals_(notation.decimal_separators),
+        inches_(std::ranges::find(notation.units, U"″") != notation.units.end()),
         cues_(std::move(format.cues)),
         feet_(format.feet),
         minutes_(std::move(format.minutes)),
@@ -155,6 +196,7 @@ private:
   static bool cued(std::u32string_view text, const std::unordered_set<std::u32string>& cues);
 
   std::u32string decimals_;
+  bool inches_; // Whether the language reads inches (a lone 18″)
   std::unordered_set<std::u32string> cues_;
   bool feet_;
   std::unordered_set<std::u32string> minutes_;
@@ -426,6 +468,14 @@ public:
 private:
   bool dot_;
   Keys suffixes_;
+};
+
+// 3.-4., 17. - 18.: a range of two ordinals of one or two digits. Its separator is '-'.
+class OrdinalRangePattern : public Pattern {
+public:
+  OrdinalRangePattern() : Pattern(Kind::ORDINAL) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
 // 3. Platz, 55. sesję: an ordinal written as digits with a dot, followed by a word.

@@ -70,4 +70,21 @@ REGISTER_TEST(parse_value_test) {
   return true;
 }
 
+// A leading zero and groups after spaces, or a plus and groups, make a phone number in every language, read as the
+// language reads one; never the rest of a number grouped by spaces
+REGISTER_TEST(spaced_phone_test) {
+  ASSERT_EQUALS(U"Volejte nula osm set sto dvacet tři čtyři sta padesát šest, ne miliarda.",
+                verbalize("cs", U"Volejte 0800 123 456, ne 1 000 000 000."));
+  ASSERT_EQUALS(U"Dzwoń zero osiem zero zero sto dwadzieścia trzy czterysta pięćdziesiąt sześć.",
+                verbalize("pl", U"Dzwoń 0800 123 456."));
+  ASSERT_EQUALS(U"nul acht nul nul een twee drie vier vijf zes", verbalize("nl", U"0800 123 456"));
+  ASSERT_EQUALS(U"ゼロ八ゼロゼロの一二三の四五六", verbalize("ja", U"0800 123 456"));
+  ASSERT_EQUALS(U"プラス四八の一二三の四五六の七八九", verbalize("ja", U"+48 123 456 789"));
+  ASSERT_EQUALS(U"零八零零 一二三 四五六", verbalize("zh", U"0800 123 456"));
+  ASSERT_EQUALS(U"加四八 一二三 四五六 七八九", verbalize("zh", U"+48 123 456 789"));
+  ASSERT_EQUALS(U"plus neljä kahdeksan yksi kaksi kolme neljä viisi kuusi seitsemän kahdeksan yhdeksän",
+                verbalize("fi", U"+48 123 456 789"));
+  return true;
+}
+
 } // namespace verbalis::test

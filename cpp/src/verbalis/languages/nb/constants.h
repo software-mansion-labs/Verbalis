@@ -74,6 +74,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"gang", U"ganger"}},
   {U"km", {U"kilometer", U"kilometer"}},     {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},   {U"mm", {U"millimeter", U"millimeter"}},
   {U"m²", {U"kvadratmeter", U"kvadratmeter"}}, {U"m2", {U"kvadratmeter", U"kvadratmeter"}},
@@ -98,6 +99,8 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"°Ø", {U"grad øst", U"grader øst"}}, {U"° Ø", {U"grad øst", U"grader øst"}},
   {U"°V", {U"grad vest", U"grader vest"}}, {U"° V", {U"grad vest", U"grader vest"}},
   {U"sek", {U"sekund", U"sekunder"}},        {U"hk", {U"hestekraft", U"hestekrefter"}},
+  {U"s", {U"sekund", U"sekunder"}},          {U"h", {U"time", U"timer"}},
+  {U"°F", {U"grad fahrenheit", U"grader fahrenheit"}},
   {U"dB", {U"desibel", U"desibel"}},         {U"µg", {U"mikrogram", U"mikrogram"}},
   {U"μg", {U"mikrogram", U"mikrogram"}},     {U"gr.", {U"grad", U"grader"}},
   {U"pst", {U"prosent", U"prosent"}},        {U"pst.", {U"prosent", U"prosent"}},
@@ -225,7 +228,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -244,6 +247,7 @@ using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafer"}},
   // €5,-, 249,-: a round price, its ",-" unsaid
   {U",-", {{U"", after_digit}}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},      {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"pluss"}},
@@ -275,6 +279,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"nummer", before_number}}},
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     {U"kr.", {{U"kroner", [](const Context& context) { return !before_number(context); }}}},
     {U"s.", {{U"side", before_number}}},

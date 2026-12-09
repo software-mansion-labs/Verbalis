@@ -100,6 +100,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"gang", U"gange"}},
   {U"km", {U"kilometer", U"kilometer"}},        {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},      {U"mm", {U"millimeter", U"millimeter"}},
   {U"m²", {U"kvadratmeter", U"kvadratmeter"}},  {U"m2", {U"kvadratmeter", U"kvadratmeter"}},
@@ -122,6 +123,7 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"°", {U"grad", U"grader"}},                 {U"min", {U"minut", U"minutter"}},
   {U"sek.", {U"sekund", U"sekunder"}},          {U"sek", {U"sekund", U"sekunder"}},
   {U"s", {U"sekund", U"sekunder"}},             {U"hk", {U"hestekraft", U"hestekræfter"}},
+  {U"h", {U"time", U"timer"}},                  {U"°F", {U"grad fahrenheit", U"grader fahrenheit"}},
   {U"dB", {U"decibel", U"decibel"}},            {U"µg", {U"mikrogram", U"mikrogram"}},
   {U"μg", {U"mikrogram", U"mikrogram"}},        {U"kvm", {U"kvadratmeter", U"kvadratmeter"}},
   {U"MP", {U"megapixel", U"megapixel"}},        {U"EJ", {U"eksajoule", U"eksajoule"}},
@@ -209,7 +211,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {},
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
   .per = kPer
 };
 
@@ -234,6 +236,7 @@ inline const ::verbalis::text::Condition kBorn = [](const ::verbalis::text::Cont
 };
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragraffer"}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},        {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"plus"}},
   {U"=", {U"er lig med"}}, {U"@", {U"snabel-a"}},  {U"%", {U"procent"}}, {U"°", {U"grader"}},   {U"#", {U"havelåge"}},
   {U"²", {U"i anden"}},  {U"π", {U"pi"}},          {U"×", {U"gange"}},   {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
@@ -284,6 +287,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"nummer", before_number}}},
     // Before a number only: f. 1957, s. 12, stk. 2
     {U"f.", {{U"født", before_number}}},
     {U"s.", {{U"side", before_number}}},

@@ -3,9 +3,11 @@ import {
   DatePattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Kind, match, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -24,7 +26,7 @@ import {
   value,
 } from "../../numbers/scanning.ts";
 import { stripped, wordsOf } from "../../text/context.ts";
-import { digitsEnd, join } from "../../text/scan.ts";
+import { digitsEnd, isDigitAfter, join, skipSpace } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
 import { isDigit, isLower, isSpace, isUpper, isWord, toUpper } from "../../text/unicode.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
@@ -160,6 +162,8 @@ class Dutch extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new CoordinatePattern());
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
@@ -215,6 +219,10 @@ class Dutch extends PatternLanguage {
   protected override readCodeDigits(text: string): string {
     const n = codeValue(text, 4);
     return n !== undefined ? said(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -373,6 +381,13 @@ class Dutch extends PatternLanguage {
     // 1 4x slot: a code after a number, not "keer"
     const previous = match.context.before();
     if (match.unit === "x" && previous !== "" && [...previous].every((c) => isDigit(c))) {
+      return undefined;
+    }
+    // 5 min 3 = 2: the minus of an equation (5 - 3 = 2), not minutes
+    const tail = match.context.tail();
+    const operand = skipSpace(tail, 0);
+    const end = skipSpace(tail, digitsEnd(tail, operand));
+    if (match.unit === "min" && isDigitAfter(tail, operand) && end < tail.length && tail[end] === "=") {
       return undefined;
     }
     const unit = UNITS[match.unit];

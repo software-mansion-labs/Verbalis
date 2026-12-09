@@ -124,6 +124,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"gång", U"gånger"}},
   {U"km", {U"kilometer", U"kilometer"}},     {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},   {U"mm", {U"millimeter", U"millimeter"}},
   {U"m²", {U"kvadratmeter", U"kvadratmeter"}}, {U"m2", {U"kvadratmeter", U"kvadratmeter"}},
@@ -144,6 +145,7 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"°C", {U"grad Celsius", U"grader Celsius"}}, {U"° C", {U"grad Celsius", U"grader Celsius"}},
   {U"°", {U"grad", U"grader"}},              {U"tim", {U"timme", U"timmar"}},
   {U"min", {U"minut", U"minuter"}},          {U"s", {U"sekund", U"sekunder"}},
+  {U"h", {U"timme", U"timmar"}},             {U"°F", {U"grad Fahrenheit", U"grader Fahrenheit"}},
   {U"sek", {U"sekund", U"sekunder"}},        {U"hk", {U"hästkraft", U"hästkrafter"}},
   {U"dB", {U"decibel", U"decibel"}},         {U"µg", {U"mikrogram", U"mikrogram"}},
   {U"μg", {U"mikrogram", U"mikrogram"}},     {U"st", {U"styck", U"stycken"}},
@@ -226,7 +228,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {},
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
   .per = kPer
 };
 
@@ -244,6 +246,7 @@ using ::verbalis::text::before_value;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragraferna"}},
   // 25:-: a round price in crowns
   {U":-", {{U"kronor", after_digit}}},
   {U"&", {U"och"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},      {U"£", {U"pund"}},   {U"+", {U"plus"}},
@@ -288,6 +291,7 @@ inline bool before_common_noun(const ::verbalis::text::Context& context) {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"nummer", before_number}}},
     // Before a number only: nr 5, kl. 14.30
     {U"nr", {{U"nummer", before_number}}},
     {U"Nr", {{U"nummer", before_number}}},

@@ -1,13 +1,16 @@
+import { SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import {
   CoordinatePattern,
   DatePattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanOrdinalPattern,
   RomanPattern,
   SecondsPattern,
   SuffixPattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match as makeMatch, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -304,6 +307,8 @@ class Romanian extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new SecondsPattern());
     this.addPattern(new CoordinatePattern());
     for (const format of PHONE_FORMATS) {
@@ -383,6 +388,10 @@ class Romanian extends PatternLanguage {
     const year = number.integer.length === 4 && !number.grouped && isYearValue(n);
     const noun = next !== "" && firstIsLower(next) && NOUNS.has(normalized(next));
     return this.readNumber(number, match) + (takesDe(n) && noun && !year ? " de" : "");
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -559,7 +568,9 @@ class Romanian extends PatternLanguage {
     if (match.unit === "s" && match.context.tail()[0] === "-") {
       return undefined; // 1844 s-au: the pronoun s- (se) before a verb, not seconds
     }
-    return this.#counted(number, match, UNITS[match.unit]);
+    const words = this.#counted(number, match, UNITS[match.unit]);
+    // 5x: de cinci ori, but o dată
+    return match.unit === "x" && !words.startsWith("o ") ? `de ${words}` : words;
   }
 
   protected override readCoordinate(match: Match): string | undefined {

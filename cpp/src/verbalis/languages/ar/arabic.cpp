@@ -720,6 +720,7 @@ public:
       patterns.push_back(std::make_unique<PhonePattern>(format));
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    patterns.push_back(std::make_unique<GroupedRangePattern>());
     patterns.push_back(std::make_unique<RangeStartPattern>());
     patterns.push_back(std::make_unique<SpacedFractionPattern>());
     patterns.push_back(std::make_unique<SignScalePattern>());
@@ -730,8 +731,12 @@ public:
     }
     add_pattern(std::make_unique<ReversedDecimalPattern>());
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<SecondsPattern>());
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<SlashDatePattern>());
     add_pattern(std::make_unique<IsbnPattern>());
+    add_pattern(std::make_unique<GroupedRangePattern>()); // Before RangeStartPattern takes 000-2 of 1 000-2 000
     add_pattern(std::make_unique<RangeStartPattern>());
     add_pattern(std::make_unique<SpacedFractionPattern>());
     add_pattern(std::make_unique<SignScalePattern>());
@@ -789,6 +794,8 @@ protected:
     auto n = code_value(text, 4);
     return n ? cardinal(*n) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     const auto& numbers = match.numbers;
@@ -924,7 +931,13 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
-    if (match.numbers.size() == 3 || !fits_clock(match)) {
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    if (match.numbers.size() == 3) {
+      Match duration = match;
+      duration.unit = U"h";
+      return read_primes(duration);
+    }
+    if (!fits_clock(match)) {
       return std::nullopt;
     }
     // الساعة الرابعة عشرة والنصف, الساعة التاسعة وخمس دقائق; 11.30 only after الساعة; الساعة الـ17:05, after its
@@ -999,6 +1012,9 @@ protected:
         !measured_after(match.context.tail())) {
       return std::nullopt;
     }
+    if (numbers::is_model_code(match)) {
+      return std::nullopt; // Boeing 737-800
+    }
     // 0- 3 is a score only, read by its hyphen; RangeStartPattern reads other ranges typed so (10- 20)
     if (match.kind == Kind::RANGE && match.text == U"- ") {
       const auto& numbers = match.numbers;
@@ -1006,6 +1022,9 @@ protected:
     }
     if (match.kind == Kind::RANGE && match.span.begin == match.numbers[0].span.begin) {
       return range_start(match);
+    }
+    if (match.kind == Kind::RANGE && match.span.end == match.numbers[1].span.end) { // 2003-07 (SeasonPattern)
+      return read_range(match.numbers[0], match.numbers[1], match) + genitive(read_number(match.numbers[1], match));
     }
     return PatternLanguage::read_joiner(match);
   }
@@ -1030,7 +1049,9 @@ private:
     }
     std::u32string words = U"من " + genitive(read_number(from, match)) + joiners().range;
     auto after = words_of(match.context.tail());
-    if (match.span.end == to.span.end) {
+    if (match.span.end == to.span.end && to.integer.size() > 2) {
+      words += genitive(read_number(to, match)); // 1 000-2 000 (GroupedRangePattern)
+    } else if (match.span.end == to.span.end) {
       uint64_t first = value(from), second = first - first % 100 + value(to);
       words += genitive(cardinal(second > first ? second : second + 100)); // 1999-00: into the next century
     } else if (after.size() > 1 && from.integer.size() <= 2 && value(from) >= 1 && value(from) <= 31 &&

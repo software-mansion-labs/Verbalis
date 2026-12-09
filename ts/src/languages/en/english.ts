@@ -27,6 +27,7 @@ import {
   romanRole,
   RomanRole,
   isInchMark as isInchMarkAt,
+  isYearValue,
 } from "../../numbers/scanning.ts";
 import { PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
 import {
@@ -698,25 +699,6 @@ class ProductPattern extends Pattern {
   }
 }
 
-// 1-2=5, 1- 2 = 5: the minus of an equation
-class EquationMinusPattern extends Pattern {
-  constructor() {
-    super(Kind.DIFFERENCE);
-  }
-
-  match(text: Text, position: number): Match | undefined {
-    if (position === 0 || text[position] !== "-" || !isDigit(text[position - 1])) {
-      return undefined;
-    }
-    const number = skipSpace(text, position + 1);
-    const end = digitsEnd(text, number);
-    if (end === number || skipSpace(text, end) >= text.length || text[skipSpace(text, end)] !== "=") {
-      return undefined;
-    }
-    return matchOf({ kind: Kind.DIFFERENCE, span: { begin: position, end: number }, separator: "-" });
-  }
-}
-
 // A straight double quote as a unit: 27" monitor
 const INCH_MARK = '"';
 
@@ -866,7 +848,6 @@ class English extends PatternLanguage {
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
-    this.addPattern(new EquationMinusPattern());
     this.addPattern(new MarkedRangePattern());
     this.addPattern(new ProductPattern());
     this.addPattern(new SecondsPattern());
@@ -934,6 +915,10 @@ class English extends PatternLanguage {
     return text.length <= 2 ? cardinal(n) : pairs(n);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
     // 2Q22: the second quarter of twenty-two; 1H23: the first half of twenty-three
     if (match.separator === "Q" || match.separator === "H") {
@@ -975,6 +960,14 @@ class English extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
+    // 500-1000 km, 100-1000 dollars: a range of amounts, not a phone number
+    const next = match.context.after();
+    const lower = toLower(next);
+    const names = (table: Readonly<Record<string, Forms>>): boolean =>
+      Object.entries(table).some(([key, forms]) => key === next || forms.one === lower || forms.many === lower);
+    if (match.numbers.length === 2 && match.text.includes("-") && (names(CURRENCIES) || names(UNITS))) {
+      return undefined;
+    }
     // 1-555-...: the leading one joins the area code
     const groups = match.numbers.map((number) => number.integer);
     if (match.text.startsWith("1-")) {
@@ -988,12 +981,27 @@ class English extends PatternLanguage {
   }
 
   protected override readFraction(match: Match): string | undefined {
+    // 2019/20: a season, not a fraction; twenty nineteen to twenty twenty
+    const [a, b] = fractionOf(match);
+    const n = match.numbers;
+    if (
+      n.length === 2 &&
+      n[0].integer.length === 4 &&
+      n[1].integer.length === 2 &&
+      isYearValue(a) &&
+      b === (a + 1n) % 100n
+    ) {
+      const end = numeral({
+        span: { begin: 0, end: 0 },
+        integer: toDigits(a - (a % 100n) + b + (b === 0n ? 100n : 0n)),
+      });
+      return this.readNumber(n[0], match) + this.joiners().range + this.readNumber(end, match);
+    }
     const words = namedFraction(FRACTIONS, match);
     if (words !== undefined) {
       return words;
     }
     // one fifth, two thirds, three quarters, one hundredth
-    const [a, b] = fractionOf(match);
     const suffixed = match.suffix !== ""; // 1/4th
     const alone = cuesOf(match).alone; // 22/3 alone: also an improper fraction
     if (
@@ -1138,8 +1146,13 @@ class English extends PatternLanguage {
   protected override readRoman(match: Match): string | undefined {
     // Henry the Eighth, the twenty-first century, Chapter four
     const n = value(match.numbers[0]);
-    // IV as the whole text: a number (but I alone is the pronoun)
-    if (match.context.head().length === 0 && match.context.tail().length === 0 && match.text.length > 1) {
+    // IV, MMXXIV as the whole text: a number (but I alone is the pronoun, and MIX, CD, MD are words or letters)
+    if (
+      match.context.head().length === 0 &&
+      match.context.tail().length === 0 &&
+      match.text.length > 1 &&
+      (match.text.length >= 4 || /^[IVX]+$/.test(match.text))
+    ) {
       return cardinal(n);
     }
     // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number

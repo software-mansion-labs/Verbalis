@@ -691,6 +691,10 @@ class Portuguese extends PatternLanguage {
     return n !== undefined ? cardinal(n) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return `${MONTHS[month - 1]} de`;
+  }
+
   protected override readDate(match: Match): string | undefined {
     if (Portuguese.#setScore(match)) {
       return this.#readSetScore(match);
@@ -943,13 +947,28 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
-    // 2016-2022 and 10-15 read "a"; formations and splits (4-3-3, 60-40) keep "-", but scores read "a": venceu 5-2
+    // 2016-2022, 10-15, 5-10, 1990-95, 1.5-2.5 and amounts (5-10%, €5-10) read "a"; formations and splits (4-3-3,
+    // 60-40) keep "-", but scores read "a": venceu 5-2
     if (isScore(match, SPORT_WORDS)) {
       return this.joiners().score;
     }
-    const plain = from.fraction === "" && to.fraction === "" && !from.grouped && !to.grouped;
-    const rising = from.integer.length === to.integer.length && value(to) > value(from);
-    return plain && rising && !cuesOf(match).lettered ? this.joiners().range : "-";
+    const a = value(from);
+    const b = value(to);
+    const shortYear = from.integer.length === 4 && to.integer.length === 2 && isYearValue(a) && b > a % 100n;
+    const rising =
+      from.integer.length === to.integer.length ? b > a : from.integer.length < to.integer.length || shortYear;
+    // 1,5-2,5, 1.000-2.000: the hyphen joins the parts of decimals or grouped numbers, which only this one reads
+    const head = match.context.head();
+    const tail = match.context.tail();
+    const start = head.length - from.integer.length;
+    const end = to.integer.length;
+    const parts =
+      (start > 1 && contains(".,", head[start - 1]) && isDigit(head[start - 2])) ||
+      (end + 1 < tail.length && contains(".,", tail[end]) && isDigit(tail[end + 1]));
+    const code = to.integer.length > 1 && to.integer[0] === "0"; // Acórdão nº 9101-005.728
+    return (match.kind !== Kind.RANGE || ((rising || parts) && !code)) && !cuesOf(match).lettered
+      ? this.joiners().range
+      : "-";
   }
 
   // A slashed pair among words of sets is a score, not a date or a fraction: parciais de 3/6, 6/2 e 7/6 (8/6)

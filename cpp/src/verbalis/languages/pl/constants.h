@@ -220,6 +220,7 @@ inline const Noun kPoint = noun(U"punkt punktu punktowi punkt punktem punkcie pu
 inline const Noun kCelsius = noun(U"stopień Celsjusza|stopnia Celsjusza|stopniowi Celsjusza|stopień Celsjusza|stopniem Celsjusza|stopniu Celsjusza|stopnie Celsjusza|stopni Celsjusza|stopniom Celsjusza|stopnie Celsjusza|stopniami Celsjusza|stopniach Celsjusza");
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", noun(U"raz razu razowi raz razem razie razy razy razom razy razami razach")},
   {U"″", noun(U"cal cala calowi cal calem calu cale cali calom cale calami calach")},
   {U"km", kKilometre},   {U"m", kMetre},
   {U"m²", qualified(kMetre, kSquare)},           {U"m2", qualified(kMetre, kSquare)},
@@ -254,6 +255,7 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"GJ", masculine(U"gigadżul", U"gigadżulu")},     {U"MJ", masculine(U"megadżul", U"megadżulu")},
   {U"Hz", noun(U"herc herca hercowi herc hercem hercu herce herców hercom herce hercami hercach")},
   {U"°C", kCelsius},
+  {U"°F", noun(U"stopień Fahrenheita|stopnia Fahrenheita|stopniowi Fahrenheita|stopień Fahrenheita|stopniem Fahrenheita|stopniu Fahrenheita|stopnie Fahrenheita|stopni Fahrenheita|stopniom Fahrenheita|stopnie Fahrenheita|stopniami Fahrenheita|stopniach Fahrenheita")},
   {U"st. C", kCelsius},
   {U"°", noun(kDegree)},
   {U"º", noun(kDegree)},
@@ -281,6 +283,11 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
 };
 
 // Months in the genitive, as dates read them: 27 marca
+inline const std::array<std::u32string_view, 12> kMonths = {
+  U"styczeń", U"luty", U"marzec", U"kwiecień", U"maj", U"czerwiec",
+  U"lipiec", U"sierpień", U"wrzesień", U"październik", U"listopad", U"grudzień"
+};
+
 inline const std::array<std::u32string_view, 12> kMonthsGenitive = {
   U"stycznia", U"lutego", U"marca", U"kwietnia", U"maja", U"czerwca",
   U"lipca", U"sierpnia", U"września", U"października", U"listopada", U"grudnia"
@@ -1052,6 +1059,8 @@ inline const std::vector<Reading> kSaint = {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {U"kontra"}},
+    {U"No.", {{U"numer", before_number}}},
     // Before a number only: nr 5
     {U"nr", {{U"numer", before_number}, {U"numer", before_acronym}}}, // nr KRS
     {U"Nr", {{U"numer", before_number}, {U"numer", before_acronym}}},

@@ -239,6 +239,8 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": noun("krát krát krát krát krát krát krát krát krát krát krát krát", Gender.MASCULINE),
+  "°F": followed(DEGREE, "Fahrenheita"),
   "km": prefixed("kilo", METER), "m": METER, "cm": prefixed("centi", METER),
   "mm": prefixed("mili", METER), "m²": qualified(METER, SQUARE), "m2": qualified(METER, SQUARE),
   "km²": qualified(prefixed("kilo", METER), SQUARE, true),
@@ -651,6 +653,7 @@ const PARAGRAPH: readonly Reading[] = [
 ];
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafy"],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná sa"],   "%": ["percent"],
   "°": ["stupňov"],       "@": ["zavináč"],         "§": PARAGRAPH,     "×": ["krát"],
   "€": ["eur"],           "$": ["dolárov"],         "£": ["libier"],     "²": ["na druhú"],
@@ -864,6 +867,7 @@ function pageReadings(): Reading[] {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "číslo", when: beforeNumber }],
     // Before a number only: č. 5
     "č.": [{ words: "číslo", when: beforeNumber }],
     "Č.": [{ words: "Číslo", when: beforeNumber }],

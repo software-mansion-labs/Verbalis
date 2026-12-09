@@ -611,6 +611,9 @@ class Finnish final : public PatternLanguage {
 public:
   Finnish() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
+    add_pattern(std::make_unique<DatePattern>(kSlashDateFormat));
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
     for (const auto& format : kPhoneFormats) {
@@ -661,6 +664,8 @@ protected:
     return n ? cardinal(*n, Case::NOMINATIVE) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 6.12.1917: kuudes joulukuuta tuhatyhdeksänsataaseitsemäntoista; but kello 9.10.
     const auto& numbers = match.numbers;
@@ -688,6 +693,9 @@ protected:
     }
     return digits(all);
   }
+
+  // +358: plus kolme viisi kahdeksan, digit by digit as the number after it
+  std::u32string read_country_code(std::u32string_view text) const override { return digits(text); }
 
   std::optional<std::u32string> read_fraction(const Match& match) const override {
     auto [a, b] = fraction_of(match);
@@ -860,6 +868,10 @@ protected:
                    (tail.empty() || tail[0] != U'-');
       return title ? std::optional(cardinal(n, suffix.empty() ? Case::NOMINATIVE : case_of(match))) : std::nullopt;
     }
+    // Malcolm X is the activist's letter: the kings Malcolm go to IV
+    if (*role == RomanRole::NAME && match.context.before() == U"malcolm" && n > 4) {
+      return std::nullopt;
+    }
     switch (*role) {
       case RomanRole::NAME: // Kustaa III: Kustaa kolmas; Kustaa III:n: Kustaa kolmannen
         return ordinal(n, suffix.empty() ? Case::NOMINATIVE : case_of(match));
@@ -1003,6 +1015,9 @@ protected:
         (head.size() == 1 || !unicode::isdigit(head[head.size() - 2])) && digits_end(match.context.tail(), 0) >= 3) {
       return U" suhde ";
     }
+    if (numbers::is_model_code(match)) {
+      return std::nullopt; // Boeing 737-800
+    }
     if (match.kind != Kind::RANGE || !unicode::isdigit(match.text[0])) {
       return PatternLanguage::read_joiner(match);
     }
@@ -1131,7 +1146,9 @@ private:
     bool after_word = !head_words.empty() && std::ranges::all_of(head_words.back(), unicode::islower);
     bool before_word =
         !next.empty() && unicode::islower(next[0]) && (head_words.empty() || head_words.back()[0] != U'0');
-    bool count = number.integer.size() == 5 && (after_word || before_word);
+    // and so are five digits as the whole text: 16695, as in German
+    bool alone = match.context.head().empty() && match.context.tail().empty();
+    bool count = number.integer.size() == 5 && (after_word || before_word || alone);
     if (!n || (is_spoken_digits(number, 5) && !((amount || count) && number.integer[0] != U'0'))) {
       return digits(number.integer);
     }

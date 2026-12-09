@@ -135,6 +135,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"vez", U"veces"}},
   {U"″", {U"pulgada", U"pulgadas"}},
   {U"km", {U"kilómetro", U"kilómetros"}},         {U"m", {U"metro", U"metros"}},
   {U"cm", {U"centímetro", U"centímetros"}},       {U"mm", {U"milímetro", U"milímetros"}},
@@ -374,6 +375,7 @@ using ::verbalis::text::after_name;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"párrafos"}}, {U"§", {U"párrafo"}},
   {U"&", {U"y"}},       {U"=", {U"igual a"}},     {U"@", {U"arroba"}},  {U"%", {U"por ciento"}}, {U"°", {U"grados"}},
   {U"#", {U"numeral"}}, {U"²", {U"al cuadrado"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi"}},         {U"×", {U"por"}},
   {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},  {U"+", {{U"plus", after_name}, U"más"}},
@@ -430,6 +432,7 @@ inline bool before_title(const Context& context) {
 
 inline const Terms kTermsBase = {
   .abbreviations = {
+    {U"vs.", {U"versus"}},
     // Before a number only: Nº 5
     {U"Nº", {{U"número", before_number}}},
     {U"ext.", {{U"extensión", before_number}}},

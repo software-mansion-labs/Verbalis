@@ -1,4 +1,4 @@
-import type { RomanCues } from "../../numbers/formats.ts";
+import { type RomanCues, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { keysOf } from "../../numbers/formats.ts";
 import { Kind, match as matchOf, type Match, type Numeral, numeral } from "../../numbers/match.ts";
 import {
@@ -7,9 +7,12 @@ import {
   DotOrdinalPattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat } from "../../numbers/formats.ts";
 import {
   codeValue,
   digitsAt,
@@ -1182,10 +1185,13 @@ class Czech extends PatternLanguage {
   constructor() {
     super({ characters: CHARACTERS, terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new CoordinatePattern());
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern(true, false));
     this.addPattern(new GluedOrdinalPattern());
     this.addPattern(new SuffixPattern(Kind.NUMBER, YEAR_SUFFIXES, YEAR_FORMAT));
@@ -1377,8 +1383,8 @@ class Czech extends PatternLanguage {
     if (n !== undefined && (rest.length >= 3 || str(rest) === "x") && rest.every((c) => isLower(c))) {
       return Czech.#glued(n, str(rest));
     }
-    // 15W: a number glued to its unit
-    if (n !== undefined && Object.hasOwn(UNITS, str(rest))) {
+    // 15W: a number glued to its unit; an s only as below (1900s is no seconds)
+    if (n !== undefined && str(rest) !== "s" && Object.hasOwn(UNITS, str(rest))) {
       return amount(
         numeral({ span: { begin: 0, end: 0 }, integer: str(text, 0, end) }),
         UNITS[str(rest)],
@@ -1420,6 +1426,10 @@ class Czech extends PatternLanguage {
     return super.readCode(match);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1][0];
+  }
+
   protected override readDate(match: Match): string | undefined {
     // 28. 10. 2024: dvacátého osmého října dva tisíce dvacet čtyři; k 1. 1.: k prvnímu lednu
     const numbers = match.numbers;
@@ -1443,8 +1453,8 @@ class Czech extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 777 123 456 is a count, unless a word says it is a phone number: telefon, volejte
-    if (match.kind === Kind.PHONE && !PHONE_WORDS.has(match.context.before())) {
+    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volejte
+    if (match.kind === Kind.PHONE && !match.text.startsWith("0") && !PHONE_WORDS.has(match.context.before())) {
       return undefined;
     }
     const words: string[] = [];
@@ -1794,6 +1804,9 @@ class Czech extends PatternLanguage {
   }
 
   protected override readUnit(number: Numeral, match: Match): string | undefined {
+    if (match.unit === "x" && number.fraction === "") {
+      return Czech.#glued(value(number), match.unit); // 5x: five times, one word
+    }
     // pod -10 °C: below a temperature, an instrumental (but pod 150 dolarů)
     const c =
       match.unit.startsWith("°") && governor(match.context) === "pod" ? Case.INSTRUMENTAL : amountCase(match.context);

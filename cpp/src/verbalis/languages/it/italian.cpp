@@ -294,6 +294,8 @@ protected:
     return n ? cardinal(*n) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     uint64_t day = value(match.numbers[0]);
     std::u32string words = (day == 1 ? U"primo" : cardinal(day)) + U" " + kMonths[value(match.numbers[1]) - 1];

@@ -66,6 +66,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
 
 // Units: singular after any number, as every Turkish noun
 inline const std::unordered_map<std::u32string, std::u32string> kUnits = {
+  {U"x", U"kat"},
   {U"km", U"kilometre"},     {U"m", U"metre"},           {U"cm", U"santimetre"},     {U"mm", U"milimetre"},
   {U"m²", U"metrekare"},     {U"m2", U"metrekare"},      {U"km²", U"kilometrekare"}, {U"km2", U"kilometrekare"},
   {U"m³", U"metreküp"},      {U"m3", U"metreküp"},       {U"ha", U"hektar"},         {U"kg", U"kilogram"},
@@ -76,6 +77,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kUnits = {
   {U"MWh", U"megavatsaat"},  {U"GWh", U"gigavatsaat"},   {U"V", U"volt"},            {U"kV", U"kilovolt"},
   {U"km/sa", U"kilometre bölü saat"}, {U"km/h", U"kilometre bölü saat"},
   {U"°C", U"derece"},        {U"° C", U"derece"},        {U"°", U"derece"},          {U"dk", U"dakika"},
+  {U"s", U"saniye"}, {U"h", U"saat"}, {U"min", U"dakika"},
   {U"sn", U"saniye"},        {U"dB", U"desibel"},        {U"µg", U"mikrogram"},      {U"μg", U"mikrogram"},
   {U"mAh", U"miliamper saat"}, {U"km/saat", U"kilometre bölü saat"}, {U"km/s", U"kilometre bölü saniye"},
   {U"cc", U"santimetreküp"},
@@ -139,8 +141,8 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {{U"kg", 
 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":.",
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
+  .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,
@@ -157,6 +159,7 @@ using ::verbalis::text::before_value;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragraflar"}},
   {U"&", {U"ve"}},       {U"€", {U"avro"}},     {U"$", {U"dolar"}},    {U"£", {U"sterlin"}}, {U"₺", {U"lira"}},
   {U"+", {U"artı"}},     {U"=", {U"eşittir"}},  {U"@", {U"et"}},       {U"%", {U"yüzde"}},   {U"°", {U"derece"}},   {U"°C", {U"derece"}},
   {U"#", {U"diyez"}},    {U"²", {U"kare"}},     {U"π", {U"pi"}},       {U"×", {U"çarpı"}},   {U"½", {U"yarım"}},

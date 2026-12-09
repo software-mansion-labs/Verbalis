@@ -26,6 +26,7 @@ REGISTER_TEST(numbers_ja_cardinal_test) {
   ASSERT_EQUALS(U"マイナス五度", numbers(U"-5度"));
   ASSERT_EQUALS(U"三人、五本、二回、第三章", numbers(U"3人、5本、2回、第3章"));
   ASSERT_EQUALS(U"七十二万二千五百五十円", numbers(U"７２万２５５０円"));
+  ASSERT_EQUALS(U"十一点零八秒、十一点零八秒、八時間、千九百九十年代", verbalize("ja", U"11.08 s、11.08s、8h、1990s"));
   return true;
 }
 
@@ -120,7 +121,7 @@ REGISTER_TEST(numbers_ja_blind_readers_test) {
   ASSERT_EQUALS(U"nikkansport ドット com アットマーク mobile", verbalize("ja", U"nikkansport.com @ mobile"));
   ASSERT_EQUALS(U"N四十三度、三百六十度VR、北緯二十一度五十四分零秒、東経百三十五度二十二分五十秒",
                 numbers(U"N43°、360°VR、北緯21°54'00、東経135°22'50\""));
-  ASSERT_EQUALS(U"千九百八十年代、六十年代 Dream、七十年代、T四百九十s、TOKYO二千二十s、三点零s",
+  ASSERT_EQUALS(U"千九百八十年代、六十年代 Dream、七十年代、T四百九十s、TOKYO二千二十s、三点零秒",
                 numbers(U"1980s、60's Dream、'70s、T490s、TOKYO2020s、3.0s"));
   ASSERT_EQUALS(U"Wiley アンド Sons、馬場アンド ジャンボ、Q&A", verbalize("ja", U"Wiley & Sons、馬場& ジャンボ、Q&A"));
   return true;
@@ -132,7 +133,27 @@ REGISTER_TEST(numbers_ja_review_test) {
   ASSERT_EQUALS(U"五マイナス三イコール二", verbalize("ja", U"5 - 3 = 2"));
   ASSERT_EQUALS(U"一マイナス二イコールマイナス一", verbalize("ja", U"1 - 2 = -1"));
   ASSERT_EQUALS(U"A 対 B", verbalize("ja", U"A vs. B"));
+  ASSERT_EQUALS(U"一点五倍, 三かける四, 零x一F", verbalize("ja", U"1.5x, 3x4, 0x1F"));
+  ASSERT_EQUALS(U"零点五", verbalize("ja", U".5"));
   ASSERT_EQUALS(U"気温はプラス三度です。", verbalize("ja", U"気温は+3℃です。"));
+  ASSERT_EQUALS(U"Oslo マイナス七度, マイナス五ユーロ", verbalize("ja", U"Oslo -7°C, -€5"));
+  ASSERT_EQUALS(U"十時、十時、十二時三十分", verbalize("ja", U"10:00h、10.00h、12h30"));
+  ASSERT_EQUALS(U"五分三十秒、六'二\"", verbalize("ja", U"5'30\"、6'2\""));
+  ASSERT_EQUALS(U"千九百九十-二千年代", verbalize("ja", U"1990–2000s"));
+  ASSERT_EQUALS(U"Boeing 七百三十七-八百", verbalize("ja", U"Boeing 737-800"));
+  ASSERT_EQUALS(U"五から十ユーロ", verbalize("ja", U"€5-10"));
+  return true;
+}
+
+// A dotted date with its year last, day first; not two decimals
+REGISTER_TEST(numbers_ja_dotted_date_test) {
+  ASSERT_EQUALS(U"二千二十年五月十二日", verbalize("ja", U"12.05.2020"));
+  return true;
+}
+
+// No number has two decimal points: 2.000.000 is grouped
+REGISTER_TEST(numbers_ja_dotted_thousands_test) {
+  ASSERT_EQUALS(U"二百万", verbalize("ja", U"2.000.000"));
   return true;
 }
 

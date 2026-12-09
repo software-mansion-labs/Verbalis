@@ -24,6 +24,7 @@ REGISTER_TEST(numbers_cs_test) {
                 verbalize("cs", U"Karel IV., II. světová válka, 10-15 km, prohráli 2:5", only(&Options::numbers)));
   ASSERT_EQUALS(U"pětiletý, třikrát, dvě třetiny, jedna hodina, dvě eura, dvacet jedna let",
                 verbalize("cs", U"5letý, 3x, 2/3, 1 hodina, 2 eura, 21 let", only(&Options::numbers)));
+  ASSERT_EQUALS(U"jedna celá pět krát rychlejší", verbalize("cs", U"1.5x rychlejší"));
   ASSERT_EQUALS(U"viděl jednoho hráče, měl jednu asistenci, v jedné obci, dvě kopie a jedna bitevní loď, dvě střely",
                 verbalize("cs", U"viděl 1 hráče, měl 1 asistenci, v 1 obci, 2 kopie a 1 bitevní loď, 2 střely",
                           only(&Options::numbers)));
@@ -125,6 +126,8 @@ REGISTER_TEST(numbers_cs_review_test) {
   ASSERT_EQUALS(U"V roce dva tisíce dvacet čtyři. USA oznámily sankce.",
                 verbalize("cs", U"V roce 2024. USA oznámily sankce."));
   ASSERT_EQUALS(U"sedm a půl hodiny, jedna strana, dvě strany.", verbalize("cs", U"7 1/2 hodiny, 1 s., 2 s."));
+  ASSERT_EQUALS(U"tisíc devět set s", verbalize("cs", U"1900s"));
+  ASSERT_EQUALS(U"v prvním až třetím ročníku", verbalize("cs", U"v 1.–3. ročníku"));
   return true;
 }
 

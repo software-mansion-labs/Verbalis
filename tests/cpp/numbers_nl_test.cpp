@@ -60,6 +60,13 @@ REGISTER_TEST(numbers_nl_review_test) {
   ASSERT_EQUALS(U"met twee tot drie personen", verbalize("nl", U"met 2-3 personen"));
   ASSERT_EQUALS(U"zestienduizend zeshonderdvijfennegentig exemplaren", verbalize("nl", U"16695 exemplaren"));
   ASSERT_EQUALS(U"Een kaartje kost vijf euro per persoon.", verbalize("nl", U"Een kaartje kost €5,- per persoon."));
+  ASSERT_EQUALS(U"vijf min drie is twee", verbalize("nl", U"5 - 3 = 2"));
+  return true;
+}
+
+// A date with slashes and a two-digit year, day first; dotted ones keep their four-digit year
+REGISTER_TEST(numbers_nl_slash_date_test) {
+  ASSERT_EQUALS(U"Op twaalf mei tweeduizend twintig begon het.", verbalize("nl", U"Op 12/05/20 begon het."));
   return true;
 }
 

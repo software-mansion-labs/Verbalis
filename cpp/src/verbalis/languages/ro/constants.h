@@ -92,6 +92,7 @@ inline const std::unordered_map<std::u32string, Noun> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", {U"dată", U"ori", Gender::FEMININE}},
   {U"km", {U"kilometru", U"kilometri", Gender::MASCULINE}},
   {U"m", {U"metru", U"metri", Gender::MASCULINE}},
   {U"cm", {U"centimetru", U"centimetri", Gender::MASCULINE}},
@@ -380,6 +381,7 @@ using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafele"}},
   {U"&", {U"și"}},      {U"€", {U"euro"}},       {U"$", {U"dolari"}},     {U"£", {U"lire sterline"}}, {U"+", {U"plus"}},
   {U"=", {U"egal"}},    {U"@", {U"at"}},         {U"%", {U"la sută"}},    {U"‰", {U"la mie"}},  {U"°", {U"grade"}},
   {U"#", {U"diez"}},    {U"²", {U"la pătrat"}},  {U"π", {U"pi"}},         {U"×", {U"ori"}},     {U"½", {U"o jumătate"}},
@@ -422,6 +424,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"numărul", before_number}}},
     // Before a number only: nr. 5
     {U"nr.", {{U"numărul", before_number}, {U"numărul", ends_text}}},
     {U"Nr.", {{U"Numărul", before_number}, {U"Numărul", ends_text}}},

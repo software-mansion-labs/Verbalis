@@ -1,5 +1,6 @@
 #include "normalize.h"
 
+#include <verbalis/numbers/scanning.h>
 #include <verbalis/text/strings.h>
 #include <verbalis/text/unicode.h>
 
@@ -58,6 +59,48 @@ std::optional<Document::Edit> read_spaced_range(std::u32string_view text, size_t
     return std::nullopt;
   }
   return Document::Edit{.span = {position, position + 2}, .text = U"-"};
+}
+
+// A minus apart from its number, joined to it: - 10 °C -> -10 °C, betrug − 40 °C -> betrug -40 °C
+std::optional<Document::Edit> read_spaced_sign(std::u32string_view text, size_t position) {
+  if ((text[position] != U'-' && text[position] != U'−') || position + 2 >= text.size() || text[position + 1] != U' ' ||
+      !unicode::isdigit(text[position + 2])) {
+    return std::nullopt;
+  }
+  size_t before = position;
+  while (before > 0 && unicode::isspace(text[before - 1])) {
+    before--;
+  }
+  bool sign = false;
+  if (text[position] == U'−') {
+    // A minus sign, but not between numbers: 5 − 3, 30 °C − 50 °C
+    size_t word = before;
+    while (word > 0 && (unicode::isalpha(text[word - 1]) || text[word - 1] == U'°')) {
+      word--;
+    }
+    while (word > 0 && unicode::isspace(text[word - 1])) {
+      word--;
+    }
+    sign = word == 0 || !unicode::isdigit(text[word - 1]);
+  } else {
+    // A hyphen opening a temperature; after a word it is a dash: Paris - 10 people died
+    sign =
+        (before == 0 || strings::contains(U"([=", text[before - 1])) && numbers::is_degrees_after(text, position + 2);
+  }
+  if (!sign) {
+    return std::nullopt;
+  }
+  return Document::Edit{.span = {position, position + 2}, .text = U"-"};
+}
+
+// A minus after a currency sign, written before it as an amount's: €-5 -> -€5
+std::optional<Document::Edit> read_signed_amount(std::u32string_view text, size_t position) {
+  if (position + 2 >= text.size() || !strings::contains(numbers::kCurrencySigns, text[position]) ||
+      (text[position + 1] != U'-' && text[position + 1] != U'−') || !unicode::isdigit(text[position + 2]) ||
+      (position > 0 && unicode::isalnum(text[position - 1]))) {
+    return std::nullopt;
+  }
+  return Document::Edit{.span = {position, position + 2}, .text = {U'-', text[position]}};
 }
 
 // A fraction character standing apart, written with digits for the fraction readings: ¾ szklanki -> 3/4, 2½ -> 2 1/2;
@@ -238,6 +281,21 @@ Normalizer::Normalizer(const Characters& characters) {
   }
 }
 
+// The mark of a round price after its number, which says nothing: 5.- € -> 5 €; but not an ordinal before a range or a
+// word (14.-15., 16.-delsfinalen, 5.- 7.)
+std::optional<Document::Edit> read_round_price(std::u32string_view text, size_t position) {
+  if (position == 0 || !text.substr(position).starts_with(U".-") || !unicode::isdigit(text[position - 1])) {
+    return std::nullopt;
+  }
+  size_t end = position + 2;
+  size_t next = end < text.size() && text[end] == U' ' ? end + 1 : end;
+  if (next < text.size() && (unicode::isalnum(text[next]) || text[next] == U'-') &&
+      (next == end || unicode::isdigit(text[next]))) {
+    return std::nullopt;
+  }
+  return Document::Edit{.span = {position, end}, .text = U""};
+}
+
 void Normalizer::apply(Document& document) const {
   std::u32string_view text = document.text();
   // Sure: a text with a sure letter class character, a doubtful one first in a word before a vowel (Èeská), or a
@@ -267,10 +325,19 @@ void Normalizer::apply(Document& document) const {
       edit = read_ellipsis(text, i);
     }
     if (!edit) {
+      edit = read_round_price(text, i);
+    }
+    if (!edit) {
       edit = read_dash(text, i);
     }
     if (!edit) {
       edit = read_spaced_range(text, i);
+    }
+    if (!edit) {
+      edit = read_spaced_sign(text, i);
+    }
+    if (!edit) {
+      edit = read_signed_amount(text, i);
     }
     if (!edit) {
       edit = read_power(text, i);

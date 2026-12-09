@@ -332,9 +332,11 @@ inline const std::unordered_map<std::u32string, Noun> kScales = [] {
 
 // °C is said "gráður", without "á Celsíus", as the blind readers say it
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", {NEUTER, {U"sinni", U"sinni", U"sinni", U"sinni", U"sinnum", U"sinnum", U"sinnum", U"sinnum"}}},
   {U"km", kKilometre}, {U"m", kMetre}, {U"cm", kCentimetre}, {U"sm", kCentimetre}, {U"mm", kMillimetre},
   {U"m²", kSquareMetre}, {U"m2", kSquareMetre}, {U"fm", kSquareMetre}, {U"km²", kSquareKilometre}, {U"km2", kSquareKilometre},
   {U"ha", kHectare}, {U"l", kLitre}, {U"ml", kMillilitre}, {U"kg", kKilo}, {U"g", kGram}, {U"t", kTonne},
+  {U"s", kSecondNoun}, {U"h", kHour}, {U"min", kMinute},
   {U"°C", kDegree}, {U"° C", kDegree}, {U"°", kDegree}, {U"klst.", kHour}, {U"klst", kHour}, {U"mín.", kMinute},
   {U"sek.", kSecondNoun}, {U"mg", kMilligram}, {U"gr", kGram}, {U"gr.", kGram}, {U"°c", kDegree}, {U"° c", kDegree},
   {U"kWh", kKilowattHour}, {U"GWst", kGigawattHour}, {U"atm", kAtmosphere}, {U"atm.", kAtmosphere}, {U"yd", kYard},
@@ -418,7 +420,8 @@ inline const RomanCues kRomanCues = {
     U"játvarðs", U"játvarði", U"játvarð", U"eiríks", U"ólafs", U"georgs", U"vilhjálms", U"lúðvíks", U"gústafs", U"páls",
     U"péturs", U"benedikts", U"kristjáni", U"friðriki", U"karli", U"hinriki"
   },
-  .before = {U"mynd", U"myndar", U"bækur", U"kafli", U"kafla", U"hluti", U"hluta", U"bindi", U"þáttur", U"viðauki", U"grein"},
+  .before = {U"mynd", U"myndar", U"bækur", U"kafli", U"kafla", U"hluti", U"hluta", U"bindi", U"þáttur", U"viðauki", U"grein",
+              U"sæti", U"bls", U"síða", U"blaðsíða"},
   .after = {}
 };
 inline const std::unordered_set<std::u32string> kFeminineNames = {
@@ -465,7 +468,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -497,6 +500,7 @@ inline bool english_name(const ::verbalis::text::Context& context) {
 }
 
 inline const Readings kSymbols = {
+  {U"§§", {U"greinar"}},
   {U"&", {{U"and", english_name}, U"og"}},       {U"€", {U"evrur"}},     {U"$", {U"dollarar"}},  {U"£", {U"pund"}},     {U"+", {U"plús"}},
   {U"=", {U"jafnt og"}}, {U"@", {U"hjá"}},       {U"%", {U"prósent"}},   {U"°", {U"gráður"}},   {U"#", {U"myllumerki"}},
   {U"²", {U"í öðru veldi"}}, {U"π", {U"pí"}},    {U"×", {U"sinnum"}},    {U"½", {U"hálfur"}},   {U"§", {U"grein"}},
@@ -567,6 +571,8 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {U"gegn"}},
+    {U"No.", {{U"númer", before_number}}},
     // Before a number only: nr. 5, bls. 110
     {U"nr.", {{U"númer", before_number}}},
     {U"Nr.", {{U"númer", before_number}}},

@@ -92,6 +92,8 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "h": { one: "hour", many: "hours" },
+  "s": { one: "second", many: "seconds" },
   "km":   { one: "kilometer", many: "kilometers" },           "m":    { one: "meter", many: "meters" },
   "cm":   { one: "centimeter", many: "centimeters" },         "mm":   { one: "millimeter", many: "millimeters" },
   "nm":   { one: "nanometer", many: "nanometers" },           "m²":   { one: "square meter", many: "square meters" },
@@ -262,6 +264,7 @@ export const ROMAN_CUES: RomanCues = {
 export const NOTATION = notation({
   groupSeparators: ",", decimalSeparators: ".", timeSeparators: ":.", timeSuffixes: TIME_SUFFIXES,
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -293,6 +296,7 @@ export const DECADE_SUFFIXES = ["s"];
 export const DECADE_FORMAT = suffixFormat({ apostrophes: true, boundaries: ".,-" });
 
 export const SYMBOLS: Readings = {
+  "§§": ["sections"],
   "&": ["and"],      "+": ["plus"],    "=": ["equals"],  "@": ["at"],      "%": ["percent"],
   "°": ["degrees"],  "#": ["hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
   "×": ["times"],    "±": ["plus or minus"], "½": ["one half"],

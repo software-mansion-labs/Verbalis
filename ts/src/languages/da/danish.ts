@@ -1,12 +1,16 @@
+import { SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import {
   CoordinatePattern,
   DatePattern,
   DotOrdinalPattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match as matchOf, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   bareWord,
@@ -426,12 +430,15 @@ class Danish extends PatternLanguage {
     this.addPattern(new IsbnPattern());
     this.addPattern(new SlashDashDatePattern());
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new DottedDatePattern());
     this.addPattern(new SpacedYearRangePattern());
     this.addPattern(new CoordinatePattern());
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern(true, true));
     this.addPattern(new GluedOrdinalPattern());
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
@@ -518,6 +525,10 @@ class Danish extends PatternLanguage {
     // DR1: DR et
     const n = codeValue(text, 4);
     return n === 1n ? "et" : n !== undefined ? cardinal(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {

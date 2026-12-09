@@ -90,6 +90,9 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "gang", many: "gange" },
+  "h": { one: "time", many: "timer" },
+  "°F": { one: "grad fahrenheit", many: "grader fahrenheit" },
   "km": { one: "kilometer", many: "kilometer" },
   "m": { one: "meter", many: "meter" },
   "cm": { one: "centimeter", many: "centimeter" },
@@ -221,7 +224,7 @@ export const PER: Readonly<Record<string, string>> = {
 
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: [],
-  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -238,6 +241,7 @@ const born = (context: Context): boolean => {
 };
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragraffer"],
   "&": ["og"], "€": ["euro"], "$": ["dollar"], "£": ["pund"], "+": ["plus"],
   "=": ["er lig med"], "@": ["snabel-a"], "%": ["procent"], "°": ["grader"], "#": ["havelåge"],
   "²": ["i anden"], "π": ["pi"], "×": ["gange"], "½": ["en halv"], "§": ["paragraf"],
@@ -277,6 +281,7 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: f. 1957, s. 12, stk. 2
     "f.": [{ words: "født", when: beforeNumber }],
     "s.": [{ words: "side", when: beforeNumber }],

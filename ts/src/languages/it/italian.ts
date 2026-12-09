@@ -408,6 +408,10 @@ class Italian extends PatternLanguage {
     return n !== undefined ? cardinal(n) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
     const day = value(match.numbers[0]);
     const words = `${day === 1n ? "primo" : cardinal(day)} ${MONTHS[Number(value(match.numbers[1])) - 1]}`;

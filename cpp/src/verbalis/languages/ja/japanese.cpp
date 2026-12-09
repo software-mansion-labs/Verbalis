@@ -1,6 +1,7 @@
 #include "constants.h"
 
 #include <verbalis/languages/language.h>
+#include <verbalis/numbers/scanning.h>
 
 #include <algorithm>
 #include <array>
@@ -55,7 +56,7 @@ bool free_before(std::u32string_view s, size_t i) {
 // "-5℃", but "-1980年代-", "「ERO -2012 version-」"
 bool minus_at(std::u32string_view s, size_t i) {
   if (at(s, i) != U'-' || is_digit(before(s, i)) || is_letter(before(s, i)) ||
-      (before(s, i) == U' ' && is_letter(before(s, i - 1)))) {
+      (before(s, i) == U' ' && is_letter(before(s, i - 1)) && !numbers::is_degrees_after(s, i + 1))) { // Oslo -7°C
     return false;
   }
   for (size_t j = i + 1; j < s.size() && j < i + 30 && !is_one_of(s[j], U"、。"); j++) {
@@ -93,6 +94,16 @@ size_t number_at(std::u32string_view s, size_t i) {
     }
   }
   return j - i;
+}
+
+// The length of a number grouped by spaces at a position ("1 000 000"), or 0 if none starts there.
+size_t spaced_at(std::u32string_view s, size_t i) {
+  size_t n = digits_at(s, i);
+  size_t j = i + n;
+  while (n > 0 && n <= 3 && at(s, j) == U' ' && digits_at(s, j + 1) == 3) {
+    j += 4;
+  }
+  return j > i + n ? j - i : 0;
 }
 
 // The value of a short run of digits.
@@ -172,7 +183,7 @@ std::optional<std::u32string> to_cardinal(std::u32string_view number) {
   size_t point = number.find(U'.');
   std::u32string integer;
   for (char32_t c : number.substr(0, point)) {
-    if (c != U',') {
+    if (c != U',' && c != U' ') {
       integer += c;
     }
   }
@@ -550,6 +561,8 @@ std::optional<std::u32string> short_year_at(std::u32string_view s, size_t i) {
   return to_cardinal((value_of(digits) < 30 ? U"20" : U"19") + std::u32string(digits));
 }
 
+const Unit* unit_at(std::u32string_view s, size_t i);
+
 // "2008-08-08", "2024/5/17", "08/2008", "08.08", "5/17": digit groups with one separator. A year after an
 // apostrophe: "'80" -> "千九百八十年", "'10-'11" -> "二千十年から二千十一年"
 std::optional<Reading> read_date(std::u32string_view s, size_t i) {
@@ -591,9 +604,9 @@ std::optional<Reading> read_date(std::u32string_view s, size_t i) {
   }
 
   bool dotted = separator == U'.';
-  // 10.05%, $12.05, 11.08秒, 2020.12km: a decimal amount, which money, percentages and units read
-  if (dotted &&
-      (unicode::is_latin(at(s, j)) || is_one_of(at(s, j), U"%％秒分時円") || is_one_of(before(s, i), U"$€£¥￥"))) {
+  // 10.05%, $12.05, 11.08秒, 2020.12km, 11.08 s: a decimal amount, which money, percentages and units read
+  if (dotted && (unicode::is_latin(at(s, j)) || is_one_of(at(s, j), U"%％秒分時円") ||
+                 is_one_of(before(s, i), U"$€£¥￥") || (at(s, j) == U' ' && unit_at(s, j + 1)))) {
     return std::nullopt;
   }
   auto words = [&](std::u32string_view year, std::u32string_view month, std::u32string_view day) {
@@ -608,9 +621,10 @@ std::optional<Reading> read_date(std::u32string_view s, size_t i) {
     if (a.size() == 2 && !dotted && b.size() <= 2 && c.size() <= 2 && is_month_day(value_of(b), value_of(c))) {
       return words((value_of(a) < 30 ? U"20" : U"19") + std::u32string(a), b, c);
     }
-    // A year last, after the month and the day, or the day and the month: "12/12/2013", "25/12/2013"
-    if (is_year(c) && a.size() <= 2 && b.size() <= 2 && !dotted) {
-      if (is_month_day(value_of(a), value_of(b))) {
+    // A year last, after the month and the day, or the day and the month: "12/12/2013", "25/12/2013"; with dots, the
+    // day first: "12.05.2020" -> "二千二十年五月十二日"
+    if (is_year(c) && a.size() <= 2 && b.size() <= 2) {
+      if (!dotted && is_month_day(value_of(a), value_of(b))) {
         return words(c, a, b);
       }
       if (is_month_day(value_of(b), value_of(a))) {
@@ -655,10 +669,18 @@ struct Clock {
   std::u32string_view hours, minutes, seconds;
 };
 
-// "13:10", "13: 10", "13:10:36"
+// "13:10", "13: 10", "13:10:36", "13:10h"; with an h, "12h30" and "10.00h"
 std::optional<Clock> clock_at(std::u32string_view s, size_t i) {
   size_t h = digits_at(s, i);
-  if (h == 0 || at(s, i + h) != U':') {
+  char32_t separator = at(s, i + h);
+  if (h > 0 && digits_at(s, i + h + 1) == 2 && (separator == U'h' || (separator == U'.' && at(s, i + h + 3) == U'h'))) {
+    size_t j = i + h + (separator == U'h' ? 3 : 4);
+    if (is_letter(at(s, j)) || is_digit(at(s, j))) {
+      return std::nullopt;
+    }
+    return Clock{j - i, s.substr(i, h), s.substr(i + h + 1, 2), U""};
+  }
+  if (h == 0 || separator != U':') {
     return std::nullopt;
   }
   size_t j = i + h + 1;
@@ -677,6 +699,9 @@ std::optional<Clock> clock_at(std::u32string_view s, size_t i) {
   }
   if (at(s, j) == U':' && is_digit(at(s, j + 1))) {
     return std::nullopt;
+  }
+  if (at(s, j) == U'h' && !is_letter(at(s, j + 1))) {
+    j++;
   }
   clock.length = j - i;
   return clock;
@@ -715,6 +740,21 @@ std::optional<std::pair<size_t, bool>> meridiem_at(std::u32string_view s, size_t
   return std::nullopt;
 }
 
+// "5'30\"" -> "五分三十秒": minutes and seconds written with primes; seconds from 12 on, as they are no inches
+std::optional<Reading> read_primes(std::u32string_view s, size_t i) {
+  size_t m = digits_at(s, i);
+  size_t mark = before(s, i) == U' ' ? i - 1 : i;
+  if (m == 0 || m > 3 || !is_one_of(at(s, i + m), U"'′") || digits_at(s, i + m + 1) != 2 ||
+      !is_one_of(at(s, i + m + 3), U"\"″") || is_digit(at(s, i + m + 4)) || is_one_of(before(s, mark), U"°'′")) {
+    return std::nullopt;
+  }
+  std::u32string_view seconds = s.substr(i + m + 1, 2);
+  if (value_of(seconds) < 12 || value_of(seconds) > 59) {
+    return std::nullopt;
+  }
+  return Reading{m + 4, *to_cardinal(s.substr(i, m)) + kMinute + *to_cardinal(seconds) + kSecond};
+}
+
 // "13:10:36" -> "十三時十分三十六秒", "1:02pm" -> "午後一時二分", "8:45-9:00" -> "八時四十五分から九時"; a pair of
 // numbers that is no time is a ratio or a score: "2:0" -> "二対零".
 std::optional<Reading> read_time(std::u32string_view s, size_t i) {
@@ -723,13 +763,17 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
   if (!is_digit(at(s, i)) || !(free_before(s, i) || lettered) || (before(s, i) == U':' && is_digit(before(s, i - 1)))) {
     return std::nullopt;
   }
+  if (auto primes = read_primes(s, i)) {
+    return primes;
+  }
   auto clock = clock_at(s, i);
   if (!clock) {
     return std::nullopt;
   }
   size_t j = i + clock->length;
   if (!is_time(s, *clock)) {
-    if (!clock->seconds.empty() || clock->hours.size() > 3 || clock->minutes.size() > 3) {
+    if (!clock->seconds.empty() || clock->hours.size() > 3 || clock->minutes.size() > 3 ||
+        at(s, i + clock->hours.size()) != U':') {
       return std::nullopt;
     }
     auto minutes = static_cast<size_t>(clock->minutes.data() - s.data());
@@ -831,6 +875,10 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
     }
     return Reading{n, words};
   }
+  // "+48 123 456 789", "0800 123 456": a phone number in spaced groups, digit by digit
+  if (size_t end = numbers::phone_end(s, i, s.substr(0, i).ends_with(kPlus)); end > i) {
+    return Reading{end - i, code_words(s.substr(i, end - i))};
+  }
   bool cued = cue_before(s, i, kDigitCues) && !cue_before(s, i, kCountCues); // Also right after the cue: "TEL84-5938"
   if (!is_digit(at(s, i)) || !(free_before(s, i) || cued) || is_one_of(before(s, i), U"-/") ||
       (before(s, i) == U':' && is_digit(before(s, i - 1)))) {
@@ -865,10 +913,18 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
     size_t j = i + n;
     size_t groups = 1;
     std::u32string words = group(i);
+    // but groups of three are thousands, as no number has two decimal points: "2.000.000" -> "二百万"
+    bool thousands = n <= 3;
+    std::u32string digits(s.substr(i, n));
     while (at(s, j) == U'.' && digits_at(s, j + 1) > 0) {
       words += kPoint + group(j + 1);
+      thousands = thousands && digits_at(s, j + 1) == 3;
+      digits += s.substr(j + 1, digits_at(s, j + 1));
       j += 1 + digits_at(s, j + 1);
       groups++;
+    }
+    if (groups >= 3 && thousands) {
+      return Reading{j - i, to_cardinal(digits).value_or(words)};
     }
     return groups >= 3 ? std::optional(Reading{j - i, words}) : std::nullopt;
   }
@@ -902,6 +958,11 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
 
 // "$1.5万" -> "一点五万ドル", "¥100" -> "百円"
 std::optional<Reading> read_money(std::u32string_view s, size_t i) {
+  // "-$5" -> "マイナス五ドル"
+  if (minus_at(s, i)) {
+    auto money = read_money(s, i + 1);
+    return money && money->words ? std::optional(Reading{money->length + 1, kNegative + *money->words}) : std::nullopt;
+  }
   for (const auto& [symbol, name] : kCurrencies) {
     if (!starts_with(s, i, symbol) || (is_letter(symbol[0]) && is_letter(before(s, i)))) {
       continue;
@@ -914,6 +975,13 @@ std::optional<Reading> read_money(std::u32string_view s, size_t i) {
     auto number = n > 0 ? to_cardinal(s.substr(j, n)) : std::nullopt;
     if (!number) {
       return std::nullopt;
+    }
+    // A range of amounts: "€5-10" -> "五から十ユーロ"
+    if (size_t m = at(s, j + n) == U'-' ? number_at(s, j + n + 1) : 0;
+        m > 0 && !is_letter(at(s, j + n + 1 + m)) && word_at(s, j + n + 1 + m, kScales) == 0) {
+      if (auto high = to_cardinal(s.substr(j + n + 1, m))) {
+        return Reading{j + n + 1 + m - i, *number + kRangeTo + *high + name};
+      }
     }
     // Millions and billions: "$59.7B" -> "五百九十七億ドル", "$3.56B" -> "三十五億六千万ドル"
     if (size_t zeros = at(s, j + n) == U'B' ? 9 :
@@ -985,11 +1053,12 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
   std::vector<std::u32string_view> numbers = {s.substr(start, number_at(s, start))};
   size_t j = start + numbers[0].size();
   std::u32string joint;
-  for (std::u32string_view sign :
-       {std::u32string_view(U"-"), std::u32string_view(kRangeTo), std::u32string_view(U"×")}) {
+  for (std::u32string_view sign : {std::u32string_view(U"-"), std::u32string_view(kRangeTo), std::u32string_view(U"×"),
+                                   std::u32string_view(U"x")}) {
     if (starts_with(s, j, sign) && number_at(s, j + sign.size()) > 0 && !negative) {
       joint = sign;
-      while (starts_with(s, j, joint) && number_at(s, j + joint.size()) > 0 && (sign == U"×" || numbers.size() < 2)) {
+      while (starts_with(s, j, joint) && number_at(s, j + joint.size()) > 0 &&
+             (sign == U"×" || sign == U"x" || numbers.size() < 2)) {
         numbers.push_back(s.substr(j + joint.size(), number_at(s, j + joint.size())));
         j += joint.size() + numbers.back().size();
       }
@@ -1002,9 +1071,11 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
       return {unit, end + unit->symbol.size()};
     }
     if (at(s, end) == U' ') {
-      // A unit of one letter is a word after a space, unless a bracket closes it: "230 W Cermak Road", but "(76 m)"
+      // A unit of one letter is a word after a space, unless a bracket or a mark closes it or the text ends: "230 W
+      // Cermak Road", but "(76 m)", "11.08 s"
       if (const Unit* unit = unit_at(s, end + 1);
-          unit && (!(unit->symbol.size() == 1 && is_letter(unit->symbol[0])) || at(s, end + 2) == U')')) {
+          unit && (!(unit->symbol.size() == 1 && is_letter(unit->symbol[0])) || end + 2 == s.size() ||
+                   is_one_of(at(s, end + 2), U")）.,;!?。、"))) {
         return {unit, end + 1 + unit->symbol.size()};
       }
       // Fahrenheit, a bare F: "95 F" -> "華氏九十五度"
@@ -1028,7 +1099,9 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
     numbers.resize(1);
     std::tie(unit, end) = unit_after(start + numbers[0].size());
   }
-  if (!unit || (after_letter && unit->symbol != U"%" && unit->symbol != U"W" && unit->symbol != U"°")) {
+  // An s glued to a whole number is no seconds: a decade ("1980s", which read_number reads) or a model ("6sプラス")
+  bool model = unit && unit->symbol == U"s" && end == j + 1 && std::ranges::all_of(numbers.back(), is_digit);
+  if (!unit || model || (after_letter && unit->symbol != U"%" && unit->symbol != U"W" && unit->symbol != U"°")) {
     return std::nullopt;
   }
 
@@ -1047,7 +1120,7 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
       return std::nullopt;
     }
     if (k > 0) {
-      words += joint == U"×" ? U"かける" : kRangeTo;
+      words += joint == U"×" || joint == U"x" ? U"かける" : kRangeTo;
     }
     words += *number;
   }
@@ -1121,7 +1194,8 @@ std::optional<Reading> read_math(std::u32string_view s, size_t i) {
     size_t k = at(s, j) == U' ' ? j + 1 : j;
     auto op = std::ranges::max_element(
         kOperators, {}, [&](const auto& o) { return starts_with(s, k, o.symbol) ? o.symbol.size() : 0; });
-    if (!starts_with(s, k, op->symbol)) {
+    // 0x1F: a hexadecimal prefix, not a product
+    if (!starts_with(s, k, op->symbol) || (op->symbol == U"x" && k == start + 1 && at(s, start) == U'0')) {
       break;
     }
     k += op->symbol.size();
@@ -1181,7 +1255,8 @@ std::optional<Reading> read_fraction(std::u32string_view s, size_t i) {
   uint64_t second = value_of(denominator);
   if (!negative && !spaced && is_year(numerator, 1500) &&
       ((b == 2 && second == (first + 1) % 100) || (b == 4 && second == first + 1))) {
-    return Reading{j + b - i, *top + kRangeTo + *bottom};
+    auto end = b == 2 && second == 0 ? to_cardinal(numbers::to_digits(first + 1)) : bottom; // "1999/00": 二千
+    return Reading{j + b - i, *top + kRangeTo + *end};
   }
   return Reading{j + b - i, (negative ? kNegative : U"") + *bottom + kFraction + *top};
 }
@@ -1220,11 +1295,14 @@ std::optional<Reading> read_range(std::u32string_view s, size_t i) {
     return address;
   }
   size_t a = number_at(s, i);
+  // "1 000-2 000": two numbers grouped by spaces
+  bool spaced = spaced_at(s, i) > 0 && at(s, i + spaced_at(s, i)) == U'-' && spaced_at(s, i + spaced_at(s, i) + 1) > 0;
+  a = spaced ? spaced_at(s, i) : a;
   size_t j = i + a;
   if (!is_one_of(at(s, j), U"-－―—ー")) {
     return std::nullopt;
   }
-  size_t b = number_at(s, j + 1);
+  size_t b = spaced ? spaced_at(s, j + 1) : number_at(s, j + 1);
   size_t end = j + 1 + b;
   if (b == 0 || (at(s, end) == U'-' && is_digit(at(s, end + 1)))) {
     return std::nullopt;
@@ -1233,12 +1311,20 @@ std::optional<Reading> read_range(std::u32string_view s, size_t i) {
   auto to = s.substr(j + 1, b);
   uint64_t first = value_of(from.substr(0, from.find(U'.')));
   uint64_t second = value_of(to.substr(0, to.find(U'.')));
+  Match range{.kind = Kind::RANGE, .numbers = {{.integer = std::u32string(from)}, {.integer = std::u32string(to)}}};
+  range.context = Context(s, {j, j + 1});
+  if (numbers::is_model_code(range)) {
+    return std::nullopt; // "Boeing 737-800"
+  }
   auto low = to_cardinal(from);
   auto high = to_cardinal(to);
   if (!low || !high) {
     return std::nullopt;
   }
   if (is_year(from) && b == 2 && (second > first % 100 || second == (first + 1) % 100)) {
+    if (second == 0 && first % 100 == 99) { // "1999-00": into the next century
+      high = to_cardinal(numbers::to_digits(first + 1));
+    }
     return Reading{end - i, *low + range_counter(s, from, end) + kRangeTo + *high}; // "2023-24"
   }
   // Not "である" nor "です": "114 - 119である"
@@ -1256,6 +1342,12 @@ std::optional<Reading> read_range(std::u32string_view s, size_t i) {
 
 // Any other number: "-12.5" -> "マイナス十二点五"
 std::optional<Reading> read_number(std::u32string_view s, size_t i) {
+  // A decimal without its leading zero: ".5" -> "零点五"; not after a number an earlier pass read: "二.49"
+  if (at(s, i) == U'.' && is_digit(at(s, i + 1)) && free_before(s, i) &&
+      !is_one_of(before(s, i), U"〇零一二两兩三四五六七八九十百千万萬亿億兆")) {
+    size_t n = digits_at(s, i + 1);
+    return Reading{1 + n, to_cardinal(U"0" + std::u32string(s.substr(i, 1 + n)))};
+  }
   if (at(s, i) == U'-' && is_one_of(before(s, i), U"万億兆") && is_digit(at(s, i + 1))) {
     return Reading{1, kRangeTo}; // "3万-5万"
   }

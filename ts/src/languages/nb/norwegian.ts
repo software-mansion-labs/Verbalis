@@ -1,4 +1,4 @@
-import { keysOf } from "../../numbers/formats.ts";
+import { keysOf, primeFormat } from "../../numbers/formats.ts";
 import {
   CoordinatePattern,
   DatePattern,
@@ -6,8 +6,10 @@ import {
   Pattern,
   PhonePattern,
   PrefixedMoneyPattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
 import { Kind, match as matchOf, type Match, type Numeral } from "../../numbers/match.ts";
 import {
@@ -203,11 +205,13 @@ class Norwegian extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
     this.addPattern(new PrefixedMoneyPattern(NOTATION, PREFIX_CURRENCIES));
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern());
     this.addPattern(new JoinedOrdinalPattern());
     this.addPattern(new RomanPattern());
@@ -333,6 +337,10 @@ class Norwegian extends PatternLanguage {
     // Rema 1000s: a name's thousand is tusen
     const n = codeValue(text, 4);
     return n !== undefined ? (n === 1000n ? "tusen" : cardinal(n)) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {

@@ -19,6 +19,12 @@ REGISTER_TEST(terms_address_test) {
 
   // Not addresses: a file name, a number, an abbreviation
   ASSERT_EQUALS(U"file dot txt, 3.5 and U.S.", verbalize("en-us", U"file.txt, 3.5 and U.S.", only(&Options::terms)));
+  // "No." before a number, also glued to it, is the language's word for number
+  ASSERT_EQUALS(U"Nummer 5, Nummer 1, No. Ja", verbalize("de", U"No.5, No. 1, No. Ja", only(&Options::terms)));
+  // "vs." between names; Finnish vs. before a lowercase word is virkaa tekevä, left as written
+  ASSERT_EQUALS(U"A contre B", verbalize("fr", U"A vs. B", only(&Options::terms)));
+  ASSERT_EQUALS(U"A versus B, Rauman vs. kaupunginjohtaja",
+                verbalize("fi", U"A vs. B, Rauman vs. kaupunginjohtaja", only(&Options::terms)));
 
   return true;
 }

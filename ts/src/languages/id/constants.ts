@@ -55,6 +55,7 @@ export const SCALES: Readonly<Record<string, string>> = {
 
 // Indonesian nouns have no plural after a number: lima kilometer
 export const UNITS: Readonly<Record<string, string>> = {
+  "s": "detik", "h": "jam", "min": "menit",
   "km": "kilometer",        "Km": "kilometer",       "m": "meter",           "cm": "sentimeter",
   "mm": "milimeter",        "km²": "kilometer persegi", "km2": "kilometer persegi",
   "m²": "meter persegi",    "m2": "meter persegi",   "m³": "meter kubik",    "m3": "meter kubik",
@@ -154,6 +155,7 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/4, 3 1/2, 4,5/5
@@ -186,6 +188,7 @@ function afterMeasure(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  "§§": ["pasal"],
   "&": ["dan"],      "€": ["euro"],      "$": ["dolar"],     "£": ["pound sterling"],
   "+": ["plus"],     "=": ["sama dengan"], "@": ["et"],      "%": ["persen"],
   "°": ["derajat"],  "#": ["tagar"],     "²": ["kuadrat"],   "π": ["pi"],

@@ -1,3 +1,4 @@
+import { CURRENCY_SIGNS, isDegreesAfter } from "../numbers/scanning.ts";
 import type { Document, Edit } from "../text/document.ts";
 import { contains, str, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isSpace, isWord } from "../text/unicode.ts";
@@ -79,6 +80,64 @@ function readSpacedRange(text: Text, position: number): Edit | undefined {
     return undefined;
   }
   return { span: { begin: position, end: position + 2 }, text: "-" };
+}
+
+// A minus apart from its number, joined to it: - 10 °C -> -10 °C, betrug − 40 °C -> betrug -40 °C
+function readSpacedSign(text: Text, position: number): Edit | undefined {
+  if (
+    (text[position] !== "-" && text[position] !== "−") ||
+    text[position + 1] !== " " ||
+    !isDigit(text[position + 2])
+  ) {
+    return undefined;
+  }
+  let before = position;
+  while (before > 0 && isSpace(text[before - 1])) {
+    before--;
+  }
+  let sign: boolean;
+  if (text[position] === "−") {
+    // A minus sign, but not between numbers: 5 − 3, 30 °C − 50 °C
+    let word = before;
+    while (word > 0 && (isAlpha(text[word - 1]) || text[word - 1] === "°")) {
+      word--;
+    }
+    while (word > 0 && isSpace(text[word - 1])) {
+      word--;
+    }
+    sign = word === 0 || !isDigit(text[word - 1]);
+  } else {
+    // A hyphen opening a temperature; after a word it is a dash: Paris - 10 people died
+    sign = (before === 0 || contains("([=", text[before - 1])) && isDegreesAfter(text, position + 2);
+  }
+  return sign ? { span: { begin: position, end: position + 2 }, text: "-" } : undefined;
+}
+
+// A minus after a currency sign, written before it as an amount's: €-5 -> -€5
+function readSignedAmount(text: Text, position: number): Edit | undefined {
+  if (
+    !contains(CURRENCY_SIGNS, text[position]) ||
+    (text[position + 1] !== "-" && text[position + 1] !== "−") ||
+    !isDigit(text[position + 2]) ||
+    (position > 0 && isAlnum(text[position - 1]))
+  ) {
+    return undefined;
+  }
+  return { span: { begin: position, end: position + 2 }, text: "-" + text[position] };
+}
+
+// The mark of a round price after its number, which says nothing: 5.- € -> 5 €; but not an ordinal before a range or a
+// word (14.-15., 16.-delsfinalen, 5.- 7.)
+function readRoundPrice(text: Text, position: number): Edit | undefined {
+  if (text[position] !== "." || text[position + 1] !== "-" || !isDigit(text[position - 1])) {
+    return undefined;
+  }
+  const end = position + 2;
+  const next = text[end] === " " ? end + 1 : end;
+  if ((isAlnum(text[next]) || text[next] === "-") && (next === end || isDigit(text[next]))) {
+    return undefined;
+  }
+  return { span: { begin: position, end }, text: "" };
 }
 
 // A fraction character standing apart, written with digits for the fraction readings: ¾ szklanki -> 3/4, 2½ -> 2 1/2;
@@ -313,8 +372,11 @@ export class Normalizer {
         this.#entity(text, i) ??
         readLost(text, i) ??
         readEllipsis(text, i) ??
+        readRoundPrice(text, i) ??
         readDash(text, i) ??
         readSpacedRange(text, i) ??
+        readSpacedSign(text, i) ??
+        readSignedAmount(text, i) ??
         readPower(text, i);
       if (edit) {
         document.replace(edit.span, edit.text);

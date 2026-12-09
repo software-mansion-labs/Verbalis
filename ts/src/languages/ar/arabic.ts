@@ -1,12 +1,17 @@
+import { SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import {
   DatePattern,
   genericPatterns,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RangePattern,
   RomanPattern,
+  SecondsPattern,
   SuffixPattern,
+  GroupedRangePattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -23,6 +28,7 @@ import {
   romanValue,
   toDigits,
   value,
+  isModelCode,
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, split, str, type Text } from "../../text/strings.ts";
@@ -862,6 +868,7 @@ class Arabic extends PatternLanguage {
       this.addPattern(new PhonePattern(format));
     }
     patterns.push(
+      new GroupedRangePattern(),
       new RangeStartPattern(),
       new SpacedFractionPattern(),
       new SignScalePattern(),
@@ -871,8 +878,12 @@ class Arabic extends PatternLanguage {
     );
     this.addPattern(new ReversedDecimalPattern());
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new SecondsPattern());
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new SlashDatePattern());
     this.addPattern(new IsbnPattern());
+    this.addPattern(new GroupedRangePattern()); // Before RangeStartPattern takes 000-2 of 1 000-2 000
     this.addPattern(new RangeStartPattern());
     this.addPattern(new SpacedFractionPattern());
     this.addPattern(new SignScalePattern());
@@ -930,6 +941,10 @@ class Arabic extends PatternLanguage {
   protected override readCodeDigits(text: string): string {
     const n = codeValue(text, 4);
     return n !== undefined ? cardinal(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -1072,7 +1087,11 @@ class Arabic extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
-    if (match.numbers.length === 3 || !fitsClock(match)) {
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    if (match.numbers.length === 3) {
+      return this.readPrimes({ ...match, unit: "h" });
+    }
+    if (!fitsClock(match)) {
       return undefined;
     }
     // الساعة الرابعة عشرة والنصف, الساعة التاسعة وخمس دقائق; 11.30 only after الساعة; الساعة الـ17:05, after its
@@ -1160,12 +1179,21 @@ class Arabic extends PatternLanguage {
     ) {
       return undefined;
     }
+    if (isModelCode(match)) {
+      return undefined; // Boeing 737-800
+    }
     // 0- 3 is a score only, read by its hyphen; RangeStartPattern reads other ranges typed so (10- 20)
     if (match.kind === Kind.RANGE && match.text === "- ") {
       return scores(match.numbers[0], match.numbers[1], match) ? this.joiners().score : undefined;
     }
     if (match.kind === Kind.RANGE && match.span.begin === match.numbers[0].span.begin) {
       return this.#rangeStart(match);
+    }
+    if (match.kind === Kind.RANGE && match.span.end === match.numbers[1].span.end) {
+      // 2003-07 (SeasonPattern)
+      return (
+        this.readRange(match.numbers[0], match.numbers[1], match) + genitive(this.readNumber(match.numbers[1], match))
+      );
     }
     return super.readJoiner(match);
   }
@@ -1190,7 +1218,9 @@ class Arabic extends PatternLanguage {
     }
     let words = `من ${genitive(this.readNumber(from, match))}${this.joiners().range}`;
     const after = wordsOf(match.context.tail());
-    if (match.span.end === to.span.end) {
+    if (match.span.end === to.span.end && to.integer.length > 2) {
+      words += genitive(this.readNumber(to, match)); // 1 000-2 000 (GroupedRangePattern)
+    } else if (match.span.end === to.span.end) {
       const first = value(from);
       const second = first - (first % 100n) + value(to);
       words += genitive(cardinal(second > first ? second : second + 100n)); // 1999-00: into the next century

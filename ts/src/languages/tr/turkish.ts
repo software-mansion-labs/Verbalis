@@ -1,3 +1,4 @@
+import { SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import {
   CodePattern,
   DatePattern,
@@ -7,11 +8,14 @@ import {
   NumberPattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanPattern,
   ScalePattern,
   TimePattern,
   UnitPattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
+import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match as matchOf, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -316,6 +320,8 @@ class Turkish extends PatternLanguage {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new SuffixedPattern(new DatePattern(DATE_FORMAT)));
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
@@ -326,6 +332,7 @@ class Turkish extends PatternLanguage {
     this.addPattern(new SuffixedPattern(new PercentBeforePattern()));
     this.addPattern(new PercentBeforePattern());
     this.addPattern(new SuffixedPattern(new UnitPattern(NOTATION)));
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern());
     this.addPattern(new GluedOrdinalPattern());
     this.addPattern(new RomanPattern(true));
@@ -409,6 +416,10 @@ class Turkish extends PatternLanguage {
       return attach(ordinal(value(number)), suffix.slice(ending));
     }
     return attach(this.readNumber(number, match), suffix);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -524,10 +535,12 @@ class Turkish extends PatternLanguage {
     }
     const before = wordsOf(match.context.head());
     const numeral = match.numbers[0].span;
+    // (of I, V and X only: Washington DC, Size XL are letters)
     const titled =
       before.length > 0 &&
       isUpper(before[before.length - 1][0]) &&
       numeral.end - numeral.begin > 1 &&
+      /^[IVX]+$/.test(match.text.slice(0, numeral.end - numeral.begin)) &&
       !match.text.endsWith(".") &&
       match.context.tail()[0] !== ".";
     if (role === undefined && titled) {

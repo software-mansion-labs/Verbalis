@@ -4,10 +4,11 @@ import {
   Pattern,
   PhonePattern,
   PrefixedMoneyPattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
 } from "../../numbers/patterns.ts";
-import { keysOf } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -151,6 +152,8 @@ class Indonesian extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
@@ -201,6 +204,10 @@ class Indonesian extends PatternLanguage {
   protected override readCodeDigits(text: string): string {
     const n = codeValue(text, 4);
     return n !== undefined ? cardinal(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {

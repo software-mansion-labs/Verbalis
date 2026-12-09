@@ -720,6 +720,10 @@ class Spanish extends PatternLanguage {
     return n !== undefined ? cardinal(n) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return `${MONTHS[month - 1]} de`;
+  }
+
   protected override readDate(match: Match): string | undefined {
     // A law: Ley dos de dos mil dieciocho
     if (match.separator === "") {
@@ -772,8 +776,13 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 600 123 456 is a count, unless a word says it is a phone number
-    if (match.kind === Kind.PHONE && match.separator === " " && !PHONE_WORDS.has(match.context.before())) {
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    if (
+      match.kind === Kind.PHONE &&
+      match.separator === " " &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(match.context.before())
+    ) {
       return undefined;
     }
     // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number
@@ -800,6 +809,21 @@ class Spanish extends PatternLanguage {
   protected override readFraction(match: Match): string | undefined {
     // un quinto, dos tercios; 24/7, but nº 12/45 is a number
     const [a, b] = fractionOf(match);
+    // 2019/20: a season, not a fraction; dos mil diecinueve a dos mil veinte
+    const n = match.numbers;
+    if (
+      n.length === 2 &&
+      n[0].integer.length === 4 &&
+      n[1].integer.length === 2 &&
+      isYearValue(a) &&
+      b === (a + 1n) % 100n
+    ) {
+      const end = numeral({
+        span: { begin: 0, end: 0 },
+        integer: toDigits(a - (a % 100n) + b + (b === 0n ? 100n : 0n)),
+      });
+      return this.readNumber(n[0], match) + this.joiners().score + this.readNumber(end, match);
+    }
     if (a === 24n && b === 7n) {
       return "veinticuatro siete";
     }
@@ -938,8 +962,12 @@ class Spanish extends PatternLanguage {
 
   protected override readRoman(match: Match): string | undefined {
     const n = value(match.numbers[0]);
-    // V, cmxcix as the whole text: an ordinal
-    if (match.context.head().length === 0 && match.context.tail().length === 0) {
+    // V, cmxcix as the whole text: an ordinal (but MIX, CD, MD are words or letters)
+    if (
+      match.context.head().length === 0 &&
+      match.context.tail().length === 0 &&
+      (match.text.length >= 4 || /^[IVXivx]+$/.test(match.text))
+    ) {
       return ordinal(n, false);
     }
     const previous = match.context.before();
@@ -1137,8 +1165,14 @@ class Spanish extends PatternLanguage {
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
     const head = match.context.head();
     const tail = match.context.tail();
-    let start = head.length - from.integer.length;
-    let end = to.integer.length;
+    // 2005-06, 1999-00 (SeasonPattern): the full year, which reads after the joiner
+    if (str(head).endsWith(from.integer) && to.integer.length === 4 && !str(tail).startsWith(to.integer)) {
+      return this.joiners().score;
+    }
+    // From readAmount (€100-150) the span covers both numbers, so the text around isn't theirs to check
+    const around = str(head).endsWith(from.integer) && str(tail).startsWith(to.integer);
+    let start = around ? head.length - from.integer.length : head.length;
+    let end = around ? to.integer.length : 0;
     // 1.000-2.000: the hyphen sees only the groups beside it (000 and 2); take in the whole grouped numbers
     let grouped = false;
     while (start > 1 && head[start - 1] === "." && isDigit(head[start - 2])) {

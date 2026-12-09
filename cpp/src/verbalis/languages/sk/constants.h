@@ -268,6 +268,7 @@ inline const std::unordered_map<std::u32string, Noun> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", noun(U"krát krát krát krát krát krát krát krát krát krát krát krát", Gender::MASCULINE)},
   {U"km", prefixed(U"kilo", kMeter)}, {U"m", kMeter}, {U"cm", prefixed(U"centi", kMeter)},
   {U"mm", prefixed(U"mili", kMeter)}, {U"m²", qualified(kMeter, kSquare)}, {U"m2", qualified(kMeter, kSquare)},
   {U"km²", qualified(prefixed(U"kilo", kMeter), kSquare, true)},
@@ -297,6 +298,7 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"kg/dm3", followed(prefixed(U"kilo", kGram), U"na decimeter kubický")},
   {U"kg/m3", followed(prefixed(U"kilo", kGram), U"na meter kubický")},
   {U"g/cm3", followed(kGram, U"na centimeter kubický")}, {U"s", kSecond},
+  {U"°F", followed(kDegree, U"Fahrenheita")},
   {U"°C", followed(kDegree, U"Celzia")}, {U"° C", followed(kDegree, U"Celzia")}, {U"°", kDegree},
   {U"h", kHour}, {U"min", kMinute}, {U"min.", kMinute},
   {U"ks", noun(U"kus kusa kusu kus kusom kuse kusy kusov kusom kusy kusmi kusoch", Gender::MASCULINE)}
@@ -696,6 +698,7 @@ inline const std::vector<Reading> kParagraph = {
 };
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafy"}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná sa"}},   {U"%", {U"percent"}},
   {U"°", {U"stupňov"}},       {U"@", {U"zavináč"}},         {U"§", kParagraph},     {U"×", {U"krát"}},
   {U"€", {U"eur"}},           {U"$", {U"dolárov"}},         {U"£", {U"libier"}},     {U"²", {U"na druhú"}},
@@ -912,6 +915,7 @@ inline std::vector<Reading> page_readings() {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"číslo", before_number}}},
     // Before a number only: č. 5
     {U"č.", {{U"číslo", before_number}}},
     {U"Č.", {{U"Číslo", before_number}}},

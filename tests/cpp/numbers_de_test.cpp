@@ -95,7 +95,31 @@ REGISTER_TEST(numbers_de_test) {
 
   // Feet and inches by a word of height
   ASSERT_EQUALS(U"Er ist sechs Fuß zwei Zoll groß.", verbalize("de", U"Er ist 6'2\" groß.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Um zehn Uhr, zehn Uhr und zwölf Uhr dreißig.", verbalize("de", U"Um 10:00h, 10.00h und 12h30."));
 
+  // A minus sign apart from its number
+  ASSERT_EQUALS(U"die niedrigste betrug minus vierzig Grad Celsius", verbalize("de", U"die niedrigste betrug − 40 °C"));
+
+  // A range of ordinals
+  ASSERT_EQUALS(U"am ersten bis dritten Mai", verbalize("de", U"am 1.–3. Mai"));
+  ASSERT_EQUALS(U"erster bis dritter.", verbalize("de", U"1.–3."));
+  // A season's short year reads short, but the full year into the next century
+  ASSERT_EQUALS(U"zweitausendfünf bis sechs, neunzehnhundertneunundneunzig bis zweitausend",
+                verbalize("de", U"2005-06, 1999-00"));
+  return true;
+}
+
+// A date with slashes and a two-digit year, day first
+REGISTER_TEST(numbers_de_slash_date_test) {
+  ASSERT_EQUALS(U"Am zwölften Mai zweitausendzwanzig begann es.", verbalize("de", U"Am 12/05/20 begann es."));
+  return true;
+}
+
+// A year or an amount before an abbreviation ends a sentence; 1. FC Köln is an ordinal
+REGISTER_TEST(numbers_de_abbreviation_ordinal_test) {
+  ASSERT_EQUALS(U"zweitausendvierundzwanzig. USA", verbalize("de", U"2024. USA"));
+  ASSERT_EQUALS(U"fünfhundert. EU", verbalize("de", U"500. EU"));
+  ASSERT_EQUALS(U"erster FC Köln", verbalize("de", U"1. FC Köln"));
   return true;
 }
 

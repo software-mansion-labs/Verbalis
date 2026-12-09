@@ -108,6 +108,8 @@ class Indonesian final : public PatternLanguage {
 public:
   Indonesian() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
@@ -155,6 +157,8 @@ protected:
     auto n = code_value(text, 4);
     return n ? cardinal(*n) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17/8/1945: tujuh belas Agustus seribu sembilan ratus empat puluh lima

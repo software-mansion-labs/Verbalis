@@ -130,6 +130,8 @@ REGISTER_TEST(numbers_pl_test) {
   // An apostrophe groups thousands
   ASSERT_EQUALS(U"Kosztuje tysiąc sto złotych.", verbalize("pl", U"Kosztuje 1'100 zł."));
 
+  ASSERT_EQUALS(U"jedenaście przecinek zero osiem sekundy, dwanaście dolarów pięć centów",
+                verbalize("pl", U"11.08 s, $12.05"));
   return true;
 }
 
@@ -201,6 +203,16 @@ REGISTER_TEST(numbers_pl_numbered_nouns_test) {
   ASSERT_EQUALS(U"zysk ( plus dwa tysiące), sezon tysiąc dziewięćset dziewięćdziesiąt dziewięć do dwa tysiące",
                 verbalize("pl", U"zysk (+2000), sezon 1999/00"));
   ASSERT_EQUALS(U"Wydarzenia grudnia tysiąc dziewięćset siedemdziesiątego", verbalize("pl", U"Wydarzenia Grudnia '70"));
+  ASSERT_EQUALS(U"jedna godzina trzydzieści minut czterdzieści pięć sekund", verbalize("pl", U"1:30:45"));
+  // A grouped number is no year
+  ASSERT_EQUALS(U"tysiąc do dwóch tysięcy, do dwóch tysięcy osób", verbalize("pl", U"1.000-2.000, do 2.000 osób"));
+  return true;
+}
+
+// A fraction of one digit over one digit is a fraction on its own; 7/10 may be a score, and stays two numbers
+REGISTER_TEST(numbers_pl_small_fraction_test) {
+  ASSERT_EQUALS(U"trzy czwarte, jedna czwarta, dwie trzecie, jedna druga.", verbalize("pl", U"3/4, 1/4, 2/3, 1/2."));
+  ASSERT_EQUALS(U"siedem dziesięć", verbalize("pl", U"7/10"));
   return true;
 }
 

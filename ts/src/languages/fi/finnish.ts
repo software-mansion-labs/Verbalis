@@ -8,6 +8,7 @@ import {
   Pattern,
   PercentPattern,
   PhonePattern,
+  PrimePattern,
   RangePattern,
   RomanPattern,
   ScalePattern,
@@ -15,7 +16,7 @@ import {
   TimePattern,
   UnitPattern,
 } from "../../numbers/patterns.ts";
-import { keysOf } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Kind, match as makeMatch, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -32,6 +33,7 @@ import {
   romanRole,
   RomanRole,
   value,
+  isModelCode,
 } from "../../numbers/scanning.ts";
 import { wordsOf } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
@@ -765,6 +767,8 @@ class Finnish extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
     for (const format of PHONE_FORMATS) {
@@ -814,6 +818,10 @@ class Finnish extends PatternLanguage {
     return n !== undefined ? cardinal(n, Case.NOMINATIVE) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
     // 6.12.1917: kuudes joulukuuta tuhatyhdeksänsataaseitsemäntoista; but kello 9.10.
     const numbers = match.numbers;
@@ -844,6 +852,11 @@ class Finnish extends PatternLanguage {
       return undefined;
     }
     return digits(match.numbers.map((group) => group.integer).join(""));
+  }
+
+  // +358: plus kolme viisi kahdeksan, digit by digit as the number after it
+  protected override readCountryCode(text: string): string {
+    return digits(text);
   }
 
   protected override readFraction(match: Match): string | undefined {
@@ -1036,6 +1049,10 @@ class Finnish extends PatternLanguage {
         (tail.length === 0 || tail[0] !== "-");
       return title ? cardinal(n, suffix === "" ? Case.NOMINATIVE : caseOf(match)) : undefined;
     }
+    // Malcolm X is the activist's letter: the kings Malcolm go to IV
+    if (role === RomanRole.NAME && match.context.before() === "malcolm" && n > 4n) {
+      return undefined;
+    }
     switch (role) {
       case RomanRole.NAME: // Kustaa III: Kustaa kolmas; Kustaa III:n: Kustaa kolmannen
         return ordinal(n, suffix === "" ? Case.NOMINATIVE : caseOf(match));
@@ -1185,6 +1202,9 @@ class Finnish extends PatternLanguage {
       digitsEnd(match.context.tail(), 0) >= 3
     ) {
       return " suhde ";
+    }
+    if (isModelCode(match)) {
+      return undefined; // Boeing 737-800
     }
     if (match.kind !== Kind.RANGE || !isDigit(match.text[0])) {
       return super.readJoiner(match);
@@ -1353,7 +1373,9 @@ function spoken(number: Numeral, c: Case, match: Match): string {
   const next = match.context.after();
   const afterWord = headWords.length > 0 && headWords[headWords.length - 1].every((c) => isLower(c));
   const beforeWord = isLower(next[0]) && (headWords.length === 0 || headWords[headWords.length - 1][0] !== "0");
-  const count = number.integer.length === 5 && (afterWord || beforeWord);
+  // and so are five digits as the whole text: 16695, as in German
+  const alone = match.context.head().length === 0 && match.context.tail().length === 0;
+  const count = number.integer.length === 5 && (afterWord || beforeWord || alone);
   if (n === undefined || (isSpokenDigits(number, 5) && !((isAmount || count) && number.integer[0] !== "0"))) {
     return digits(number.integer);
   }

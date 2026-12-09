@@ -231,6 +231,7 @@ inline const std::unordered_map<std::u32string, Noun> kScaleWords = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", noun(U"krát krát krát krát krát krát krát krát krát krát krát krát", Gender::MASCULINE)},
   {U"km", masculine(U"kilometr")}, {U"m", masculine(U"metr")}, {U"cm", masculine(U"centimetr")},
   {U"mm", masculine(U"milimetr")}, {U"m²", qualified(masculine(U"metr"), kSquare)},
   {U"m2", qualified(masculine(U"metr"), kSquare)}, {U"km²", qualified(masculine(U"kilometr"), kSquare)},
@@ -246,6 +247,7 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"dB", masculine(U"decibel")}, {U"Torr", masculine(U"torr")}, {U"px", masculine(U"pixel")}, {U"pix", masculine(U"pixel")},
   {U"Mpx", masculine(U"megapixel")}, {U"km/h", followed(masculine(U"kilometr"), U"za hodinu")},
   {U"m/s", followed(masculine(U"metr"), U"za sekundu")},
+  {U"°F", followed(kDegree, U"Fahrenheita")}, {U"s", kSecond},
   {U"°C", followed(kDegree, U"Celsia")}, {U"° C", followed(kDegree, U"Celsia")}, {U"°", kDegree},
   {U"h", kHour}, {U"min", kMinute}, {U"min.", kMinute}, {U"ks", masculine(U"kus")}
 };
@@ -708,7 +710,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.",
   .time_suffixes = {U"hod.", U"hod"}, .currencies = keys_of(kCurrencies), .scales = keys_of(kScales),
-  .units = keys_of(kUnits), .fractions = true, .per = kPer
+  .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -802,6 +804,7 @@ inline bool after_amount(const Context& context) {
 }
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafy"}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná se"}},   {U"%", {U"procent"}},
   {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}},
   {U"€", {U"eur"}},           {U"$", {U"dolarů"}},          {U"£", {U"liber"}},      {U"²", {U"na druhou"}},
@@ -961,6 +964,7 @@ inline const std::vector<Reading> kSaint = {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"číslo", before_number}}},
     // Before a number only: č. 5
     {U"č.", {{U"číslo", before_number}}},
     {U"Č.", {{U"Číslo", before_number}}},

@@ -82,4 +82,17 @@ REGISTER_TEST(numbers_fi_review_test) {
   return true;
 }
 
+// Malcolm X is the activist's letter; Malcolm II a king
+REGISTER_TEST(numbers_fi_roman_letters_test) {
+  ASSERT_EQUALS(U"Malcolm X ja Malcolm toinen", verbalize("fi", U"Malcolm X ja Malcolm II"));
+  return true;
+}
+
+// Five digits as the whole text are a count; before a town, a postal code
+REGISTER_TEST(numbers_fi_five_digits_test) {
+  ASSERT_EQUALS(U"kuusitoistatuhattakuusisataayhdeksänkymmentäviisi", verbalize("fi", U"16695"));
+  ASSERT_EQUALS(U"kolme kolme yksi nolla nolla Tampere", verbalize("fi", U"33100 Tampere"));
+  return true;
+}
+
 } // namespace verbalis::test

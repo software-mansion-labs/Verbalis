@@ -335,12 +335,15 @@ public:
     add_pattern(std::make_unique<IsbnPattern>());
     add_pattern(std::make_unique<SlashDashDatePattern>());
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<DottedDatePattern>());
     add_pattern(std::make_unique<SpacedYearRangePattern>());
     add_pattern(std::make_unique<CoordinatePattern>());
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true, true));
     add_pattern(std::make_unique<GluedOrdinalPattern>());
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
@@ -417,6 +420,8 @@ protected:
     auto n = code_value(text, 4);
     return n == 1 ? U"et" : n ? cardinal(*n) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17.05.2024: syttende maj to tusind og fireogtyve

@@ -195,6 +195,8 @@ const POINT = noun("punkt punktu punktowi punkt punktem punkcie punkty punktów 
 const CELSIUS = noun("stopień Celsjusza|stopnia Celsjusza|stopniowi Celsjusza|stopień Celsjusza|stopniem Celsjusza|stopniu Celsjusza|stopnie Celsjusza|stopni Celsjusza|stopniom Celsjusza|stopnie Celsjusza|stopniami Celsjusza|stopniach Celsjusza");
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": noun("raz razu razowi raz razem razie razy razy razom razy razami razach"),
+  "°F": noun("stopień Fahrenheita|stopnia Fahrenheita|stopniowi Fahrenheita|stopień Fahrenheita|stopniem Fahrenheita|stopniu Fahrenheita|stopnie Fahrenheita|stopni Fahrenheita|stopniom Fahrenheita|stopnie Fahrenheita|stopniami Fahrenheita|stopniach Fahrenheita"),
   "″": noun("cal cala calowi cal calem calu cale cali calom cale calami calach"),
   "km": KILOMETRE,   "m": METRE,
   "m²": qualified(METRE, SQUARE),           "m2": qualified(METRE, SQUARE),
@@ -256,6 +258,11 @@ export const UNITS: Readonly<Record<string, Noun>> = {
 };
 
 // Months in the genitive, as dates read them: 27 marca
+export const MONTHS = [
+  "styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec",
+  "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień",
+];
+
 export const MONTHS_GENITIVE = [
   "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
   "lipca", "sierpnia", "września", "października", "listopada", "grudnia",
@@ -1032,6 +1039,8 @@ const SAINT: readonly Reading[] = [
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": ["kontra"],
+    "No.": [{ words: "numer", when: beforeNumber }],
     // Before a number only: nr 5
     "nr": [{ words: "numer", when: beforeNumber }, { words: "numer", when: beforeAcronym }], // nr KRS
     "Nr": [{ words: "numer", when: beforeNumber }, { words: "numer", when: beforeAcronym }],

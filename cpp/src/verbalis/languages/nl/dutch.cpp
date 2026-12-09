@@ -117,6 +117,8 @@ class Dutch final : public PatternLanguage {
 public:
   Dutch() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<CoordinatePattern>());
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
@@ -171,6 +173,8 @@ protected:
     auto n = code_value(text, 4);
     return n ? said(*n) : digits(text);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 21-03-2024: eenentwintig maart tweeduizend vierentwintig
@@ -325,6 +329,12 @@ protected:
     // 1 4x slot: a code after a number, not "keer"
     std::u32string previous = match.context.before();
     if (match.unit == U"x" && !previous.empty() && std::ranges::all_of(previous, unicode::isdigit)) {
+      return std::nullopt;
+    }
+    // 5 min 3 = 2: the minus of an equation (5 - 3 = 2), not minutes
+    std::u32string_view tail = match.context.tail();
+    size_t operand = skip_space(tail, 0), end = skip_space(tail, digits_end(tail, operand));
+    if (match.unit == U"min" && is_digit_after(tail, operand) && end < tail.size() && tail[end] == U'=') {
       return std::nullopt;
     }
     const Forms& unit = kUnits.at(std::u32string(match.unit));

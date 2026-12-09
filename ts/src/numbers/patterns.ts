@@ -10,12 +10,13 @@ import {
 } from "../text/scan.ts";
 import { wordsOf } from "../text/context.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
-import { isAlnum, isAlpha, isDigit, isLatin, isSpace, isUpper, isWord } from "../text/unicode.ts";
+import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
 import type { DateFormat, Notation, PhoneFormat, PrimeFormat, SuffixFormat } from "./formats.ts";
-import { keysOf, suffixFormat } from "./formats.ts";
+import { keysOf, SPACED_PHONE_FORMATS, suffixFormat } from "./formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "./match.ts";
 import {
   CLOSING_QUOTES,
+  CURRENCY_SIGNS,
   digitsAt,
   DOUBLE_PRIMES,
   bareWord,
@@ -55,12 +56,14 @@ const NUMBER_BOUNDARIES = ".,";
 // What may not stand right before an amount: also a hyphen, as in i9-14900K.
 const AMOUNT_BOUNDARIES = ".,-";
 
+// Letters that stand for a variable before a minus: x-1
+const VARIABLES = "ijkntxyz";
+
 // Time zones, acronyms whose hyphen signs the number after them: GMT -4
 const TIME_ZONES: ReadonlySet<string> = new Set(["GMT", "UTC"]);
 
-// Currencies written before an amount, as a sign or an ISO code: $600-700 and USD 600 - 700 are the range of an
-// amount, read with its currency
-const CURRENCY_SIGNS = "$£€¥₹₽₩₺₪₫฿₴₦₱¢";
+// Currencies written before an amount, as a sign (CURRENCY_SIGNS) or an ISO code: $600-700 and USD 600 - 700 are the
+// range of an amount, read with its currency
 const CURRENCY_CODES: ReadonlySet<string> = new Set([
   "EUR",
   "USD",
@@ -176,10 +179,15 @@ function withPer(text: Text, match: Match, per: Keys): Match {
 export function genericPatterns(notation: Notation): Pattern[] {
   const patterns: Pattern[] = [
     new IsoDatePattern(),
+    new YearMonthPattern(),
     new InternationalPhonePattern(),
-    new VersionPattern(notation),
+    ...SPACED_PHONE_FORMATS.map((format) => new PhonePattern(format)),
+    new VersionPattern(),
+    new EquationMinusPattern(),
     new DifferencePattern(),
     new SumPattern(),
+    new SeasonPattern(notation),
+    ...(contains(notation.groupSeparators, " ") ? [] : [new GroupedRangePattern()]),
     new RangePattern(),
     new DimensionPattern(notation),
   ];
@@ -204,6 +212,23 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new NumberPattern(notation),
   );
   return patterns;
+}
+
+// Where a phone number of the generic forms that starts at a position ends: the digits after a plus, which the
+// symbols may have said already (+48 123 456 789), or a leading zero and groups after spaces (0800 123 456); the
+// position if none does. For the languages without patterns.
+export function phoneEnd(text: Text, position: number, afterPlus: boolean): number {
+  if (afterPlus) {
+    const phone = new InternationalPhonePattern().match(["+", ...text.slice(position)], 0);
+    return phone ? position + phone.span.end - 1 : position;
+  }
+  for (const format of SPACED_PHONE_FORMATS) {
+    const phone = new PhonePattern(format).match(text, position);
+    if (phone) {
+      return phone.span.end;
+    }
+  }
+  return position;
 }
 
 // 2024-05-12: an ISO date. Its numbers are ordered as day, month, year.
@@ -245,11 +270,8 @@ class IsoDatePattern extends Pattern {
 
 // 3.8.10, 10.0.0.51; a chain of thousands groups (1.000.000) is left to numbers.
 class VersionPattern extends Pattern {
-  readonly #group: string;
-
-  constructor(notation: Notation) {
+  constructor() {
     super(Kind.VERSION);
-    this.#group = notation.groupSeparators;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -271,11 +293,8 @@ class VersionPattern extends Pattern {
       return undefined;
     }
 
-    // 1.000.000 is a number
-    const thousands =
-      contains(this.#group, ".") &&
-      parts[0].integer.length <= 3 &&
-      parts.slice(1).every((part) => part.integer.length === 3);
+    // 1.000.000 is a number, also where a dot is the decimal mark: no number has two
+    const thousands = parts[0].integer.length <= 3 && parts.slice(1).every((part) => part.integer.length === 3);
     if (thousands) {
       return undefined;
     }
@@ -301,6 +320,25 @@ class DifferencePattern extends Pattern {
       return undefined;
     }
     return match({ kind: Kind.DIFFERENCE, span: { begin: position, end: position + 3 }, separator: "-" });
+  }
+}
+
+// The "-" of 1-2=5 or 1- 2 = 5: the minus of an equation, not a range.
+class EquationMinusPattern extends Pattern {
+  constructor() {
+    super(Kind.DIFFERENCE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (position === 0 || text[position] !== "-" || !isDigit(text[position - 1])) {
+      return undefined;
+    }
+    const number = skipSpace(text, position + 1);
+    const end = digitsEnd(text, number);
+    if (end === number || skipSpace(text, end) >= text.length || text[skipSpace(text, end)] !== "=") {
+      return undefined;
+    }
+    return match({ kind: Kind.DIFFERENCE, span: { begin: position, end: number }, separator: "-" });
   }
 }
 
@@ -368,6 +406,114 @@ export class RangePattern extends Pattern {
       kind: Kind.RANGE,
       span: { begin: position, end },
       numbers: [digitsAt(text, start), digitsAt(text, end)],
+      separator: "-",
+    });
+  }
+}
+
+// 2003-03: a year and its month; not a range of years, whose end is later (2003-04)
+export class YearMonthPattern extends Pattern {
+  constructor() {
+    super(Kind.DATE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const hyphen = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position, ".,-/") ||
+      hyphen !== position + 4 ||
+      hyphen >= text.length ||
+      text[hyphen] !== "-"
+    ) {
+      return undefined;
+    }
+    const end = digitsEnd(text, hyphen + 1);
+    if (end !== hyphen + 3 || !isClearAfter(text, end) || isDigitAfter(text, end, ".-/")) {
+      return undefined;
+    }
+    const year = digitsAt(text, position);
+    const month = digitsAt(text, hyphen + 1);
+    if (!isYearValue(value(year)) || value(month) < 1n || value(month) > 12n || value(month) > value(year) % 100n) {
+      return undefined;
+    }
+    return match({ kind: Kind.DATE, span: { begin: position, end }, numbers: [year, month], separator: "-" });
+  }
+}
+
+// 2005-06, 1999/00: a year and a short later year which a range or a fraction would read as written (zero six, zero
+// zero): one with a leading zero, or the next one into the next century. Its span takes the mark and the short year;
+// its second number is the full year (2006, 2000), or with Notation.shortSeasons the short one without its leading
+// zero (6), but the full year into the next century (2000).
+export class SeasonPattern extends Pattern {
+  readonly #short: boolean;
+
+  constructor(notation: Notation) {
+    super(Kind.RANGE);
+    this.#short = notation.shortSeasons;
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const mark = position + 4;
+    if (
+      !isClearBefore(text, position, ".,-/") ||
+      digitsEnd(text, position) !== mark ||
+      mark >= text.length ||
+      (text[mark] !== "-" && text[mark] !== "/") ||
+      digitsEnd(text, mark + 1) !== mark + 3 ||
+      !isClearAfter(text, mark + 3) ||
+      isDigitAfter(text, mark + 3, ".,-/:")
+    ) {
+      return undefined;
+    }
+    const from = digitsAt(text, position);
+    const to = digitsAt(text, mark + 1);
+    const year = value(from);
+    const a = year % 100n;
+    const b = value(to);
+    const century = a === 99n && b === 0n;
+    const later = to.integer[0] === "0" && b > a; // 2005-06, 2003-07
+    if (!isYearValue(year) || !(century || later)) {
+      return undefined;
+    }
+    const full = year - a + b + (century ? 100n : 0n);
+    to.integer = toDigits(this.#short && !century ? b : full);
+    return match({
+      kind: Kind.RANGE,
+      span: { begin: mark, end: mark + 3 },
+      numbers: [from, to],
+      separator: text[mark],
+    });
+  }
+}
+
+// 1 000-2 000: a range of two numbers grouped by spaces, in a language whose numbers aren't (see genericPatterns),
+// which would read 000 digit by digit. Its span takes both numbers.
+export class GroupedRangePattern extends Pattern {
+  constructor() {
+    super(Kind.RANGE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (!isClearBefore(text, position, ".,-")) {
+      return undefined;
+    }
+    const from = numbersAt(text, position, " ", "");
+    if (from.length === 0 || !from[0].grouped || from[0].span.end >= text.length || text[from[0].span.end] !== "-") {
+      return undefined;
+    }
+    const to = numbersAt(text, from[0].span.end + 1, " ", "");
+    if (
+      to.length === 0 ||
+      !to[0].grouped ||
+      !isClearAfter(text, to[0].span.end) ||
+      isDigitAfter(text, to[0].span.end, ".,-")
+    ) {
+      return undefined;
+    }
+    return match({
+      kind: Kind.RANGE,
+      span: { begin: position, end: to[0].span.end },
+      numbers: [from[0], to[0]],
       separator: "-",
     });
   }
@@ -644,6 +790,7 @@ export class CoordinatePattern extends Pattern {
  */
 export class PrimePattern extends Pattern {
   readonly #decimals: string;
+  readonly #inches: boolean; // Whether the language reads inches (a lone 18″)
   readonly #cues: ReadonlySet<string>;
   readonly #feet: boolean;
   readonly #minutes: ReadonlySet<string>;
@@ -652,6 +799,7 @@ export class PrimePattern extends Pattern {
   constructor(notation: Notation, format: PrimeFormat) {
     super(Kind.TIME);
     this.#decimals = notation.decimalSeparators;
+    this.#inches = notation.units.includes("″");
     this.#cues = format.cues;
     this.#feet = format.feet;
     this.#minutes = format.minutes;
@@ -660,9 +808,11 @@ export class PrimePattern extends Pattern {
 
   match(text: Text, position: number): Match | undefined {
     // Not within a number (39 404'', 7:00", RJ-116", R$5,00"), nor the minutes or seconds of coordinates: 43°39'38",
-    // 19°01' 29"
+    // 19°01' 29", 134° 41′26″
     const previous = position > 0 && isSpace(text[position - 1]) ? position - 1 : position;
-    const follows = previous > 0 && (isDigit(text[previous - 1]) || contains(PRIMES, text[previous - 1]));
+    const follows =
+      previous > 0 &&
+      (isDigit(text[previous - 1]) || text[previous - 1] === "°" || contains(PRIMES, text[previous - 1]));
     if (!isClearBefore(text, position, ".,:-'’′´°$€£") || follows) {
       return undefined;
     }
@@ -726,7 +876,10 @@ export class PrimePattern extends Pattern {
           value(number) < 12n &&
           !this.#cued(text, this.#cues) &&
           this.#cued(around(text, position, number.span.end + mark, 8, 4), this.#heights);
-        const marked = mark > 0 && number.integer.length <= 2 && value(number) < (this.#feet && !timed ? 12n : 60n);
+        // 5'30": no inches, so minutes and seconds
+        const noInches = mark > 0 && number.fraction === "" && value(number) >= 12n;
+        const marked =
+          mark > 0 && number.integer.length <= 2 && value(number) < (this.#feet && !timed && !noInches ? 12n : 60n);
         // 26'8 x 17'5: inches without their mark
         const bare =
           this.#feet &&
@@ -746,10 +899,10 @@ export class PrimePattern extends Pattern {
           seconds.span = { begin: seconds.span.begin, end: fractionEnd };
           return ending(fractionEnd, "min");
         }
-        if (this.#feet || height) {
+        if ((this.#feet || height) && !noInches) {
           return ending(after, "ft");
         }
-        if (number.fraction !== "" || !this.#cued(text, this.#cues)) {
+        if (number.fraction !== "" || !(noInches || this.#cued(text, this.#cues))) {
           return undefined;
         }
         return ending(after, "min");
@@ -770,7 +923,7 @@ export class PrimePattern extends Pattern {
     for (const number of numbersAt(text, position, "", this.#decimals)) {
       const mark = doublePrimeAt(text, number.span.end);
       // Inches have up to two decimals, without a trailing zero: 5.7", but 20.00" and 3.500" are no inches
-      if (!mark || number.fraction.length > 2 || number.fraction.endsWith("0")) {
+      if (!mark || !this.#inches || number.fraction.length > 2 || number.fraction.endsWith("0")) {
         continue;
       }
       time.numbers = [number];
@@ -934,10 +1087,23 @@ class SignPattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
+    if (text[position] !== "-" && text[position] !== "−") {
+      return undefined;
+    }
+    // x-1: a variable, a letter standing alone (but A-1, F-16, e-2008, u-238 are names)
+    const variable =
+      position > 0 &&
+      contains(VARIABLES, text[position - 1]) &&
+      isClearBefore(text, position - 1, ".-'") &&
+      isClearAfter(text, digitsEnd(text, position + 1), "-");
+    // -€5: before an amount
+    let number = position + 1;
+    if (number < text.length && contains(CURRENCY_SIGNS, text[number])) {
+      number++;
+    }
     if (
-      (text[position] !== "-" && text[position] !== "−") ||
-      !isClearBefore(text, position, NUMBER_BOUNDARIES) ||
-      !isDigitAfter(text, position + 1) ||
+      !(variable || isClearBefore(text, position, NUMBER_BOUNDARIES)) ||
+      !isDigitAfter(text, number) ||
       SignPattern.#joins(text, position)
     ) {
       return undefined;
@@ -1003,17 +1169,24 @@ export class TimePattern extends Pattern {
       return undefined;
     }
 
-    // A separator (18:30, 18.30), or an "h" with optional spaces around it (18h30, 18 h 30)
+    // A separator (18:30, 18.30), or an "h" with optional spaces around it (18h30, 18 h 30); a glued one in every
+    // language (12h30)
     let separator = "";
     let minutes = hoursEnd + 1;
+    const spaced = contains(this.#separators, "h");
     const h = skipSpace(text, hoursEnd);
     if (text[hoursEnd] !== "h" && contains(this.#separators, text[hoursEnd])) {
       separator = text[hoursEnd];
-    } else if (contains(this.#separators, "h") && h < text.length && text[h] === "h") {
+    } else if (h < text.length && text[h] === "h" && (spaced || (h === hoursEnd && isDigitAfter(text, h + 1)))) {
       separator = "h";
-      minutes = skipSpace(text, h + 1);
+      minutes = spaced ? skipSpace(text, h + 1) : h + 1;
     }
-    if (separator === "" || digitsEnd(text, minutes) < minutes + 2) {
+    // 2h11'13": hours and minutes of a duration, which PrimePattern reads
+    if (
+      separator === "" ||
+      digitsEnd(text, minutes) < minutes + 2 ||
+      (separator === "h" && !spaced && minutes + 2 < text.length && contains(PRIMES, text[minutes + 2]))
+    ) {
       return undefined;
     }
 
@@ -1026,17 +1199,33 @@ export class TimePattern extends Pattern {
       separator,
     });
 
-    // With a suffix first (10:30 pm), then without it
+    // With a suffix first (10:30 pm), then without it. An h glued to the minutes makes a dotted time a clock time, as
+    // 10h00 (10.00h).
     const suffix = skipSpace(text, minutes + 2);
+    const gluedH = suffix === minutes + 2 && suffix < text.length && text[suffix] === "h" && separator !== ":";
     for (const key of keysAt(text, suffix, this.#suffixes)) {
       if (this.#endsAt(text, suffix + size(key), true)) {
         time.span = { begin: position, end: suffix + size(key) };
         time.suffix = key;
+        time.separator = gluedH && key === "h" ? "h" : separator;
         return time;
       }
     }
     if (this.#endsAt(text, minutes + 2)) {
       time.span = { begin: position, end: minutes + 2 };
+      return time;
+    }
+    // 10:00h, 10.00h: an h glued to the minutes closes the time
+    if (
+      separator !== "h" &&
+      suffix === minutes + 2 &&
+      suffix < text.length &&
+      text[suffix] === "h" &&
+      isClearAfter(text, suffix + 1) &&
+      !isDigitAfter(text, suffix + 1, ".,:")
+    ) {
+      time.span = { begin: position, end: suffix + 1 };
+      time.separator = gluedH ? "h" : separator;
       return time;
     }
     return undefined;
@@ -1347,6 +1536,24 @@ export class UnitPattern extends Pattern {
           ) {
             continue;
           }
+          if (unit === "s" && !this.#notation.wholeSeconds && n.fraction === "") {
+            continue;
+          }
+          // b: 35 h: 44: a letter before a colon and a number is a label; Lexus UX 250h: a letter glued to the number
+          // of a model, after its capitals
+          if (size(unit) === 1 && isLower(unit)) {
+            const label =
+              unitEnd < text.length && text[unitEnd] === ":" && isDigitAfter(text, skipSpace(text, unitEnd + 1));
+            const wordEnd = position > 0 && text[position - 1] === " " ? position - 1 : 0;
+            let word = wordEnd;
+            while (word > 0 && isUpper(text[word - 1])) {
+              word--;
+            }
+            const model = start === end && wordEnd >= word + 2 && isClearBefore(text, word);
+            if (label || model) {
+              continue;
+            }
+          }
           // A dot closing both the unit and the text stays with the text: 5 Min.
           if (unit.endsWith(".") && isSentenceEnd(text, unitEnd)) {
             unitEnd--;
@@ -1497,7 +1704,9 @@ export class NumberPattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
-    if (!isClearBefore(text, position, NUMBER_BOUNDARIES)) {
+    // 1,5, $1,5 where a comma is no decimal mark: the 5 is a number of its own
+    const listed = position >= 1 && text[position - 1] === "," && !contains(this.#notation.decimalSeparators, ",");
+    if (!isClearBefore(text, position, NUMBER_BOUNDARIES) && !listed) {
       return undefined;
     }
 
@@ -1737,7 +1946,9 @@ export class PhonePattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
-    if (!isClearBefore(text, position, this.#format.boundaries)) {
+    // Nor the rest of a number: the 000 000 of 1 000 000, the 000 428 of 0,000 428
+    const rest = position >= 2 && isDigit(text[position - 2]) && contains(" .,", text[position - 1]);
+    if (!isClearBefore(text, position, this.#format.boundaries) || rest) {
       return undefined;
     }
 
@@ -1919,6 +2130,46 @@ export class RomanPattern extends Pattern {
       }
     }
     return roman;
+  }
+}
+
+// 3.-4., 17. - 18.: a range of two ordinals of one or two digits. Its separator is '-'.
+export class OrdinalRangePattern extends Pattern {
+  constructor() {
+    super(Kind.ORDINAL);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const dot = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position) ||
+      dot === position ||
+      dot - position > 2 ||
+      dot >= text.length ||
+      text[dot] !== "."
+    ) {
+      return undefined;
+    }
+    // Normalize leaves a dash after a dot spaced: 17.–18. is 17. - 18. here
+    let second = dot + 1;
+    for (const part of [" ", "-", " "]) {
+      if (startsWith(text, second, part)) {
+        second += part.length;
+      } else if (part === "-") {
+        return undefined;
+      }
+    }
+    const end = digitsEnd(text, second);
+    if (end === second || end - second > 2 || end >= text.length || text[end] !== ".") {
+      return undefined;
+    }
+    return match({
+      kind: Kind.ORDINAL,
+      span: { begin: position, end: end + 1 },
+      numbers: [digitsAt(text, position), digitsAt(text, second)],
+      suffix: ".",
+      separator: "-",
+    });
   }
 }
 

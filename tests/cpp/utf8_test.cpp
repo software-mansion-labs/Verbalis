@@ -17,7 +17,8 @@ REGISTER_TEST(utf8_invalid_test) {
   // A cut-off sequence at the end: one replacement per byte
   ASSERT_EQUALS(std::u32string(U"x\uFFFD\uFFFD"), utf8_to_u32("x\xE2\x82"));
   // A stray continuation byte and an invalid lead byte
-  ASSERT_EQUALS(std::u32string(U"\uFFFDa\uFFFD"), utf8_to_u32("\x80" "a\xFF"));
+  ASSERT_EQUALS(std::u32string(U"\uFFFDa\uFFFD"), utf8_to_u32("\x80"
+                                                              "a\xFF"));
   // Overlong forms: "/" in two bytes, NUL in two bytes
   ASSERT_EQUALS(std::u32string(U"\uFFFD\uFFFD"), utf8_to_u32("\xC0\xAF"));
   ASSERT_EQUALS(std::u32string(U"\uFFFD\uFFFD"), utf8_to_u32("\xC0\x80"));

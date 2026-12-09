@@ -137,6 +137,15 @@ REGISTER_TEST(numbers_hi_context_test) {
   ASSERT_EQUALS(U"कोविड -उन्नीस के समय तापमान माइनस सात था।",
                 verbalize("hi", U"कोविड -19 के समय तापमान -7 था।", only(&Options::numbers)));
 
+  ASSERT_EQUALS(U"Moscow माइनस पंद्रह डिग्री सेल्सियस", verbalize("hi", U"Moscow -15 °C", only(&Options::numbers)));
+
+  return true;
+}
+
+// An ISO date keeps its month and day in order: not the 05-12 of 2020-05-12 as a day and a month
+REGISTER_TEST(numbers_hi_iso_date_test) {
+  ASSERT_EQUALS(U"बारह मई दो हज़ार बीस", verbalize("hi", U"2020-05-12"));
+  ASSERT_EQUALS(U"छह मई", verbalize("hi", U"06-05"));
   return true;
 }
 

@@ -46,6 +46,8 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "fois", many: "fois" },
+  "°F": { one: "degré Fahrenheit", many: "degrés Fahrenheit" },
   "″": { one: "pouce", many: "pouces" },
   "km":     { one: "kilomètre", many: "kilomètres" },           "m":    { one: "mètre", many: "mètres" },
   "cm":     { one: "centimètre", many: "centimètres" },         "mm":   { one: "millimètre", many: "millimètres" },
@@ -251,6 +253,7 @@ export const ORDINAL_SUFFIXES = [
 export const FEMININE_ORDINAL_SUFFIXES: ReadonlySet<string> = new Set(["re", "ère", "ere", "res", "ères"]);
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragraphes"],
   "&": ["et"],       "+": ["plus"],    "=": ["égale"],   "@": ["arobase"], "%": ["pour cent"],
   "°": ["degrés"],   "§": ["paragraphe"], "#": ["hashtag"], "²": ["carré"], "³": ["cube"],
   "π": ["pi"],       "×": ["fois"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
@@ -295,6 +298,8 @@ function beforeNameNotInitial(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": ["contre"],
+    "No.": [{ words: "numéro", when: beforeNumber }],
     // Before a number only: n° 5
     "n°": [{ words: "numéro", when: beforeNumber }],
     "N°": [{ words: "numéro", when: beforeNumber }],

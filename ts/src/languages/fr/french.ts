@@ -4,9 +4,10 @@ import {
   Pattern,
   PhonePattern,
   PrimePattern,
-  SuffixPattern,
-  RomanPattern,
   RomanOrdinalPattern,
+  RomanPattern,
+  SecondsPattern,
+  SuffixPattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -491,6 +492,7 @@ class French extends PatternLanguage {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DayListPattern());
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new SecondsPattern());
     this.addPattern(new DatePattern(DASH_DATE_FORMAT));
     this.addPattern(new PhonePattern(PHONE_FORMAT));
     this.addPattern(new EuroCentsPattern());
@@ -559,6 +561,10 @@ class French extends PatternLanguage {
     return n !== undefined ? cardinal(n, false, false) : digits(text); // A380: a trois cent quatre-vingt
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
     // les dix-sept, dix-huit juin
     if (
@@ -606,8 +612,8 @@ class French extends PatternLanguage {
     const words: string[] = [];
     for (const pair of match.numbers) {
       const zero = pair.integer.length === 2 && pair.integer[0] === "0";
-      if (pair.integer.length > 3) {
-        words.push(digits(pair.integer)); // A longer group of a foreign number
+      if (pair.integer.length > 3 || (pair.integer.length === 3 && pair.integer[0] === "0")) {
+        words.push(digits(pair.integer)); // A longer group of a foreign number, or 062: zéro six deux
       } else {
         words.push(zero ? `zéro ${ONES[Number(pair.integer[1])]}` : cardinal(value(pair)));
       }
@@ -646,13 +652,19 @@ class French extends PatternLanguage {
         return undefined;
       }
     }
-    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it
+    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it;
+    // record : 9:08:57, with hundredths
     const tail = match.context.tail();
     const cue = (word: Text): boolean => PRIME_CUES.has(bareWord(word));
     const race = wordsOf(match.context.head()).some(cue) || wordsOf(tail).some(cue);
-    if (match.separator === ":" && match.numbers.length === 2 && race && (tail.length === 0 || !isAlpha(tail[0]))) {
+    if (match.separator === ":" && race && (tail.length === 0 || !isAlpha(tail[0]))) {
       const seconds = match.numbers[1];
-      return `${this.readPrime(match.numbers[0], Prime.MINUTE, match)} ${cardinal(value(seconds), true)} ${numberForm(seconds, PRIME_UNITS[Prime.SECOND])}`;
+      const hundredths = match.numbers.length === 3 ? ` ${cardinal(value(match.numbers[2]), true)}` : "";
+      return `${this.readPrime(match.numbers[0], Prime.MINUTE, match)} ${cardinal(value(seconds), true)} ${numberForm(seconds, PRIME_UNITS[Prime.SECOND])}${hundredths}`;
+    }
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    if (match.numbers.length === 3) {
+      return this.readPrimes({ ...match, unit: "h" });
     }
     const hours = value(match.numbers[0]);
     let words = cardinal(hours, true) + (hours < 2n ? " heure" : " heures");
@@ -728,8 +740,11 @@ class French extends PatternLanguage {
       }
       const whole = numeral({ span: { begin: 0, end: 0 }, integer: number.integer, grouped: number.grouped });
       const words = number.integer === "1" ? currency.one : currency.many;
+      // A round amount says no cents: 5,00 € -> cinq euros
       return (
-        `${gendered(whole, cues, feminine)} ${words.slice(0, words.length - unit.length)} ` + cardinal(cents) + unit
+        `${gendered(whole, cues, feminine)} ${words.slice(0, words.length - unit.length)}` +
+        (cents ? ` ${cardinal(cents)}` : "") +
+        unit
       );
     }
     const noun = numberForm(number, currency);

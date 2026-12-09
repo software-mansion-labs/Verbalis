@@ -258,6 +258,8 @@ public:
   Turkish() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<DatePattern>(kDateFormat)));
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
@@ -268,6 +270,7 @@ public:
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<PercentBeforePattern>()));
     add_pattern(std::make_unique<PercentBeforePattern>());
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<UnitPattern>(kNotation)));
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>());
     add_pattern(std::make_unique<GluedOrdinalPattern>());
     add_pattern(std::make_unique<RomanPattern>(true));
@@ -347,6 +350,8 @@ protected:
     }
     return attach(read_number(number, match), suffix);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 15.07.2016: on beş Temmuz iki bin on altı
@@ -450,7 +455,9 @@ protected:
     }
     auto before = words_of(match.context.head());
     const Span& numeral = match.numbers[0].span;
+    // (of I, V and X only: Washington DC, Size XL are letters)
     bool titled = !before.empty() && unicode::isupper(before.back()[0]) && numeral.end - numeral.begin > 1 &&
+                  match.text.substr(0, numeral.end - numeral.begin).find_first_not_of(U"IVX") == std::u32string::npos &&
                   !match.text.ends_with(U'.') && !match.context.tail().starts_with(U'.');
     if (!role && titled) {
       return attach(cardinal(n), apostrophe_suffix(match)); // Liberterra II, GTA VI

@@ -34,6 +34,10 @@ export function dateFormat(fields: Partial<DateFormat> = {}): DateFormat {
   };
 }
 
+// 12/05/20, 12/05/2020: with slashes, the day first, and a year of two or four digits; for the languages whose own
+// format leaves it (dots only, or no two-digit year, so that 1.2.22 and 7-9-13 stay as they are)
+export const SLASH_DATE_FORMAT = dateFormat({ boundaries: ".,/-" });
+
 // How a phone number is written: its groups of digits and what separates them.
 export interface PhoneFormat {
   groups: ReadonlyArray<readonly [number, number]>; // Length range of each group of digits
@@ -58,6 +62,16 @@ export function phoneFormat(fields: Partial<PhoneFormat> & Pick<PhoneFormat, "gr
     ...fields,
   };
 }
+
+// 0800 123 456, 06 12 34 56 78: a leading zero, then two to four more groups after spaces; a phone number in every
+// language, after its own formats. The longest first, so that no shorter one takes the start of a longer number.
+export const SPACED_PHONE_FORMATS: readonly PhoneFormat[] = [5, 4, 3].map((groups) =>
+  phoneFormat({
+    groups: Array.from({ length: groups }, (_, i): [number, number] => (i === 0 ? [2, 5] : [2, 4])),
+    separators: " ",
+    leadingZero: true,
+  }),
+);
 
 // How a suffix marks a number: 21st, 1 º, 90's, 2020 r.
 export interface SuffixFormat {
@@ -110,8 +124,12 @@ export interface Notation {
   scales: Keys; // million, mln, k
   units: Keys; // km, kg, °C
   fractions: boolean; // Whether 3/4 reads as a fraction
+  shortSeasons: boolean; // Whether the short year of a season reads short: 2005-06, ... six (else ... 2006)
   // What an amount is counted by after a slash, and its words: the h of 5 km/h, "per hour"
   per: Readonly<Record<string, string>>;
+  // Whether an s after a whole number is seconds (40s, 40 s); where it is a plural or a decade (the 80s, 500s), only a
+  // decimal takes it (11.08 s)
+  wholeSeconds: boolean;
 }
 
 export function notation(fields: Partial<Notation> = {}): Notation {
@@ -124,7 +142,9 @@ export function notation(fields: Partial<Notation> = {}): Notation {
     scales: [],
     units: [],
     fractions: false,
+    shortSeasons: false,
     per: {},
+    wholeSeconds: true,
     ...fields,
   };
 }

@@ -1,4 +1,12 @@
-import { DatePattern, Pattern, PhonePattern, RomanPattern, SuffixPattern } from "../../numbers/patterns.ts";
+import {
+  DatePattern,
+  Pattern,
+  PhonePattern,
+  PrimePattern,
+  RomanPattern,
+  SuffixPattern,
+} from "../../numbers/patterns.ts";
+import { primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Kind, match as matchOf, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeParts,
@@ -321,6 +329,8 @@ class Swedish extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new RaceTimePattern());
     this.addPattern(new HoursPattern());
     this.addPattern(new ColonPricePattern());
@@ -473,6 +483,10 @@ class Swedish extends PatternLanguage {
       return undefined;
     }
     return super.readJoiner(match);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {

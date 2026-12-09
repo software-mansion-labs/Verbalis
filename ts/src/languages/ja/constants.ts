@@ -159,7 +159,7 @@ export const UNITS: readonly Unit[] = [
   unit("km", "キロメートル"), unit("cm", "センチメートル"), unit("mm", "ミリメートル"), unit("nm", "ナノメートル"),
   unit("μm", "マイクロメートル"), unit("m", "メートル"),
   unit("ml", "ミリリットル"), unit("mL", "ミリリットル"), unit("L", "リットル"), unit("cc", "シーシー"),
-  unit("ms", "ミリ秒"), unit("kcal", "キロカロリー"), unit("Kcal", "キロカロリー"),
+  unit("ms", "ミリ秒"), unit("s", "秒"), unit("h", "時間"), unit("kcal", "キロカロリー"), unit("Kcal", "キロカロリー"),
   unit("℃", "度"), unit("°C", "度"), unit("℉", "度", "華氏"), unit("°F", "度", "華氏"), unit("°", "度"),
   unit("kWh", "キロワット時"), unit("kW", "キロワット"), unit("W", "ワット"), unit("mAh", "ミリアンペア時"), unit("V", "ボルト"),
   unit("kHz", "キロヘルツ"), unit("MHz", "メガヘルツ"), unit("GHz", "ギガヘルツ"), unit("Hz", "ヘルツ"),
@@ -167,7 +167,7 @@ export const UNITS: readonly Unit[] = [
   unit("KiB", "キビバイト"), unit("MiB", "メビバイト"), unit("GiB", "ギビバイト"), unit("TiB", "テビバイト"), unit("PB", "ペタバイト"),
   unit("bit", "ビット"), unit("kbps", "キロビーピーエス"), unit("Mbps", "メガビーピーエス"), unit("Gbps", "ギガビーピーエス"),
   unit("Mbit", "メガビット"), unit("Gbit", "ギガビット"),
-  unit("kDa", "キロダルトン"), unit("%", "パーセント"), unit("€", "ユーロ"),
+  unit("kDa", "キロダルトン"), unit("%", "パーセント"), unit("€", "ユーロ"), unit("x", "倍"),
 ];
 // A unit per another: "60€/m²" -> "六十ユーロ毎平方メートル"
 export const PER = "毎";
@@ -190,7 +190,7 @@ export interface Operator {
 export const OPERATORS: readonly Operator[] = [
   { symbol: "<=", word: "以下" }, { symbol: ">=", word: "以上" }, { symbol: "≤", word: "以下" }, { symbol: "≥", word: "以上" },
   { symbol: "≠", word: "ノットイコール" }, { symbol: "≈", word: "ニアリーイコール" }, { symbol: "+", word: "プラス" },
-  { symbol: "=", word: "イコール" }, { symbol: "×", word: "かける" }, { symbol: "÷", word: "わる" },
+  { symbol: "=", word: "イコール" }, { symbol: "×", word: "かける" }, { symbol: "x", word: "かける" }, { symbol: "÷", word: "わる" },
   { symbol: "<", word: "小なり" }, { symbol: ">", word: "大なり" }, { symbol: "-", word: "マイナス" },
 ];
 // Company forms, written short: "(株)北のまち新聞社" -> "株式会社北のまち新聞社"

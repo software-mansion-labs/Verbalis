@@ -53,6 +53,10 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "gang", many: "ganger" },
+  "s": { one: "sekund", many: "sekunder" },
+  "h": { one: "time", many: "timer" },
+  "°F": { one: "grad fahrenheit", many: "grader fahrenheit" },
   "km": { one: "kilometer", many: "kilometer" },     "m": { one: "meter", many: "meter" },
   "cm": { one: "centimeter", many: "centimeter" },   "mm": { one: "millimeter", many: "millimeter" },
   "m²": { one: "kvadratmeter", many: "kvadratmeter" }, "m2": { one: "kvadratmeter", many: "kvadratmeter" },
@@ -202,6 +206,7 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: [],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -211,6 +216,7 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafer"],
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["og"],       "€": ["euro"],      "$": ["dollar"],  "£": ["pund"],     "+": ["pluss"],
@@ -233,6 +239,7 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     "kr.": [{ words: "kroner", when: (context) => !beforeNumber(context) }],
     "s.": [{ words: "side", when: beforeNumber }],

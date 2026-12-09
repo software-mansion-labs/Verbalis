@@ -34,6 +34,9 @@ REGISTER_TEST(normalize_dashes_test) {
 
   // A hyphen spaced from the number before it only is a range
   ASSERT_EQUALS(U"1989-1990", verbalize("en-us", U"1989 -1990", only(&Options::normalize)));
+  // A round price mark says nothing, but an ordinal before a range or a word keeps its dot and hyphen
+  ASSERT_EQUALS(U"5 €, CHF 5., 14.-15., 16.-delsfinalen",
+                verbalize("de", U"5.- €, CHF 5.-., 14.-15., 16.-delsfinalen", only(&Options::normalize)));
 
   // Between numbers, a range: 2020 – 2022
   ASSERT_EQUALS(U"2020-2022, but 5 - 3", verbalize("en-us", U"2020 – 2022, but 5 - 3", only(&Options::normalize)));

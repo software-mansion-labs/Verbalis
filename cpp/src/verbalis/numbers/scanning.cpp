@@ -29,12 +29,17 @@ std::vector<Number> numbers_at(std::u32string_view text, size_t position, std::u
   // Integer parts: 1-3 digits followed by whole groups (1 000 000), then a plain run of digits
   std::vector<Number> integers;
   if (run <= 3) {
-    // Every group after the same separator: 1.000.000, but the 1.234 of 1.234,56
+    // Every group after the same separator: 1.000.000, but the 1.234 of 1.234,56; after a decimal mark, at least two
+    // groups, as no number has two decimal marks: 2.000.000 where 1.5 is a decimal
     size_t end = position + run;
     char32_t separator = end < text.size() ? text[end] : 0;
-    while (end + 3 < text.size() && text[end] == separator && strings::contains(group, separator) &&
+    bool grouping = strings::contains(group, separator);
+    while (end + 3 < text.size() && text[end] == separator && (grouping || strings::contains(decimal, separator)) &&
            digits_end(text, end + 1) >= end + 4) {
       end += 4;
+    }
+    if (!grouping && end - position - run < 8) {
+      end = position + run;
     }
     // Indian groups: pairs before the last three digits (3,94,227, 12,34,56,789)
     if (end == position + run && run <= 2) {
@@ -220,6 +225,35 @@ bool is_score(const Match& range, const Keys& sport_words, const Keys& rally_wor
     return true;
   }
   return (value(to) <= value(from) || elided) && mentions(range.context, sport_words);
+}
+
+bool is_model_code(const Match& range) {
+  if (range.kind != Kind::RANGE || range.numbers.size() != 2) {
+    return false;
+  }
+  // A model's second number is shorter, round, or a year: 3166-2, 747-400, 18030-2005; pages rise by a few (S. 155-178)
+  const Number &from = range.numbers[0], &to = range.numbers[1];
+  bool coded = to.integer.size() < from.integer.size() || value(to) % 100 == 0 ||
+               (to.integer.size() == 4 && is_year_value(value(to)));
+  if (from.integer.size() < 3 || !coded || !from.fraction.empty() || is_year_value(value(from))) {
+    return false;
+  }
+  // The name before the first number (a range's span may start at its hyphen or at its first number)
+  std::u32string_view head = range.context.head();
+  while (!head.empty() && unicode::isdigit(head.back())) {
+    head.remove_suffix(1);
+  }
+  if (head.size() < 3 || head.back() != U' ') {
+    return false;
+  }
+  size_t start = head.size() - 1;
+  while (start > 0 && unicode::isalpha(head[start - 1])) {
+    start--;
+  }
+  std::u32string_view name = head.substr(start, head.size() - 1 - start);
+  bool word = start == 0 || unicode::isspace(head[start - 1]);
+  std::u32string_view tail = range.context.tail();
+  return word && name.size() >= 2 && unicode::isupper(name[0]) && !tail.substr(digits_end(tail, 0)).starts_with(U'/');
 }
 
 bool mentions(const Context& context, const Keys& stems) {
@@ -461,6 +495,15 @@ bool is_inch_mark(std::u32string_view text, size_t position) {
 bool in_double_quotation(std::u32string_view text, size_t position) {
   Quotes quotes = scan_quotes(text, position).first;
   return quotes.curly > 0 || quotes.straight;
+}
+
+bool is_degrees_after(std::u32string_view text, size_t position) {
+  size_t end = digits_end(text, position);
+  if (end == position) {
+    return false;
+  }
+  end = skip_space(text, is_digit_after(text, end, U".,") ? digits_end(text, end + 1) : end);
+  return end < text.size() && (text[end] == U'°' || text[end] == U'℃');
 }
 
 } // namespace verbalis::numbers

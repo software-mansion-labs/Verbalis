@@ -5,8 +5,10 @@ import {
   MoneyPattern,
   Pattern,
   PhonePattern,
+  PrimePattern,
   RomanPattern,
   SuffixPattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
 import { Kind, match as matchOf, type Match, type Numeral } from "../../numbers/match.ts";
 import {
@@ -28,7 +30,7 @@ import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, join, skipSpace } from "../../text/scan.ts";
 import { contains, startsWith, str, textOf, toLower, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
-import { keysOf } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Case, Gender } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -573,45 +575,6 @@ class GluedOrdinalPattern extends Pattern {
   }
 }
 
-// 3.-4., 17. - 18.: a range of two ordinals, read with "til"
-class OrdinalRangePattern extends Pattern {
-  constructor() {
-    super(Kind.ORDINAL);
-  }
-
-  match(text: Text, position: number): Match | undefined {
-    const dot = digitsEnd(text, position);
-    if (
-      !isClearBefore(text, position) ||
-      dot === position ||
-      dot - position > 2 ||
-      dot >= text.length ||
-      text[dot] !== "."
-    ) {
-      return undefined;
-    }
-    // Normalize leaves a dash after a dot spaced: 17.–18. is 17. - 18. here
-    let second = dot + 1;
-    for (const part of [" ", "-", " "]) {
-      if (startsWith(text, second, part)) {
-        second += part.length;
-      } else if (part === "-") {
-        return undefined;
-      }
-    }
-    const end = digitsEnd(text, second);
-    if (end === second || end - second > 2 || end >= text.length || text[end] !== ".") {
-      return undefined;
-    }
-    return matchOf({
-      kind: Kind.ORDINAL,
-      span: { begin: position, end: end + 1 },
-      numbers: [digitsAt(text, position), digitsAt(text, second)],
-      suffix: ".",
-    });
-  }
-}
-
 // ISBN 0-00-219037-0: groups of digits after ISBN, read digit by digit as a phone is
 class IsbnPattern extends Pattern {
   constructor() {
@@ -849,6 +812,8 @@ class Icelandic extends PatternLanguage {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new IsbnPattern());
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new PrimePattern(NOTATION, primeFormat()));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
@@ -910,6 +875,10 @@ class Icelandic extends PatternLanguage {
   protected override readCodeDigits(text: string): string {
     const n = codeValue(text, 4);
     return n !== undefined ? cardinal(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -1061,6 +1030,10 @@ class Icelandic extends PatternLanguage {
     const rest = match.context.tail();
     const words = this.#ordinalOf(match);
     return words !== undefined && rest.length > 0 && isAlpha(rest[0]) ? `${words} ` : words;
+  }
+
+  protected override readOrdinalRange(match: Match): string | undefined {
+    return this.readOrdinal(match);
   }
 
   #ordinalOf(match: Match): string | undefined {

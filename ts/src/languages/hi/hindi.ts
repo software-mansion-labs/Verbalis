@@ -15,6 +15,7 @@ import {
   digitsAt,
   fitsClock,
   fractionOf,
+  isDegreesAfter,
   isSpokenDigits,
   numbersAt,
   parseValue,
@@ -26,7 +27,7 @@ import {
 import { isClearAfter, isClearBefore, isDigitAfter, join, skipSpace } from "../../text/scan.ts";
 import { str, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isSpace } from "../../text/unicode.ts";
-import { keysOf, primeFormat, suffixFormat } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT, suffixFormat } from "../../numbers/formats.ts";
 import type { Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -269,6 +270,7 @@ class Hindi extends PatternLanguage {
   constructor() {
     super({ characters: CHARACTERS, terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
@@ -332,6 +334,10 @@ class Hindi extends PatternLanguage {
       words.push(digits(group.integer));
     }
     return join(words);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -546,6 +552,7 @@ class Hindi extends PatternLanguage {
       return `${this.readNumber(match.numbers[0], match)}${match.suffix === "" ? "" : " प्रतिशत"} से अधिक`;
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
+    // or a temperature follows (Moscow -15 °C)
     const head = match.context.head();
     const before = match.context.before();
     if (
@@ -554,7 +561,8 @@ class Hindi extends PatternLanguage {
       head[head.length - 1] === " " &&
       isAlpha(head[head.length - 2]) &&
       !COUNT_CUES.has(before) &&
-      !SIGN_CUES.has(before)
+      !SIGN_CUES.has(before) &&
+      !isDegreesAfter(match.context.tail(), 0)
     ) {
       return undefined;
     }

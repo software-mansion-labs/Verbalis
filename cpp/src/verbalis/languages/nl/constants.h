@@ -80,6 +80,7 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"°C", {U"graad Celsius", U"graden Celsius"}}, {U"° C", {U"graad Celsius", U"graden Celsius"}},
   {U"°", {U"graad", U"graden"}},             {U"u", {U"uur", U"uur"}},
   {U"min", {U"minuut", U"minuten"}},         {U"s", {U"seconde", U"seconden"}},
+  {U"h", {U"uur", U"uur"}},                  {U"°F", {U"graad Fahrenheit", U"graden Fahrenheit"}},
   {U"sec", {U"seconde", U"seconden"}},       {U"pk", {U"pk", U"pk"}},
   {U"dB", {U"decibel", U"decibel"}},         {U"µg", {U"microgram", U"microgram"}},
   {U"μg", {U"microgram", U"microgram"}},     {U"ct", {U"cent", U"cent"}},
@@ -186,6 +187,7 @@ using ::verbalis::text::between_numbers;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafen"}},
   // €5,-, 249,-: a round price, its ",-" unsaid
   {U",-", {{U"", after_digit}}},
   {U"&", {U"en"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},     {U"£", {U"pond"}},    {U"+", {U"plus"}},

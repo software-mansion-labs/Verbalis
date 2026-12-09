@@ -78,6 +78,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"vez", U"vezes"}},
   {U"″", {U"polegada", U"polegadas"}},
   {U"km", {U"quilômetro", U"quilômetros"}},        {U"m", {U"metro", U"metros"}},
   {U"cm", {U"centímetro", U"centímetros"}},        {U"mm", {U"milímetro", U"milímetros"}},
@@ -248,7 +249,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":hH.", .time_suffixes = {U"h", U"hs"},
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
   .per = kPer
 };
 
@@ -324,6 +325,7 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"parágrafos"}},
   {U"&", {U"e"}},         {U"+", {U"mais"}},    {U"=", {U"igual a"}},     {U"@", {U"arroba"}},   {U"%", {U"por cento"}},
   {U"°", {U"graus"}},     {U"#", {U"hashtag"}}, {U"²", {U"ao quadrado"}}, {U"³", {U"ao cubo"}},  {U"π", {U"pi"}},
   {U"×", {U"vezes"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
@@ -343,6 +345,8 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {{U"versus", before_name}, {U"versus", before_number}}}, // but a title cut after it: "Batman vs.
+    {U"No.", {{U"número", before_number}}},
     // Before a number only: nº 5
     {U"nº", {{U"número", before_number}}},
     {U"Nº", {{U"número", before_number}}},
@@ -357,6 +361,7 @@ inline const Terms kTerms = {
     {U"Art.", {{U"artigo", before_number}}},
     {U"pág.", {{U"página", before_number}}},
     {U"§", {{U"parágrafo", before_number}}},
+    {U"§§", {{U"parágrafos", before_number}}},
     {U"ext.", {{U"extensão", before_number}}},
     {U"Nº.", {{U"número", before_number}}},
     {U"art", {{U"artigo", before_number}}},

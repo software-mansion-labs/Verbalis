@@ -78,6 +78,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"mal", U"mal"}},
   {U"km", {U"Kilometer", U"Kilometer"}},       {U"m", {U"Meter", U"Meter"}},
   {U"cm", {U"Zentimeter", U"Zentimeter"}},     {U"mm", {U"Millimeter", U"Millimeter"}},
   {U"nm", {U"Nanometer", U"Nanometer"}},       {U"m²", {U"Quadratmeter", U"Quadratmeter"}},
@@ -312,7 +313,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f'’", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {U"Uhr"},
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
   .per = kPer
 };
 
@@ -403,6 +404,8 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {U"gegen"}},
+    {U"No.", {{U"Nummer", before_number}}},
     // Before a number only: Abs. 5
     {U"Abs.", {{U"Absatz", before_number}}},
     {U"Nr.", {{U"Nummer", before_number}}},

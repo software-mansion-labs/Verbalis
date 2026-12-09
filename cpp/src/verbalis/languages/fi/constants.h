@@ -123,6 +123,7 @@ inline const std::unordered_map<std::u32string, Word> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Word> kUnits = {
+  {U"x", {U"kerta", U"kerra", U"kerta", U"kertaa"}},
   {U"km",  {U"kilometri", U"kilometri", U"kilometri", U"kilometriä"}},
   {U"m",   {U"metri", U"metri", U"metri", U"metriä"}},
   {U"cm",  {U"senttimetri", U"senttimetri", U"senttimetri", U"senttimetriä"}},
@@ -159,6 +160,7 @@ inline const std::unordered_map<std::u32string, Word> kUnits = {
   {U"°C",  {U"aste", U"astee", U"astee", U"astetta"}},
   {U"° C", {U"aste", U"astee", U"astee", U"astetta"}},
   {U"℃",   {U"aste", U"astee", U"astee", U"astetta"}},
+  {U"°F",  {U"fahrenheitaste", U"fahrenheitastee", U"fahrenheitastee", U"fahrenheitastetta"}},
   {U"°",   {U"aste", U"astee", U"astee", U"astetta"}},
   {U"°N",  {U"aste", U"astee", U"astee", U"astetta"}},
   {U"° N", {U"aste", U"astee", U"astee", U"astetta"}},
@@ -313,7 +315,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":.",
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
   .per = kPer
 };
 
@@ -356,6 +358,7 @@ inline bool after_decimal_minutes(const Context& context) {
 }
 
 inline const Readings kSymbols = {
+  {U"§§", {U"pykälät"}},
   {U"&", {U"ja"}},      {U"€", {U"euroa"}},      {U"$", {U"dollaria"}},  {U"£", {U"puntaa"}},   {U"+", {U"plus"}},
   {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {U"risuaita"}},
   {U"²", {U"toiseen"}}, {U"π", {U"pii"}},        {U"×", {U"kertaa"}},     {U"½", {U"puoli"}},   {U"§", {U"pykälä"}},
@@ -410,6 +413,8 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {{U"versus", before_name}, {U"versus", before_number}}}, // but vs. kaupunginjohtaja: virkaa tekevä
+    {U"No.", {{U"numero", before_number}}},
     // Before a number only: klo 8, n. 50, nro 5
     {U"klo", {{U"kello", before_number}}},
     {U"Klo", {{U"Kello", before_number}}},

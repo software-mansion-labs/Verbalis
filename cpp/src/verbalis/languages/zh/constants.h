@@ -16,7 +16,7 @@ using ::verbalis::steps::Characters;
 // Full-width punctuation in the forms Mandarin speech models expect; it replaces the default classes
 inline const Characters kCharacters = {
   {U"、，",   U", "}, {U"。．", U". "}, {U"！", U"! "}, {U"：", U": "}, {U"；", U"; "}, {U"？", U"? "},
-  {U"«《「【", U" “"}, {U"»》」】", U"” "}, {U"（", U" ("}, {U"）", U") "}
+  {U"«《「【", U" “"}, {U"»》」】", U"” "}, {U"（", U" ("}, {U"）", U") "}, {U"−", U"-"}
 };
 
 inline constexpr std::array<char32_t, 10> kDigits = {
@@ -142,14 +142,14 @@ inline const auto kUnits = std::to_array<Unit>({
   {U"kg", U"千克"}, {U"KG", U"千克"}, {U"mg", U"毫克"}, {U"g", U"克"}, {U"mg/L", U"毫克每升"}, {U"mg/m3", U"毫克每立方米"},
   {U"km", U"公里"}, {U"cm", U"厘米"}, {U"CM", U"厘米"}, {U"mm", U"毫米"}, {U"nm", U"纳米"}, {U"μm", U"微米"}, {U"m", U"米"},
   {U"ml", U"毫升"}, {U"mL", U"毫升"}, {U"L", U"升"},
-  {U"ms", U"毫秒"}, {U"min", U"分钟"},
+  {U"ms", U"毫秒"}, {U"min", U"分钟"}, {U"s", U"秒"}, {U"h", U"小时"},
   {U"℃", U"摄氏度", U"", false}, {U"°C", U"摄氏度", U"", false}, {U"℉", U"华氏度", U"", false},
   {U"°F", U"华氏度", U"", false}, {U"°", U"度", U"", false},
   {U"kWh", U"千瓦时"}, {U"kW", U"千瓦"}, {U"W", U"瓦"}, {U"mAh", U"毫安时"}, {U"V", U"伏"},
   {U"GPa", U"吉帕"}, {U"MPa", U"兆帕"}, {U"kPa", U"千帕"}, {U"hPa", U"百帕"},
   {U"kHz", U"千赫"}, {U"MHz", U"兆赫"}, {U"GHz", U"吉赫"}, {U"Hz", U"赫兹"}, {U"dB", U"分贝"},
   {U"MB", U"兆字节"}, {U"TB", U"太字节"}, {U"MB/s", U"兆字节每秒"},
-  {U"%", U"", U"百分之", false}, {U"％", U"", U"百分之", false}
+  {U"%", U"", U"百分之", false}, {U"％", U"", U"百分之", false}, {U"x", U"倍"}
 });
 
 // Operators between numbers, longest first: "1+2" -> "一加二". A minus counts only beside an equals sign.
@@ -159,7 +159,7 @@ struct Operator {
 };
 inline const auto kOperators = std::to_array<Operator>({
   {U"<=", U"小于等于"}, {U">=", U"大于等于"}, {U"≤", U"小于等于"}, {U"≥", U"大于等于"}, {U"≠", U"不等于"}, {U"≈", U"约等于"},
-  {U"+", U"加"}, {U"=", U"等于"}, {U"×", U"乘"}, {U"÷", U"除以"}, {U"<", U"小于"}, {U">", U"大于"}, {U"-", U"减"}
+  {U"+", U"加"}, {U"=", U"等于"}, {U"×", U"乘"}, {U"x", U"乘"}, {U"÷", U"除以"}, {U"<", U"小于"}, {U">", U"大于"}, {U"-", U"减"}
 });
 
 // A sign before a number, but not between two (an operator): "(+39)" -> "(加三十九)", but "C++", "DVD+R", "1+2"

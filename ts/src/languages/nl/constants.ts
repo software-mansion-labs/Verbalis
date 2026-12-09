@@ -37,6 +37,8 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "h": { one: "uur", many: "uur" },
+  "°F": { one: "graad Fahrenheit", many: "graden Fahrenheit" },
   "km": { one: "kilometer", many: "kilometer" },     "m": { one: "meter", many: "meter" },
   "cm": { one: "centimeter", many: "centimeter" },   "mm": { one: "millimeter", many: "millimeter" },
   "m²": { one: "vierkante meter", many: "vierkante meter" }, "m2": { one: "vierkante meter", many: "vierkante meter" },
@@ -152,6 +154,7 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafen"],
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["en"],      "€": ["euro"],       "$": ["dollar"],     "£": ["pond"],    "+": ["plus"],

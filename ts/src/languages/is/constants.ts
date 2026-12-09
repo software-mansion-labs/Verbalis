@@ -310,6 +310,8 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 
 // °C is said "gráður", without "á Celsíus", as the blind readers say it
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": { gender: Gender.NEUTER, forms: ["sinni", "sinni", "sinni", "sinni", "sinnum", "sinnum", "sinnum", "sinnum"] },
+  "s": SECOND_NOUN, "h": HOUR, "min": MINUTE,
   "km": KILOMETRE, "m": METRE, "cm": CENTIMETRE, "sm": CENTIMETRE, "mm": MILLIMETRE,
   "m²": SQUARE_METRE, "m2": SQUARE_METRE, "fm": SQUARE_METRE, "km²": SQUARE_KILOMETRE, "km2": SQUARE_KILOMETRE,
   "ha": HECTARE, "l": LITRE, "ml": MILLILITRE, "kg": KILO, "g": GRAM, "t": TONNE,
@@ -396,7 +398,7 @@ export const ROMAN_CUES: RomanCues = {
     "játvarðs", "játvarði", "játvarð", "eiríks", "ólafs", "georgs", "vilhjálms", "lúðvíks", "gústafs", "páls",
     "péturs", "benedikts", "kristjáni", "friðriki", "karli", "hinriki",
   ]),
-  before: new Set(["mynd", "myndar", "bækur", "kafli", "kafla", "hluti", "hluta", "bindi", "þáttur", "viðauki", "grein"]),
+  before: new Set(["mynd", "myndar", "bækur", "kafli", "kafla", "hluti", "hluta", "bindi", "þáttur", "viðauki", "grein", "sæti", "bls", "síða", "blaðsíða"]),
   after: new Set(),
 };
 export const FEMININE_NAMES: ReadonlySet<string> = new Set([
@@ -441,6 +443,7 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: [],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -463,6 +466,7 @@ function englishName(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  "§§": ["greinar"],
   "&": [{ words: "and", when: englishName }, "og"],       "€": ["evrur"],     "$": ["dollarar"],  "£": ["pund"],     "+": ["plús"],
   "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": ["myllumerki"],
   "²": ["í öðru veldi"], "π": ["pí"],    "×": ["sinnum"],    "½": ["hálfur"],   "§": ["grein"],
@@ -525,6 +529,8 @@ function beforeRange(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": ["gegn"],
+    "No.": [{ words: "númer", when: beforeNumber }],
     // Before a number only: nr. 5, bls. 110
     "nr.": [{ words: "númer", when: beforeNumber }],
     "Nr.": [{ words: "númer", when: beforeNumber }],

@@ -84,6 +84,7 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": { one: "dată", many: "ori", gender: Gender.FEMININE },
   "km": { one: "kilometru", many: "kilometri", gender: Gender.MASCULINE },
   "m": { one: "metru", many: "metri", gender: Gender.MASCULINE },
   "cm": { one: "centimetru", many: "centimetri", gender: Gender.MASCULINE },
@@ -349,6 +350,7 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafele"],
   "&": ["și"],      "€": ["euro"],       "$": ["dolari"],     "£": ["lire sterline"], "+": ["plus"],
   "=": ["egal"],    "@": ["at"],         "%": ["la sută"],    "‰": ["la mie"],  "°": ["grade"],
   "#": ["diez"],    "²": ["la pătrat"],  "π": ["pi"],         "×": ["ori"],     "½": ["o jumătate"],
@@ -382,6 +384,7 @@ function endsText(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "numărul", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [
       { words: "numărul", when: beforeNumber },

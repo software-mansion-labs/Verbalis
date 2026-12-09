@@ -135,6 +135,7 @@ inline const Noun kMillilitre = {U"مليلتر", U"مليلتران", U"ملي�
 inline const Noun kMercury = {U"مليمتر زئبق", U"مليمتر زئبق", U"مليمتر زئبق", U"مليمتر زئبق", false};
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"x", {U"مرة", U"مرتان", U"مرات", U"مرة", true}},
   {U"كم", kKilometre},      {U"كلم", kKilometre},      {U"km", kKilometre},
   {U"م", kMetre},           {U"m", kMetre},
   {U"سم", kCentimetre},     {U"cm", kCentimetre},
@@ -145,6 +146,8 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"م²", kSquareMetre},    {U"م2", kSquareMetre},     {U"m²", kSquareMetre},
   {U"°C", kCelsius},        {U"° C", kCelsius},        {U"°م", kCelsius},       {U"° م", kCelsius},      {U"°س", kCelsius},
   {U"°F", {U"درجة فهرنهايت", U"درجتان فهرنهايت", U"درجات فهرنهايت", U"درجة فهرنهايت", true}},
+  {U"s", {U"ثانية", U"ثانيتان", U"ثوان", U"ثانية", true}}, {U"h", {U"ساعة", U"ساعتان", U"ساعات", U"ساعة", true}},
+  {U"min", {U"دقيقة", U"دقيقتان", U"دقائق", U"دقيقة", true}},
   {U"ha", {U"هكتار", U"هكتاران", U"هكتارات", U"هكتارا", false}},
   {U"°", {U"درجة", U"درجتان", U"درجات", U"درجة", true}},
   {U"كم/س", kSpeed},        {U"km/h", kSpeed},
@@ -629,7 +632,7 @@ inline const Notation kNotation = {
     units.emplace_back(U"ق.م");
     return units;
   }(),
-  .fractions = true, .per = kPer
+  .fractions = true, .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4.5/5
@@ -662,6 +665,7 @@ inline bool before_hijri_dash_year(const text::Context& context) {
 }
 
 inline const Readings kSymbols = {
+  {U"§§", {U"الفقرات"}}, {U"§", {U"الفقرة"}},
   {U"&", {U"و"}},          {U"€", {U"يورو"}},      {U"$", {U"دولار"}},     {U"£", {U"جنيه إسترليني"}},
   {U"+", {U"زائد"}},       {U"=", {U"يساوي"}},     {U"@", {U"آت"}},        {U"%", {U"في المائة"}},
   {U"°", {U"درجة"}},       {U"×", {U"ضرب"}},       {U"±", {U"زائد أو ناقص"}},
@@ -708,6 +712,7 @@ inline bool after_degree(const Context& context) {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"رقم", before_number}}},
     {U"م", {{U"مئوية", after_degree}}},
     // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
     {U"ق.م", {{U"قبل الميلاد", after_digit}, {U"قبل الميلاد"}}},

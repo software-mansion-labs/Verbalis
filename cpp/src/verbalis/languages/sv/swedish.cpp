@@ -252,6 +252,8 @@ class Swedish final : public PatternLanguage {
 public:
   Swedish() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<RaceTimePattern>());
     add_pattern(std::make_unique<HoursPattern>());
     add_pattern(std::make_unique<ColonPricePattern>());
@@ -385,6 +387,8 @@ protected:
     }
     return PatternLanguage::read_joiner(match);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17/5 2024, 2024-05-17: den sjuttonde maj tvåtusentjugofyra

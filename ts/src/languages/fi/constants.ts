@@ -106,6 +106,8 @@ export const SCALES: Readonly<Record<string, Word>> = {
 };
 
 export const UNITS: Readonly<Record<string, Word>> = {
+  "x": word("kerta", "kerra", "kerta", "kertaa"),
+  "°F": word("fahrenheitaste", "fahrenheitastee", "fahrenheitastee", "fahrenheitastetta"),
   "km":  word("kilometri", "kilometri", "kilometri", "kilometriä"),
   "m":   word("metri", "metri", "metri", "metriä"),
   "cm":  word("senttimetri", "senttimetri", "senttimetri", "senttimetriä"),
@@ -295,7 +297,7 @@ export const PER: Readonly<Record<string, string>> = {
 
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.",
-  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
 });
 
 // Words between numbers: 2.0.1, 10.0.0.51, 1920x1080, 3–1, -5, 2 + 2, 3 1/2; ranges are read in their cases
@@ -340,6 +342,7 @@ function afterDecimalMinutes(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  "§§": ["pykälät"],
   "&": ["ja"],      "€": ["euroa"],      "$": ["dollaria"],  "£": ["puntaa"],   "+": ["plus"],
   "=": ["on yhtä kuin"], "@": ["ät"],    "%": ["prosenttia"], "°": ["astetta"], "#": ["risuaita"],
   "²": ["toiseen"], "π": ["pii"],        "×": ["kertaa"],     "½": ["puoli"],   "§": ["pykälä"],
@@ -395,6 +398,8 @@ function beforeDate(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": [{ words: "versus", when: beforeName }, { words: "versus", when: beforeNumber }], // but vs. kaupunginjohtaja: virkaa tekevä
+    "No.": [{ words: "numero", when: beforeNumber }],
     // Before a number only: klo 8, n. 50, nro 5
     "klo": [{ words: "kello", when: beforeNumber }],
     "Klo": [{ words: "Kello", when: beforeNumber }],

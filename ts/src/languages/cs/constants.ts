@@ -202,6 +202,8 @@ export const SCALE_WORDS: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "x": noun("krát krát krát krát krát krát krát krát krát krát krát krát", Gender.MASCULINE),
+  "°F": followed(DEGREE, "Fahrenheita"), "s": SECOND,
   "km": masculine("kilometr"), "m": masculine("metr"), "cm": masculine("centimetr"),
   "mm": masculine("milimetr"), "m²": qualified(masculine("metr"), SQUARE),
   "m2": qualified(masculine("metr"), SQUARE), "km²": qualified(masculine("kilometr"), SQUARE),
@@ -675,6 +677,7 @@ export const NOTATION = notation({
   groupSeparators: "   .'’", decimalSeparators: ",.", timeSeparators: ":.",
   timeSuffixes: ["hod.", "hod"], currencies: keysOf(CURRENCIES), scales: keysOf(SCALES),
   units: keysOf(UNITS), fractions: true, per: PER,
+  wholeSeconds: false,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -760,6 +763,7 @@ function afterAmount(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  "§§": ["paragrafy"],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná se"],   "%": ["procent"],
   "°": ["stupňů"],        "@": ["zavináč"],         "§": PARAGRAPH,   "×": ["krát"],
   "€": ["eur"],           "$": ["dolarů"],          "£": ["liber"],      "²": ["na druhou"],
@@ -915,6 +919,7 @@ const SAINT: readonly Reading[] = [
 
 export const TERMS: Terms = {
   abbreviations: {
+    "No.": [{ words: "číslo", when: beforeNumber }],
     // Before a number only: č. 5
     "č.": [{ words: "číslo", when: beforeNumber }],
     "Č.": [{ words: "Číslo", when: beforeNumber }],

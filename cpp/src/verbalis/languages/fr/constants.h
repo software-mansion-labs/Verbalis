@@ -66,6 +66,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"fois", U"fois"}},
   {U"″", {U"pouce", U"pouces"}},
   {U"km", {U"kilomètre", U"kilomètres"}},           {U"m", {U"mètre", U"mètres"}},
   {U"cm", {U"centimètre", U"centimètres"}},         {U"mm", {U"millimètre", U"millimètres"}},
@@ -77,6 +78,7 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"L", {U"litre", U"litres"}},                    {U"cl", {U"centilitre", U"centilitres"}},
   {U"ml", {U"millilitre", U"millilitres"}},         {U"mL", {U"millilitre", U"millilitres"}},
   {U"km/h", {U"kilomètre par heure", U"kilomètres par heure"}}, {U"°C", {U"degré Celsius", U"degrés Celsius"}},
+  {U"°F", {U"degré Fahrenheit", U"degrés Fahrenheit"}},
   {U"°", {U"degré", U"degrés"}},                    {U"To", {U"téraoctet", U"téraoctets"}},
   {U"Go", {U"gigaoctet", U"gigaoctets"}},           {U"Mo", {U"mégaoctet", U"mégaoctets"}},
   {U"Ko", {U"kilooctet", U"kilooctets"}},           {U"GHz", {U"gigahertz", U"gigahertz"}},
@@ -278,6 +280,7 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragraphes"}},
   {U"&", {U"et"}},       {U"+", {U"plus"}},    {U"=", {U"égale"}}, {U"@", {U"arobase"}}, {U"%", {U"pour cent"}},
   {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
   {U"π", {U"pi"}},       {U"×", {U"fois"}},    {U"½", {U"un demi"}}, {U"€", {U"euros"}},  {U"$", {U"dollars"}},
@@ -334,6 +337,8 @@ inline bool before_name_not_initial(const ::verbalis::text::Context& context) {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {U"contre"}},
+    {U"No.", {{U"numéro", before_number}}},
     // Before a number only: n° 5
     {U"n°", {{U"numéro", before_number}}},
     {U"N°", {{U"numéro", before_number}}},

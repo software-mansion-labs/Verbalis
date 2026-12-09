@@ -52,4 +52,10 @@ REGISTER_TEST(numbers_sk_review_test) {
   return true;
 }
 
+// One letter after model names the model: Tesla Model X; but kapitola V is a number
+REGISTER_TEST(numbers_sk_roman_letters_test) {
+  ASSERT_EQUALS(U"Tesla Model X, kapitola päť", verbalize("sk", U"Tesla Model X, kapitola V"));
+  return true;
+}
+
 } // namespace verbalis::test

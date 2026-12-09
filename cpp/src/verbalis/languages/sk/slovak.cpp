@@ -882,6 +882,9 @@ class Slovak final : public PatternLanguage {
 public:
   Slovak() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
+    add_pattern(std::make_unique<DatePattern>(kSlashDateFormat));
     add_pattern(std::make_unique<NominativeMonthPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<DottedSecondsPattern>());
@@ -889,6 +892,7 @@ public:
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true, false));
     add_pattern(std::make_unique<GluedOrdinalPattern>());
     add_pattern(std::make_unique<SpacedRangePattern>());
@@ -1053,6 +1057,8 @@ protected:
     return PatternLanguage::read_code(match);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return std::u32string(kMonths[month - 1][0]); }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 28. 10. 2024: dvadsiateho ôsmeho októbra dvetisíc dvadsaťštyri; k 1. 1.: k prvému januáru
     if (match.separator == U':') {
@@ -1075,8 +1081,8 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 905 123 456 is a count, unless a word says it is a phone number: telefón, volajte
-    if (match.kind == Kind::PHONE && !kPhoneWords.contains(match.context.before())) {
+    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volajte
+    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before())) {
       return std::nullopt;
     }
     std::vector<std::u32string> words;
@@ -1306,6 +1312,10 @@ protected:
       if (letter && !match.text.ends_with(U'.') && !after.empty() && unicode::isupper(after[0])) {
         return std::nullopt;
       }
+      // Tesla Model X: one letter after model names the model
+      if (letter && match.context.before().starts_with(U"model")) {
+        return std::nullopt;
+      }
       return cardinal(n); // kapitola štyri
     }
     std::u32string previous = match.context.before();
@@ -1414,6 +1424,9 @@ protected:
   }
 
   std::optional<std::u32string> read_unit(const Number& number, const Match& match) const override {
+    if (match.unit == U"x" && number.fraction.empty()) {
+      return glued(value(number), match.unit); // 5x: five times, one word
+    }
     // 12° ležiak, v 45° uhle: degrees before a noun are an adjective, dvanásťstupňový ležiak, v štyridsaťpäťstupňovom
     // uhle; by the forms of uhol, else by a noun in a consonant (a masculine nominative)
     static const std::unordered_map<std::u32string, std::u32string> angles = {
