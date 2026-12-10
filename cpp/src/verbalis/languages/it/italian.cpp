@@ -468,6 +468,10 @@ protected:
 
   // 350-450 grammi keeps its hyphen, but a score is "a": vinto 2-1 (due a uno)
   std::u32string read_range(const Number& /*from*/, const Number& /*to*/, const Match& match) const override {
+    // 50%-70% (numbers::PercentRangePattern): a dash apart from the words, which a minus would otherwise read
+    if (match.context.head().ends_with(U'%')) {
+      return U" - ";
+    }
     return is_score(match, kSportWords, kRallyWords) ? joiners().score : joiners().range;
   }
 

@@ -92,6 +92,7 @@ REGISTER_TEST(numbers_zh_special_forms_test) {
   ASSERT_EQUALS(U"一三八零零一三八零零零", numbers(U"13800138000"));
   ASSERT_EQUALS(U"尾号一七零二", numbers(U"尾号1702"));
   ASSERT_EQUALS(U"一二七点零点零点一", numbers(U"127.0.0.1"));
+  ASSERT_EQUALS(U"v一点二点三", numbers(U"v1.2.3"));
   ASSERT_EQUALS(U"零零七", numbers(U"007"));
   ASSERT_EQUALS(U"八零后", numbers(U"80后"));
   ASSERT_EQUALS(U"CA一二三四", numbers(U"CA1234"));
@@ -122,6 +123,12 @@ REGISTER_TEST(numbers_zh_roman_letters_test) {
 REGISTER_TEST(numbers_zh_dotted_thousands_test) {
   ASSERT_EQUALS(U"二百万", verbalize("zh", U"2.000.000"));
   ASSERT_EQUALS(U"一二七点零点零点一", verbalize("zh", U"127.0.0.1"));
+  return true;
+}
+
+// A spaced dash between percentages is a range
+REGISTER_TEST(numbers_zh_percent_range_test) {
+  ASSERT_EQUALS(U"百分之五十到百分之七十", verbalize("zh", U"50% - 70%"));
   return true;
 }
 

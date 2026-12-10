@@ -55,6 +55,7 @@ import {
   LINKS,
   MEASURE_WORDS,
   MILLIARD,
+  BILLION,
   MILLION,
   MINUTE,
   MONTHS,
@@ -124,6 +125,7 @@ function joined(parts: readonly string[]): string {
 // The parts of a number; only the last agrees with the noun, the others count hundreds, thousands, and millions
 function pushParts(parts: string[], n: bigint, c: Case, g: Gender): void {
   for (const [scale, noun] of [
+    [1000000000000n, BILLION],
     [1000000000n, MILLIARD],
     [1000000n, MILLION],
   ] as const) {

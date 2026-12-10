@@ -123,6 +123,7 @@ inline constexpr Noun kUsDollar = {MASCULINE, {U"bandaríkjadalur", U"bandaríkj
 inline constexpr Noun kPound = {NEUTER, {U"pund", U"punds", U"pundi", U"pund", U"pund", U"punda", U"pundum", U"pund"}};
 inline constexpr Noun kThousand = {NEUTER, {U"þúsund", U"þúsunds", U"þúsundi", U"þúsund", U"þúsund", U"þúsunda", U"þúsundum", U"þúsund"}};
 inline constexpr Noun kMillion = {FEMININE, {U"milljón", U"milljónar", U"milljón", U"milljón", U"milljónir", U"milljóna", U"milljónum", U"milljónir"}};
+inline constexpr Noun kBillion = {FEMININE, {U"billjón", U"billjónar", U"billjón", U"billjón", U"billjónir", U"billjóna", U"billjónum", U"billjónir"}};
 inline constexpr Noun kMilliard = {MASCULINE, {U"milljarður", U"milljarðs", U"milljarði", U"milljarð", U"milljarðar", U"milljarða", U"milljörðum", U"milljarða"}};
 
 // Nouns which often follow a number, besides the units, currencies and scales: their gender and case decide the

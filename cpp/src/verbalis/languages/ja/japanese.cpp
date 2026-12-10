@@ -880,7 +880,9 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
     return Reading{end - i, code_words(s.substr(i, end - i))};
   }
   bool cued = cue_before(s, i, kDigitCues) && !cue_before(s, i, kCountCues); // Also right after the cue: "TEL84-5938"
-  if (!is_digit(at(s, i)) || !(free_before(s, i) || cued) || is_one_of(before(s, i), U"-/") ||
+  // "v1.2.3": a version after a v standing alone, read below
+  bool versioned = is_one_of(before(s, i), U"vV") && free_before(s, i - 1) && at(s, i + digits_at(s, i)) == U'.';
+  if (!is_digit(at(s, i)) || !(free_before(s, i) || versioned || cued) || is_one_of(before(s, i), U"-/") ||
       (before(s, i) == U':' && is_digit(before(s, i - 1)))) {
     return std::nullopt;
   }
@@ -1166,13 +1168,18 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
     }
   }
 
-  // "10%-20%" -> "十パーセントから二十パーセント"
-  for (std::u32string_view sign : {std::u32string_view(U"-"), std::u32string_view(kRangeTo)}) {
-    size_t n = numbers.size() == 1 && starts_with(s, end, sign) ? number_at(s, end + sign.size()) : 0;
+  // "10%-20%" -> "十パーセントから二十パーセント"; a spaced dash only between percentages: "50 % - 70 %"
+  for (std::u32string_view sign :
+       {std::u32string_view(U"-"), std::u32string_view(kRangeTo), std::u32string_view(U" - ")}) {
+    bool joins = numbers.size() == 1 && starts_with(s, end, sign) && (sign != U" - " || unit->symbol == U"%");
+    size_t n = joins ? number_at(s, end + sign.size()) : 0;
+    auto [next, next_end] = unit_after(end + sign.size() + n);
+    size_t after = next_end + (at(s, next_end) == U' ' ? 1 : 0); // Not "5% - 3% = 2%"
+    bool equation = sign == U" - " && (at(s, after) == U'=' || starts_with(s, after, U"イコール"));
     if (auto number = n > 0 ? to_cardinal(s.substr(end + sign.size(), n)) : std::nullopt;
-        number && unit_at(s, end + sign.size() + n) == unit) {
+        number && next == unit && !equation) {
       words += kRangeTo + unit->per + *number + unit->word;
-      end += sign.size() + n + unit->symbol.size();
+      end = next_end;
     }
   }
   return Reading{end - i, words};

@@ -95,4 +95,18 @@ REGISTER_TEST(numbers_fi_five_digits_test) {
   return true;
 }
 
+// A range of percentages keeps a dash
+REGISTER_TEST(numbers_fi_percent_range_test) {
+  ASSERT_EQUALS(U"viisikymmentä prosenttia - seitsemänkymmentä prosenttia", verbalize("fi", U"50%-70%"));
+  return true;
+}
+
+// A range of clock times, both in their cases
+REGISTER_TEST(numbers_fi_time_range_test) {
+  ASSERT_EQUALS(
+      U"Avoinna kahdeksasta kuuteentoista kolmeenkymmeneen, kello kahdeksasta kolmestakymmenestä kolmeentoista.",
+      verbalize("fi", U"Avoinna 8:00-16:30, kello 8.30–13."));
+  return true;
+}
+
 } // namespace verbalis::test

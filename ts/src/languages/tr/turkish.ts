@@ -11,6 +11,7 @@ import {
   PrimePattern,
   RomanPattern,
   ScalePattern,
+  SignPattern,
   TimePattern,
   UnitPattern,
   OrdinalRangePattern,
@@ -331,6 +332,7 @@ class Turkish extends PatternLanguage {
     this.addPattern(new SuffixedPattern(new ScalePattern(NOTATION)));
     this.addPattern(new SuffixedPattern(new PercentBeforePattern()));
     this.addPattern(new PercentBeforePattern());
+    this.addPattern(new SignPattern(["%"])); // -%5: eksi yüzde beş
     this.addPattern(new SuffixedPattern(new UnitPattern(NOTATION)));
     this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern());
@@ -481,14 +483,31 @@ class Turkish extends PatternLanguage {
     // 14.30 only with a word of time or a case suffix (14.30'da), or on the hour (22.00): yüzde 17.31 is a decimal,
     // and so is the 2.01 of 2.01'lik
     const suffix = apostropheSuffix(match);
-    // 07.30 with a leading zero, and 13.45 starting a range of times (13.45-14.15), are times too
+    // 07.30 with a leading zero, and 13.45 starting or ending a range of times (13.45-14.15), are times too
     const hour = match.numbers[0].integer;
     let tail = match.context.tail();
+    let head = match.context.head();
     const ile = tail.slice(0, 5).join("") === " ile ";
     tail = tail.slice(ile ? 5 : tail[0] === "-" ? 1 : 0);
+    const ileBefore = head.slice(-5).join("") === " ile ";
+    head = head.slice(0, head.length - (ileBefore ? 5 : head[head.length - 1] === "-" ? 1 : 0));
     const hours = digitsEnd(tail, 0);
+    const dot = head.length < 4 ? 0 : head.length - 3;
+    let first = dot;
+    while (first > 0 && isDigit(head[first - 1])) {
+      first--;
+    }
     const range =
-      hours > 0 && hours <= 2 && hours < tail.length && tail[hours] === "." && digitsEnd(tail, hours + 1) === hours + 3;
+      (hours > 0 &&
+        hours <= 2 &&
+        hours < tail.length &&
+        tail[hours] === "." &&
+        digitsEnd(tail, hours + 1) === hours + 3) ||
+      (dot > first &&
+        dot - first <= 2 &&
+        head[dot] === "." &&
+        digitsEnd(head, dot + 1) === head.length &&
+        isClearBefore(head, first, ".,"));
     const cued =
       TIME_WORDS.has(match.context.before()) ||
       TIME_WORDS_AFTER.has(match.context.after()) ||

@@ -108,6 +108,18 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
+// The "-" or " - " of 50%-70% and 50 % - 70 %: a range of percentages, not the sign of the second (but 5% -3% and
+// 5%, -3% are). Its numbers are the percentages on both sides.
+class PercentRangePattern : public Pattern {
+public:
+  explicit PercentRangePattern(const Notation& notation);
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Notation notation_;
+};
+
 // 2005-06, 1999/00: a year and a short later year which a range or a fraction would read as written (zero six, zero
 // zero): one with a leading zero, or the next one into the next century. Its span takes the mark and the short year; its second number is the full year (2006, 2000), or with
 // Notation::short_seasons the short one without its leading zero (6), but the full year into the next century (2000).
@@ -257,11 +269,14 @@ private:
 // The minus of -5.
 class SignPattern : public Pattern {
 public:
-  SignPattern() : Pattern(Kind::SIGN) {}
+  // @param prefixes what may stand between the minus and the number, with a space or not: -R$ 50, -%5
+  explicit SignPattern(Keys prefixes = {}) : Pattern(Kind::SIGN), prefixes_(std::move(prefixes)) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 
 private:
+  Keys prefixes_;
+
   /**
    * Whether a hyphen after a word and a space joins the number to the word rather than signs it: after an acronym
    * (COVID -19, but GMT -4), before a year (Enhogar -2016), or opening a dash pair (por décimo -1.000 euros la serie-).

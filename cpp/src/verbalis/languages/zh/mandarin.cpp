@@ -661,7 +661,9 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
   if (size_t end = numbers::phone_end(s, i, plus); end > i) {
     return Reading{end - i, code_words(s.substr(i, end - i))};
   }
-  if (!is_digit(at(s, i)) || !free_before(s, i) || is_one_of(before(s, i), U"-/") ||
+  // "v1.2.3": a version after a v standing alone, read below
+  bool versioned = is_one_of(before(s, i), U"vV") && free_before(s, i - 1) && at(s, i + digits_at(s, i)) == U'.';
+  if (!is_digit(at(s, i)) || !(free_before(s, i) || versioned) || is_one_of(before(s, i), U"-/") ||
       (before(s, i) == U':' && is_digit(before(s, i - 1)))) {
     return std::nullopt;
   }
@@ -890,12 +892,15 @@ std::optional<Reading> read_measure(std::u32string_view s, size_t i) {
   }
   words += unit->word;
 
-  // "10%-20%" -> "百分之十到百分之二十"
-  if (numbers.size() == 1 && is_one_of(at(s, end), U"-~～")) {
-    size_t n = number_at(s, end + 1);
-    if (auto number = quantity(s.substr(end + 1, n)); n > 0 && number && unit_at(s, end + 1 + n) == unit) {
+  // "10%-20%" -> "百分之十到百分之二十"; a spaced dash only between percentages: "50 % - 70 %"
+  size_t dash = starts_with(s, end, U" - ") && unit->symbol == U"%" ? end + 1 : end;
+  if (numbers.size() == 1 && is_one_of(at(s, dash), U"-~～")) {
+    size_t from = dash == end ? dash + 1 : dash + 2, n = number_at(s, from);
+    auto [next, next_end] = unit_after(from + n);
+    bool equation = dash != end && at(s, next_end + (at(s, next_end) == U' ' ? 1 : 0)) == U'='; // Not "5% - 3% = 2%"
+    if (auto number = quantity(s.substr(from, n)); n > 0 && number && next == unit && !equation) {
       words += kRangeTo + unit->per + *number + unit->word;
-      end += 1 + n + unit->symbol.size();
+      end = next_end;
     }
   }
   return Reading{end - i, words};

@@ -176,6 +176,14 @@ function withPer(text: Text, match: Match, per: Keys): Match {
 // ----------------------------
 
 // The generic patterns of a language, which read its Notation.
+// The currencies written before an amount: symbols, and ISO codes (EUR 560; Euro 560 is a name)
+function prefixCurrencies(notation: Notation): Keys {
+  return notation.currencies.filter(
+    (currency) =>
+      ![...currency].every((c) => isAlpha(c)) || (currency.length === 3 && [...currency].every((c) => isUpper(c))),
+  );
+}
+
 export function genericPatterns(notation: Notation): Pattern[] {
   const patterns: Pattern[] = [
     new IsoDatePattern(),
@@ -188,10 +196,11 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new SumPattern(),
     new SeasonPattern(notation),
     ...(contains(notation.groupSeparators, " ") ? [] : [new GroupedRangePattern()]),
+    new PercentRangePattern(notation),
     new RangePattern(),
     new DimensionPattern(notation),
   ];
-  patterns.push(new SignPattern());
+  patterns.push(new SignPattern(prefixCurrencies(notation)));
   patterns.push(new RatingPattern(notation));
   if (notation.fractions) {
     patterns.push(new FractionPattern());
@@ -275,7 +284,10 @@ class VersionPattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
-    if (!isClearBefore(text, position, NUMBER_BOUNDARIES) || !isDigit(text[position])) {
+    // v1.2.3: a v standing alone before the number
+    const prefixed =
+      position > 0 && contains("vV", text[position - 1]) && isClearBefore(text, position - 1, NUMBER_BOUNDARIES);
+    if (!(prefixed || isClearBefore(text, position, NUMBER_BOUNDARIES)) || !isDigit(text[position])) {
       return undefined;
     }
 
@@ -298,7 +310,12 @@ class VersionPattern extends Pattern {
     if (thousands) {
       return undefined;
     }
-    return match({ kind: Kind.VERSION, span: { begin: position, end }, numbers: parts, separator: "." });
+    return match({
+      kind: Kind.VERSION,
+      span: { begin: prefixed ? position - 1 : position, end },
+      numbers: parts,
+      separator: ".",
+    });
   }
 }
 
@@ -408,6 +425,44 @@ export class RangePattern extends Pattern {
       numbers: [digitsAt(text, start), digitsAt(text, end)],
       separator: "-",
     });
+  }
+}
+
+// The "-" or " - " of 50%-70% and 50 % - 70 %: a range of percentages, not the sign of the second (but 5% -3% and
+// 5%, -3% are). Its numbers are the percentages on both sides.
+export class PercentRangePattern extends Pattern {
+  readonly #notation: Notation;
+
+  constructor(notation: Notation) {
+    super(Kind.RANGE);
+    this.#notation = notation;
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const end = startsWith(text, position, " - ") ? position + 3 : position + 1;
+    if (position < 2 || text[position - 1] !== "%" || (end === position + 1 && text[position] !== "-")) {
+      return undefined;
+    }
+    // The number before the %, with its fraction: 2,5%
+    const last = text[position - 2] === " " ? position - 2 : position - 1;
+    let start = digitsStart(text, last);
+    if (start >= 2 && contains(this.#notation.decimalSeparators, text[start - 1]) && isDigit(text[start - 2])) {
+      start = digitsStart(text, start - 1);
+    }
+    // The second a percentage too, which no equals sign follows (5% - 3% = 2%)
+    const percent = (n: Numeral): boolean => {
+      const mark = skipSpace(text, n.span.end);
+      const next = skipSpace(text, mark + 1);
+      return mark < text.length && text[mark] === "%" && (next >= text.length || text[next] !== "=");
+    };
+    for (const from of numbersAt(text, start, "", this.#notation.decimalSeparators)) {
+      for (const to of numbersAt(text, end, "", this.#notation.decimalSeparators)) {
+        if (from.span.end === last && percent(to)) {
+          return match({ kind: Kind.RANGE, span: { begin: position, end }, numbers: [from, to], separator: "-" });
+        }
+      }
+    }
+    return undefined;
   }
 }
 
@@ -1081,9 +1136,13 @@ class RatingPattern extends Pattern {
 }
 
 // The minus of -5.
-class SignPattern extends Pattern {
-  constructor() {
+export class SignPattern extends Pattern {
+  readonly #prefixes: Keys;
+
+  // prefixes: what may stand between the minus and the number, with a space or not: -R$ 50, -%5
+  constructor(prefixes: Keys = []) {
     super(Kind.SIGN);
+    this.#prefixes = prefixes;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -1096,13 +1155,27 @@ class SignPattern extends Pattern {
       contains(VARIABLES, text[position - 1]) &&
       isClearBefore(text, position - 1, ".-'") &&
       isClearAfter(text, digitsEnd(text, position + 1), "-");
-    // -€5: before an amount
+    // 1.5e-3: the exponent of a number in scientific notation (not a range of ordinals: 10e-11e)
+    let mantissa = position > 1 ? digitsStart(text, position - 1) : position;
+    if (mantissa > 1 && contains(".,", text[mantissa - 1]) && isDigit(text[mantissa - 2])) {
+      mantissa = digitsStart(text, mantissa - 1);
+    }
+    const exponent =
+      position > 1 &&
+      mantissa < position - 1 &&
+      contains("eE", text[position - 1]) &&
+      isClearBefore(text, mantissa, NUMBER_BOUNDARIES) &&
+      isClearAfter(text, digitsEnd(text, position + 1));
+    // -€5, -$ 50: before an amount
     let number = position + 1;
+    const prefixes = keysAt(text, number, this.#prefixes);
     if (number < text.length && contains(CURRENCY_SIGNS, text[number])) {
-      number++;
+      number = skipSpace(text, number + 1);
+    } else if (prefixes.length > 0) {
+      number = skipSpace(text, number + size(prefixes[0]));
     }
     if (
-      !(variable || isClearBefore(text, position, NUMBER_BOUNDARIES)) ||
+      !(variable || exponent || isClearBefore(text, position, NUMBER_BOUNDARIES)) ||
       !isDigitAfter(text, number) ||
       SignPattern.#joins(text, position)
     ) {
@@ -1314,14 +1387,7 @@ export class PrefixedMoneyPattern extends Pattern {
   constructor(notation: Notation, words: Keys = []) {
     super(Kind.MONEY);
     this.#notation = notation;
-    // Symbols, and ISO codes: EUR 560 (Euro 560 is a name)
-    this.#currencies = [
-      ...words,
-      ...notation.currencies.filter(
-        (currency) =>
-          ![...currency].every((c) => isAlpha(c)) || (currency.length === 3 && [...currency].every((c) => isUpper(c))),
-      ),
-    ];
+    this.#currencies = [...words, ...prefixCurrencies(notation)];
     this.#per = keysOf(notation.per);
   }
 

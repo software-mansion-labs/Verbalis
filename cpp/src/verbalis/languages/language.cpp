@@ -127,8 +127,9 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
       return read_international_phone(match);
     case Kind::PHONE:
       return read_phone(match);
-    case Kind::VERSION:
-      return read_version(match);
+    case Kind::VERSION: // v1.2.3: the v as written, apart from the words
+      return unicode::isdigit(match.text[0]) ? read_version(match) :
+                                               std::u32string{match.text[0], U' '} + read_version(match);
     case Kind::DIFFERENCE:
     case Kind::SUM:
     case Kind::RANGE:

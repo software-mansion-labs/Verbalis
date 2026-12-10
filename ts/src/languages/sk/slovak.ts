@@ -19,6 +19,7 @@ import {
   fitsClock,
   fractionOf,
   isScore,
+  joinsClockTimes,
   isSpokenDigits,
   isYearValue,
   mentions,
@@ -39,6 +40,7 @@ import {
   ADJECTIVE_ENDINGS,
   ANIMATE,
   BILLION,
+  TRILLION,
   COMBINING,
   COMMON_NAMES,
   COMPOUND_ONES,
@@ -198,6 +200,7 @@ function belowThousand(n: bigint, c: Case, g: Gender | undefined, inside: boolea
 }
 
 const SCALE_NOUNS: ReadonlyArray<readonly [bigint, Noun]> = [
+  [1000000000000n, TRILLION],
   [1000000000n, BILLION],
   [1000000n, MILLION],
 ];
@@ -1756,6 +1759,10 @@ class Slovak extends PatternLanguage {
       name.every((c) => isAlpha(c)) &&
       !PREPOSITION_CASES.has(lower(name)) &&
       tail[digitsEnd(tail, 0)] !== "/"; // NKP 101-37/1 reads as a code
+    // od 8:00-16:30: od ôsmej do šestnástej tridsať; a range of clock times is no model's code
+    if (joinsClockTimes(match, ":.") && !mentions(match.context, SPORT_WORDS)) {
+      return match.context.before(2) === "od" ? " do " : this.joiners().range;
+    }
     return score ? this.joiners().score : model ? "-" : this.joiners().range;
   }
 

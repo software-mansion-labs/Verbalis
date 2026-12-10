@@ -70,8 +70,8 @@ std::u32string counted(uint64_t n, Case c, Gender g);
 
 // The parts of a number; only the last agrees with the noun, the others count hundreds, thousands, and millions
 void push_parts(std::vector<std::u32string>& parts, uint64_t n, Case c, Gender g) {
-  static const std::array<std::pair<uint64_t, const Noun*>, 2> scales = {
-      {{1000000000, &kMilliard}, {1000000, &kMillion}}};
+  static const std::array<std::pair<uint64_t, const Noun*>, 3> scales = {
+      {{1000000000000, &kBillion}, {1000000000, &kMilliard}, {1000000, &kMillion}}};
   for (auto [scale, noun] : scales) {
     if (n >= scale) {
       parts.push_back(counted(n / scale, Case::NOMINATIVE, noun->gender) + U" " +

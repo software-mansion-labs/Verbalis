@@ -1042,9 +1042,11 @@ function readCode(s: Text, i: number): Reading | undefined {
     return { length: end - i, words: codeWords(str(s, i, end)) };
   }
   const cued = cueBefore(s, i, DIGIT_CUES) && !cueBefore(s, i, COUNT_CUES); // Also right after the cue: "TEL84-5938"
+  // "v1.2.3": a version after a v standing alone, read below
+  const versioned = contains("vV", before(s, i)) && freeBefore(s, i - 1) && at(s, i + digitsAt(s, i)) === ".";
   if (
     !isDigit(at(s, i)) ||
-    !(freeBefore(s, i) || cued) ||
+    !(freeBefore(s, i) || versioned || cued) ||
     contains("-/", before(s, i)) ||
     (before(s, i) === ":" && isDigit(before(s, i - 1)))
   ) {
@@ -1370,13 +1372,17 @@ function readMeasure(s: Text, i: number): Reading | undefined {
     }
   }
 
-  // "10%-20%" -> "十パーセントから二十パーセント"
-  for (const sign of ["-", RANGE_TO]) {
-    const n = numbers.length === 1 && startsWith(s, end, sign) ? numberAt(s, end + sign.length) : 0;
+  // "10%-20%" -> "十パーセントから二十パーセント"; a spaced dash only between percentages: "50 % - 70 %"
+  for (const sign of ["-", RANGE_TO, " - "]) {
+    const joins = numbers.length === 1 && startsWith(s, end, sign) && (sign !== " - " || unit.symbol === "%");
+    const n = joins ? numberAt(s, end + sign.length) : 0;
+    const [next, nextEnd] = unitAfter(end + sign.length + n);
+    const after = nextEnd + (at(s, nextEnd) === " " ? 1 : 0); // Not "5% - 3% = 2%"
+    const equation = sign === " - " && (at(s, after) === "=" || startsWith(s, after, "イコール"));
     const number = n > 0 ? toCardinal(str(s, end + sign.length, end + sign.length + n)) : undefined;
-    if (number !== undefined && unitAt(s, end + sign.length + n) === unit) {
+    if (number !== undefined && next === unit && !equation) {
       words += RANGE_TO + unit.per + number + unit.word;
-      end += sign.length + n + unit.symbol.length;
+      end = nextEnd;
     }
   }
   return { length: end - i, words };

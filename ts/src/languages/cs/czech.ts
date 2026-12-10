@@ -49,6 +49,7 @@ import {
   ARC_SECOND,
   ADJECTIVE_ENDINGS,
   BILLION,
+  TRILLION,
   CHARACTERS,
   COMBINING,
   COMMON_NAMES,
@@ -208,6 +209,7 @@ function belowThousand(n: bigint, c: Case, g: Gender | undefined, inside: boolea
 }
 
 const SCALE_NOUNS: ReadonlyArray<readonly [bigint, Noun]> = [
+  [1000000000000n, TRILLION],
   [1000000000n, BILLION],
   [1000000n, MILLION],
   [1000n, THOUSAND],
@@ -223,9 +225,9 @@ function cardinal(n: bigint, c: Case = Case.NOMINATIVE, g?: Gender): string {
     const q = n / scale;
     n %= scale;
     if (q) {
-      // tisíc, but jeden milion
+      // tisíc, but jeden milion, jeden bilion
       parts.push(
-        q === 1n && noun !== MILLION
+        q === 1n && noun !== MILLION && noun !== TRILLION
           ? form(noun, 1n, c)
           : `${cardinal(q, c, genderFor(noun, q, c))} ${form(noun, q, c)}`,
       );

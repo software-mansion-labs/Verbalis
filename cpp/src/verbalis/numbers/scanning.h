@@ -66,6 +66,10 @@ bool is_score(const Match& range, const text::Keys& sport_words, const text::Key
 // Champions League 2020-2021, S. 155-178); not before a slash, which makes it a code (NKP 101-37/1).
 bool is_model_code(const Match& range);
 
+// The hyphen of a range of clock times, 8:00-16:30, whose numbers are the minutes of the first and the hours of the
+// second; a dotted one (8.00-16.30) too if separators has the dot. Both times fit a clock and have two-digit minutes.
+bool joins_clock_times(const Match& range, std::u32string_view separators = U":");
+
 // Whether a word of the text around a match starts with one of the stems.
 bool mentions(const text::Context& context, const text::Keys& stems);
 

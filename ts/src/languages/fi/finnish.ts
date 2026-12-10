@@ -35,7 +35,7 @@ import {
   value,
   isModelCode,
 } from "../../numbers/scanning.ts";
-import { wordsOf } from "../../text/context.ts";
+import { Context, wordsOf } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { contains, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
@@ -639,6 +639,74 @@ class WholeRangePattern extends Pattern {
   }
 }
 
+// A clock time in a case: kahdeksan kolmekymmentä, kahdeksan nolla viisi, viisitoista
+function clock(numbers: readonly Numeral[], c: Case): string {
+  const words = [cardinal(value(numbers[0]), c)];
+  for (let i = 1; i < numbers.length; ++i) {
+    const n = value(numbers[i]);
+    if (n > 0n || i === 2) {
+      words.push((n < 10n ? `${form(ONES[0], c)} ` : "") + cardinal(n, c));
+    }
+  }
+  return join(words);
+}
+
+/**
+ * 8:00–16:30, kello 8.30–13: a range of clock times, both said in their cases (kahdeksasta kuuteentoista
+ * kolmeenkymmeneen). A RANGE match with the separator of its times; its numbers are the hours and minutes of the
+ * first, then those of the second. A dotted time is a time only after kello, as in readTime.
+ */
+class TimeRangePattern extends Pattern {
+  readonly #time = new TimePattern(NOTATION);
+
+  constructor() {
+    super(Kind.RANGE);
+  }
+
+  override match(text: Text, position: number): Match | undefined {
+    const from = this.#time.match(text, position);
+    if (
+      from === undefined ||
+      from.suffix !== "" ||
+      !fitsClock(from) ||
+      from.span.end + 1 >= text.length ||
+      text[from.span.end] !== "-"
+    ) {
+      return undefined;
+    }
+    const before = new Context(text, from.span).before();
+    if (from.separator === "." && before !== "kello" && before !== "klo") {
+      return undefined;
+    }
+    const start = from.span.end + 1;
+    let to = this.#time.match(text, start);
+    if (to === undefined || to.separator !== from.separator || to.suffix !== "") {
+      // kello 8.30–13: a whole hour
+      const end = digitsEnd(text, start);
+      if (end === start || end > start + 2) {
+        return undefined;
+      }
+      to = makeMatch({ kind: Kind.TIME, span: { begin: start, end }, numbers: [digitsAt(text, start)] });
+    }
+    const end = to.span.end;
+    if (
+      !fitsClock(to) ||
+      value(to.numbers[0]) > 24n ||
+      !isClearAfter(text, end) ||
+      isDigitAfter(text, end, ".,:") ||
+      (end < text.length && text[end] === ":")
+    ) {
+      return undefined;
+    }
+    return makeMatch({
+      kind: Kind.RANGE,
+      span: { begin: position, end },
+      numbers: [...from.numbers, ...to.numbers],
+      separator: from.separator,
+    });
+  }
+}
+
 /**
  * A sum written with the word euro and its cents, said as euros and cents in the case of the word: 155,24 eurosta,
  * sadastaviidestäkymmenestäviidestä eurosta kahdestakymmenestäneljästä sentistä. A MONEY match whose unit is the word.
@@ -787,6 +855,7 @@ class Finnish extends PatternLanguage {
     for (const pattern of amounts()) {
       this.addPattern(new AmountRangePattern(pattern));
     }
+    this.addPattern(new TimeRangePattern());
     this.addPattern(new WholeRangePattern());
     this.addPattern(new RaceTimePattern());
     this.addPattern(new DecimalScorePattern());
@@ -931,16 +1000,8 @@ class Finnish extends PatternLanguage {
     ) {
       return undefined;
     }
-    // kahdeksan kolmekymmentä, kahdeksan nolla viisi, viisitoista; kello 23.00:een, kahteenkymmeneenkolmeen
-    const c = colonSuffix(match) === "" ? Case.NOMINATIVE : caseOf(match);
-    const words = [cardinal(value(match.numbers[0]), c)];
-    for (let i = 1; i < match.numbers.length; ++i) {
-      const n = value(match.numbers[i]);
-      if (n > 0n || i === 2) {
-        words.push((n < 10n ? `${form(ONES[0], c)} ` : "") + cardinal(n, c));
-      }
-    }
-    return join(words);
+    // kello 23.00:een, kahteenkymmeneenkolmeen
+    return clock(match.numbers, colonSuffix(match) === "" ? Case.NOMINATIVE : caseOf(match));
   }
 
   protected override readCode(match: Match): string {
@@ -1209,6 +1270,10 @@ class Finnish extends PatternLanguage {
     if (match.kind !== Kind.RANGE || !isDigit(match.text[0])) {
       return super.readJoiner(match);
     }
+    // A range of times (TimeRangePattern): kahdeksasta kuuteentoista kolmeenkymmeneen
+    if (match.numbers.length > 2) {
+      return `${clock(match.numbers.slice(0, 2), Case.ELATIVE)} ${clock(match.numbers.slice(2), Case.ILLATIVE)}`;
+    }
     const from = match.numbers[0],
       to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
@@ -1245,6 +1310,10 @@ class Finnish extends PatternLanguage {
   }
 
   protected override readRange(_from: Numeral, _to: Numeral, match: Match): string {
+    // 50%-70% (PercentRangePattern): a dash apart from the words, between percentages that take no case here
+    if (str(match.context.head()).endsWith("%")) {
+      return " - ";
+    }
     return match.kind === Kind.RANGE && isScore(match) ? this.joiners().score : this.joiners().range;
   }
 }

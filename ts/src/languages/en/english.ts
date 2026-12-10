@@ -1254,7 +1254,10 @@ class English extends PatternLanguage {
   protected override readJoiner(match: Match): string | undefined {
     // A marked range has no numbers: 2pm-5pm; a product: 2*8
     if (match.kind === Kind.RANGE && match.numbers.length === 0) {
-      return this.joiners().range;
+      // 5% - 3% = 2%, 5% - 3% - 1% = 1%: a minus in an equation
+      const tail = match.context.tail();
+      const rest = tail.findIndex((c) => !contains("0123456789.,%- ", c));
+      return rest >= 0 && tail[rest] === "=" ? " " + this.joiners().minus + " " : this.joiners().range;
     }
     if (match.kind === Kind.DIMENSION && match.separator === "*") {
       return " times ";

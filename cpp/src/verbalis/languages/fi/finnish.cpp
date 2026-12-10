@@ -516,6 +516,61 @@ public:
   }
 };
 
+// A clock time in a case: kahdeksan kolmekymmentä, kahdeksan nolla viisi, viisitoista
+std::u32string clock(const std::vector<Number>& numbers, Case c) {
+  std::vector<std::u32string> words = {cardinal(value(numbers[0]), c)};
+  for (size_t i = 1; i < numbers.size(); ++i) {
+    uint64_t n = value(numbers[i]);
+    if (n > 0 || i == 2) {
+      words.push_back((n < 10 ? form(kOnes[0], c) + U" " : U"") + cardinal(n, c));
+    }
+  }
+  return join(words);
+}
+
+/**
+ * 8:00–16:30, kello 8.30–13: a range of clock times, both said in their cases (kahdeksasta kuuteentoista
+ * kolmeenkymmeneen). A RANGE match with the separator of its times; its numbers are the hours and minutes of the
+ * first, then those of the second. A dotted time is a time only after kello, as in read_time.
+ */
+class TimeRangePattern : public Pattern {
+public:
+  TimeRangePattern() : Pattern(Kind::RANGE), time_(kNotation) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    auto from = time_.match(text, position);
+    if (!from || !from->suffix.empty() || !fits_clock(*from) || from->span.end + 1 >= text.size() ||
+        text[from->span.end] != U'-') {
+      return std::nullopt;
+    }
+    std::u32string before = Context(text, from->span).before();
+    if (from->separator == U'.' && before != U"kello" && before != U"klo") {
+      return std::nullopt;
+    }
+    size_t start = from->span.end + 1;
+    auto to = time_.match(text, start);
+    if (!to || to->separator != from->separator || !to->suffix.empty()) {
+      // kello 8.30–13: a whole hour
+      size_t end = digits_end(text, start);
+      if (end == start || end > start + 2) {
+        return std::nullopt;
+      }
+      to = Match{.kind = Kind::TIME, .span = {start, end}, .numbers = {digits_at(text, start)}};
+    }
+    size_t end = to->span.end;
+    if (!fits_clock(*to) || value(to->numbers[0]) > 24 || !is_clear_after(text, end) ||
+        is_digit_after(text, end, U".,:") || (end < text.size() && text[end] == U':')) {
+      return std::nullopt;
+    }
+    std::vector<Number> numbers = from->numbers;
+    numbers.insert(numbers.end(), to->numbers.begin(), to->numbers.end());
+    return Match{.kind = Kind::RANGE, .span = {position, end}, .numbers = numbers, .separator = from->separator};
+  }
+
+private:
+  TimePattern time_;
+};
+
 /**
  * A sum written with the word euro and its cents, said as euros and cents in the case of the word: 155,24 eurosta,
  * sadastaviidestäkymmenestäviidestä eurosta kahdestakymmenestäneljästä sentistä. A MONEY match whose unit is the word.
@@ -634,6 +689,7 @@ public:
     for (auto& pattern : amounts()) {
       add_pattern(std::make_unique<AmountRangePattern>(std::move(pattern)));
     }
+    add_pattern(std::make_unique<TimeRangePattern>());
     add_pattern(std::make_unique<WholeRangePattern>());
     add_pattern(std::make_unique<RaceTimePattern>());
     add_pattern(std::make_unique<DecimalScorePattern>());
@@ -757,16 +813,8 @@ protected:
         (!fits_clock(match) || (dot && match.context.before() != U"kello" && match.context.before() != U"klo"))) {
       return std::nullopt;
     }
-    // kahdeksan kolmekymmentä, kahdeksan nolla viisi, viisitoista; kello 23.00:een, kahteenkymmeneenkolmeen
-    Case c = colon_suffix(match).empty() ? Case::NOMINATIVE : case_of(match);
-    std::vector<std::u32string> words = {cardinal(value(match.numbers[0]), c)};
-    for (size_t i = 1; i < match.numbers.size(); ++i) {
-      uint64_t n = value(match.numbers[i]);
-      if (n > 0 || i == 2) {
-        words.push_back((n < 10 ? form(kOnes[0], c) + U" " : U"") + cardinal(n, c));
-      }
-    }
-    return join(words);
+    // kello 23.00:een, kahteenkymmeneenkolmeen
+    return clock(match.numbers, colon_suffix(match).empty() ? Case::NOMINATIVE : case_of(match));
   }
 
   std::u32string read_code(const Match& match) const override {
@@ -1021,6 +1069,11 @@ protected:
     if (match.kind != Kind::RANGE || !unicode::isdigit(match.text[0])) {
       return PatternLanguage::read_joiner(match);
     }
+    // A range of times (TimeRangePattern): kahdeksasta kuuteentoista kolmeenkymmeneen
+    if (match.numbers.size() > 2) {
+      return clock({match.numbers.begin(), match.numbers.begin() + 2}, Case::ELATIVE) + U" " +
+             clock({match.numbers.begin() + 2, match.numbers.end()}, Case::ILLATIVE);
+    }
     const Number &from = match.numbers[0], &to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
     auto next = words_of(match.context.tail());
@@ -1052,6 +1105,10 @@ protected:
   }
 
   std::u32string read_range(const Number& /*from*/, const Number& /*to*/, const Match& match) const override {
+    // 50%-70% (numbers::PercentRangePattern): a dash apart from the words, between percentages that take no case here
+    if (match.context.head().ends_with(U'%')) {
+      return U" - ";
+    }
     return match.kind == Kind::RANGE && is_score(match) ? joiners().score : joiners().range;
   }
 

@@ -70,4 +70,10 @@ REGISTER_TEST(numbers_ar_review_test) {
   return true;
 }
 
+// A range of clock times starts at its first time, not at the minutes beside the hyphen
+REGISTER_TEST(numbers_ar_time_range_test) {
+  ASSERT_EQUALS(U"مفتوح الساعة الثامنة إلى الساعة السادسة عشرة والنصف.", verbalize("ar", U"مفتوح 8:00-16:30."));
+  return true;
+}
+
 } // namespace verbalis::test

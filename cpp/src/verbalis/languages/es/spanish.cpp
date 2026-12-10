@@ -1004,10 +1004,17 @@ protected:
     return number_with(number, one) + U" " + (is_one(number) ? unit.one : unit.many);
   }
 
-  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero); a code keeps its hyphen: 14-2b, 0810-666,
-  // 4,5-5,5, 18:30-20:30, 6-4/6-3
+  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero), 8:00-16:30; a code keeps its hyphen:
+  // 14-2b, 0810-666, 4,5-5,5, 6-4/6-3
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
+    if (joins_clock_times(match) && !mentions(match.context, kSportWords)) {
+      return joiners().score;
+    }
     std::u32string_view head = match.context.head(), tail = match.context.tail();
+    // 50%-70% (numbers::PercentRangePattern): cincuenta por ciento a setenta por ciento
+    if (head.ends_with(U'%')) {
+      return joiners().score;
+    }
     // 2005-06, 1999-00 (numbers::SeasonPattern): the full year, which reads after the joiner
     if (head.ends_with(from.integer) && to.integer.size() == 4 && !tail.starts_with(to.integer)) {
       return joiners().score;

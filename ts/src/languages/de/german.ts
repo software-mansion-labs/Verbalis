@@ -353,7 +353,7 @@ function cuesOf(match: Match): Cues {
       for (const word of wordsOf(context.tail())) {
         if (capitalized(str(word))) {
           let end = word.length;
-          while (end > 0 && contains(".,;:!?", word[end - 1])) {
+          while (end > 0 && contains(".,;:!?)]", word[end - 1])) {
             end--;
           }
           noun = str(word, 0, end);
@@ -715,7 +715,11 @@ class German extends PatternLanguage {
     // 2024. USA, 500. EU
     const letters = words.length === 0 ? [] : stripped(words[0]);
     const acronym = value(match.numbers[0]) >= 100n && letters.length >= 2 && letters.every((c) => isUpper(c));
-    const sentence = (capitalized(next) && !month && !INFLECTING.has(match.context.before()) && !start) || acronym;
+    // (11. Minute), [1. Platz]: an opening bracket starts a phrase as the text does, unless an article follows: (1. Die Regel)
+    const head = match.context.head();
+    const bracket = head.length > 0 && contains("([", head[head.length - 1]) && !INFLECTING.has(toLower(str(letters)));
+    const sentence =
+      (capitalized(next) && !month && !INFLECTING.has(match.context.before()) && !start && !bracket) || acronym;
     // Before a comma or the end: only right after an article (in der 79., am 3.), not "Platz 23.," or "von 1983."
     const first = next === "" ? "" : String.fromCodePoint(next.codePointAt(0) as number);
     if (next === "" || contains(PUNCTUATION, first)) {

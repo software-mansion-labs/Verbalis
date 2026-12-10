@@ -3,7 +3,7 @@
  * shared steps of the languages' readings: values of digits, digit-by-digit decisions, and the parts of codes.
  */
 import { stripped, wordsOf, type Context } from "../text/context.ts";
-import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../text/scan.ts";
+import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, skipSpace, type Keys } from "../text/scan.ts";
 import { contains, str, textOf, toLower, type Text } from "../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper } from "../text/unicode.ts";
 import type { Fractions, RomanCues } from "./formats.ts";
@@ -167,6 +167,44 @@ export function isScore(range: Match, sportWords: Keys, rallyWords: Keys = []): 
     return true;
   }
   return (value(to) <= value(from) || elided) && mentions(range.context, sportWords);
+}
+
+// The hyphen of a range of clock times, 8:00-16:30, whose numbers are the minutes of the first and the hours of the
+// second; a dotted one (8.00-16.30) too if separators has the dot. Both times fit a clock and have two-digit minutes.
+export function joinsClockTimes(range: Match, separators = ":"): boolean {
+  if (range.kind !== Kind.RANGE || range.numbers.length !== 2 || range.text !== "-") {
+    return false;
+  }
+  const from = range.numbers[0];
+  const to = range.numbers[1];
+  const head = range.context.head();
+  const tail = range.context.tail();
+  // The first time's hours, before its separator and the minutes beside the hyphen
+  const mark = head.length - Math.min(head.length, from.integer.length + 1);
+  let hours = mark;
+  while (hours > 0 && isDigit(head[hours - 1])) {
+    hours--;
+  }
+  // The second time's minutes, after its hours beside the hyphen
+  const minutes = to.integer.length + 1;
+  if (
+    from.integer.length !== 2 ||
+    str(head, head.length - from.integer.length) !== from.integer ||
+    mark === hours ||
+    mark - hours > 2 ||
+    !isClearBefore(head, hours, ".,:") ||
+    !contains(separators, head[mark]) ||
+    to.integer.length > 2 ||
+    minutes >= tail.length ||
+    tail[minutes - 1] !== head[mark] ||
+    digitsEnd(tail, minutes) !== minutes + 2 ||
+    !isClearAfter(tail, minutes + 2) ||
+    isDigitAfter(tail, minutes + 2, ".,:")
+  ) {
+    return false;
+  }
+  const clock = (h: string, m: string) => (parseValue(h) ?? 99n) <= 24n && (parseValue(m) ?? 99n) <= 59n;
+  return clock(str(head, hours, mark), from.integer) && clock(to.integer, str(tail, minutes, minutes + 2));
 }
 
 /**

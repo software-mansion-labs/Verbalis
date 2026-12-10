@@ -269,6 +269,7 @@ public:
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<ScalePattern>(kNotation)));
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<PercentBeforePattern>()));
     add_pattern(std::make_unique<PercentBeforePattern>());
+    add_pattern(std::make_unique<SignPattern>(Keys{U"%"})); // -%5: eksi yüzde beş
     add_pattern(std::make_unique<SuffixedPattern>(std::make_unique<UnitPattern>(kNotation)));
     add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>());
@@ -407,13 +408,19 @@ protected:
     // 14.30 only with a word of time or a case suffix (14.30'da), or on the hour (22.00): yüzde 17.31 is a decimal,
     // and so is the 2.01 of 2.01'lik
     std::u32string suffix = apostrophe_suffix(match);
-    // 07.30 with a leading zero, and 13.45 starting a range of times (13.45-14.15), are times too
+    // 07.30 with a leading zero, and 13.45 starting or ending a range of times (13.45-14.15), are times too
     const std::u32string& hour = match.numbers[0].integer;
-    std::u32string_view tail = match.context.tail();
+    std::u32string_view tail = match.context.tail(), head = match.context.head();
     tail.remove_prefix(tail.starts_with(U" ile ") ? 5 : tail.starts_with(U'-') ? 1 : 0);
-    size_t hours = digits_end(tail, 0);
-    bool range = hours > 0 && hours <= 2 && hours < tail.size() && tail[hours] == U'.' &&
-                 digits_end(tail, hours + 1) == hours + 3;
+    head.remove_suffix(head.ends_with(U" ile ") ? 5 : head.ends_with(U'-') ? 1 : 0);
+    size_t hours = digits_end(tail, 0), dot = head.size() < 4 ? 0 : head.size() - 3, first = dot;
+    while (first > 0 && unicode::isdigit(head[first - 1])) {
+      first--;
+    }
+    bool range = (hours > 0 && hours <= 2 && hours < tail.size() && tail[hours] == U'.' &&
+                  digits_end(tail, hours + 1) == hours + 3) ||
+                 (dot > first && dot - first <= 2 && head[dot] == U'.' && digits_end(head, dot + 1) == head.size() &&
+                  is_clear_before(head, first, U".,"));
     bool cued = kTimeWords.contains(match.context.before()) || kTimeWordsAfter.contains(match.context.after()) ||
                 (!suffix.empty() && suffix[0] != U'l') || (hour.size() == 2 && hour[0] == U'0') || range ||
                 (match.numbers[1].integer == U"00" && match.context.before() != U"yüzde");

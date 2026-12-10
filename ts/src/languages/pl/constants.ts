@@ -86,7 +86,7 @@ export const ONE = [
 
 // Stems of ordinals, which take adjective endings: pierwsz-y, drug-iego.
 export const ORDINAL_STEMS: ReadonlyMap<bigint, string> = new Map([
-  [1n, "pierwsz"],  [2n, "drug"],    [3n, "trzec"],    [4n, "czwart"],   [5n, "piąt"],
+  [0n, "zerow"],    [1n, "pierwsz"],  [2n, "drug"],    [3n, "trzec"],    [4n, "czwart"],   [5n, "piąt"],
   [6n, "szóst"],    [7n, "siódm"],   [8n, "ósm"],      [9n, "dziewiąt"], [10n, "dziesiąt"],
   [11n, "jedenast"], [12n, "dwunast"], [13n, "trzynast"], [14n, "czternast"], [15n, "piętnast"],
   [16n, "szesnast"], [17n, "siedemnast"], [18n, "osiemnast"], [19n, "dziewiętnast"], [20n, "dwudziest"],
@@ -141,6 +141,7 @@ export const ORDINAL_SUFFIXES: ReadonlyMap<string, string> = new Map([
 export const THOUSAND = noun("tysiąc tysiąca tysiącowi tysiąc tysiącem tysiącu tysiące tysięcy tysiącom tysiące tysiącami tysiącach");
 export const MILLION = masculine("milion", "milionie");
 export const BILLION = masculine("miliard", "miliardzie");
+export const TRILLION = masculine("bilion", "bilionie");
 const ZLOTY = noun("złoty złotego złotemu złoty złotym złotym złote złotych złotym złote złotymi złotych");
 export const GROSZ = noun("grosz grosza groszowi grosz groszem groszu grosze groszy groszom grosze groszami groszach");
 export const PERCENT = noun("procent procent procentowi procent procentem procencie procent procent procentom procent procentami procentach");
@@ -170,10 +171,11 @@ export const CURRENCIES: Readonly<Record<string, Noun>> = {
 };
 
 export const SCALES: Readonly<Record<string, Noun>> = {
-  "tys.": THOUSAND, "tys": THOUSAND, "mln": MILLION, "mld": BILLION,
+  "tys.": THOUSAND, "tys": THOUSAND, "mln": MILLION, "mld": BILLION, "bln": TRILLION,
   // Written out, so that a currency sign before the number moves after them: $80 milionów
   "milion": MILLION, "miliony": MILLION, "milionów": MILLION, "miliona": MILLION,
   "miliard": BILLION, "miliardy": BILLION, "miliardów": BILLION, "miliarda": BILLION,
+  "bilion": TRILLION, "biliony": TRILLION, "bilionów": TRILLION, "biliona": TRILLION,
 };
 
 // A noun with an adjective after it, from the adjective's twelve forms: metr kwadratowy, metrów kwadratowych.
@@ -409,6 +411,12 @@ export const VIRILE_NOUNS: ReadonlySet<string> = new Set([
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
 export const SAME_IN_BOTH_CASES: ReadonlySet<string> = new Set(["razy", "dni"]);
 
+// Words in -ę that aren't a feminine accusative: jedno imię, jeden książę, and verbs in the first person (numer 1
+// proszę); a verb in -uję is caught by its ending
+export const NOT_FEMININE_IN_E = new Set([
+  "imię", "ramię", "plemię", "znamię", "brzemię", "strzemię", "wymię", "ciemię", "siemię", "zwierzę", "szczenię", "kocię", "źrebię", "prosię", "cielę", "jagnię", "niemowlę", "dziewczę", "pisklę", "książę", "proszę", "widzę", "chcę", "mogę", "muszę", "idę", "będę", "jadę", "piszę", "mówię", "robię", "lubię", "myślę", "biorę", "płacę", "siedzę", "stoję", "wezmę", "zrobię", "kupię", "zapłacę", "przyjdę", "pójdę", "pojadę",
+]);
+
 export const CENT = noun("cent centa centowi cent centem cencie centy centów centom centy centami centach");
 
 // Currencies whose hundredth is a cent: 3,50 € trzy euro pięćdziesiąt centów
@@ -420,9 +428,16 @@ export const CURRENCY_WORDS: ReadonlySet<string> = new Set(["zł", "złoty", "z�
 // is a genitive: 1 miliarda zł (jednego miliarda złotych)
 export const SCALE_WORDS: ReadonlySet<string> = new Set([
   "tysiąc", "tysiące", "tysięcy", "tysiąca", "milion", "miliony", "milionów", "miliona", "miliard",
-  "miliardy", "miliardów", "miliarda",
+  "miliardy", "miliardów", "miliarda", "bilion", "biliony", "bilionów", "biliona",
 ]);
-export const SCALE_GENITIVES: ReadonlySet<string> = new Set(["tysiąca", "miliona", "miliarda"]);
+export const SCALE_GENITIVES: ReadonlySet<string> = new Set(["tysiąca", "miliona", "miliarda", "biliona"]);
+
+// Masculine nouns of living beings, whose accusative is their genitive in -a, after which 1 reads jednego: mam 1 kota
+export const ANIMATE_GENITIVES: ReadonlySet<string> = new Set([
+  "kota", "psa", "konia", "syna", "brata", "ojca", "męża", "chłopca", "pana", "przyjaciela",
+  "lekarza", "ucznia", "studenta", "pracownika", "klienta", "pacjenta", "dziadka", "wnuka", "zawodnika",
+  "gracza", "kandydata", "żołnierza", "człowieka",
+]);
 
 // Stems of nouns whose numbers are feminine: dwie osoby, dwie godziny
 export const FEMININE_PLURALS = [

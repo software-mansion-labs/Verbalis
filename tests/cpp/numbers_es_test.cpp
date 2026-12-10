@@ -105,4 +105,16 @@ REGISTER_TEST(numbers_es_test) {
   return true;
 }
 
+// A range of percentages is "a", as 5-10 %
+REGISTER_TEST(numbers_es_percent_range_test) {
+  ASSERT_EQUALS(U"cincuenta por ciento a setenta por ciento", verbalize("es", U"50%-70%"));
+  return true;
+}
+
+// A range of clock times reads "a"
+REGISTER_TEST(numbers_es_time_range_test) {
+  ASSERT_EQUALS(U"Abierto de ocho a dieciséis y media.", verbalize("es", U"Abierto de 8:00-16:30."));
+  return true;
+}
+
 } // namespace verbalis::test

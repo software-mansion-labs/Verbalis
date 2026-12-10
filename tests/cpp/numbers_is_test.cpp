@@ -91,4 +91,9 @@ REGISTER_TEST(numbers_is_review_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_is_billjon_test) {
+  ASSERT_EQUALS(U"ein billjón, tvær billjónir", verbalize("is", U"1000000000000, 2000000000000"));
+  return true;
+}
+
 } // namespace verbalis::test

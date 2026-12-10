@@ -47,6 +47,12 @@ bool starts_with_any(std::u32string_view word, const std::vector<std::u32string>
   return std::ranges::any_of(stems, [word](const auto& stem) { return word.starts_with(stem); });
 }
 
+// A verb in the past tense: wyniósł, zostało
+bool past_tense(std::u32string_view word) {
+  return std::ranges::any_of(std::array<std::u32string_view, 5>{U"ł", U"ła", U"ło", U"li", U"ły"},
+                             [word](auto ending) { return word.ends_with(ending); });
+}
+
 // ------------------------
 // ----- Number words -----
 // ------------------------
@@ -108,7 +114,10 @@ std::u32string cardinal(uint64_t n, Case c = Case::NOMINATIVE, Gender g = Gender
   }
 
   std::vector<std::u32string> parts;
-  for (auto [scale, noun] : {std::pair{1000000000ULL, &kBillion}, {1000000ULL, &kMillion}, {1000ULL, &kThousand}}) {
+  for (auto [scale, noun] : {std::pair{1000000000000ULL, &kTrillion},
+                             {1000000000ULL, &kBillion},
+                             {1000000ULL, &kMillion},
+                             {1000ULL, &kThousand}}) {
     uint64_t q = n / scale;
     n %= scale;
     if (q) {
@@ -149,6 +158,9 @@ std::u32string combining(uint64_t n) {
 // Only the last two parts inflect: dwa tysiące dwudziestym drugim, tysiąc osiemsetnym
 std::u32string ordinal(uint64_t n, Case c = Case::NOMINATIVE, Gender g = Gender::MASCULINE, bool plural = false) {
   std::u32string_view e = kAdjectiveEndings[plural ? 3 : static_cast<size_t>(g)][index(c)];
+  if (n == 0) {
+    return adjective(kOrdinalStems.at(0), e); // o 0:30: o zerowej trzydzieści
+  }
 
   uint64_t r = n % 100;
   if (r) {
@@ -568,8 +580,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
   // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
   std::u32string last = written.empty() ? U"" : std::u32string(stripped(written.back()));
-  bool verb = std::ranges::any_of(std::array<std::u32string_view, 5>{U"ł", U"ła", U"ło", U"li", U"ły"},
-                                  [&](auto ending) { return last.ends_with(ending); });
+  bool verb = past_tense(last);
   std::u32string_view rest = context.tail();
   if (is_year(n, 1900, 2031) && !decimal && !w1.empty() && !last.empty() && unicode::isalpha(last.back()) &&
       !unicode::isupper(last[0]) && !verb && !kPrepositionCases.contains(w1) && !kCopulas.contains(w1) && w2 != U"w" &&
@@ -626,9 +637,16 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     result.grammatical_case = *governing;
   } else if (auto earlier = enumerated(context)) {
     // Zginęło 7 cywilów, a 17: its count too, for a noun of men (but not a day: 24 sierpnia, 2013)
+    // 2 chłopców i 3 dziewczynki, 1 kota i 2 psy: but a noun of men or of a living being makes only its own count
+    // genitive, not one with a noun of its own
     Inflection first = inflection_of(*earlier, parse_value(earlier->text()).value_or(0), false);
-    result.grammatical_case =
-        first.form == Form::CARDINAL ? first.grammatical_case : inflection_of(*earlier, 0, false).grammatical_case;
+    std::u32string earlier_noun = surroundings(*earlier).second;
+    bool own_noun = noun.size() > 2 && !kVirileNouns.contains(noun) && !kPrepositionCases.contains(noun) &&
+                    !past_tense(noun) &&
+                    (kVirileNouns.contains(earlier_noun) || kAnimateGenitives.contains(earlier_noun));
+    result.grammatical_case = first.form == Form::CARDINAL && !own_noun ?
+                                  first.grammatical_case :
+                                  inflection_of(*earlier, 0, false).grammatical_case;
   }
 
   // 3. The noun after it, as it agrees with the number, or with the end of the range it starts: 4-5 godzin agrees
@@ -670,8 +688,8 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     result.grammatical_case = Case::GENITIVE; // trzech osób: the noun is genitive, so the number is too
   }
 
-  // 1 miliarda zł: the genitive of a masculine noun in -a, as the noun says
-  if (n == 1 && kScaleGenitives.contains(noun)) {
+  // 1 miliarda zł, mam 1 kota: the genitive of a masculine noun in -a, as the noun says
+  if (n == 1 && (kScaleGenitives.contains(noun) || kAnimateGenitives.contains(noun))) {
     result.grammatical_case = Case::GENITIVE;
   }
   // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a); nr 1 na trawniku: but not a
@@ -679,8 +697,16 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   bool nominative_feminine = noun.ends_with(U'a') && noun.size() > 2 && !kPrepositionCases.contains(noun) &&
                              result.grammatical_case == Case::NOMINATIVE;
   bool genitive_feminine = (noun.ends_with(U'y') || noun.ends_with(U'i')) && result.grammatical_case == Case::GENITIVE;
-  if (((nominative_feminine || genitive_feminine) && n == 1) || starts_with_any(head_noun, kFemininePlurals)) {
+  // mam 1 książkę: the accusative of a feminine noun
+  bool accusative_feminine =
+      noun.ends_with(U'ę') && noun.size() > 2 && !kNotFeminineInE.contains(noun) && !noun.ends_with(U"uję") &&
+      (result.grammatical_case == Case::NOMINATIVE || result.grammatical_case == Case::ACCUSATIVE);
+  if (((nominative_feminine || genitive_feminine || accusative_feminine) && n == 1) ||
+      starts_with_any(head_noun, kFemininePlurals)) {
     result.gender = Gender::FEMININE;
+    if (n == 1 && result.grammatical_case == Case::NOMINATIVE && noun.ends_with(U'ę')) {
+      result.grammatical_case = Case::ACCUSATIVE; // mam 1 siostrę: jedną siostrę
+    }
   } else if (noun == U"euro") {
     result.gender = Gender::NEUTER;
   }
@@ -1471,7 +1497,15 @@ protected:
       return std::nullopt;
     }
 
-    std::u32string hours = ordinal(value(match.numbers[0]), cues_of(match).grammatical_case, Gender::FEMININE);
+    // 8:00 do 16:30, as read_range writes 8:00-16:30: od ósmej do szesnastej trzydzieści
+    Case c = cues_of(match).grammatical_case;
+    std::u32string_view tail = match.context.tail();
+    size_t mark = digits_end(tail, 4);
+    bool start = tail.starts_with(U" do ") && mark > 4 && mark <= 6 && mark < tail.size() &&
+                 (tail[mark] == U':' || tail[mark] == U'.') && is_digit_after(tail, mark + 1) &&
+                 !kPrepositionCases.contains(match.context.before()) && match.context.before(2) != U"od";
+    std::u32string hours =
+        (start ? U"od " : U"") + ordinal(value(match.numbers[0]), start ? Case::GENITIVE : c, Gender::FEMININE);
     if (value(match.numbers[1]) == 0) {
       return hours;
     }
@@ -1851,11 +1885,18 @@ public:
     return PatternLanguage::read_joiner(match);
   }
 
-  // 15-20%, 20-300 zł, 1990-1994: piętnaście do dwudziestu procent ("do" gives the end its case). But a range
-  // of hours (w godzinach 12-16: dwunasta-szesnasta), or before a noun written to agree with its end (2-3 minuty:
+  // 15-20%, 20-300 zł, 1990-1994, 9:00-17:00: piętnaście do dwudziestu procent ("do" gives the end its case). But a
+  // range of hours (w godzinach 12-16: dwunasta-szesnasta), or before a noun written to agree with its end (2-3 minuty:
   // dwie-trzy minuty), keeps its hyphen.
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
-    // A range of hours, or of clock times (9:00-17:00): dziewiąta-siedemnasta
+    // between clock times "a" (między ósmą a szesnastą), after another preposition the hyphen (o ósmej-szesnasta)
+    if (std::u32string w = match.context.before(2);
+        joins_clock_times(match, U":.") && !mentions(match.context, kSportWords)) {
+      return w == U"między" || w == U"pomiędzy"         ? U" a " :
+             w == U"od" || !kPrepositionCases.contains(w) ? U" do " : // read_time says "od" before the start
+                                                            U"-";
+    }
+    // A range of hours: dziewiąta-siedemnasta
     std::u32string_view head = match.context.head();
     size_t start = head.size();
     while (start > 0 && unicode::isdigit(head[start - 1])) {

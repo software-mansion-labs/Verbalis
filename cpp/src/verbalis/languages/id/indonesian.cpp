@@ -115,6 +115,7 @@ public:
     }
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     add_pattern(std::make_unique<PrefixedMoneyPattern>(kNotation, kCurrencyWords));
+    add_pattern(std::make_unique<SignPattern>(kCurrencyWords)); // -Rp 50.000
     add_pattern(std::make_unique<KeOrdinalPattern>());
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
@@ -346,6 +347,20 @@ protected:
     // dua)
     if (match.kind == Kind::SIGN && kSpacedHyphenWords.contains(match.context.before())) {
       return U"";
+    }
+    // Rp 10.000-20.000: the range of an amount, read with its currency, as $10-20
+    if (match.kind == Kind::RANGE || match.kind == Kind::DIFFERENCE) {
+      std::u32string_view head = match.context.head();
+      head = head.substr(0, head.find_last_not_of(U"0123456789.,") + 1);
+      if (head.ends_with(U' ')) {
+        head.remove_suffix(1);
+      }
+      for (std::u32string_view currency : kCurrencyWords) {
+        if (head.ends_with(currency) &&
+            (head.size() == currency.size() || !unicode::isalnum(head[head.size() - currency.size() - 1]))) {
+          return std::nullopt;
+        }
+      }
     }
     return PatternLanguage::read_joiner(match);
   }

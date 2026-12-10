@@ -123,4 +123,19 @@ REGISTER_TEST(numbers_de_abbreviation_ordinal_test) {
   return true;
 }
 
+// An opening bracket starts a phrase, as the text does: (11. Minute)
+REGISTER_TEST(numbers_de_bracket_ordinal_test) {
+  ASSERT_EQUALS(U"Tor (elfte Minute), (erster Platz)", verbalize("de", U"Tor (11. Minute), (1. Platz)"));
+  ASSERT_EQUALS(U"[erster Platz]", verbalize("de", U"[1. Platz]"));
+  return true;
+}
+
+// A hyphen or a dash between percentages is a range; a minus after a space or a comma stays a sign
+REGISTER_TEST(numbers_de_percent_range_test) {
+  ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50%-70%"));
+  ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50 % – 70 %"));
+  ASSERT_EQUALS(U"fünf Prozent minus drei Prozent", verbalize("de", U"5% -3%"));
+  return true;
+}
+
 } // namespace verbalis::test

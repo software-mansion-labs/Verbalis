@@ -29,6 +29,7 @@ import {
   toDigits,
   value,
   isModelCode,
+  joinsClockTimes,
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, split, str, type Text } from "../../text/strings.ts";
@@ -733,10 +734,16 @@ class RangeStartPattern extends Pattern {
     if (found === undefined) {
       return undefined;
     }
-    const hyphen = { ...found, context: new Context(text, found.span) };
+    const hyphen = {
+      ...found,
+      text: str(text, found.span.begin, found.span.end),
+      context: new Context(text, found.span),
+    };
     const between = hyphen.context.before(2);
+    // 8:00-16:30: a range of times, from the hours (the generic range takes its hyphen)
     if (
       scores(hyphen.numbers[0], hyphen.numbers[1], hyphen) ||
+      joinsClockTimes(hyphen) ||
       BETWEEN_WORDS.has(between.startsWith("و") ? between.slice(1) : between)
     ) {
       return undefined;

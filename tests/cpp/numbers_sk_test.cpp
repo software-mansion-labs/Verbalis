@@ -61,4 +61,22 @@ REGISTER_TEST(numbers_sk_roman_letters_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_sk_trillion_test) {
+  ASSERT_EQUALS(U"jeden bilión, dva bilióny, päť biliónov",
+                verbalize("sk", U"1000000000000, 2000000000000, 5000000000000"));
+  return true;
+}
+
+REGISTER_TEST(numbers_sk_animate_plural_test) {
+  ASSERT_EQUALS(U"dvaja chlapci a traja brankári", verbalize("sk", U"2 chlapci a 3 brankári"));
+  return true;
+}
+
+// A range of clock times is no model's code, and after "od" ends with "do"
+REGISTER_TEST(numbers_sk_time_range_test) {
+  ASSERT_EQUALS(U"Otvorené osem hodín až šestnásť tridsať, od siedmej do desiatej hodiny.",
+                verbalize("sk", U"Otvorené 8:00-16:30, od 7:00-10:00."));
+  return true;
+}
+
 } // namespace verbalis::test

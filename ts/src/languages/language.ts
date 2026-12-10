@@ -378,8 +378,8 @@ export abstract class PatternLanguage extends Language {
         return this.#readInternationalPhone(match);
       case Kind.PHONE:
         return this.readPhone(match);
-      case Kind.VERSION:
-        return this.#readVersion(match);
+      case Kind.VERSION: // v1.2.3: the v as written, apart from the words
+        return isDigit(match.text[0]) ? this.#readVersion(match) : match.text[0] + " " + this.#readVersion(match);
       case Kind.DIFFERENCE:
       case Kind.SUM:
       case Kind.RANGE:

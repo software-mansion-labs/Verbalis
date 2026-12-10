@@ -6,6 +6,7 @@ import {
   PrefixedMoneyPattern,
   PrimePattern,
   RomanPattern,
+  SignPattern,
   SuffixPattern,
 } from "../../numbers/patterns.ts";
 import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
@@ -29,7 +30,7 @@ import {
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
-import { isDigit, isLower, toUpper } from "../../text/unicode.ts";
+import { isAlnum, isDigit, isLower, toUpper } from "../../text/unicode.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
   COMPASS,
@@ -159,6 +160,7 @@ class Indonesian extends PatternLanguage {
     }
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     this.addPattern(new PrefixedMoneyPattern(NOTATION, CURRENCY_WORDS));
+    this.addPattern(new SignPattern(CURRENCY_WORDS)); // -Rp 50.000
     this.addPattern(new KeOrdinalPattern());
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
@@ -399,6 +401,21 @@ class Indonesian extends PatternLanguage {
     // dua)
     if (match.kind === Kind.SIGN && SPACED_HYPHEN_WORDS.has(match.context.before())) {
       return "";
+    }
+    // Rp 10.000-20.000: the range of an amount, read with its currency, as $10-20
+    if (match.kind === Kind.RANGE || match.kind === Kind.DIFFERENCE) {
+      let head = match.context.head();
+      let end = head.length;
+      while (end > 0 && "0123456789.,".includes(head[end - 1])) {
+        end--;
+      }
+      head = head.slice(0, end > 0 && head[end - 1] === " " ? end - 1 : end);
+      for (const currency of CURRENCY_WORDS) {
+        const begin = head.length - [...currency].length;
+        if (begin >= 0 && str(head, begin) === currency && (begin === 0 || !isAlnum(head[begin - 1]))) {
+          return undefined;
+        }
+      }
     }
     return super.readJoiner(match);
   }

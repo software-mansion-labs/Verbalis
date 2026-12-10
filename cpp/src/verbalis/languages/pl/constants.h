@@ -102,7 +102,7 @@ inline const std::array<std::array<std::u32string_view, 6>, 3> kOne = {{
 
 // Stems of ordinals, which take adjective endings: pierwsz-y, drug-iego.
 inline const std::map<uint64_t, std::u32string_view> kOrdinalStems = {
-  {1, U"pierwsz"},  {2, U"drug"},    {3, U"trzec"},    {4, U"czwart"},   {5, U"piąt"},
+  {0, U"zerow"},    {1, U"pierwsz"},  {2, U"drug"},    {3, U"trzec"},    {4, U"czwart"},   {5, U"piąt"},
   {6, U"szóst"},    {7, U"siódm"},   {8, U"ósm"},      {9, U"dziewiąt"}, {10, U"dziesiąt"},
   {11, U"jedenast"}, {12, U"dwunast"}, {13, U"trzynast"}, {14, U"czternast"}, {15, U"piętnast"},
   {16, U"szesnast"}, {17, U"siedemnast"}, {18, U"osiemnast"}, {19, U"dziewiętnast"}, {20, U"dwudziest"},
@@ -157,6 +157,7 @@ inline const std::unordered_map<std::u32string, std::u32string_view> kOrdinalSuf
 inline const Noun kThousand = noun(U"tysiąc tysiąca tysiącowi tysiąc tysiącem tysiącu tysiące tysięcy tysiącom tysiące tysiącami tysiącach");
 inline const Noun kMillion = masculine(U"milion", U"milionie");
 inline const Noun kBillion = masculine(U"miliard", U"miliardzie");
+inline const Noun kTrillion = masculine(U"bilion", U"bilionie");
 inline const Noun kZloty = noun(U"złoty złotego złotemu złoty złotym złotym złote złotych złotym złote złotymi złotych");
 inline const Noun kCent = noun(U"cent centa centowi cent centem cencie centy centów centom centy centami centach");
 
@@ -203,10 +204,11 @@ inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kScales = {
-  {U"tys.", kThousand}, {U"tys", kThousand}, {U"mln", kMillion}, {U"mld", kBillion},
+  {U"tys.", kThousand}, {U"tys", kThousand}, {U"mln", kMillion}, {U"mld", kBillion}, {U"bln", kTrillion},
   // Written out, so that a currency sign before the number moves after them: $80 milionów
   {U"milion", kMillion}, {U"miliony", kMillion}, {U"milionów", kMillion}, {U"miliona", kMillion},
-  {U"miliard", kBillion}, {U"miliardy", kBillion}, {U"miliardów", kBillion}, {U"miliarda", kBillion}
+  {U"miliard", kBillion}, {U"miliardy", kBillion}, {U"miliardów", kBillion}, {U"miliarda", kBillion},
+  {U"bilion", kTrillion}, {U"biliony", kTrillion}, {U"bilionów", kTrillion}, {U"biliona", kTrillion}
 };
 
 
@@ -435,15 +437,28 @@ inline const std::unordered_set<std::u32string> kVirileNouns = {
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
 inline const std::unordered_set<std::u32string> kSameInBothCases = {U"razy", U"dni"};
 
+// Words in -ę that aren't a feminine accusative: jedno imię, jeden książę, and verbs in the first person (numer 1
+// proszę); a verb in -uję is caught by its ending
+inline const std::unordered_set<std::u32string> kNotFeminineInE = {
+  U"imię", U"ramię", U"plemię", U"znamię", U"brzemię", U"strzemię", U"wymię", U"ciemię", U"siemię", U"zwierzę", U"szczenię", U"kocię", U"źrebię", U"prosię", U"cielę", U"jagnię", U"niemowlę", U"dziewczę", U"pisklę", U"książę",
+  U"proszę", U"widzę", U"chcę", U"mogę", U"muszę", U"idę", U"będę", U"jadę", U"piszę", U"mówię", U"robię", U"lubię", U"myślę", U"biorę", U"płacę", U"siedzę", U"stoję", U"wezmę", U"zrobię", U"kupię", U"zapłacę", U"przyjdę", U"pójdę", U"pojadę"};
+
 inline const std::unordered_set<std::u32string> kCurrencyWords = {U"zł", U"złoty", U"złote", U"złotych"};
 
 // Scale words written out, after which zł reads złotych: 2,5 tysiąca zł; and their genitives in -a, after which 1
 // is a genitive: 1 miliarda zł (jednego miliarda złotych)
 inline const std::unordered_set<std::u32string> kScaleWords = {
   U"tysiąc", U"tysiące", U"tysięcy", U"tysiąca", U"milion", U"miliony", U"milionów", U"miliona", U"miliard",
-  U"miliardy", U"miliardów", U"miliarda"
+  U"miliardy", U"miliardów", U"miliarda", U"bilion", U"biliony", U"bilionów", U"biliona"
 };
-inline const std::unordered_set<std::u32string> kScaleGenitives = {U"tysiąca", U"miliona", U"miliarda"};
+inline const std::unordered_set<std::u32string> kScaleGenitives = {U"tysiąca", U"miliona", U"miliarda", U"biliona"};
+
+// Masculine nouns of living beings, whose accusative is their genitive in -a, after which 1 reads jednego: mam 1 kota
+inline const std::unordered_set<std::u32string> kAnimateGenitives = {
+  U"kota", U"psa", U"konia", U"syna", U"brata", U"ojca", U"męża", U"chłopca", U"pana", U"przyjaciela",
+  U"lekarza", U"ucznia", U"studenta", U"pracownika", U"klienta", U"pacjenta", U"dziadka", U"wnuka", U"zawodnika",
+  U"gracza", U"kandydata", U"żołnierza", U"człowieka"
+};
 
 // Stems of nouns whose numbers are feminine: dwie osoby, dwie godziny
 inline const std::vector<std::u32string> kFemininePlurals = {

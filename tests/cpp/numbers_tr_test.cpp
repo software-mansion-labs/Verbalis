@@ -50,4 +50,16 @@ REGISTER_TEST(numbers_tr_roman_letters_test) {
   return true;
 }
 
+// A minus before a percent sign that precedes its number
+REGISTER_TEST(numbers_tr_signed_percent_test) {
+  ASSERT_EQUALS(U"eksi yüzde beş", verbalize("tr", U"-%5"));
+  return true;
+}
+
+// The end of a range of dotted times is a time too
+REGISTER_TEST(numbers_tr_time_range_test) {
+  ASSERT_EQUALS(U"saat on üç ile on yedi otuz arası", verbalize("tr", U"saat 13.00-17.30 arası"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -116,13 +116,17 @@ std::u32string cardinal(uint64_t n, Case c, std::optional<Gender> g) {
     return std::u32string(kZero[index(c)]);
   }
   std::vector<std::u32string> parts;
-  for (auto [scale, noun] : {std::pair{1000000000ULL, &kBillion}, {1000000ULL, &kMillion}, {1000ULL, &kThousand}}) {
+  for (auto [scale, noun] : {std::pair{1000000000000ULL, &kTrillion},
+                             {1000000000ULL, &kBillion},
+                             {1000000ULL, &kMillion},
+                             {1000ULL, &kThousand}}) {
     uint64_t q = n / scale;
     n %= scale;
     if (q) {
-      // tisíc, but jeden milion
-      parts.push_back(q == 1 && noun != &kMillion ? form(*noun, 1, c) :
-                                                    cardinal(q, c, gender_for(*noun, q, c)) + U" " + form(*noun, q, c));
+      // tisíc, but jeden milion, jeden bilion
+      parts.push_back(q == 1 && noun != &kMillion && noun != &kTrillion ?
+                          form(*noun, 1, c) :
+                          cardinal(q, c, gender_for(*noun, q, c)) + U" " + form(*noun, q, c));
     }
   }
   if (n) {

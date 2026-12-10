@@ -126,6 +126,7 @@ export const HUNDREDS = [
 const THOUSAND = noun("tisíc tisíca tisícu tisíc tisícom tisíci tisíce tisícov tisícom tisíce tisícmi tisícoch", Gender.MASCULINE);
 export const MILLION = noun("milión milióna miliónu milión miliónom milióne milióny miliónov miliónom milióny miliónmi miliónoch", Gender.MASCULINE);
 export const BILLION = feminine("miliard", "miliárd");
+export const TRILLION = noun("bilión bilióna biliónu bilión biliónom bilióne bilióny biliónov biliónom bilióny biliónmi biliónoch", Gender.MASCULINE);
 
 // Ordinals in the masculine nominative; the last letter gives the endings (ý, y after a long syllable, í, i)
 export const ORDINAL_ONES = [
@@ -379,6 +380,8 @@ export const NOUN_STEMS: ReadonlyArray<readonly [string, Gender]> = [
 export const NOUNS: readonly Noun[] = [
   noun("auto auta autu auto autom aute autá áut autám autá autami autách", Gender.NEUTER),
   noun("bod bodu bodu bod bodom bode body bodov bodom body bodmi bodoch", Gender.MASCULINE),
+  noun("brankár brankára brankárovi brankára brankárom brankárovi brankári brankárov brankárom brankárov brankármi brankároch", Gender.MASCULINE, true),
+  noun("brat brata bratovi brata bratom bratovi bratia bratov bratom bratov bratmi bratoch", Gender.MASCULINE, true),
   noun("budova budovy budove budovu budovou budove budovy budov budovám budovy budovami budovách", Gender.FEMININE),
   noun("byt bytu bytu byt bytom byte byty bytov bytom byty bytmi bytoch", Gender.MASCULINE),
   noun("cent centu centu cent centom cente centy centov centom centy centmi centoch", Gender.MASCULINE),
@@ -396,11 +399,15 @@ export const NOUNS: readonly Noun[] = [
   noun("hlas hlasu hlasu hlas hlasom hlase hlasy hlasov hlasom hlasy hlasmi hlasoch", Gender.MASCULINE),
   noun("hodina hodiny hodine hodinu hodinou hodine hodiny hodín hodinám hodiny hodinami hodinách", Gender.FEMININE),
   noun("hráč hráča hráčovi hráča hráčom hráčovi hráči hráčov hráčom hráčov hráčmi hráčoch", Gender.MASCULINE, true),
+  noun("chlapec chlapca chlapcovi chlapca chlapcom chlapcovi chlapci chlapcov chlapcom chlapcov chlapcami chlapcoch", Gender.MASCULINE, true),
+  noun("kandidát kandidáta kandidátovi kandidáta kandidátom kandidátovi kandidáti kandidátov kandidátom kandidátov kandidátmi kandidátoch", Gender.MASCULINE, true),
   noun("kilogram kilogramu kilogramu kilogram kilogramom kilograme kilogramy kilogramov kilogramom kilogramy kilogramami kilogramoch", Gender.MASCULINE),
   noun("kilometer kilometra kilometru kilometer kilometrom kilometri kilometre kilometrov kilometrom kilometre kilometrami kilometroch", Gender.MASCULINE),
+  noun("kolega kolegu kolegovi kolegu kolegom kolegovi kolegovia kolegov kolegom kolegov kolegami kolegoch", Gender.MASCULINE, true),
   noun("koruna koruny korune korunu korunou korune koruny korún korunám koruny korunami korunách", Gender.FEMININE),
   noun("krajina krajiny krajine krajinu krajinou krajine krajiny krajín krajinám krajiny krajinami krajinách", Gender.FEMININE),
   noun("kus kusa kusu kus kusom kuse kusy kusov kusom kusy kusmi kusoch", Gender.MASCULINE),
+  noun("lekár lekára lekárovi lekára lekárom lekárovi lekári lekárov lekárom lekárov lekármi lekároch", Gender.MASCULINE, true),
   noun("liter litra litru liter litrom litri litre litrov litrom litre litrami litroch", Gender.MASCULINE),
   noun("mesiac mesiaca mesiacu mesiac mesiacom mesiaci mesiace mesiacov mesiacom mesiace mesiacmi mesiacoch", Gender.MASCULINE),
   noun("mesto mesta mestu mesto mestom meste mestá miest mestám mestá mestami mestách", Gender.NEUTER),
@@ -409,15 +416,18 @@ export const NOUNS: readonly Noun[] = [
   noun("miliarda miliardy miliarde miliardu miliardou miliarde miliardy miliárd miliardám miliardy miliardami miliardách", Gender.FEMININE),
   noun("milión milióna miliónu milión miliónom milióne milióny miliónov miliónom milióny miliónmi miliónoch", Gender.MASCULINE),
   noun("minúta minúty minúte minútu minútou minúte minúty minút minútam minúty minútami minútach", Gender.FEMININE),
+  noun("mladík mladíka mladíkovi mladíka mladíkom mladíkovi mladíci mladíkov mladíkom mladíkov mladíkmi mladíkoch", Gender.MASCULINE, true),
   noun("muž muža mužovi muža mužom mužovi muži mužov mužom mužov mužmi mužoch", Gender.MASCULINE, true),
   noun("obec obce obci obec obcou obci obce obcí obciam obce obcami obciach", Gender.FEMININE),
   noun("obyvateľ obyvateľa obyvateľovi obyvateľa obyvateľom obyvateľovi obyvatelia obyvateľov obyvateľom obyvateľov obyvateľmi obyvateľoch", Gender.MASCULINE, true),
   noun("obeť obete obeti obeť obeťou obeti obete obetí obetiam obete obeťami obetiach", Gender.FEMININE),
   noun("osoba osoby osobe osobu osobou osobe osoby osôb osobám osoby osobami osobách", Gender.FEMININE),
+  noun("otec otca otcovi otca otcom otcovi otcovia otcov otcom otcov otcami otcoch", Gender.MASCULINE, true),
   noun("pacient pacienta pacientovi pacienta pacientom pacientovi pacienti pacientov pacientom pacientov pacientmi pacientoch", Gender.MASCULINE, true),
   noun("percento percenta percentu percento percentom percente percentá percent percentám percentá percentami percentách", Gender.NEUTER),
   noun("policajt policajta policajtovi policajta policajtom policajtovi policajti policajtov policajtom policajtov policajtmi policajtoch", Gender.MASCULINE, true),
   noun("poslanec poslanca poslancovi poslanca poslancom poslancovi poslanci poslancov poslancom poslancov poslancami poslancoch", Gender.MASCULINE, true),
+  noun("priateľ priateľa priateľovi priateľa priateľom priateľovi priatelia priateľov priateľom priateľov priateľmi priateľoch", Gender.MASCULINE, true),
   noun("prípad prípadu prípadu prípad prípadom prípade prípady prípadov prípadom prípady prípadmi prípadoch", Gender.MASCULINE),
   noun("rok roka roku rok rokom roku roky rokov rokom roky rokmi rokoch", Gender.MASCULINE),
   noun("sekunda sekundy sekunde sekundu sekundou sekunde sekundy sekúnd sekundám sekundy sekundami sekundách", Gender.FEMININE),
@@ -428,6 +438,7 @@ export const NOUNS: readonly Noun[] = [
   noun("tím tímu tímu tím tímom tíme tímy tímov tímom tímy tímami tímoch", Gender.MASCULINE),
   noun("tona tony tone tonu tonou tone tony ton tonám tony tonami tonách", Gender.FEMININE),
   noun("týždeň týždňa týždňu týždeň týždňom týždni týždne týždňov týždňom týždne týždňami týždňoch", Gender.MASCULINE),
+  noun("učiteľ učiteľa učiteľovi učiteľa učiteľom učiteľovi učitelia učiteľov učiteľom učiteľov učiteľmi učiteľoch", Gender.MASCULINE, true),
   noun("úmrtie úmrtia úmrtiu úmrtie úmrtím úmrtí úmrtia úmrtí úmrtiam úmrtia úmrtiami úmrtiach", Gender.NEUTER),
   noun("vojak vojaka vojakovi vojaka vojakom vojakovi vojaci vojakov vojakom vojakov vojakmi vojakoch", Gender.MASCULINE, true),
   noun("vozidlo vozidla vozidlu vozidlo vozidlom vozidle vozidlá vozidiel vozidlám vozidlá vozidlami vozidlách", Gender.NEUTER),

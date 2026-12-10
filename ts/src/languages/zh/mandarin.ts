@@ -764,9 +764,11 @@ function readCode(s: Text, i: number): Reading | undefined {
   if (end > i) {
     return { length: end - i, words: codeWords(str(s, i, end)) };
   }
+  // "v1.2.3": a version after a v standing alone, read below
+  const versioned = contains("vV", before(s, i)) && freeBefore(s, i - 1) && at(s, i + digitsAt(s, i)) === ".";
   if (
     !isDigit(at(s, i)) ||
-    !freeBefore(s, i) ||
+    !(freeBefore(s, i) || versioned) ||
     contains("-/", before(s, i)) ||
     (before(s, i) === ":" && isDigit(before(s, i - 1)))
   ) {
@@ -1017,13 +1019,17 @@ function readMeasure(s: Text, i: number): Reading | undefined {
   }
   words += unit.word;
 
-  // "10%-20%" -> "百分之十到百分之二十"
-  if (numbers.length === 1 && contains("-~～", at(s, end))) {
-    const n = numberAt(s, end + 1);
-    const number = quantity(str(s, end + 1, end + 1 + n));
-    if (n > 0 && number !== undefined && unitAt(s, end + 1 + n) === unit) {
+  // "10%-20%" -> "百分之十到百分之二十"; a spaced dash only between percentages: "50 % - 70 %"
+  const dash = startsWith(s, end, " - ") && unit.symbol === "%" ? end + 1 : end;
+  if (numbers.length === 1 && contains("-~～", at(s, dash))) {
+    const from = dash === end ? dash + 1 : dash + 2;
+    const n = numberAt(s, from);
+    const [next, nextEnd] = unitAfter(from + n);
+    const equation = dash !== end && at(s, nextEnd + (at(s, nextEnd) === " " ? 1 : 0)) === "="; // Not "5% - 3% = 2%"
+    const number = quantity(str(s, from, from + n));
+    if (n > 0 && number !== undefined && next === unit && !equation) {
       words += RANGE_TO + unit.per + number + unit.word;
-      end += 1 + n + unit.symbol.length;
+      end = nextEnd;
     }
   }
   return { length: end - i, words };

@@ -98,6 +98,7 @@ export const HUNDRED = ["sto", "sta", "stu", "sto", "stem", "stu"] as const;
 export const THOUSAND = noun("tisíc tisíce tisíci tisíc tisícem tisíci tisíce tisíc tisícům tisíce tisíci tisících", Gender.MASCULINE);
 export const MILLION = noun("milion milionu milionu milion milionem milionu miliony milionů milionům miliony miliony milionech", Gender.MASCULINE);
 export const BILLION = feminine("miliard");
+export const TRILLION = noun("bilion bilionu bilionu bilion bilionem bilionu biliony bilionů bilionům biliony biliony bilionech", Gender.MASCULINE);
 
 // Ordinals in the masculine nominative; one in -ý takes hard endings, one in -í soft ones
 export const ORDINAL_ONES = [

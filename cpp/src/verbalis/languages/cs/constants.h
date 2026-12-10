@@ -121,6 +121,7 @@ inline constexpr std::array<std::u32string_view, 6> kHundred = {U"sto", U"sta", 
 inline const Noun kThousand = noun(U"tisíc tisíce tisíci tisíc tisícem tisíci tisíce tisíc tisícům tisíce tisíci tisících", Gender::MASCULINE);
 inline const Noun kMillion = noun(U"milion milionu milionu milion milionem milionu miliony milionů milionům miliony miliony milionech", Gender::MASCULINE);
 inline const Noun kBillion = feminine(U"miliard");
+inline const Noun kTrillion = noun(U"bilion bilionu bilionu bilion bilionem bilionu biliony bilionů bilionům biliony biliony bilionech", Gender::MASCULINE);
 
 // Ordinals in the masculine nominative; one in -ý takes hard endings, one in -í soft ones
 inline constexpr std::array<std::u32string_view, 20> kOrdinalOnes = {

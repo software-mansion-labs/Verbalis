@@ -216,4 +216,32 @@ REGISTER_TEST(numbers_pl_small_fraction_test) {
   return true;
 }
 
+// 1 before a masculine noun of a living being in -a, or a feminine accusative in -ę
+REGISTER_TEST(numbers_pl_one_object_test) {
+  ASSERT_EQUALS(U"Mam jednego kota i jedną siostrę.", verbalize("pl", U"Mam 1 kota i 1 siostrę."));
+  ASSERT_EQUALS(U"Mam jedną książkę i jedną kawę.", verbalize("pl", U"Mam 1 książkę i 1 kawę."));
+  ASSERT_EQUALS(U"Numer jeden proszę.", verbalize("pl", U"Numer 1 proszę."));
+  return true;
+}
+
+// A noun of men makes only its own number genitive
+REGISTER_TEST(numbers_pl_virile_list_test) {
+  ASSERT_EQUALS(U"dwóch chłopców i trzy dziewczynki", verbalize("pl", U"2 chłopców i 3 dziewczynki"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_trillion_test) {
+  ASSERT_EQUALS(U"bilion, dwa biliony, pięć bilionów", verbalize("pl", U"1000000000000, 2000000000000, 5000000000000"));
+  return true;
+}
+
+// Midnight is the zeroth hour, and a range of clock times reads "od ... do"
+REGISTER_TEST(numbers_pl_time_range_test) {
+  ASSERT_EQUALS(U"o zerowej, zerowa trzydzieści", verbalize("pl", U"o 0:00, 00:30"));
+  ASSERT_EQUALS(U"Otwarte od ósmej do szesnastej trzydzieści, od ósmej do szesnastej trzydzieści.",
+                verbalize("pl", U"Otwarte 8:00-16:30, od 8:00–16:30."));
+  ASSERT_EQUALS(U"między ósmą a szesnastą", verbalize("pl", U"między 8:00-16:00"));
+  return true;
+}
+
 } // namespace verbalis::test

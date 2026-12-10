@@ -63,6 +63,9 @@ REGISTER_TEST(numbers_en_test) {
       verbalize("en-us", U"It is ¥30b, £7.45m and US$76.3 trillion.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Open two p.m. to five p.m., two percent to ten percent, fifty dollars to one hundred dollars.",
                 verbalize("en-us", U"Open 2pm-5pm, 2%-10%, $50-$100.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"five percent minus three percent equals two percent", verbalize("en-us", U"5% - 3% = 2%"));
+  ASSERT_EQUALS(U"five percent minus three percent minus one percent equals one percent",
+                verbalize("en-us", U"5% - 3% - 1% = 1%"));
   ASSERT_EQUALS(U"So one minus two equals five, two times eight is sixteen, and apt five b is three meters tall.",
                 verbalize("en-us", U"So 1-2=5, 2*8 is 16, and apt 5b is 3 m tall."));
   ASSERT_EQUALS(
@@ -159,6 +162,14 @@ REGISTER_TEST(numbers_en_other_notation_test) {
   ASSERT_EQUALS(U"one,five", verbalize("en-us", U"1,5"));
   ASSERT_EQUALS(U"two million", verbalize("en-us", U"2.000.000"));
   ASSERT_EQUALS(U"three point eight point ten", verbalize("en-us", U"3.8.10"));
+  ASSERT_EQUALS(U"v one point two point three, av one point two three", verbalize("en-us", U"v1.2.3, av1.2.3"));
+  return true;
+}
+
+// A scientific exponent keeps its minus, but a code and a range of ordinals don't take one
+REGISTER_TEST(numbers_en_exponent_test) {
+  ASSERT_EQUALS(U"one point five e minus three, model E five, ten e eleven e",
+                verbalize("en-us", U"1.5e-3, model E-5, 10e-11e"));
   return true;
 }
 

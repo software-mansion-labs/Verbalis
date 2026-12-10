@@ -227,6 +227,31 @@ bool is_score(const Match& range, const Keys& sport_words, const Keys& rally_wor
   return (value(to) <= value(from) || elided) && mentions(range.context, sport_words);
 }
 
+bool joins_clock_times(const Match& range, std::u32string_view separators) {
+  if (range.kind != Kind::RANGE || range.numbers.size() != 2 || range.text != U"-") {
+    return false;
+  }
+  const Number &from = range.numbers[0], &to = range.numbers[1];
+  std::u32string_view head = range.context.head(), tail = range.context.tail();
+  // The first time's hours, before its separator and the minutes beside the hyphen
+  size_t mark = head.size() - std::min(head.size(), from.integer.size() + 1), hours = mark;
+  while (hours > 0 && unicode::isdigit(head[hours - 1])) {
+    hours--;
+  }
+  // The second time's minutes, after its hours beside the hyphen
+  size_t minutes = to.integer.size() + 1;
+  if (from.integer.size() != 2 || !head.ends_with(from.integer) || mark == hours || mark - hours > 2 ||
+      !is_clear_before(head, hours, U".,:") || !strings::contains(separators, head[mark]) || to.integer.size() > 2 ||
+      minutes >= tail.size() || tail[minutes - 1] != head[mark] || digits_end(tail, minutes) != minutes + 2 ||
+      !is_clear_after(tail, minutes + 2) || is_digit_after(tail, minutes + 2, U".,:")) {
+    return false;
+  }
+  auto clock = [](std::u32string_view h, std::u32string_view m) {
+    return parse_value(h).value_or(99) <= 24 && parse_value(m).value_or(99) <= 59;
+  };
+  return clock(head.substr(hours, mark - hours), from.integer) && clock(to.integer, tail.substr(minutes, 2));
+}
+
 bool is_model_code(const Match& range) {
   if (range.kind != Kind::RANGE || range.numbers.size() != 2) {
     return false;

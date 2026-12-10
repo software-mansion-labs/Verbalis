@@ -95,7 +95,7 @@ REGISTER_TEST(numbers_ja_blind_readers_test) {
   ASSERT_EQUALS(U"TOTAL六百六十二プラス百二十、一プラス二イコール三", numbers(U"TOTAL662+120、1+2=3"));
   ASSERT_EQUALS(U"(七十六メートル)、二百三十 W Road", numbers(U"(76 m)、230 W Road"));
   ASSERT_EQUALS(U"(十分の九点五)", numbers(U"(9.5/10)"));
-  ASSERT_EQUALS(U"一点十二点十三点零、八点二点四", numbers(U"1.12.13.0、8.2.4"));
+  ASSERT_EQUALS(U"一点十二点十三点零、八点二点四、v一点二点三", numbers(U"1.12.13.0、8.2.4、v1.2.3"));
   ASSERT_EQUALS(U"九億六千万ドル、一点五万ドル", numbers(U"$9億6,000万ドル、$1.5万"));
   ASSERT_EQUALS(U"J一一二〇プラス〇六四一、SGR 一九三五プラス二一五四", numbers(U"J1120+0641、SGR 1935+2154"));
   ASSERT_EQUALS(U"ページ十七、百八十三ページから百八十四ページ、P二", numbers(U"P.17、pp.183-184、P2"));
@@ -154,6 +154,12 @@ REGISTER_TEST(numbers_ja_dotted_date_test) {
 // No number has two decimal points: 2.000.000 is grouped
 REGISTER_TEST(numbers_ja_dotted_thousands_test) {
   ASSERT_EQUALS(U"二百万", verbalize("ja", U"2.000.000"));
+  return true;
+}
+
+// A spaced dash between percentages is a range
+REGISTER_TEST(numbers_ja_percent_range_test) {
+  ASSERT_EQUALS(U"五十パーセントから七十パーセント", verbalize("ja", U"50% - 70%"));
   return true;
 }
 

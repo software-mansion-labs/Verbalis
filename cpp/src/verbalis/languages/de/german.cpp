@@ -261,7 +261,7 @@ Cues cues_of(const Match& match) {
       std::u32string_view noun;
       for (auto word : words_of(context.tail())) {
         if (capitalized(word)) {
-          size_t end = word.find_last_not_of(U".,;:!?");
+          size_t end = word.find_last_not_of(U".,;:!?)]");
           noun = word.substr(0, end == std::u32string_view::npos ? 0 : end + 1);
           break;
         }
@@ -611,7 +611,11 @@ protected:
     std::u32string_view letters = stripped(next);
     bool acronym =
         value(match.numbers[0]) >= 100 && letters.size() >= 2 && std::ranges::all_of(letters, unicode::isupper);
-    bool sentence = (capitalized(next) && !month && !inflecting.contains(match.context.before()) && !start) || acronym;
+    // (11. Minute), [1. Platz]: an opening bracket starts a phrase as the text does, unless an article follows: (1. Die Regel)
+    bool bracket = (match.context.head().ends_with(U'(') || match.context.head().ends_with(U'[')) &&
+                   !inflecting.contains(strings::to_lower(letters));
+    bool sentence =
+        (capitalized(next) && !month && !inflecting.contains(match.context.before()) && !start && !bracket) || acronym;
     // Before a comma or the end: only right after an article (in der 79., am 3.), not "Platz 23.," or "von 1983."
     bool word = !next.empty() && !strings::contains(text::kPunctuation, next[0]);
     if (!word) {

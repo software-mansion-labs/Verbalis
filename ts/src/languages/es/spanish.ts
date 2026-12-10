@@ -31,6 +31,8 @@ import {
   isOrdinalDegree,
   unpaddedDay,
   isScore,
+  joinsClockTimes,
+  mentions,
   isYearValue,
 } from "../../numbers/scanning.ts";
 import {
@@ -1160,11 +1162,18 @@ class Spanish extends PatternLanguage {
   }
 
   // 10-17 años keeps its hyphen, but a score is "a": ganó 2-0 (dos a cero)
-  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero); a code keeps its hyphen: 14-2b, 0810-666,
-  // 4,5-5,5, 18:30-20:30, 6-4/6-3
+  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero), 8:00-16:30; a code keeps its hyphen:
+  // 14-2b, 0810-666, 4,5-5,5, 6-4/6-3
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
+    if (joinsClockTimes(match) && !mentions(match.context, SPORT_WORDS)) {
+      return this.joiners().score;
+    }
     const head = match.context.head();
     const tail = match.context.tail();
+    // 50%-70% (PercentRangePattern): cincuenta por ciento a setenta por ciento
+    if (str(head).endsWith("%")) {
+      return this.joiners().score;
+    }
     // 2005-06, 1999-00 (SeasonPattern): the full year, which reads after the joiner
     if (str(head).endsWith(from.integer) && to.integer.length === 4 && !str(tail).startsWith(to.integer)) {
       return this.joiners().score;

@@ -48,4 +48,11 @@ REGISTER_TEST(numbers_id_review_test) {
   return true;
 }
 
+// A minus glued to a currency before the amount; a range after a currency reads the currency last
+REGISTER_TEST(numbers_id_prefixed_money_test) {
+  ASSERT_EQUALS(U"minus lima puluh ribu rupiah", verbalize("id", U"-Rp 50.000"));
+  ASSERT_EQUALS(U"sepuluh ribu sampai dua puluh ribu rupiah", verbalize("id", U"Rp 10.000-20.000"));
+  return true;
+}
+
 } // namespace verbalis::test

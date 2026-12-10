@@ -124,6 +124,18 @@ std::optional<Match> YearMonthPattern::match(std::u32string_view text, size_t po
   return Match{.kind = Kind::DATE, .span = {position, end}, .numbers = {year, month}, .separator = U'-'};
 }
 
+namespace {
+// The currencies written before an amount: symbols, and ISO codes (EUR 560; Euro 560 is a name)
+Keys prefix_currencies(const Notation& notation) {
+  Keys currencies;
+  std::ranges::copy_if(notation.currencies, std::back_inserter(currencies), [](const auto& currency) {
+    return !std::ranges::all_of(currency, unicode::isalpha) ||
+           (currency.size() == 3 && std::ranges::all_of(currency, unicode::isupper));
+  });
+  return currencies;
+}
+} // namespace
+
 std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation) {
   std::vector<std::unique_ptr<Pattern>> patterns;
   patterns.push_back(std::make_unique<IsoDatePattern>());
@@ -140,9 +152,10 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   if (!strings::contains(notation.group_separators, U' ')) {
     patterns.push_back(std::make_unique<GroupedRangePattern>());
   }
+  patterns.push_back(std::make_unique<PercentRangePattern>(notation));
   patterns.push_back(std::make_unique<RangePattern>());
   patterns.push_back(std::make_unique<DimensionPattern>(notation));
-  patterns.push_back(std::make_unique<SignPattern>());
+  patterns.push_back(std::make_unique<SignPattern>(prefix_currencies(notation)));
   patterns.push_back(std::make_unique<RatingPattern>(notation));
   if (notation.fractions) {
     patterns.push_back(std::make_unique<FractionPattern>());
@@ -204,7 +217,10 @@ std::optional<Match> IsoDatePattern::match(std::u32string_view text, size_t posi
 }
 
 std::optional<Match> VersionPattern::match(std::u32string_view text, size_t position) const {
-  if (!is_clear_before(text, position, kNumberBoundaries) || !unicode::isdigit(text[position])) {
+  // v1.2.3: a v standing alone before the number
+  bool prefixed = position > 0 && (text[position - 1] == U'v' || text[position - 1] == U'V') &&
+                  is_clear_before(text, position - 1, kNumberBoundaries);
+  if (!(prefixed || is_clear_before(text, position, kNumberBoundaries)) || !unicode::isdigit(text[position])) {
     return std::nullopt;
   }
 
@@ -226,7 +242,8 @@ std::optional<Match> VersionPattern::match(std::u32string_view text, size_t posi
   if (thousands) {
     return std::nullopt;
   }
-  return Match{.kind = Kind::VERSION, .span = {position, end}, .numbers = parts, .separator = U'.'};
+  return Match{
+      .kind = Kind::VERSION, .span = {prefixed ? position - 1 : position, end}, .numbers = parts, .separator = U'.'};
 }
 
 namespace {
@@ -323,6 +340,34 @@ std::optional<Match> RangePattern::match(std::u32string_view text, size_t positi
                .span = {position, end},
                .numbers = {digits_at(text, start), digits_at(text, end)},
                .separator = U'-'};
+}
+
+PercentRangePattern::PercentRangePattern(const Notation& notation) : Pattern(Kind::RANGE), notation_(notation) {}
+
+std::optional<Match> PercentRangePattern::match(std::u32string_view text, size_t position) const {
+  size_t end = text.substr(position).starts_with(U" - ") ? position + 3 : position + 1;
+  if (position < 2 || text[position - 1] != U'%' || (end == position + 1 && text[position] != U'-')) {
+    return std::nullopt;
+  }
+  // The number before the %, with its fraction: 2,5%
+  size_t last = text[position - 2] == U' ' ? position - 2 : position - 1, start = digits_start(text, last);
+  if (start >= 2 && strings::contains(notation_.decimal_separators, text[start - 1]) &&
+      unicode::isdigit(text[start - 2])) {
+    start = digits_start(text, start - 1);
+  }
+  // The second a percentage too, which no equals sign follows (5% - 3% = 2%)
+  auto percent = [&](const Number& n) {
+    size_t mark = skip_space(text, n.span.end), next = skip_space(text, mark + 1);
+    return mark < text.size() && text[mark] == U'%' && (next >= text.size() || text[next] != U'=');
+  };
+  for (const Number& from : numbers_at(text, start, U"", notation_.decimal_separators)) {
+    for (const Number& to : numbers_at(text, end, U"", notation_.decimal_separators)) {
+      if (from.span.end == last && percent(to)) {
+        return Match{.kind = Kind::RANGE, .span = {position, end}, .numbers = {from, to}, .separator = U'-'};
+      }
+    }
+  }
+  return std::nullopt;
 }
 
 std::optional<Match> SeasonPattern::match(std::u32string_view text, size_t position) const {
@@ -474,12 +519,22 @@ std::optional<Match> SignPattern::match(std::u32string_view text, size_t positio
   bool variable = position > 0 && strings::contains(kVariables, text[position - 1]) &&
                   is_clear_before(text, position - 1, U".-'") &&
                   is_clear_after(text, digits_end(text, position + 1), U"-");
-  // -€5: before an amount
+  // 1.5e-3: the exponent of a number in scientific notation (not a range of ordinals: 10e-11e)
+  size_t mantissa = position > 1 ? digits_start(text, position - 1) : position;
+  if (mantissa > 1 && strings::contains(U".,", text[mantissa - 1]) && unicode::isdigit(text[mantissa - 2])) {
+    mantissa = digits_start(text, mantissa - 1);
+  }
+  bool exponent =
+      position > 1 && mantissa < position - 1 && (text[position - 1] == U'e' || text[position - 1] == U'E') &&
+      is_clear_before(text, mantissa, kNumberBoundaries) && is_clear_after(text, digits_end(text, position + 1));
+  // -€5, -$ 50: before an amount
   size_t number = position + 1;
   if (number < text.size() && strings::contains(kCurrencySigns, text[number])) {
-    number++;
+    number = skip_space(text, number + 1);
+  } else if (auto prefixes = keys_at(text, number, prefixes_); !prefixes.empty()) {
+    number = skip_space(text, number + prefixes[0].size());
   }
-  if (!(variable || is_clear_before(text, position, kNumberBoundaries)) || !is_digit_after(text, number) ||
+  if (!(variable || exponent || is_clear_before(text, position, kNumberBoundaries)) || !is_digit_after(text, number) ||
       joins(text, position)) {
     return std::nullopt;
   }
@@ -636,11 +691,7 @@ std::optional<Match> ScorePattern::match(std::u32string_view text, size_t positi
 
 PrefixedMoneyPattern::PrefixedMoneyPattern(const Notation& notation, const Keys& words)
     : Pattern(Kind::MONEY), notation_(notation), currencies_(words), per_(keys_of(notation.per)) {
-  // Symbols, and ISO codes: EUR 560 (Euro 560 is a name)
-  std::ranges::copy_if(notation.currencies, std::back_inserter(currencies_), [](const auto& currency) {
-    return !std::ranges::all_of(currency, unicode::isalpha) ||
-           (currency.size() == 3 && std::ranges::all_of(currency, unicode::isupper));
-  });
+  std::ranges::copy(prefix_currencies(notation), std::back_inserter(currencies_));
 }
 
 std::optional<Match> PrefixedMoneyPattern::match(std::u32string_view text, size_t position) const {

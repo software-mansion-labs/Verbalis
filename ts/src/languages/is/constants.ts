@@ -108,6 +108,7 @@ export const US_DOLLAR: Noun = { gender: Gender.MASCULINE, forms: ["bandaríkjad
 export const POUND: Noun = { gender: Gender.NEUTER, forms: ["pund", "punds", "pundi", "pund", "pund", "punda", "pundum", "pund"] };
 export const THOUSAND: Noun = { gender: Gender.NEUTER, forms: ["þúsund", "þúsunds", "þúsundi", "þúsund", "þúsund", "þúsunda", "þúsundum", "þúsund"] };
 export const MILLION: Noun = { gender: Gender.FEMININE, forms: ["milljón", "milljónar", "milljón", "milljón", "milljónir", "milljóna", "milljónum", "milljónir"] };
+export const BILLION: Noun = { gender: Gender.FEMININE, forms: ["billjón", "billjónar", "billjón", "billjón", "billjónir", "billjóna", "billjónum", "billjónir"] };
 export const MILLIARD: Noun = { gender: Gender.MASCULINE, forms: ["milljarður", "milljarðs", "milljarði", "milljarð", "milljarðar", "milljarða", "milljörðum", "milljarða"] };
 
 // Nouns which often follow a number, besides the units, currencies and scales: their gender and case decide the

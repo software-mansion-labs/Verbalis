@@ -134,4 +134,10 @@ REGISTER_TEST(numbers_cs_review_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_cs_trillion_test) {
+  ASSERT_EQUALS(U"jeden bilion, dva biliony, pět bilionů",
+                verbalize("cs", U"1000000000000, 2000000000000, 5000000000000"));
+  return true;
+}
+
 } // namespace verbalis::test

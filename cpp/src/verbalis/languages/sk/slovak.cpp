@@ -121,7 +121,8 @@ std::u32string cardinal(uint64_t n, Case c, std::optional<Gender> g) {
     return std::u32string(kZero[index(c)]);
   }
   std::vector<std::u32string> parts;
-  for (auto [scale, noun] : {std::pair{1000000000ULL, &kBillion}, {1000000ULL, &kMillion}}) {
+  for (auto [scale, noun] :
+       {std::pair{1000000000000ULL, &kTrillion}, {1000000000ULL, &kBillion}, {1000000ULL, &kMillion}}) {
     uint64_t q = n / scale;
     n %= scale;
     if (q) {
@@ -1475,6 +1476,10 @@ protected:
     bool model = match.kind == Kind::RANGE && !years && name.size() >= 2 && unicode::isupper(name[0]) &&
                  std::ranges::all_of(name, unicode::isalpha) && !kPrepositionCases.contains(lower(name)) &&
                  !tail.substr(digits_end(tail, 0)).starts_with(U'/'); // NKP 101-37/1 reads as a code
+    // od 8:00-16:30: od ôsmej do šestnástej tridsať; a range of clock times is no model's code
+    if (joins_clock_times(match, U":.") && !mentions(match.context, kSportWords)) {
+      return match.context.before(2) == U"od" ? U" do " : joiners().range;
+    }
     return score ? joiners().score : model ? U"-" : joiners().range;
   }
 

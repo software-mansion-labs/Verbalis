@@ -1043,7 +1043,10 @@ protected:
   std::optional<std::u32string> read_joiner(const Match& match) const override {
     // A marked range has no numbers: 2pm-5pm; a product: 2*8
     if (match.kind == Kind::RANGE && match.numbers.empty()) {
-      return joiners().range;
+      // 5% - 3% = 2%, 5% - 3% - 1% = 1%: a minus in an equation
+      std::u32string_view tail = match.context.tail();
+      size_t rest = tail.find_first_not_of(U"0123456789.,%- ");
+      return rest != std::u32string_view::npos && tail[rest] == U'=' ? U" " + joiners().minus + U" " : joiners().range;
     }
     if (match.kind == Kind::DIMENSION && match.separator == U'*') {
       return U" times ";

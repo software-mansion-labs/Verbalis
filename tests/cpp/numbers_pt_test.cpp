@@ -123,4 +123,10 @@ REGISTER_TEST(numbers_pt_test) {
   return true;
 }
 
+// A minus glued to a currency before the amount
+REGISTER_TEST(numbers_pt_signed_prefixed_money_test) {
+  ASSERT_EQUALS(U"menos cinquenta reais", verbalize("pt", U"-R$ 50"));
+  return true;
+}
+
 } // namespace verbalis::test

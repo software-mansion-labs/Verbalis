@@ -563,9 +563,11 @@ public:
       return std::nullopt;
     }
     Match hyphen = *found;
+    hyphen.text = text.substr(hyphen.span.begin, hyphen.span.end - hyphen.span.begin);
     hyphen.context = Context(text, hyphen.span);
     std::u32string between = hyphen.context.before(2);
-    if (scores(hyphen.numbers[0], hyphen.numbers[1], hyphen) ||
+    // 8:00-16:30: a range of times, from the hours (the generic range takes its hyphen)
+    if (scores(hyphen.numbers[0], hyphen.numbers[1], hyphen) || joins_clock_times(hyphen) ||
         kBetweenWords.contains(between.starts_with(U'و') ? between.substr(1) : between)) {
       return std::nullopt;
     }
