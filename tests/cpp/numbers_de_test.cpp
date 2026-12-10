@@ -38,6 +38,7 @@ REGISTER_TEST(numbers_de_test) {
       U"Die Krönung Elisabeths der Zweiten bei ein Grad dreißig Minuten, auf minus eintausendeinhundertsiebzig.",
       verbalize("de", U"Die Krönung Elisabeths II. bei 1° 30′, auf -1170."));
   ASSERT_EQUALS(U"Victoria die Zweite und Henry der Achte.", verbalize("de", U"Victoria II. und Henry VIII."));
+  ASSERT_EQUALS(U"Die Epoche Königin Victorias der Ersten.", verbalize("de", U"Die Epoche Königin Victorias I."));
   ASSERT_EQUALS(
       U"Er zahlte achtzehntausendachthundertachtzig Euro für eine Billiarde zweihundert Billionen, PLZ vier null "
       U"vier sieben vier.",

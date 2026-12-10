@@ -108,7 +108,10 @@ REGISTER_TEST(numbers_pl_test) {
   // A month glued to a year of two digits after an apostrophe
   ASSERT_EQUALS(U"Strajki z lipca tysiąc dziewięćset osiemdziesiątego i grudnia tysiąc dziewięćset siedemdziesiątego.",
                 verbalize("pl", U"Strajki z Lipca'80 i Grudnia'70."));
-  ASSERT_EQUALS(U"Muzyka lat 'osiemdziesiątych i 'dziewięćdziesiątych.", verbalize("pl", U"Muzyka lat '80 i '90."));
+  ASSERT_EQUALS(
+      U"Muzyka lat osiemdziesiątych i dziewięćdziesiątych, w roku tysiąc dziewięćset osiemdziesiątym "
+      U"dziewiątym, sto dwadzieścia osób na kilometr kwadratowy.",
+      verbalize("pl", U"Muzyka lat '80 i '90, w roku '89, 120 osób/km²."));
   // Each year of a list before "r." is a year, but not a list of amounts
   ASSERT_EQUALS(
       U"Powstania z tysiąc osiemset trzydziestego pierwszego, tysiąc osiemset czterdziestego ósmego i tysiąc "
@@ -164,8 +167,9 @@ REGISTER_TEST(numbers_pl_numbered_nouns_test) {
   ASSERT_EQUALS(U"(w kilometrze dziewiętnaście)", verbalize("pl", U"(w km 19)"));
   ASSERT_EQUALS(U"do kilometra dziewięć", verbalize("pl", U"do km 9"));
   ASSERT_EQUALS(U"kilometr sto pięćdziesiąt pięć plus sto.", verbalize("pl", U"km 155+100."));
-  ASSERT_EQUALS(U"w kilometrze czterysta siedem plus sto trzydzieści dwa do kilometra czterysta dziewięć plus trzynaście",
-                verbalize("pl", U"w km 407+132 do km 409+013"));
+  ASSERT_EQUALS(
+      U"w kilometrze czterysta siedem plus sto trzydzieści dwa do kilometra czterysta dziewięć plus trzynaście",
+      verbalize("pl", U"w km 407+132 do km 409+013"));
   ASSERT_EQUALS(U"od kilometra zero plus zero zero zero", verbalize("pl", U"od km 0+000"));
   // Before "ligi", a number is an ordinal; a feminine numeral noun takes "dwie"; a noun of men, the genitive
   ASSERT_EQUALS(U"po minionej kolejce czwartej ligi", verbalize("pl", U"po minionej kolejce 4 ligi"));

@@ -984,7 +984,8 @@ protected:
     }
     // 2020 ha recaído: the verb before a participle, not hectares
     std::u32string next = strings::to_lower(match.context.after());
-    if (match.unit == U"ha" && (next.ends_with(U"ado") || next.ends_with(U"ido") || next.ends_with(U"ído"))) {
+    if (match.unit == U"ha" && (next.ends_with(U"ado") || next.ends_with(U"ido") || next.ends_with(U"ído") ||
+                                kIrregularParticiples.contains(next))) {
       return std::nullopt;
     }
     const Forms& unit = kUnits.at(std::u32string(match.unit));

@@ -579,8 +579,8 @@ class IsbnPattern extends Pattern {
       end = group.span.end;
       if (
         count >= 13 ||
-        (count === 10 && text[end] !== "-") ||
         end + 1 >= text.length ||
+        (count === 10 && text[end] !== "-") ||
         (text[end] !== "-" && text[end] !== " ") ||
         !isDigit(text[end + 1])
       ) {

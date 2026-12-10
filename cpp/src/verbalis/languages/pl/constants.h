@@ -770,7 +770,7 @@ inline bool before_death_year(const ::verbalis::text::Context& context) {
 
 inline const Readings kSymbols = {
   {U"&", {U"end"}},        {U"+", {{U"zmarły w roku", before_death_year}, {U"plus"}}},         {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
-  {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U" na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
+  {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
   {U"π", {U"pi"}},         {U"×", {U"razy"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
   {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}}, {U"+-", {U"plus minus"}}, {U"‰", {U"promili"}},        {U"§", {U"paragraf"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~

@@ -237,6 +237,8 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   "thick", "thin", "far", "near", "nearby", "north", "south", "east", "west", "northwest", "northeast", "southwest", "southeast", "upfront", "worldwide", "pa", "apiece", "total", "made", "paid", "spent", "lost", "won", "left", "raised",
   // $15 million towards
   "towards", "toward",
+  // 911 km across
+  "across", "along", "through", "between", "beyond", "within", "without",
 ]);
 
 // Henry VIII (the Eighth), Chapter IV (four), the XXI century (twenty-first)

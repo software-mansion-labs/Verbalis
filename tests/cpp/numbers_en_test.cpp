@@ -104,6 +104,9 @@ REGISTER_TEST(numbers_en_test) {
   ASSERT_EQUALS(U"On May fifth twenty nineteen, not December thirty-first ninety-eight.",
                 verbalize("en-us", U"On 5/5/19, not 12/31/98."));
 
+  ASSERT_EQUALS(U"It stretches nine hundred eleven kilometers across the desert.",
+                verbalize("en-us", U"It stretches 911 km across the desert."));
+
   return true;
 }
 

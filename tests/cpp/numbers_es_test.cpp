@@ -99,6 +99,9 @@ REGISTER_TEST(numbers_es_test) {
   // Feet and inches by a word of height
   ASSERT_EQUALS(U"Mide cinco pies y una pulgada.", verbalize("es", U"Mide 5'1\".", only(&Options::numbers)));
 
+  // "ha" before an irregular participle is the verb, not hectares
+  ASSERT_EQUALS(U"En dos mil veinte ha hecho historia.", verbalize("es", U"En 2020 ha hecho historia."));
+
   return true;
 }
 

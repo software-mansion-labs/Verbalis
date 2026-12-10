@@ -663,19 +663,22 @@ protected:
       const Span& numeral = match.numbers[0].span;
       bool letters = std::ranges::all_of(match.context.text().substr(0, numeral.end - numeral.begin),
                                          [](char32_t c) { return c == U'I' || c == U'V' || c == U'X'; });
-      if (numeral.end - numeral.begin < 2 || !letters) {
+      if (!letters) {
+        return std::nullopt;
+      }
+      std::u32string previous = match.context.before();
+      if (std::u32string stem = previous.substr(0, previous.size() - 1);
+          previous.ends_with(U's') && kRomanCues.names.contains(stem)) {
+        return regnal(n, kFeminineNames.contains(stem), Case::GENITIVE); // Elisabeths II., Victorias I.: der Zweiten
+      }
+      if (numeral.end - numeral.begin < 2) {
         return std::nullopt;
       }
       // A name it doesn't follow as written: after a bracket, "(Thutmosis III.", or in the genitive, "Thutmosis’ III.",
       // "Ludwigs XIV."
-      std::u32string previous = match.context.before();
       if (kRomanCues.names.contains(previous)) {
         bool genitive = head.substr(0, end).ends_with(U"'") || head.substr(0, end).ends_with(U"’");
         return regnal(n, kFeminineNames.contains(previous), genitive ? Case::GENITIVE : Case::NOMINATIVE);
-      }
-      if (std::u32string stem = previous.substr(0, previous.size() - 1);
-          previous.ends_with(U's') && kRomanCues.names.contains(stem)) {
-        return regnal(n, kFeminineNames.contains(stem), Case::GENITIVE); // Elisabeths II.: der Zweiten
       }
       if (start == end || end == head.size() || !unicode::isupper(head[start])) {
         return std::nullopt;

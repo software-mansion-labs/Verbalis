@@ -775,19 +775,22 @@ class German extends PatternLanguage {
         .text()
         .slice(0, length)
         .every((c) => c === "I" || c === "V" || c === "X");
-      if (length < 2 || !letters) {
+      if (!letters) {
+        return undefined;
+      }
+      const previous = match.context.before();
+      const stem = previous.slice(0, -1);
+      if (previous.endsWith("s") && ROMAN_CUES.names.has(stem)) {
+        return regnal(n, FEMININE_NAMES.has(stem), Case.GENITIVE); // Elisabeths II., Victorias I.: der Zweiten
+      }
+      if (length < 2) {
         return undefined;
       }
       // A name it doesn't follow as written: after a bracket, "(Thutmosis III.", or in the genitive, "Thutmosis’ III.",
       // "Ludwigs XIV."
-      const previous = match.context.before();
       if (ROMAN_CUES.names.has(previous)) {
         const genitive = end > 0 && (head[end - 1] === "'" || head[end - 1] === "’");
         return regnal(n, FEMININE_NAMES.has(previous), genitive ? Case.GENITIVE : Case.NOMINATIVE);
-      }
-      const stem = previous.slice(0, -1);
-      if (previous.endsWith("s") && ROMAN_CUES.names.has(stem)) {
-        return regnal(n, FEMININE_NAMES.has(stem), Case.GENITIVE); // Elisabeths II.: der Zweiten
       }
       if (start === end || end === head.length || !isUpper(head[start])) {
         return undefined;

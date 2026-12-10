@@ -100,6 +100,7 @@ import {
   PRIME_CUES,
   MINUTE_CUES,
   PRIME_UNITS,
+  IRREGULAR_PARTICIPLES,
 } from "./constants.ts";
 
 // How "uno" ends a number: alone (veintiuno), before a masculine noun (veintiún años) or a feminine one (veintiuna)
@@ -1118,7 +1119,10 @@ class Spanish extends PatternLanguage {
     }
     // 2020 ha recaído: the verb before a participle, not hectares
     const next = toLower(match.context.after());
-    if (match.unit === "ha" && (next.endsWith("ado") || next.endsWith("ido") || next.endsWith("ído"))) {
+    if (
+      match.unit === "ha" &&
+      (next.endsWith("ado") || next.endsWith("ido") || next.endsWith("ído") || IRREGULAR_PARTICIPLES.has(next))
+    ) {
       return undefined;
     }
     const unit = UNITS[match.unit];

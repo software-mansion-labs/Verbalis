@@ -255,7 +255,9 @@ inline const std::unordered_set<std::u32string> kStopWords = {
   // 6.6 mm thick, 20 km northwest, £12 upfront, £209,474 made up
   U"thick", U"thin", U"far", U"near", U"nearby", U"north", U"south", U"east", U"west", U"northwest", U"northeast", U"southwest", U"southeast", U"upfront", U"worldwide", U"pa", U"apiece", U"total", U"made", U"paid", U"spent", U"lost", U"won", U"left", U"raised",
   // $15 million towards
-  U"towards", U"toward"
+  U"towards", U"toward",
+  // 911 km across
+  U"across", U"along", U"through", U"between", U"beyond", U"within", U"without"
 };
 
 // Henry VIII (the Eighth), Chapter IV (four), the XXI century (twenty-first)

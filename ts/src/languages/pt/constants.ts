@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -325,8 +325,8 @@ export const TERMS: Terms = {
     "Nº.": [{ words: "número", when: beforeNumber }],
     art: [{ words: "artigo", when: beforeNumber }],
     "cap.": [{ words: "capítulo", when: beforeNumber }],
-    km: [{ words: "quilômetro", when: beforeNumber }],
-    KM: [{ words: "quilômetro", when: beforeNumber }],
+    km: [{ words: "quilômetro", when: (c) => beforeNumber(c) && !betweenNumbers(c) }],
+    KM: [{ words: "quilômetro", when: (c) => beforeNumber(c) && !betweenNumbers(c) }],
     "Av.": [{ words: "Avenida", when: beforeName }, { words: "Avenida", when: beforeNumber }],
     "av.": [{ words: "avenida", when: beforeName }],
     // Anywhere

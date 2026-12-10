@@ -484,7 +484,7 @@ public:
       isbn.numbers.push_back(digits_at(text, end));
       count += isbn.numbers.back().integer.size();
       end = isbn.numbers.back().span.end;
-      if (count >= 13 || (count == 10 && text[end] != U'-') || end + 1 >= text.size() ||
+      if (count >= 13 || end + 1 >= text.size() || (count == 10 && text[end] != U'-') ||
           (text[end] != U'-' && text[end] != U' ') || !unicode::isdigit(text[end + 1])) {
         break;
       }

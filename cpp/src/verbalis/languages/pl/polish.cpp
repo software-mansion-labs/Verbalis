@@ -873,6 +873,28 @@ Cues cues_of(const Match& match) {
 }
 
 // lat 80.-90., latach 20. - 30.: a range of decades after a word for years. Its numbers are both decades.
+// lat '90, w roku '89: two digits after an apostrophe, which the match takes in so it isn't left before the words
+class ApostropheNumberPattern final : public Pattern {
+public:
+  ApostropheNumberPattern() : Pattern(Kind::NUMBER) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t end = position + 3;
+    if (text[position] != U'\'' || (position > 0 && !unicode::isspace(text[position - 1])) ||
+        digits_end(text, position + 1) != end ||
+        (end < text.size() &&
+         (unicode::isword(text[end]) || std::u32string_view(U"'-–/").find(text[end]) != std::u32string_view::npos))) {
+      return std::nullopt;
+    }
+    // A quote, not a year: '99 Luftballons', liczba '12'
+    size_t next = text.find(U'\'', end);
+    if (next != std::u32string_view::npos && (next + 1 == text.size() || !unicode::isword(text[next + 1]))) {
+      return std::nullopt;
+    }
+    return Match{.kind = Kind::NUMBER, .span = {position, end}, .numbers = {digits_at(text, position + 1)}};
+  }
+};
+
 class DecadeRangePattern : public Pattern {
 public:
   DecadeRangePattern() : Pattern(Kind::ORDINAL) {}
@@ -1267,14 +1289,17 @@ public:
 // make it a year (tysiąc dziewięćset siedemdziesiątego)
 std::optional<std::u32string> apostrophe_year(const Number& number, const Match& match) {
   std::u32string_view head = match.context.head();
+  // The apostrophe is in the match (lat '89), or glued before it (Lipca'80)
+  size_t glued = head.ends_with(U'\'') ? 1 : 0;
   if (match.kind != Kind::NUMBER || match.numbers.size() != 1 || number.integer.size() != 2 ||
-      !number.fraction.empty() || !head.ends_with(U'\'') || inflection_of(match.context, value(number), false).plural) {
+      !number.fraction.empty() || (glued == 0 && !match.context.text().starts_with(U'\'')) ||
+      inflection_of(match.context, value(number), false).plural) {
     return std::nullopt; // lat '80 i '90: decades
   }
   uint64_t year = value(number) + (value(number) <= 30 ? 2000 : 1900);
   Span span = match.context.span();
   std::u32string_view text(head.data(), head.size() + match.context.text().size() + match.context.tail().size());
-  Inflection inflection = inflection_of(Context(text, {span.begin - 1, span.end}), year, false);
+  Inflection inflection = inflection_of(Context(text, {span.begin - glued, span.end}), year, false);
   if (inflection.form != Form::ORDINAL) {
     return std::nullopt;
   }
@@ -1333,6 +1358,7 @@ public:
       add_pattern(std::make_unique<PhonePattern>(format));
     }
     add_pattern(std::make_unique<DecadeRangePattern>());
+    add_pattern(std::make_unique<ApostropheNumberPattern>());
     add_pattern(std::make_unique<SpacedCompoundPattern>());
     add_pattern(std::make_unique<NamedOrdinalPattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true, true));

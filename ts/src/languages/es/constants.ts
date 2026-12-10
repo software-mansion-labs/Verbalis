@@ -153,6 +153,12 @@ export const CENTS: Readonly<Record<string, Forms>> = {
 export const INCH_MARKS: Keys = ['"', "''", "″", "”"];
 export const INCH: Forms = { one: "pulgada", many: "pulgadas" };
 
+// Irregular participles after "ha", the verb rather than hectares: 2020 ha hecho
+export const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
+  "hecho", "dicho", "visto", "puesto", "vuelto", "abierto", "escrito", "roto", "muerto", "cubierto",
+  "descubierto", "resuelto", "devuelto", "propuesto", "impuesto", "supuesto", "satisfecho",
+]);
+
 // Words of a text about time, which make its 7'11" minutes and seconds, and a lone 25″ seconds
 export const PRIME_CUES: ReadonlySet<string> = new Set([
   "tiempo", "carrera", "crono", "cronómetro", "récord", "ganador", "general", "etapa", "ventaja", "vuelta",

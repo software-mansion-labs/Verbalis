@@ -174,6 +174,12 @@ inline const Keys kInchMarks = {U"\"", U"''", U"″", U"”"};
 inline const Forms& kInch = kUnits.at(U"″");
 
 // Words of a text about time, which make its 7'11" minutes and seconds, and a lone 25″ seconds
+// Irregular participles after "ha", the verb rather than hectares: 2020 ha hecho
+inline const std::unordered_set<std::u32string> kIrregularParticiples = {
+  U"hecho", U"dicho", U"visto", U"puesto", U"vuelto", U"abierto", U"escrito", U"roto", U"muerto", U"cubierto",
+  U"descubierto", U"resuelto", U"devuelto", U"propuesto", U"impuesto", U"supuesto", U"satisfecho",
+};
+
 inline const std::unordered_set<std::u32string> kPrimeCues = {
   U"tiempo", U"carrera", U"crono", U"cronómetro", U"récord", U"ganador", U"general", U"etapa", U"ventaja", U"vuelta",
   U"minuto", U"minutos", U"segundos", U"maratón", U"clasificación", U"podio", U"corrió", U"correr", U"marca"

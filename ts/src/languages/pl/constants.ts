@@ -749,7 +749,7 @@ function beforeDeathYear(context: Context): boolean {
 
 export const SYMBOLS: Readings = {
   "&": ["end"],        "+": [{ words: "zmarły w roku", when: beforeDeathYear }, "plus"],       "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
-  "#": [""],           "/": [""],               "/km²": [" na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
+  "#": [""],           "/": [""],               "/km²": ["na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
   "π": ["pi"],         "×": ["razy"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
   "±": ["plus minus"], "+/-": ["plus minus"], "+-": ["plus minus"], "‰": ["promili"],        "§": ["paragraf"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~

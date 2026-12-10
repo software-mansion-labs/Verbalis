@@ -1084,6 +1084,31 @@ function cuesOf(match: Match): Cues {
 
 // 5.VI, 5.VI.2024: a date with its month in Roman numerals
 // lat 80.-90., latach 20. - 30.: a range of decades after a word for years. Its numbers are both decades.
+// lat '90, w roku '89: two digits after an apostrophe, which the match takes in so it isn't left before the words
+class ApostropheNumberPattern extends Pattern {
+  constructor() {
+    super(Kind.NUMBER);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const end = position + 3;
+    if (
+      text[position] !== "'" ||
+      (position > 0 && !isSpace(text[position - 1])) ||
+      digitsEnd(text, position + 1) !== end ||
+      (end < text.length && (isWord(text[end]) || "'-–/".includes(text[end])))
+    ) {
+      return undefined;
+    }
+    // A quote, not a year: '99 Luftballons', liczba '12'
+    const next = text.indexOf("'", end);
+    if (next !== -1 && (next + 1 === text.length || !isWord(text[next + 1]))) {
+      return undefined;
+    }
+    return matchOf({ kind: Kind.NUMBER, span: { begin: position, end }, numbers: [digitsAt(text, position + 1)] });
+  }
+}
+
 class DecadeRangePattern extends Pattern {
   constructor() {
     super(Kind.ORDINAL);
@@ -1565,12 +1590,14 @@ const NAME_CUES: RomanCues = {
 // make it a year (tysiąc dziewięćset siedemdziesiątego)
 function apostropheYear(number: Numeral, match: Match): string | undefined {
   const head = match.context.head();
+  // The apostrophe is in the match (lat '89), or glued before it (Lipca'80)
+  const glued = head[head.length - 1] === "'" ? 1 : 0;
   if (
     match.kind !== Kind.NUMBER ||
     match.numbers.length !== 1 ||
     number.integer.length !== 2 ||
     number.fraction !== "" ||
-    head[head.length - 1] !== "'" ||
+    (glued === 0 && match.context.text()[0] !== "'") ||
     inflectionOf(match.context, value(number), false).plural
   ) {
     // lat '80 i '90: decades
@@ -1579,7 +1606,7 @@ function apostropheYear(number: Numeral, match: Match): string | undefined {
   const year = value(number) + (value(number) <= 30n ? 2000n : 1900n);
   const span = match.context.span();
   const text = [...head, ...match.context.text(), ...match.context.tail()];
-  const inflection = inflectionOf(new Context(text, { begin: span.begin - 1, end: span.end }), year, false);
+  const inflection = inflectionOf(new Context(text, { begin: span.begin - glued, end: span.end }), year, false);
   if (inflection.form !== Form.ORDINAL) {
     return undefined;
   }
@@ -1642,6 +1669,7 @@ class Polish extends PatternLanguage {
       this.addPattern(new PhonePattern(format));
     }
     this.addPattern(new DecadeRangePattern());
+    this.addPattern(new ApostropheNumberPattern());
     this.addPattern(new SpacedCompoundPattern());
     this.addPattern(new NamedOrdinalPattern());
     this.addPattern(new DotOrdinalPattern(true, true));

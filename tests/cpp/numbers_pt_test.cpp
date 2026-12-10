@@ -110,6 +110,10 @@ REGISTER_TEST(numbers_pt_test) {
   // Feet and inches by a word of height
   ASSERT_EQUALS(U"Ele mede cinco pés e uma polegada.", verbalize("pt", U"Ele mede 5'1\".", only(&Options::numbers)));
 
+  // km between two amounts is the unit of the first; an ISBN at the end of the text
+  ASSERT_EQUALS(U"Ele correu cinco quilômetros trezentos metros.", verbalize("pt", U"Ele correu 5 km 300 m."));
+  ASSERT_EQUALS(U"ISBN zero, zero zero, sete um quatro oito sete quatro, sete", verbalize("pt", U"ISBN 0-00-714874-7"));
+
   return true;
 }
 

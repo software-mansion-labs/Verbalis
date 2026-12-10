@@ -361,8 +361,8 @@ inline const Terms kTerms = {
     {U"Nº.", {{U"número", before_number}}},
     {U"art", {{U"artigo", before_number}}},
     {U"cap.", {{U"capítulo", before_number}}},
-    {U"km", {{U"quilômetro", before_number}}},
-    {U"KM", {{U"quilômetro", before_number}}},
+    {U"km", {{U"quilômetro", [](const text::Context& c) { return before_number(c) && !between_numbers(c); }}}},
+    {U"KM", {{U"quilômetro", [](const text::Context& c) { return before_number(c) && !between_numbers(c); }}}},
     {U"Av.", {{U"Avenida", before_name}, {U"Avenida", before_number}}},
     {U"av.", {{U"avenida", before_name}}},
     // Anywhere
