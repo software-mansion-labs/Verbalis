@@ -32,6 +32,10 @@ export interface Terms {
   readonly web: WebWords;
   // Abbreviations whose dot may also close a sentence before a capital: etc. The, 1st St. About
   readonly closing?: ReadonlySet<string>;
+  // The units the numbers step reads, and its per-units: an abbreviation among them stays as written after a number or
+  // a slash (1 m², 10 €/m², 12 kr./stk.), for the numbers step to read with its number
+  readonly units?: Keys;
+  readonly per?: Readonly<Record<string, string>>;
 }
 
 // A term found in a text, with its words
@@ -433,6 +437,17 @@ export class TermReader {
       // capital (1st St. About, etc. The), but not the dot of a title (St. Louis). A word right after gets a space:
       // nr5 -> numer 5
       const chosen = readings.find((r) => typeof r === "string" || r.when(context));
+      // 10 €/m², 12 kr./stk., 1 m²: a per-unit after a slash, or a unit after a number, is the numbers step's, unless a
+      // reading for this context claims it (408 W Alexander Avenue, 3 St. Gallen)
+      let before = position;
+      while (before > 0 && text[before - 1] === " ") {
+        before--;
+      }
+      const slash = before > 0 && text[before - 1] === "/" && this.#terms.per !== undefined && key in this.#terms.per;
+      const counted = before > 0 && isDigit(text[before - 1]) && (this.#terms.units?.includes(key) ?? false);
+      if (typeof chosen === "string" && (slash || counted)) {
+        continue;
+      }
       const title = chosen !== undefined && typeof chosen !== "string" && chosen.when === beforeName;
       const closing = (this.#terms.closing?.has(key) ?? false) && !title;
       if (key.endsWith(".") && (isSentenceEnd(text, end) || (closing && isSentenceEnd(text, end, true)))) {

@@ -385,6 +385,7 @@ public:
   French() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DayListPattern>());
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<DatePattern>(kDashDateFormat));
     add_pattern(std::make_unique<PhonePattern>(kPhoneFormat));
     add_pattern(std::make_unique<EuroCentsPattern>());
@@ -440,6 +441,8 @@ protected:
     return n ? cardinal(*n, false, false) : digits(text); // A380: a trois cent quatre-vingt
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // les dix-sept, dix-huit juin
     if (match.numbers.size() > 1 && !match.numbers[0].integer.starts_with(U'0') &&
@@ -477,8 +480,8 @@ protected:
     std::vector<std::u32string> words;
     for (const auto& pair : match.numbers) {
       bool zero = pair.integer.size() == 2 && pair.integer[0] == U'0';
-      if (pair.integer.size() > 3) {
-        words.push_back(digits(pair.integer)); // A longer group of a foreign number
+      if (pair.integer.size() > 3 || (pair.integer.size() == 3 && pair.integer[0] == U'0')) {
+        words.push_back(digits(pair.integer)); // A longer group of a foreign number, or 062: zéro six deux
       } else {
         words.push_back(zero ? U"zéro " + std::u32string(kOnes[pair.integer[1] - U'0']) : cardinal(value(pair)));
       }
@@ -516,14 +519,22 @@ protected:
         return std::nullopt;
       }
     }
-    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it
+    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it;
+    // record : 9:08:57, with hundredths
     std::u32string_view tail = match.context.tail();
     auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
     bool race = std::ranges::any_of(words_of(match.context.head()), cue) || std::ranges::any_of(words_of(tail), cue);
-    if (match.separator == U':' && match.numbers.size() == 2 && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
+    if (match.separator == U':' && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
       const Number& seconds = match.numbers[1];
+      std::u32string hundredths = match.numbers.size() == 3 ? U" " + cardinal(value(match.numbers[2]), true) : U"";
       return read_prime(match.numbers[0], Prime::MINUTE, match) + U" " + cardinal(value(seconds), true) + U" " +
-             number_form(seconds, kPrimeUnits.at(Prime::SECOND));
+             number_form(seconds, kPrimeUnits.at(Prime::SECOND)) + hundredths;
+    }
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    if (match.numbers.size() == 3) {
+      Match duration = match;
+      duration.unit = U"h";
+      return read_primes(duration);
     }
     uint64_t hours = value(match.numbers[0]);
     std::u32string words = cardinal(hours, true) + (hours < 2 ? U" heure" : U" heures");
@@ -599,8 +610,9 @@ protected:
       }
       Number whole{.integer = number.integer, .grouped = number.grouped};
       const std::u32string& words = number.integer == U"1" ? currency.one : currency.many;
-      return gendered(whole, cues, feminine) + U" " + words.substr(0, words.size() - unit.size()) + U" " +
-             cardinal(cents) + unit;
+      // A round amount says no cents: 5,00 € -> cinq euros
+      return gendered(whole, cues, feminine) + U" " + words.substr(0, words.size() - unit.size()) +
+             (cents ? U" " + cardinal(cents) : U"") + unit;
     }
     const std::u32string& noun = number_form(number, currency);
     return gendered(number, cues, feminine) + U" " + (round_millions(number) ? of(noun) : noun);

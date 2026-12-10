@@ -61,6 +61,15 @@ bool is_year_value(uint64_t value, uint64_t from = 1000, uint64_t to = 2100);
 // with a word of a sport whose scores also rise (a prefix of rally_words: muro, canestri) makes any such range a score.
 bool is_score(const Match& range, const text::Keys& sport_words, const text::Keys& rally_words = {});
 
+// A model's code rather than a range: a capitalized name, then a first number of three or more digits which is not a
+// year, and a second number which is shorter, round, or a year (Boeing 737-800, ISO 3166-2, GB 18030-2005; but
+// Champions League 2020-2021, S. 155-178); not before a slash, which makes it a code (NKP 101-37/1).
+bool is_model_code(const Match& range);
+
+// The hyphen of a range of clock times, 8:00-16:30, whose numbers are the minutes of the first and the hours of the
+// second; a dotted one (8.00-16.30) too if separators has the dot. Both times fit a clock and have two-digit minutes.
+bool joins_clock_times(const Match& range, std::u32string_view separators = U":");
+
 // Whether a word of the text around a match starts with one of the stems.
 bool mentions(const text::Context& context, const text::Keys& stems);
 
@@ -118,6 +127,9 @@ std::vector<std::u32string_view> code_parts(std::u32string_view code);
 inline constexpr std::u32string_view kPrimes = U"'′’´";
 inline constexpr std::u32string_view kDoublePrimes = U"\"″”";
 
+// Currency signs written before an amount: $600, €5.
+inline constexpr std::u32string_view kCurrencySigns = U"$£€¥₹₽₩₺₪₫฿₴₦₱¢";
+
 // The quotation marks that may close a quotation right after an inch mark: 55"”.
 inline constexpr std::u32string_view kClosingQuotes = U"\"”»";
 
@@ -131,5 +143,9 @@ bool is_inch_mark(std::u32string_view text, size_t position);
 
 // Whether a double quotation is open before a position: its quotation marks counted, inch and seconds marks skipped.
 bool in_double_quotation(std::u32string_view text, size_t position);
+
+// Whether a number starting at a position is a temperature: a degree sign follows it, possibly after a space
+// (15 °C, 7℃).
+bool is_degrees_after(std::u32string_view text, size_t position);
 
 } // namespace verbalis::numbers

@@ -566,6 +566,8 @@ protected:
     return n ? cardinal(*n) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     if (set_score(match)) {
       return read_set_score(match);
@@ -801,13 +803,23 @@ protected:
   }
 
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
-    // 2016-2022 and 10-15 read "a"; formations and splits (4-3-3, 60-40) keep "-", but scores read "a": venceu 5-2
+    // 2016-2022, 10-15, 5-10, 1990-95, 1.5-2.5 and amounts (5-10%, €5-10) read "a"; formations and splits (4-3-3,
+    // 60-40) keep "-", but scores read "a": venceu 5-2
     if (is_score(match, kSportWords)) {
       return joiners().score;
     }
-    bool plain = from.fraction.empty() && to.fraction.empty() && !from.grouped && !to.grouped;
-    bool rising = from.integer.size() == to.integer.size() && value(to) > value(from);
-    return plain && rising && !cues_of(match).lettered ? joiners().range : U"-";
+    uint64_t a = value(from), b = value(to);
+    bool short_year = from.integer.size() == 4 && to.integer.size() == 2 && is_year_value(a) && b > a % 100;
+    bool rising =
+        from.integer.size() == to.integer.size() ? b > a : from.integer.size() < to.integer.size() || short_year;
+    // 1,5-2,5, 1.000-2.000: the hyphen joins the parts of decimals or grouped numbers, which only this one reads
+    std::u32string_view head = match.context.head(), tail = match.context.tail();
+    size_t start = head.size() - from.integer.size(), end = to.integer.size();
+    bool parts = (start > 1 && strings::contains(U".,", head[start - 1]) && unicode::isdigit(head[start - 2])) ||
+                 (end + 1 < tail.size() && strings::contains(U".,", tail[end]) && unicode::isdigit(tail[end + 1]));
+    bool code = to.integer.size() > 1 && to.integer[0] == U'0'; // Acórdão nº 9101-005.728
+    return (match.kind != Kind::RANGE || ((rising || parts) && !code)) && !cues_of(match).lettered ? joiners().range :
+                                                                                                     U"-";
   }
 
 private:

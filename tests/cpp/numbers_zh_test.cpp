@@ -23,6 +23,8 @@ REGISTER_TEST(numbers_zh_cardinal_test) {
   ASSERT_EQUALS(U"十亿零一万", numbers(U"1000010000"));
   ASSERT_EQUALS(U"一千亿零一千", numbers(U"100000001000"));
   ASSERT_EQUALS(U"零点五", numbers(U"0.5"));
+  ASSERT_EQUALS(U"零点五, 约零点二五米", numbers(U".5, 约.25米"));
+  ASSERT_EQUALS(U"一点五倍, 三乘四, 一千九百二十乘一千零八十, 零x一F", numbers(U"1.5x, 3x4, 1920x1080, 0x1F"));
   ASSERT_EQUALS(U"三点一四一五九二六五三五八九七九三二", numbers(U"3.14159265358979323846"));
   ASSERT_EQUALS(U"他有三个苹果。", numbers(U"他有3个苹果。"));
   ASSERT_EQUALS(U"二百五十万人", numbers(U"2,500,000人"));
@@ -44,6 +46,8 @@ REGISTER_TEST(numbers_zh_cardinal_test) {
 
   // More than 16 digits are left as they are.
   ASSERT_EQUALS(U"12345678901234567", numbers(U"12345678901234567"));
+  ASSERT_EQUALS(U"十一点零八秒, 十二点零五美元, 百分之十点零五, 八小时",
+                verbalize("zh", U"11.08 s，$12.05，10.05%，8h"));
 
   return true;
 }
@@ -88,6 +92,7 @@ REGISTER_TEST(numbers_zh_special_forms_test) {
   ASSERT_EQUALS(U"一三八零零一三八零零零", numbers(U"13800138000"));
   ASSERT_EQUALS(U"尾号一七零二", numbers(U"尾号1702"));
   ASSERT_EQUALS(U"一二七点零点零点一", numbers(U"127.0.0.1"));
+  ASSERT_EQUALS(U"v一点二点三", numbers(U"v1.2.3"));
   ASSERT_EQUALS(U"零零七", numbers(U"007"));
   ASSERT_EQUALS(U"八零后", numbers(U"80后"));
   ASSERT_EQUALS(U"CA一二三四", numbers(U"CA1234"));
@@ -99,6 +104,31 @@ REGISTER_TEST(numbers_zh_special_forms_test) {
   // A day and a month in parentheses
   ASSERT_EQUALS(U"昨日 (十月二十四日) 她", verbalize("zh", U"昨日（24/10）她"));
 
+  // A minus: the Unicode sign, before a currency sign, and in an equation
+  ASSERT_EQUALS(U"负五, 负五欧元, 五减八等于负三", verbalize("zh", U"−5, -€5, 5-8=-3"));
+
+  // A spaced range, and a unit or a currency after a range
+  ASSERT_EQUALS(U"十到十五, 一百到二百米, 五到十欧元", verbalize("zh", U"10 - 15，100-200 m，5-10 €"));
+  ASSERT_EQUALS(U"一减二等于负一", numbers(U"1 - 2 = -1")); // A minus, not a range
+  return true;
+}
+
+// One letter other than I, V, or X stays a letter: Class C; Mark II is a number
+REGISTER_TEST(numbers_zh_roman_letters_test) {
+  ASSERT_EQUALS(U"Class C, Mark 二", verbalize("zh", U"Class C, Mark II"));
+  return true;
+}
+
+// No number has two decimal points: 2.000.000 is grouped; an address keeps its digits
+REGISTER_TEST(numbers_zh_dotted_thousands_test) {
+  ASSERT_EQUALS(U"二百万", verbalize("zh", U"2.000.000"));
+  ASSERT_EQUALS(U"一二七点零点零点一", verbalize("zh", U"127.0.0.1"));
+  return true;
+}
+
+// A spaced dash between percentages is a range
+REGISTER_TEST(numbers_zh_percent_range_test) {
+  ASSERT_EQUALS(U"百分之五十到百分之七十", verbalize("zh", U"50% - 70%"));
   return true;
 }
 

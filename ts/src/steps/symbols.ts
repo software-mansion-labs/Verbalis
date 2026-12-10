@@ -3,7 +3,7 @@ import type { Document } from "../text/document.ts";
 import type { Reading, Readings } from "../text/readings.ts";
 import { join, keysAt, type Keys } from "../text/scan.ts";
 import { contains, size } from "../text/strings.ts";
-import { isSpace } from "../text/unicode.ts";
+import { isCjk, isLatin, isSpace } from "../text/unicode.ts";
 
 // The words of a symbol before numbers are read: those of its first reading whose condition holds, if that one has a
 // condition. After: those of its first reading without one.
@@ -65,13 +65,21 @@ export class SymbolReader {
       // 2. The words, separated from the text around by single spaces (none before punctuation but an opening
       // parenthesis: "Z+ (abo" -> "Z plus (abo").
       // A run right after another one already has its space: "™ &" -> "trademark and"
-      const left = start > 0 && !isSpace(text[start - 1]);
+      // A word of a script written without spaces stays unspaced: 気温は+3℃ -> 気温はプラス三度; an unsaid symbol
+      // leaves no space before punctuation: kr 249,-. -> kr 249.
+      const said = join(words);
+      const spaceless = said !== "" && isCjk([...said][0]);
+      // (a word of such a script is spaced only from a Latin letter: com アットマーク mobile)
+      const left = start > 0 && !isSpace(text[start - 1]) && (!spaceless || isLatin(text[start - 1]));
       let replacement: string;
-      if (words.length === 0) {
-        replacement = left && end < text.length ? " " : "";
+      if (said === "") {
+        replacement = left && end < text.length && !contains(PUNCTUATION, text[end]) ? " " : "";
       } else {
-        const right = end < text.length && (!contains(PUNCTUATION, text[end]) || text[end] === "(");
-        replacement = (left ? " " : "") + join(words) + (right ? " " : "");
+        const right =
+          end < text.length &&
+          (!contains(PUNCTUATION, text[end]) || text[end] === "(") &&
+          (!spaceless || isLatin(text[end]));
+        replacement = (left ? " " : "") + said + (right ? " " : "");
       }
       document.replace({ begin: start, end }, replacement);
       start = end;

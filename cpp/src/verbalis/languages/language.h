@@ -33,6 +33,8 @@ public:
     const Characters* characters = nullptr; // Its character classes, if not the default ones
     const Terms* terms = nullptr;           // Its abbreviations and web words, if any
     const Readings* symbols = nullptr;      // Its symbol words, if any
+    const text::Keys* units = nullptr;      // The units its numbers step reads, which terms leave to it
+    const std::unordered_map<std::u32string, std::u32string>* per = nullptr; // And its per-units
   };
 
   virtual ~Language() = default;
@@ -89,6 +91,10 @@ protected:
   // The country code of an international phone number (the 48 of +48 600 123 456), as code digits by default
   virtual std::u32string read_country_code(std::u32string_view digits) const { return read_code_digits(digits); }
 
+  // The words of a month before its year (May of May 2020; maio de), for numbers::YearMonthPattern; none by default,
+  // which leaves 2020-05 to the other patterns
+  virtual std::u32string month_before_year(uint64_t /*month*/) const { return {}; }
+
   // Readings of whole matches; by default their numbers one by one
   virtual std::optional<std::u32string> read_date(const Match& match) const;
 
@@ -102,10 +108,9 @@ protected:
   // A time or a length written with prime marks (2h11'13", 1'27"23, 5'9"; see numbers::PrimePattern): its prime_words
   // joined by spaces
   virtual std::optional<std::u32string> read_primes(const Match& match) const;
-  // One number of a prime match with its unit (27 SECOND), as the number alone by default
-  virtual std::u32string read_prime(const Number& number, Prime /*unit*/, const Match& match) const {
-    return read_number(number, match);
-  }
+  // One number of a prime match with its unit (27 SECOND); by default as read_unit reads it written with the unit's
+  // symbol (27 s), if the language has it, else the number alone
+  virtual std::u32string read_prime(const Number& number, Prime unit, const Match& match) const;
   // The fraction of the seconds of a prime match (the 23 of 1'27"23), none by default
   virtual std::optional<std::u32string> read_prime_fraction(std::u32string_view /*digits*/,
                                                             const Match& /*match*/) const {
@@ -115,6 +120,8 @@ protected:
   // default
   virtual std::optional<std::u32string> read_coordinate(const Match& /*match*/) const { return std::nullopt; }
   virtual std::optional<std::u32string> read_ordinal(const Match& match) const;
+  // A range of ordinals (1.-3.; see numbers::OrdinalRangePattern): each by read_ordinal, with the range joiner between
+  virtual std::optional<std::u32string> read_ordinal_range(const Match& match) const;
   virtual std::optional<std::u32string> read_decade(const Match& match) const;
   virtual std::optional<std::u32string> read_compound(const Match& match) const;
   // A Roman numeral; left as written by default, since most need a language's cues (see roman_role)
@@ -138,6 +145,8 @@ private:
   using Amount = std::optional<std::u32string> (PatternLanguage::*)(const Number&, const Match&) const;
 
   std::optional<std::u32string> read_match(const Match& match) const;
+  // Whether a date or a time written as a decimal counts an amount, so it is the decimal: $12.05, 10.05%, 11.08 s
+  bool counts_amount(const Match& match) const;
 
   // Shared readings
   std::u32string read_each(const Match& match, std::u32string_view separator = U" ") const; // Its numbers one by one
@@ -154,6 +163,9 @@ private:
   std::vector<Entry> patterns_; // In priority order: by kind, then the language's own before the generic ones
   Joiners joiners_;
   std::unordered_map<std::u32string, std::u32string> per_; // Notation::per
+  std::u32string decimals_;                                // Notation::decimal_separators
+  text::Keys currencies_;                                  // Notation::currencies
+  text::Keys amounts_; // What may follow an amount: Notation::currencies and units, and %
 };
 
 } // namespace verbalis::languages

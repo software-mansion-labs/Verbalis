@@ -19,11 +19,22 @@ REGISTER_TEST(terms_address_test) {
 
   // Not addresses: a file name, a number, an abbreviation
   ASSERT_EQUALS(U"file dot txt, 3.5 and U.S.", verbalize("en-us", U"file.txt, 3.5 and U.S.", only(&Options::terms)));
+  // "No." before a number, also glued to it, is the language's word for number
+  ASSERT_EQUALS(U"Nummer 5, Nummer 1, No. Ja", verbalize("de", U"No.5, No. 1, No. Ja", only(&Options::terms)));
+  // "vs." between names; Finnish vs. before a lowercase word is virkaa tekevä, left as written
+  ASSERT_EQUALS(U"A contre B", verbalize("fr", U"A vs. B", only(&Options::terms)));
+  ASSERT_EQUALS(U"A versus B, Rauman vs. kaupunginjohtaja",
+                verbalize("fi", U"A vs. B, Rauman vs. kaupunginjohtaja", only(&Options::terms)));
 
   return true;
 }
 
 REGISTER_TEST(terms_abbreviation_test) {
+  // A unit after a number or a slash is the numbers step's, unless a reading for its context claims it
+  ASSERT_EQUALS(U"tien euro per vierkante meter", verbalize("nl", U"10 €/m²"));
+  ASSERT_EQUALS(U"un metru pătrat", verbalize("ro", U"1 m²"));
+  ASSERT_EQUALS(U"tolv kroner per styk.", verbalize("da", U"12 kr./stk."));
+  ASSERT_EQUALS(U"four hundred eight West Alexander Avenue", verbalize("en-us", U"408 W Alexander Avenue"));
 
   // Readings by context: before a number, before a name
   ASSERT_EQUALS(U"See page 12 and chapter 3, not p. a.",

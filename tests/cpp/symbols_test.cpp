@@ -25,6 +25,9 @@ REGISTER_TEST(symbols_conditions_test) {
 
   // German "§" after a word which takes its plural
   ASSERT_EQUALS(U"im Paragrafen 5 und Paragraf 6", verbalize("de", U"im § 5 und § 6", only(&Options::symbols)));
+  // "§§" is the plural, and a glued "§" reads as one apart
+  ASSERT_EQUALS(U"sections five to seven", verbalize("en-us", U"§§ 5-7"));
+  ASSERT_EQUALS(U"párrafo cinco", verbalize("es", U"§5"));
 
   // Conditions look at the text before numbers are read: a digit is not a name, a number word is not one either
   ASSERT_EQUALS(U"el cincuenta por ciento más uno, LAB cuatro plus", verbalize("es", U"el 50%+1, LAB4+"));

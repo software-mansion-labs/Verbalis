@@ -144,6 +144,8 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"℃", {U"degree Celsius", U"degrees Celsius"}},
   {U"℉", {U"degree Fahrenheit", U"degrees Fahrenheit"}},
   {U"hr", {U"hour", U"hours"}},
+  {U"h", {U"hour", U"hours"}},
+  {U"s", {U"second", U"seconds"}},
   {U"min", {U"minute", U"minutes"}},
   {U"mins", {U"minute", U"minutes"}},
   {U"sq ft", {U"square foot", U"square feet"}},
@@ -279,7 +281,8 @@ inline const RomanCues kRomanCues = {
 // --- Notation: how numbers are written ---
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .time_suffixes = kTimeSuffixes,
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
+  .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -315,6 +318,7 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
   {U"°", {U"degrees"}},  {U"#", {U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
   {U"×", {U"times"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},

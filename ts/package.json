@@ -1,6 +1,6 @@
 {
   "name": "verbalis",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Rewrites text the way it is read aloud: numbers, dates, symbols, abbreviations, and web addresses as words.",
   "license": "MIT",
   "author": "Software Mansion",
@@ -27,6 +27,18 @@
       "types": "./dist/core.d.ts",
       "default": "./dist/core.js"
     },
+    "./ar": {
+      "types": "./dist/ar.d.ts",
+      "default": "./dist/ar.js"
+    },
+    "./cs": {
+      "types": "./dist/cs.d.ts",
+      "default": "./dist/cs.js"
+    },
+    "./da": {
+      "types": "./dist/da.d.ts",
+      "default": "./dist/da.js"
+    },
     "./de": {
       "types": "./dist/de.d.ts",
       "default": "./dist/de.js"
@@ -39,6 +51,10 @@
       "types": "./dist/es.d.ts",
       "default": "./dist/es.js"
     },
+    "./fi": {
+      "types": "./dist/fi.d.ts",
+      "default": "./dist/fi.js"
+    },
     "./fr": {
       "types": "./dist/fr.d.ts",
       "default": "./dist/fr.js"
@@ -47,9 +63,29 @@
       "types": "./dist/hi.d.ts",
       "default": "./dist/hi.js"
     },
+    "./id": {
+      "types": "./dist/id.d.ts",
+      "default": "./dist/id.js"
+    },
+    "./is": {
+      "types": "./dist/is.d.ts",
+      "default": "./dist/is.js"
+    },
     "./it": {
       "types": "./dist/it.d.ts",
       "default": "./dist/it.js"
+    },
+    "./ja": {
+      "types": "./dist/ja.d.ts",
+      "default": "./dist/ja.js"
+    },
+    "./nb": {
+      "types": "./dist/nb.d.ts",
+      "default": "./dist/nb.js"
+    },
+    "./nl": {
+      "types": "./dist/nl.d.ts",
+      "default": "./dist/nl.js"
     },
     "./pl": {
       "types": "./dist/pl.d.ts",
@@ -58,6 +94,22 @@
     "./pt": {
       "types": "./dist/pt.d.ts",
       "default": "./dist/pt.js"
+    },
+    "./ro": {
+      "types": "./dist/ro.d.ts",
+      "default": "./dist/ro.js"
+    },
+    "./sv": {
+      "types": "./dist/sv.d.ts",
+      "default": "./dist/sv.js"
+    },
+    "./tr": {
+      "types": "./dist/tr.d.ts",
+      "default": "./dist/tr.js"
+    },
+    "./sk": {
+      "types": "./dist/sk.d.ts",
+      "default": "./dist/sk.js"
     },
     "./zh": {
       "types": "./dist/zh.d.ts",

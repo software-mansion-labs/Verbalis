@@ -3,7 +3,7 @@
  * shared steps of the languages' readings: values of digits, digit-by-digit decisions, and the parts of codes.
  */
 import { stripped, wordsOf, type Context } from "../text/context.ts";
-import { digitsEnd, isDigitAfter, type Keys } from "../text/scan.ts";
+import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, skipSpace, type Keys } from "../text/scan.ts";
 import { contains, str, textOf, toLower, type Text } from "../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper } from "../text/unicode.ts";
 import type { Fractions, RomanCues } from "./formats.ts";
@@ -29,16 +29,21 @@ export function numbersAt(text: Text, position: number, group: string, decimal: 
   // Integer parts: 1-3 digits followed by whole groups (1 000 000), then a plain run of digits
   const integers: Numeral[] = [];
   if (run <= 3) {
-    // Every group after the same separator: 1.000.000, but the 1.234 of 1.234,56
+    // Every group after the same separator: 1.000.000, but the 1.234 of 1.234,56; after a decimal mark, at least two
+    // groups, as no number has two decimal marks: 2.000.000 where 1.5 is a decimal
     let end = position + run;
     const separator = text[end];
+    const grouping = contains(group, separator);
     while (
       end + 3 < text.length &&
       text[end] === separator &&
-      contains(group, separator) &&
+      (grouping || contains(decimal, separator)) &&
       digitsEnd(text, end + 1) >= end + 4
     ) {
       end += 4;
+    }
+    if (!grouping && end - position - run < 8) {
+      end = position + run;
     }
     // Indian groups: pairs before the last three digits (3,94,227, 12,34,56,789)
     if (end === position + run && run <= 2) {
@@ -162,6 +167,82 @@ export function isScore(range: Match, sportWords: Keys, rallyWords: Keys = []): 
     return true;
   }
   return (value(to) <= value(from) || elided) && mentions(range.context, sportWords);
+}
+
+// The hyphen of a range of clock times, 8:00-16:30, whose numbers are the minutes of the first and the hours of the
+// second; a dotted one (8.00-16.30) too if separators has the dot. Both times fit a clock and have two-digit minutes.
+export function joinsClockTimes(range: Match, separators = ":"): boolean {
+  if (range.kind !== Kind.RANGE || range.numbers.length !== 2 || range.text !== "-") {
+    return false;
+  }
+  const from = range.numbers[0];
+  const to = range.numbers[1];
+  const head = range.context.head();
+  const tail = range.context.tail();
+  // The first time's hours, before its separator and the minutes beside the hyphen
+  const mark = head.length - Math.min(head.length, from.integer.length + 1);
+  let hours = mark;
+  while (hours > 0 && isDigit(head[hours - 1])) {
+    hours--;
+  }
+  // The second time's minutes, after its hours beside the hyphen
+  const minutes = to.integer.length + 1;
+  if (
+    from.integer.length !== 2 ||
+    str(head, head.length - from.integer.length) !== from.integer ||
+    mark === hours ||
+    mark - hours > 2 ||
+    !isClearBefore(head, hours, ".,:") ||
+    !contains(separators, head[mark]) ||
+    to.integer.length > 2 ||
+    minutes >= tail.length ||
+    tail[minutes - 1] !== head[mark] ||
+    digitsEnd(tail, minutes) !== minutes + 2 ||
+    !isClearAfter(tail, minutes + 2) ||
+    isDigitAfter(tail, minutes + 2, ".,:")
+  ) {
+    return false;
+  }
+  const clock = (h: string, m: string) => (parseValue(h) ?? 99n) <= 24n && (parseValue(m) ?? 99n) <= 59n;
+  return clock(str(head, hours, mark), from.integer) && clock(to.integer, str(tail, minutes, minutes + 2));
+}
+
+/**
+ * A model's code rather than a range: a capitalized name, then a first number of three or more digits which is not a
+ * year, and a second number which is shorter, round, or a year (Boeing 737-800, ISO 3166-2, GB 18030-2005; but
+ * Champions League 2020-2021, S. 155-178); not before a slash, which makes it a code (NKP 101-37/1).
+ */
+export function isModelCode(range: Match): boolean {
+  if (range.kind !== Kind.RANGE || range.numbers.length !== 2) {
+    return false;
+  }
+  // A model's second number is shorter, round, or a year: 3166-2, 747-400, 18030-2005; pages rise by a few (S. 155-178)
+  const [from, to] = range.numbers;
+  const coded =
+    to.integer.length < from.integer.length ||
+    value(to) % 100n === 0n ||
+    (to.integer.length === 4 && isYearValue(value(to)));
+  if (from.integer.length < 3 || !coded || from.fraction !== "" || isYearValue(value(from))) {
+    return false;
+  }
+  // The name before the first number (a range's span may start at its hyphen or at its first number)
+  let head = range.context.head();
+  let size = head.length;
+  while (size > 0 && isDigit(head[size - 1])) {
+    size--;
+  }
+  head = head.slice(0, size);
+  if (head.length < 3 || head[head.length - 1] !== " ") {
+    return false;
+  }
+  let start = head.length - 1;
+  while (start > 0 && isAlpha(head[start - 1])) {
+    start--;
+  }
+  const name = head.length - 1 - start;
+  const word = start === 0 || isSpace(head[start - 1]);
+  const tail = range.context.tail();
+  return word && name >= 2 && isUpper(head[start]) && tail[digitsEnd(tail, 0)] !== "/";
 }
 
 // Whether a word of the text around a match starts with one of the stems.
@@ -395,6 +476,9 @@ export const PRIMES = "'′’´";
 export const DOUBLE_PRIMES = '"″”';
 
 /** The quotation marks that may close a quotation right after an inch mark: 55"”. */
+// Currency signs written before an amount: $600, €5.
+export const CURRENCY_SIGNS = "$£€¥₹₽₩₺₪₫฿₴₦₱¢";
+
 export const CLOSING_QUOTES = '"”»';
 
 /** The length of a mark of seconds or inches at a position: 1 (", ″, ”), 2 ('', ’’), or 0 if none stands there. */
@@ -511,4 +595,14 @@ export function isInchMark(text: Text, position: number): boolean {
 export function inDoubleQuotation(text: Text, position: number): boolean {
   const [quotes] = scanQuotes(text, position);
   return quotes.curly > 0 || quotes.straight;
+}
+
+/** Whether a number starting at a position is a temperature: a degree sign follows it, possibly after a space (15 °C, 7℃). */
+export function isDegreesAfter(text: Text, position: number): boolean {
+  let end = digitsEnd(text, position);
+  if (end === position) {
+    return false;
+  }
+  end = skipSpace(text, isDigitAfter(text, end, ".,") ? digitsEnd(text, end + 1) : end);
+  return end < text.length && (text[end] === "°" || text[end] === "℃");
 }

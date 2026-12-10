@@ -210,6 +210,7 @@ class Hindi final : public PatternLanguage {
 public:
   Hindi() : PatternLanguage({.characters = &kCharacters, .terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
@@ -275,6 +276,8 @@ protected:
     }
     return join(words);
   }
+
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 06-05: a day and a month only with a leading zero; 10-15 is a range
@@ -488,10 +491,12 @@ protected:
       return read_number(match.numbers[0], match) + (match.suffix.empty() ? U"" : U" प्रतिशत") + U" से अधिक";
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
+    // or a temperature follows (Moscow -15 °C)
     std::u32string_view head = match.context.head();
     std::u32string before = match.context.before();
     if (match.kind == Kind::SIGN && head.size() >= 2 && head.back() == U' ' &&
-        unicode::isalpha(head[head.size() - 2]) && !kCountCues.contains(before) && !kSignCues.contains(before)) {
+        unicode::isalpha(head[head.size() - 2]) && !kCountCues.contains(before) && !kSignCues.contains(before) &&
+        !is_degrees_after(match.context.tail(), 0)) {
       return std::nullopt;
     }
     return PatternLanguage::read_joiner(match);

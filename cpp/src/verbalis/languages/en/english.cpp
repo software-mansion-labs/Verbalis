@@ -523,24 +523,6 @@ public:
   }
 };
 
-// 1-2=5, 1- 2 = 5: the minus of an equation
-class EquationMinusPattern : public Pattern {
-public:
-  EquationMinusPattern() : Pattern(Kind::DIFFERENCE) {}
-
-  std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    if (position == 0 || text[position] != U'-' || !unicode::isdigit(text[position - 1])) {
-      return std::nullopt;
-    }
-    size_t number = skip_space(text, position + 1);
-    size_t end = digits_end(text, number);
-    if (end == number || skip_space(text, end) >= text.size() || text[skip_space(text, end)] != U'=') {
-      return std::nullopt;
-    }
-    return Match{.kind = Kind::DIFFERENCE, .span = {position, number}, .separator = U'-'};
-  }
-};
-
 // A straight double quote as a unit: 27" monitor
 constexpr std::u32string_view kInchMark = U"\"";
 
@@ -690,7 +672,6 @@ public:
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
-    add_pattern(std::make_unique<EquationMinusPattern>());
     add_pattern(std::make_unique<MarkedRangePattern>());
     add_pattern(std::make_unique<ProductPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
@@ -761,6 +742,8 @@ protected:
     return text.size() <= 2 ? cardinal(*n) : pairs(*n);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 2Q22: the second quarter of twenty-two; 1H23: the first half of twenty-three
     if (match.separator == U'Q' || match.separator == U'H') {
@@ -796,6 +779,16 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
+    // 500-1000 km, 100-1000 dollars: a range of amounts, not a phone number
+    std::u32string next = match.context.after(), lower = strings::to_lower(next);
+    auto names = [&](const auto& table) {
+      return std::ranges::any_of(table, [&](const auto& entry) {
+        return entry.first == next || entry.second.one == lower || entry.second.many == lower;
+      });
+    };
+    if (match.numbers.size() == 2 && strings::contains(match.text, U'-') && (names(kCurrencies) || names(kUnits))) {
+      return std::nullopt;
+    }
     // 1-555-...: the leading one joins the area code
     std::vector<std::u32string> groups;
     for (const auto& number : match.numbers) {
@@ -814,11 +807,17 @@ protected:
   }
 
   std::optional<std::u32string> read_fraction(const Match& match) const override {
+    // 2019/20: a season, not a fraction; twenty nineteen to twenty twenty
+    auto [a, b] = fraction_of(match);
+    if (const auto& n = match.numbers; n.size() == 2 && n[0].integer.size() == 4 && n[1].integer.size() == 2 &&
+                                       is_year_value(a) && b == (a + 1) % 100) {
+      return read_number(n[0], match) + joiners().range +
+             read_number(Number{.integer = to_digits(a - a % 100 + b + (b == 0 ? 100 : 0))}, match);
+    }
     if (auto words = named_fraction(kFractions, match)) {
       return words;
     }
     // one fifth, two thirds, three quarters, one hundredth
-    auto [a, b] = fraction_of(match);
     bool suffixed = !match.suffix.empty(); // 1/4th
     bool alone = cues_of(match).alone;     // 22/3 alone: also an improper fraction
     if (b == 1 && a > 1 && !alone && !suffixed && match.unit.empty() &&
@@ -947,8 +946,9 @@ protected:
   std::optional<std::u32string> read_roman(const Match& match) const override {
     // Henry the Eighth, the twenty-first century, Chapter four
     uint64_t n = value(match.numbers[0]);
-    // IV as the whole text: a number (but I alone is the pronoun)
-    if (match.context.head().empty() && match.context.tail().empty() && match.text.size() > 1) {
+    // IV, MMXXIV as the whole text: a number (but I alone is the pronoun, and MIX, CD, MD are words or letters)
+    if (match.context.head().empty() && match.context.tail().empty() && match.text.size() > 1 &&
+        (match.text.size() >= 4 || match.text.find_first_not_of(U"IVX") == std::u32string_view::npos)) {
       return cardinal(n);
     }
     // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number
@@ -1043,7 +1043,10 @@ protected:
   std::optional<std::u32string> read_joiner(const Match& match) const override {
     // A marked range has no numbers: 2pm-5pm; a product: 2*8
     if (match.kind == Kind::RANGE && match.numbers.empty()) {
-      return joiners().range;
+      // 5% - 3% = 2%, 5% - 3% - 1% = 1%: a minus in an equation
+      std::u32string_view tail = match.context.tail();
+      size_t rest = tail.find_first_not_of(U"0123456789.,%- ");
+      return rest != std::u32string_view::npos && tail[rest] == U'=' ? U" " + joiners().minus + U" " : joiners().range;
     }
     if (match.kind == Kind::DIMENSION && match.separator == U'*') {
       return U" times ";

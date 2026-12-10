@@ -9,7 +9,7 @@ export const CHARACTERS: Characters = [
   { characters: "、，", canonical: ", " }, { characters: "。．", canonical: ". " }, { characters: "！", canonical: "! " },
   { characters: "：", canonical: ": " }, { characters: "；", canonical: "; " }, { characters: "？", canonical: "? " },
   { characters: "«《「【", canonical: " “" }, { characters: "»》」】", canonical: "” " },
-  { characters: "（", canonical: " (" }, { characters: "）", canonical: ") " },
+  { characters: "（", canonical: " (" }, { characters: "）", canonical: ") " }, { characters: "−", canonical: "-" },
 ];
 
 export const DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"] as const;
@@ -140,14 +140,14 @@ export const UNITS: readonly Unit[] = [
   unit("mg/m3", "毫克每立方米"),
   unit("km", "公里"), unit("cm", "厘米"), unit("CM", "厘米"), unit("mm", "毫米"), unit("nm", "纳米"), unit("μm", "微米"), unit("m", "米"),
   unit("ml", "毫升"), unit("mL", "毫升"), unit("L", "升"),
-  unit("ms", "毫秒"), unit("min", "分钟"),
+  unit("ms", "毫秒"), unit("min", "分钟"), unit("s", "秒"), unit("h", "小时"),
   unit("℃", "摄氏度", "", false), unit("°C", "摄氏度", "", false), unit("℉", "华氏度", "", false),
   unit("°F", "华氏度", "", false), unit("°", "度", "", false),
   unit("kWh", "千瓦时"), unit("kW", "千瓦"), unit("W", "瓦"), unit("mAh", "毫安时"), unit("V", "伏"),
   unit("GPa", "吉帕"), unit("MPa", "兆帕"), unit("kPa", "千帕"), unit("hPa", "百帕"),
   unit("kHz", "千赫"), unit("MHz", "兆赫"), unit("GHz", "吉赫"), unit("Hz", "赫兹"), unit("dB", "分贝"),
   unit("MB", "兆字节"), unit("TB", "太字节"), unit("MB/s", "兆字节每秒"),
-  unit("%", "", "百分之", false), unit("％", "", "百分之", false),
+  unit("%", "", "百分之", false), unit("％", "", "百分之", false), unit("x", "倍"),
 ];
 
 // Operators between numbers, longest first: "1+2" -> "一加二". A minus counts only beside an equals sign.
@@ -158,7 +158,7 @@ export interface Operator {
 export const OPERATORS: readonly Operator[] = [
   { symbol: "<=", word: "小于等于" }, { symbol: ">=", word: "大于等于" }, { symbol: "≤", word: "小于等于" },
   { symbol: "≥", word: "大于等于" }, { symbol: "≠", word: "不等于" }, { symbol: "≈", word: "约等于" }, { symbol: "+", word: "加" },
-  { symbol: "=", word: "等于" }, { symbol: "×", word: "乘" }, { symbol: "÷", word: "除以" },
+  { symbol: "=", word: "等于" }, { symbol: "×", word: "乘" }, { symbol: "x", word: "乘" }, { symbol: "÷", word: "除以" },
   { symbol: "<", word: "小于" }, { symbol: ">", word: "大于" }, { symbol: "-", word: "减" },
 ];
 

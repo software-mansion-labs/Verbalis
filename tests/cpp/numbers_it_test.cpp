@@ -81,4 +81,10 @@ REGISTER_TEST(numbers_it_test) {
   return true;
 }
 
+// A range of percentages keeps a dash, not a minus
+REGISTER_TEST(numbers_it_percent_range_test) {
+  ASSERT_EQUALS(U"cinquanta per cento - settanta per cento", verbalize("it", U"50%-70%"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -9,8 +9,9 @@ import {
   RomanPattern,
   SecondsPattern,
   PrimePattern,
+  OrdinalRangePattern,
 } from "../../numbers/patterns.ts";
-import { keysOf, primeFormat } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Kind, match as matchOf, numeral, type Match, type Numeral } from "../../numbers/match.ts";
 import {
   codeValue,
@@ -352,7 +353,7 @@ function cuesOf(match: Match): Cues {
       for (const word of wordsOf(context.tail())) {
         if (capitalized(str(word))) {
           let end = word.length;
-          while (end > 0 && contains(".,;:!?", word[end - 1])) {
+          while (end > 0 && contains(".,;:!?)]", word[end - 1])) {
             end--;
           }
           noun = str(word, 0, end);
@@ -442,35 +443,6 @@ class BareDatePattern extends Pattern {
       return undefined;
     }
     return matchOf({ kind: Kind.DATE, span: { begin: 0, end }, numbers: [day, month], separator: "." });
-  }
-}
-
-// 2003-03: a year and its month; not a range of years, whose end is later (2003-04)
-class YearMonthPattern extends Pattern {
-  constructor() {
-    super(Kind.DATE);
-  }
-
-  match(text: Text, position: number): Match | undefined {
-    const hyphen = digitsEnd(text, position);
-    if (
-      !isClearBefore(text, position, ".,-/") ||
-      hyphen !== position + 4 ||
-      hyphen >= text.length ||
-      text[hyphen] !== "-"
-    ) {
-      return undefined;
-    }
-    const end = digitsEnd(text, hyphen + 1);
-    if (end !== hyphen + 3 || !isClearAfter(text, end) || isDigitAfter(text, end, ".-/")) {
-      return undefined;
-    }
-    const year = digitsAt(text, position);
-    const month = digitsAt(text, hyphen + 1);
-    if (value(month) < 1n || value(month) > 12n || value(month) > value(year) % 100n) {
-      return undefined;
-    }
-    return matchOf({ kind: Kind.DATE, span: { begin: position, end }, numbers: [year, month], separator: "-" });
   }
 }
 
@@ -586,14 +558,15 @@ class German extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT));
     this.addPattern(new BareDatePattern());
-    this.addPattern(new YearMonthPattern());
     this.addPattern(new AreaCodePattern());
     this.addPattern(new CoordinatePattern());
     this.addPattern(new SecondsPattern(SECONDS_SUFFIXES, true));
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
     this.addPattern(new UnitAfterPattern(new ScalePattern(NOTATION)));
     this.addPattern(new UnitAfterPattern(new FractionPattern()));
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern(true));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
@@ -635,11 +608,11 @@ class German extends PatternLanguage {
     return n !== undefined ? year(n) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
-    // 2003-03: März zweitausenddrei
-    if (match.separator === "-" && match.numbers.length === 2) {
-      return `${MONTHS[Number(value(match.numbers[1])) - 1]} ${year(value(match.numbers[0]))}`;
-    }
     // "am 12. 3." and "(16. 12.)" are dates, "Platz 1. 2 Tore" is not
     const head = match.context.head();
     if (match.text.includes(" ") && !DATE_CUES.has(match.context.before()) && head[head.length - 1] !== "(") {
@@ -738,7 +711,15 @@ class German extends PatternLanguage {
     const month = (MONTHS as readonly string[]).includes(words.length === 0 ? "" : str(stripped(words[0])));
     // 100. Geburtstag, 2.: a text doesn't open with a sentence of a bare number
     const start = match.context.head().length === 0;
-    const sentence = capitalized(next) && !month && !INFLECTING.has(match.context.before()) && !start;
+    // 1. FC Köln: an ordinal before an abbreviation; but a year or an amount before one ends a sentence, as in Czech:
+    // 2024. USA, 500. EU
+    const letters = words.length === 0 ? [] : stripped(words[0]);
+    const acronym = value(match.numbers[0]) >= 100n && letters.length >= 2 && letters.every((c) => isUpper(c));
+    // (11. Minute), [1. Platz]: an opening bracket starts a phrase as the text does, unless an article follows: (1. Die Regel)
+    const head = match.context.head();
+    const bracket = head.length > 0 && contains("([", head[head.length - 1]) && !INFLECTING.has(toLower(str(letters)));
+    const sentence =
+      (capitalized(next) && !month && !INFLECTING.has(match.context.before()) && !start && !bracket) || acronym;
     // Before a comma or the end: only right after an article (in der 79., am 3.), not "Platz 23.," or "von 1983."
     const first = next === "" ? "" : String.fromCodePoint(next.codePointAt(0) as number);
     if (next === "" || contains(PUNCTUATION, first)) {

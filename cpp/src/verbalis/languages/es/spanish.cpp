@@ -609,6 +609,8 @@ protected:
     return n ? cardinal(*n) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     // A law: Ley dos de dos mil dieciocho
     if (match.separator == 0) {
@@ -650,8 +652,9 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 600 123 456 is a count, unless a word says it is a phone number
-    if (match.kind == Kind::PHONE && match.separator == U' ' && !kPhoneWords.contains(match.context.before())) {
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    if (match.kind == Kind::PHONE && match.separator == U' ' && !match.text.starts_with(U'0') &&
+        !kPhoneWords.contains(match.context.before())) {
       return std::nullopt;
     }
     // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number
@@ -675,6 +678,12 @@ protected:
   std::optional<std::u32string> read_fraction(const Match& match) const override {
     // un quinto, dos tercios; 24/7, but nº 12/45 is a number
     auto [a, b] = fraction_of(match);
+    // 2019/20: a season, not a fraction; dos mil diecinueve a dos mil veinte
+    if (const auto& n = match.numbers; n.size() == 2 && n[0].integer.size() == 4 && n[1].integer.size() == 2 &&
+                                       is_year_value(a) && b == (a + 1) % 100) {
+      return read_number(n[0], match) + joiners().score +
+             read_number(Number{.integer = to_digits(a - a % 100 + b + (b == 0 ? 100 : 0))}, match);
+    }
     if (a == 24 && b == 7) {
       return U"veinticuatro siete";
     }
@@ -812,8 +821,9 @@ protected:
 
   std::optional<std::u32string> read_roman(const Match& match) const override {
     uint64_t n = value(match.numbers[0]);
-    // V, cmxcix as the whole text: an ordinal
-    if (match.context.head().empty() && match.context.tail().empty()) {
+    // V, cmxcix as the whole text: an ordinal (but MIX, CD, MD are words or letters)
+    if (match.context.head().empty() && match.context.tail().empty() &&
+        (match.text.size() >= 4 || match.text.find_first_not_of(U"IVXivx") == std::u32string_view::npos)) {
       return ordinal(n, false);
     }
     std::u32string previous = match.context.before();
@@ -994,11 +1004,24 @@ protected:
     return number_with(number, one) + U" " + (is_one(number) ? unit.one : unit.many);
   }
 
-  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero); a code keeps its hyphen: 14-2b, 0810-666,
-  // 4,5-5,5, 18:30-20:30, 6-4/6-3
+  // A range or a score is "a": 1936-1939, 10-17 años, ganó 2-0 (dos a cero), 8:00-16:30; a code keeps its hyphen:
+  // 14-2b, 0810-666, 4,5-5,5, 6-4/6-3
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
+    if (joins_clock_times(match) && !mentions(match.context, kSportWords)) {
+      return joiners().score;
+    }
     std::u32string_view head = match.context.head(), tail = match.context.tail();
-    size_t start = head.size() - from.integer.size(), end = to.integer.size();
+    // 50%-70% (numbers::PercentRangePattern): cincuenta por ciento a setenta por ciento
+    if (head.ends_with(U'%')) {
+      return joiners().score;
+    }
+    // 2005-06, 1999-00 (numbers::SeasonPattern): the full year, which reads after the joiner
+    if (head.ends_with(from.integer) && to.integer.size() == 4 && !tail.starts_with(to.integer)) {
+      return joiners().score;
+    }
+    // From read_amount (€100-150) the span covers both numbers, so the text around isn't theirs to check
+    bool around = head.ends_with(from.integer) && tail.starts_with(to.integer);
+    size_t start = around ? head.size() - from.integer.size() : head.size(), end = around ? to.integer.size() : 0;
     // 1.000-2.000: the hyphen sees only the groups beside it (000 and 2); take in the whole grouped numbers
     bool grouped = false;
     while (start > 1 && head[start - 1] == U'.' && unicode::isdigit(head[start - 2])) {

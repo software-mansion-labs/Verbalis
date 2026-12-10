@@ -1,7 +1,8 @@
 # Verbalis
 
 Verbalis rewrites text the way it is read aloud: numbers, dates, times, money, units, symbols, abbreviations, and web
-addresses become words, in de, en, es, fr, hi, it, pl, pt, and zh. It's the front end a TTS model needs, as a small
+addresses become words, in ar, cs, da, de, en, es, fi, fr, hi, id, is, it, ja, nb, nl, pl, pt, ro, sk, sv, tr, and
+zh. It's the front end a TTS model needs, as a small
 add-on library. The C++ core is the reference implementation; Python wraps it, and TypeScript is a pure port. All
 three expose the same API: `Verbalizer(language, options)` with `process(text)` and `process_with_changes(text)`.
 
@@ -45,7 +46,7 @@ uv venv && uv pip install ".[test]" && .venv/bin/pytest     # Python package: bu
 (cd ts && npm ci && npm run lint && npx vitest run)        # TypeScript: format and types, API and parity tests
 .venv/bin/python tests/parity/regen.py                      # write the parity outputs, and print what a change alters
 .venv/bin/python tests/lang/score.py [--corpus pl]        # accuracy against the corpus and the gold set, as a ratchet
-VERBALIS_XVAL=<data root> .venv/bin/python tools/xval/score.py pl  # accuracy against the blind readers' vote
+VERBALIS_XVAL=<data root> .venv/bin/python tools/xval/score.py nl  # accuracy against the blind readers' vote
 HERMES=<hermes-engine destroot> tools/hermes/run.sh       # parity on Hermes (React Native), after a rule change; run.sh says where to get Hermes
 npx readme-aura build -f <fonts>                          # README.md and .github/assets/ from readme.source.md (Inter.ttf, InterBold.ttf)
 ```

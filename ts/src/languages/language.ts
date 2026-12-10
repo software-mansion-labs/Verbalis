@@ -1,15 +1,15 @@
 import { Kind, numeral, type Match, type Numeral } from "../numbers/match.ts";
 import { keysOf, type Notation } from "../numbers/formats.ts";
 import { genericPatterns, type Pattern } from "../numbers/patterns.ts";
-import { codeParts, fractionOf } from "../numbers/scanning.ts";
+import { codeParts, fractionOf, isModelCode, value, toDigits } from "../numbers/scanning.ts";
 import type { Characters } from "../steps/normalize.ts";
 import type { Terms } from "../steps/terms.ts";
 import { Context } from "../text/context.ts";
 import { Document } from "../text/document.ts";
 import type { Readings } from "../text/readings.ts";
-import { digitsEnd, join, skipSpace } from "../text/scan.ts";
-import { split, str } from "../text/strings.ts";
-import { isAlpha, isDigit } from "../text/unicode.ts";
+import { digitsEnd, isClearAfter, isClearBefore, join, keysAt, skipSpace, type Keys } from "../text/scan.ts";
+import { contains, size, split, startsWith, str, textOf } from "../text/strings.ts";
+import { isAlpha, isDigit, isSpace } from "../text/unicode.ts";
 import { Prime, type Joiners } from "./grammar.ts";
 
 // The tables of a language's steps.
@@ -17,6 +17,8 @@ export interface Tables {
   readonly characters?: Characters; // Its character classes, if not the default ones
   readonly terms?: Terms; // Its abbreviations and web words, if any
   readonly symbols?: Readings; // Its symbol words, if any
+  readonly units?: Keys; // The units its numbers step reads, which terms leave to it
+  readonly per?: Readonly<Record<string, string>>; // And its per-units
 }
 
 declare const opaque: unique symbol;
@@ -56,11 +58,17 @@ export abstract class PatternLanguage extends Language {
   readonly #patterns: { pattern: Pattern; generic: boolean }[] = []; // By kind, then the language's own first
   readonly #joiners: Joiners;
   readonly #per: Readonly<Record<string, string>>; // Notation.per
+  readonly #decimals: string; // Notation.decimalSeparators
+  readonly #currencies: Keys; // Notation.currencies
+  readonly #amounts: Keys; // What may follow an amount: Notation.currencies and units, and %
 
   protected constructor(tables: Tables, notation: Notation, joiners: Joiners) {
-    super(tables);
+    super({ ...tables, units: notation.units, per: notation.per });
     this.#joiners = joiners;
     this.#per = notation.per;
+    this.#decimals = notation.decimalSeparators;
+    this.#currencies = notation.currencies;
+    this.#amounts = [...notation.currencies, ...notation.units, "%"];
     for (const pattern of genericPatterns(notation)) {
       this.#patterns.push({ pattern, generic: true });
     }
@@ -144,6 +152,12 @@ export abstract class PatternLanguage extends Language {
     return this.readCodeDigits(digits);
   }
 
+  // The words of a month before its year (May of May 2020; maio de), for YearMonthPattern; none by default, which
+  // leaves 2020-05 to the other patterns
+  protected monthBeforeYear(_month: number): string {
+    return "";
+  }
+
   // Readings of whole matches; by default their numbers one by one
   protected readDate(match: Match): string | undefined {
     return this.#readEach(match);
@@ -167,8 +181,23 @@ export abstract class PatternLanguage extends Language {
   protected readPrimes(match: Match): string | undefined {
     return join(this.primeWords(match));
   }
-  // One number of a prime match with its unit (27 SECOND), as the number alone by default
-  protected readPrime(number: Numeral, _unit: Prime, match: Match): string {
+  // One number of a prime match with its unit (27 SECOND); by default as readUnit reads it written with the unit's
+  // symbol (27 s), if the language has it, else the number alone
+  protected readPrime(number: Numeral, unit: Prime, match: Match): string {
+    const symbol = ["h", "min", "s", "ft", "″"][unit];
+    if (this.tables.units?.includes(symbol)) {
+      const written = number.integer + (number.fraction === "" ? "" : "," + number.fraction) + " " + symbol;
+      const words = this.readUnit(number, {
+        ...match,
+        kind: Kind.UNIT,
+        text: written,
+        numbers: [number],
+        unit: symbol,
+      });
+      if (words !== undefined) {
+        return words;
+      }
+    }
     return this.readNumber(number, match);
   }
   // The fraction of the seconds of a prime match (the 23 of 1'27"23), none by default
@@ -182,6 +211,21 @@ export abstract class PatternLanguage extends Language {
 
   protected readOrdinal(match: Match): string | undefined {
     return this.readNumber(match.numbers[0], match);
+  }
+
+  // A range of ordinals (1.-3.; see OrdinalRangePattern): each by readOrdinal, with the range joiner between
+  protected readOrdinalRange(match: Match): string | undefined {
+    const first = { ...match, numbers: [match.numbers[0]] };
+    const second = { ...match, numbers: [match.numbers[1]] };
+    let from = this.readOrdinal(first);
+    const to = this.readOrdinal(second);
+    if (from === undefined || to === undefined) {
+      return undefined;
+    }
+    if (from.endsWith(".")) {
+      from = from.slice(0, -1); // A dot a reading keeps for the sentence it closes closes only the second
+    }
+    return from + this.#joiners.range + to;
   }
 
   protected readDecade(match: Match): string | undefined {
@@ -231,12 +275,35 @@ export abstract class PatternLanguage extends Language {
       }
       case Kind.SUM:
         return ` ${joiners.plus} `;
-      case Kind.RANGE:
-        return this.readRange(match.numbers[0], match.numbers[1], match);
+      case Kind.RANGE: {
+        if (isModelCode(match)) {
+          return undefined; // Boeing 737-800: a model's code keeps its hyphen
+        }
+        const [from, to] = match.numbers;
+        if (match.span.end === to.span.end && match.span.begin !== from.span.begin) {
+          // 2005-06 (SeasonPattern): the joiner of the range up to its mark, with the full year, then the year
+          const text = [...match.context.head(), ...match.context.text(), ...match.context.tail()];
+          const span = { begin: match.span.begin, end: match.span.begin + 1 };
+          const year = value(from);
+          const full = year - (year % 100n) + (value(to) % 100n);
+          const end = numeral({ ...to, integer: toDigits(full <= year ? full + 100n : full) });
+          const range = { ...match, span, text: str(text, span.begin, span.end), context: new Context(text, span) };
+          range.numbers = [from, end];
+          return this.readRange(from, end, range) + this.readNumber(to, match);
+        }
+        const joiner = this.readRange(from, to, match);
+        // A range whose span takes its numbers (1 000-2 000) reads them too
+        return match.span.begin === from.span.begin
+          ? this.readNumber(from, match) + joiner + this.readNumber(to, match)
+          : joiner;
+      }
       case Kind.DIMENSION:
         return ` ${joiners.by} `;
-      case Kind.SIGN:
-        return `${joiners.minus} `;
+      case Kind.SIGN: {
+        // x-1: apart from the variable before it
+        const head = match.context.head();
+        return (head.length > 0 && isAlpha(head[head.length - 1]) ? " " : "") + `${joiners.minus} `;
+      }
       case Kind.SCORE:
         return joiners.score;
       case Kind.RATING:
@@ -255,9 +322,46 @@ export abstract class PatternLanguage extends Language {
     return undefined;
   }
 
+  // Whether a date or a time written as a decimal counts an amount, so it is the decimal: $12.05, 10.05%, 11.08 s
+  #countsAmount(match: Match): boolean {
+    // 11.08: digits, a decimal mark, digits
+    const text = textOf(match.text);
+    const mark = digitsEnd(text, 0);
+    if (
+      mark === 0 ||
+      mark === text.length ||
+      !contains(this.#decimals, text[mark]) ||
+      digitsEnd(text, mark + 1) !== text.length ||
+      mark + 1 === text.length
+    ) {
+      return false;
+    }
+    let head = match.context.head();
+    const tail = match.context.tail();
+    const start = skipSpace(tail, 0);
+    if (keysAt(tail, start, this.#amounts).some((key) => isClearAfter(tail, start + size(key)))) {
+      return true;
+    }
+    if (head.length > 0 && isSpace(head[head.length - 1])) {
+      head = head.slice(0, -1);
+    }
+    return this.#currencies.some((currency) => {
+      const at = head.length - size(currency);
+      return at >= 0 && startsWith(head, at, currency) && isClearBefore(head, at);
+    });
+  }
+
   #readMatch(match: Match): string | undefined {
+    if ((match.kind === Kind.DATE || match.kind === Kind.TIME) && this.#countsAmount(match)) {
+      return undefined;
+    }
     switch (match.kind) {
       case Kind.DATE: {
+        // 2020-05: the month, and the year, which the numbers read after it as they read May 2020
+        if (match.separator === "-" && match.numbers.length === 2 && match.numbers[0].integer.length === 4) {
+          const month = this.monthBeforeYear(Number(value(match.numbers[1])));
+          return month === "" ? undefined : `${month} ${match.numbers[0].integer}`;
+        }
         // Amora01/09/2015: words apart from the letters they touch
         let words = this.readDate(match);
         const head = match.context.head();
@@ -274,8 +378,8 @@ export abstract class PatternLanguage extends Language {
         return this.#readInternationalPhone(match);
       case Kind.PHONE:
         return this.readPhone(match);
-      case Kind.VERSION:
-        return this.#readVersion(match);
+      case Kind.VERSION: // v1.2.3: the v as written, apart from the words
+        return isDigit(match.text[0]) ? this.#readVersion(match) : match.text[0] + " " + this.#readVersion(match);
       case Kind.DIFFERENCE:
       case Kind.SUM:
       case Kind.RANGE:
@@ -307,7 +411,7 @@ export abstract class PatternLanguage extends Language {
       case Kind.UNIT:
         return this.#readAmount(match, (amount, m) => this.readUnit(amount, m));
       case Kind.ORDINAL:
-        return this.readOrdinal(match);
+        return match.numbers.length === 2 ? this.readOrdinalRange(match) : this.readOrdinal(match);
       case Kind.DECADE:
         return this.readDecade(match);
       case Kind.ROMAN:

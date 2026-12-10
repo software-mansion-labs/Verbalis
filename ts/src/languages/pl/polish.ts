@@ -1,11 +1,13 @@
 import {
   DatePattern,
   DotOrdinalPattern,
-  PhonePattern,
-  SuffixPattern,
   Pattern,
-  RomanPattern,
+  PhonePattern,
   PrimePattern,
+  OrdinalRangePattern,
+  RomanPattern,
+  SecondsPattern,
+  SuffixPattern,
 } from "../../numbers/patterns.ts";
 import { Kind, numeral, type Match, type Numeral, match as matchOf } from "../../numbers/match.ts";
 import {
@@ -22,6 +24,7 @@ import {
   toDigits,
   isYearValue,
   mentions,
+  joinsClockTimes,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
@@ -45,6 +48,8 @@ import {
   ADJECTIVE_ENDINGS,
   AMOUNT_NOUNS,
   BILLION,
+  TRILLION,
+  ANIMATE_GENITIVES,
   CARDINALS,
   CHARACTERS,
   CITATION_WORDS,
@@ -68,6 +73,7 @@ import {
   CENT,
   CENTS,
   SAME_IN_BOTH_CASES,
+  NOT_FEMININE_IN_E,
   VIRILE_NOUNS,
   HOUR_WORDS,
   CLOCK_WORDS,
@@ -124,6 +130,7 @@ import {
   NUMBER_STEM,
   PRIME_UNITS,
   SIGNS,
+  MONTHS,
 } from "./constants.ts";
 
 // Whether a number reads as a count or as an ordinal (years, days of a month, headings)
@@ -150,6 +157,11 @@ interface Cues extends Inflection {
 
 function startsWithAny(word: string, stems: readonly string[]): boolean {
   return stems.some((stem) => word.startsWith(stem));
+}
+
+// A verb in the past tense: wyniósł, zostało
+function pastTense(word: string): boolean {
+  return ["ł", "ła", "ło", "li", "ły"].some((ending) => word.endsWith(ending));
 }
 
 // ------------------------
@@ -217,6 +229,7 @@ function cardinal(n: bigint, c: Case = Case.NOMINATIVE, g: Gender = Gender.MASCU
 
   const parts: string[] = [];
   for (const [scale, noun] of [
+    [1000000000000n, TRILLION],
     [1000000000n, BILLION],
     [1000000n, MILLION],
     [1000n, THOUSAND],
@@ -261,6 +274,9 @@ function combining(n: bigint): string {
 // Only the last two parts inflect: dwa tysiące dwudziestym drugim, tysiąc osiemsetnym
 function ordinal(n: bigint, c: Case = Case.NOMINATIVE, g: Gender = Gender.MASCULINE, plural = false): string {
   const e = ADJECTIVE_ENDINGS[plural ? 3 : g][c];
+  if (n === 0n) {
+    return adjective(ORDINAL_STEMS.get(0n)!, e); // o 0:30: o zerowej trzydzieści
+  }
 
   const r = n % 100n;
   if (r !== 0n) {
@@ -568,7 +584,15 @@ function nounForm(word: string, preposition: string): NounForm {
 }
 
 // The form, case and gender of a number from its context: an ordinal for years, days and headings.
-function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbreviation = false): Inflection {
+function inflectionOf(
+  context: Context,
+  n: bigint,
+  decimal: boolean,
+  yearAbbreviation = false,
+  grouped = false,
+): Inflection {
+  // 2.000 is no year: a year is never written with a group separator
+  const isYear = (v: bigint, from = 1000n, to = 2100n): boolean => !grouped && isYearValue(v, from, to);
   const [before, next] = surroundings(context);
   const w1 = before.length === 0 ? "" : before[before.length - 1];
   const w2 = before.length < 2 ? "" : before[before.length - 2];
@@ -576,7 +600,7 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   let noun = yearAbbreviation ? "roku" : next; // 2020 r.
   // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
   const yearWord = (w: string) => size(w) === 4 && madeOf(w, DIGITS);
-  if (isYearValue(n) && noun !== "roku") {
+  if (isYear(n) && noun !== "roku") {
     const after = wordsOf(context.tail());
     let i = 0;
     while (
@@ -631,7 +655,7 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
 
   // 1990-1994: the end of a range of years stays a cardinal, as its start (but od 2020 do 2022 reads ordinals)
   const year = (w: string): boolean => w.length === 4 && madeOf(w, DIGITS);
-  if (w1 === "do" && year(w2) && isYearValue(n) && w3 !== "od" && noun !== "roku" && noun !== "r") {
+  if (w1 === "do" && year(w2) && isYear(n) && w3 !== "od" && noun !== "roku" && noun !== "r") {
     return inflection(Form.CARDINAL, Case.NOMINATIVE);
   }
 
@@ -690,7 +714,7 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
       : Case.GENITIVE;
     return inflection(Form.ORDINAL, c);
   }
-  if (MONTH_WORDS.has(w1) && isYearValue(n)) {
+  if (MONTH_WORDS.has(w1) && isYear(n)) {
     return inflection(Form.ORDINAL, Case.GENITIVE);
   }
   // października 18, 2017: a day after its month, and the year after them
@@ -704,23 +728,23 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
     head.length >= 2 &&
     head[head.length - 2] === "," &&
     head[head.length - 1] === " " &&
-    isYearValue(n) &&
+    isYear(n) &&
     monthAt(2) &&
     madeOf(str(stripped(written[written.length - 1])), DIGITS);
   if (dayAfterMonth || yearAfterDay) {
     return inflection(Form.ORDINAL, Case.GENITIVE);
   }
-  if (PUBLICATION_PLACES.has(w1) && isYearValue(n) && !counted(noun)) {
+  if (PUBLICATION_PLACES.has(w1) && isYear(n) && !counted(noun)) {
     return inflection(Form.ORDINAL, Case.NOMINATIVE); // Warszawa 1992, s. 98: a place and year of publication
   }
   // na jesień 2021!, sezon 2019.: a year closing its sentence after a common noun names a season or a period (but not
   // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
   // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
   const last = written.length === 0 ? "" : str(stripped(written[written.length - 1]));
-  const verb = ["ł", "ła", "ło", "li", "ły"].some((ending) => last.endsWith(ending));
+  const verb = pastTense(last);
   const rest = context.tail();
   if (
-    isYearValue(n, 1900n, 2031n) &&
+    isYear(n, 1900n, 2031n) &&
     !decimal &&
     w1 !== "" &&
     last !== "" &&
@@ -735,11 +759,11 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   ) {
     return inflection(Form.ORDINAL, Case.GENITIVE);
   }
-  if ((w1 === "w" || w1 === "we") && isYearValue(n) && !genitivePlurals().has(noun)) {
+  if ((w1 === "w" || w1 === "we") && isYear(n) && !genitivePlurals().has(noun)) {
     return inflection(Form.ORDINAL, Case.LOCATIVE);
   }
   const yearCase = YEAR_PREPOSITIONS.get(w1);
-  if (yearCase !== undefined && isYearValue(n, 1900n) && !counted(noun)) {
+  if (yearCase !== undefined && isYear(n, 1900n) && !counted(noun)) {
     return inflection(Form.ORDINAL, yearCase); // od dwa tysiące dwudziestego do dwa tysiące dwudziestego drugiego
   }
   // art. 296 (artykuł dwieście dziewięćdziesiąty szósty), od równoleżnika 40° (czterdziestego stopnia): any number
@@ -790,9 +814,20 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
     result.grammaticalCase = governing;
   } else if ((earlier = enumerated(context)) !== undefined) {
     // Zginęło 7 cywilów, a 17: its count too, for a noun of men (but not a day: 24 sierpnia, 2013)
+    // 2 chłopców i 3 dziewczynki, 1 kota i 2 psy: but a noun of men or of a living being makes only its own count
+    // genitive, not one with a noun of its own
     const first = inflectionOf(earlier, parseValue(str(earlier.text())) ?? 0n, false);
+    const earlierNoun = surroundings(earlier)[1];
+    const ownNoun =
+      size(noun) > 2 &&
+      !VIRILE_NOUNS.has(noun) &&
+      !PREPOSITION_CASES.has(noun) &&
+      !pastTense(noun) &&
+      (VIRILE_NOUNS.has(earlierNoun) || ANIMATE_GENITIVES.has(earlierNoun));
     result.grammaticalCase =
-      first.form === Form.CARDINAL ? first.grammaticalCase : inflectionOf(earlier, 0n, false).grammaticalCase;
+      first.form === Form.CARDINAL && !ownNoun
+        ? first.grammaticalCase
+        : inflectionOf(earlier, 0n, false).grammaticalCase;
   }
 
   // 3. The noun after it, as it agrees with the number, or with the end of the range it starts: 4-5 godzin agrees
@@ -835,8 +870,8 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
     result.grammaticalCase = Case.GENITIVE; // trzech osób: the noun is genitive, so the number is too
   }
 
-  // 1 miliarda zł: the genitive of a masculine noun in -a, as the noun says
-  if (n === 1n && SCALE_GENITIVES.has(noun)) {
+  // 1 miliarda zł, mam 1 kota: the genitive of a masculine noun in -a, as the noun says
+  if (n === 1n && (SCALE_GENITIVES.has(noun) || ANIMATE_GENITIVES.has(noun))) {
     result.grammaticalCase = Case.GENITIVE;
   }
   // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a); nr 1 na trawniku: but not a
@@ -844,8 +879,21 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   const nominativeFeminine =
     noun.endsWith("a") && size(noun) > 2 && !PREPOSITION_CASES.has(noun) && result.grammaticalCase === Case.NOMINATIVE;
   const genitiveFeminine = (noun.endsWith("y") || noun.endsWith("i")) && result.grammaticalCase === Case.GENITIVE;
-  if (((nominativeFeminine || genitiveFeminine) && n === 1n) || startsWithAny(headNoun, FEMININE_PLURALS)) {
+  // mam 1 książkę: the accusative of a feminine noun
+  const accusativeFeminine =
+    noun.endsWith("ę") &&
+    size(noun) > 2 &&
+    !NOT_FEMININE_IN_E.has(noun) &&
+    !noun.endsWith("uję") &&
+    (result.grammaticalCase === Case.NOMINATIVE || result.grammaticalCase === Case.ACCUSATIVE);
+  if (
+    ((nominativeFeminine || genitiveFeminine || accusativeFeminine) && n === 1n) ||
+    startsWithAny(headNoun, FEMININE_PLURALS)
+  ) {
     result.gender = Gender.FEMININE;
+    if (n === 1n && result.grammaticalCase === Case.NOMINATIVE && noun.endsWith("ę")) {
+      result.grammaticalCase = Case.ACCUSATIVE; // mam 1 siostrę: jedną siostrę
+    }
   } else if (noun === "euro") {
     result.gender = Gender.NEUTER;
   }
@@ -1056,7 +1104,7 @@ function cuesOf(match: Match): Cues {
     Object.assign(
       cues,
       first.fraction === ""
-        ? inflectionOf(context, value(first), false, yearAbbreviation)
+        ? inflectionOf(context, value(first), false, yearAbbreviation, first.grouped)
         : inflectionOf(context, 0n, true, yearAbbreviation),
     );
     // do minus 0, do -0,5: zero after minus stays nominative (do minus zero)
@@ -1657,6 +1705,7 @@ class Polish extends PatternLanguage {
   constructor() {
     super({ characters: CHARACTERS, terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new SecondsPattern());
     this.addPattern(new YearlessDatePattern());
     this.addPattern(new GluedDatePattern());
     this.addPattern(new MonthYearPattern());
@@ -1672,6 +1721,7 @@ class Polish extends PatternLanguage {
     this.addPattern(new ApostropheNumberPattern());
     this.addPattern(new SpacedCompoundPattern());
     this.addPattern(new NamedOrdinalPattern());
+    this.addPattern(new OrdinalRangePattern());
     this.addPattern(new DotOrdinalPattern(true, true));
     this.addPattern(new SuffixPattern(Kind.NUMBER, YEAR_SUFFIXES, YEAR_FORMAT));
     this.addPattern(new RomanRangePattern());
@@ -1688,6 +1738,10 @@ class Polish extends PatternLanguage {
   protected override readCodeDigits(text: string): string {
     const n = codeValue(text, 6);
     return n !== undefined ? cardinal(n) : digits(text);
+  }
+
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
   }
 
   protected override readDate(match: Match): string | undefined {
@@ -1719,10 +1773,17 @@ class Polish extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 600 123 456 is a count, unless a word says it is a phone number: numer, tel., zadzwoń pod
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, numer, tel.,
+    // zadzwoń pod
     const w1 = match.context.before();
     const called = (w1 === "pod" || w1 === "na") && CALL_VERBS.has(match.context.before(2));
-    if (match.kind === Kind.PHONE && match.separator === " " && !PHONE_WORDS.has(w1) && !called) {
+    if (
+      match.kind === Kind.PHONE &&
+      match.separator === " " &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(w1) &&
+      !called
+    ) {
       return undefined;
     }
     // 31-123 Kraków: a postal code only before a capitalized town or after "kod"; else a range (20-300 zł)
@@ -1755,6 +1816,10 @@ class Polish extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    if (match.numbers.length === 3) {
+      return this.readPrimes({ ...match, unit: "h" });
+    }
     // 1:17,66: jedna minuta siedemnaście przecinek sześćdziesiąt sześć sekundy
     if (match.separator === ",") {
       const seconds = amount(match.numbers[1], UNITS["s"], Case.NOMINATIVE);
@@ -1776,7 +1841,20 @@ class Polish extends PatternLanguage {
       return undefined;
     }
 
-    const hours = ordinal(value(match.numbers[0]), cuesOf(match).grammaticalCase, Gender.FEMININE);
+    // 8:00 do 16:30, as readRange writes 8:00-16:30: od ósmej do szesnastej trzydzieści
+    const c = cuesOf(match).grammaticalCase;
+    const tail = match.context.tail();
+    const mark = digitsEnd(tail, 4);
+    const start =
+      startsWith(tail, 0, " do ") &&
+      mark > 4 &&
+      mark <= 6 &&
+      mark < tail.length &&
+      (tail[mark] === ":" || tail[mark] === ".") &&
+      isDigitAfter(tail, mark + 1) &&
+      !PREPOSITION_CASES.has(match.context.before()) &&
+      match.context.before(2) !== "od";
+    const hours = (start ? "od " : "") + ordinal(value(match.numbers[0]), start ? Case.GENITIVE : c, Gender.FEMININE);
     if (value(match.numbers[1]) === 0n) {
       return hours;
     }
@@ -2034,8 +2112,15 @@ class Polish extends PatternLanguage {
       next !== "" && isAlpha(String.fromCodePoint(next.codePointAt(0)!)) && !FRACTION_STOPS.has(next) && !month;
     const compared = match.context.before() === "niż" && !FRACTION_STOPS.has(next); // większy niż 1/2
     const quantity = FRACTION_ADVERBS.has(match.context.before()) || PARTICLES.has(match.context.before());
+    // 3/4, 1/2.: a fraction of one digit over one digit is one on its own too (not 3/4 maja, 2/3 dni)
+    const small =
+      match.numbers.length === 2 &&
+      match.numbers[0].integer.length === 1 &&
+      b <= 9n &&
+      !month &&
+      !FRACTION_STOPS.has(next);
     const marked =
-      match.numbers.length === 3 || match.context.before().startsWith("ułam") || compared || noun || quantity;
+      match.numbers.length === 3 || match.context.before().startsWith("ułam") || compared || noun || quantity || small;
     const head = match.context.head();
     const decimal = head.length >= 2 && head[head.length - 1] === "," && isDigit(head[head.length - 2]); // 10,8/12 V
     const common = b <= 10n || b === 12n || b === 16n || b === 20n || b === 100n || b === 1000n;
@@ -2107,7 +2192,16 @@ class Polish extends PatternLanguage {
   // of hours (w godzinach 12-16: dwunasta-szesnasta), or before a noun written to agree with its end (2-3 minuty:
   // dwie-trzy minuty), keeps its hyphen.
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
-    // A range of hours, or of clock times (9:00-17:00): dziewiąta-siedemnasta
+    // between clock times "a" (między ósmą a szesnastą), after another preposition the hyphen (o ósmej-szesnasta)
+    const w = match.context.before(2);
+    if (joinsClockTimes(match, ":.") && !mentions(match.context, SPORT_WORDS)) {
+      return w === "między" || w === "pomiędzy"
+        ? " a "
+        : w === "od" || !PREPOSITION_CASES.has(w)
+          ? " do " // readTime says "od" before the start
+          : "-";
+    }
+    // A range of hours: dziewiąta-siedemnasta
     const head = match.context.head();
     let start = head.length;
     while (start > 0 && isDigit(head[start - 1])) {

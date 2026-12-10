@@ -53,6 +53,7 @@ REGISTER_TEST(numbers_fr_test) {
       verbalize("fr", U"Il y a 415297 habitants, 75001 Paris.", only(&Options::numbers)));
   ASSERT_EQUALS(U"deux mille euros par mois, trois euros cinquante, un million de dollars.",
                 verbalize("fr", U"2 000 €/mois, 3 € 50, 1 000 000 $.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"cinq euros, cinq euros cinq", verbalize("fr", U"5,00 €, 5,05 €", only(&Options::numbers)));
   ASSERT_EQUALS(U"un mètre soixante-cinq, un mètre quatre-vingts, trois kilomètres et demi.",
                 verbalize("fr", U"1m65, 1,80 m, 3 1/2 km.", only(&Options::numbers)));
   ASSERT_EQUALS(U"En mille neuf cent quatre-vingt, page deux cent, mille neuf cent quatre-vingts habitants.",
@@ -87,6 +88,12 @@ REGISTER_TEST(numbers_fr_test) {
   // A two-digit year with a leading zero, a slashed day and month after "le" (not before "des"), a padded day
   ASSERT_EQUALS(U"Le dix-huit août deux mille huit, le vingt-deux septembre, le un tiers des voix, du cinq mai.",
                 verbalize("fr", U"Le 18/08/08, le 22/9, le 1/3 des voix, du 05 mai."));
+  // A decimal with a unit, a currency or a percent sign is no date
+  ASSERT_EQUALS(U"onze virgule zéro huit secondes, douze dollars cinq, dix virgule zéro cinq pour cent",
+                verbalize("fr", U"11.08 s, $12.05, 10.05%"));
+  // h:mm:ss: a duration, or minutes, seconds and hundredths in a race
+  ASSERT_EQUALS(U"une heure trente minutes quarante-cinq", verbalize("fr", U"1:30:45"));
+  ASSERT_EQUALS(U"record: neuf minutes huit secondes cinquante-sept", verbalize("fr", U"record : 9:08:57"));
 
   return true;
 }

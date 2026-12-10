@@ -6,16 +6,34 @@
 #include <verbalis/text/unicode.h>
 
 #include <algorithm>
+#include <array>
 
 namespace verbalis::languages {
 
 using text::Context;
+using text::digits_end;
+using text::is_clear_after;
+using text::is_clear_before;
 using text::join;
+using text::keys_at;
+using text::skip_space;
+namespace strings = text::strings;
 using numbers::code_parts;
 namespace unicode = text::unicode;
 
 PatternLanguage::PatternLanguage(Tables tables, const Notation& notation, Joiners joiners)
-    : Language(tables), joiners_(std::move(joiners)), per_(notation.per) {
+    : Language([&] {
+        tables.units = &notation.units; // The notations are the languages' constants, which outlive them
+        tables.per = &notation.per;
+        return tables;
+      }()),
+      joiners_(std::move(joiners)),
+      per_(notation.per),
+      decimals_(notation.decimal_separators),
+      currencies_(notation.currencies),
+      amounts_(notation.currencies) {
+  amounts_.insert(amounts_.end(), notation.units.begin(), notation.units.end());
+  amounts_.push_back(U"%");
   for (auto& pattern : numbers::generic_patterns(notation)) {
     patterns_.push_back({std::move(pattern), true});
   }
@@ -60,9 +78,40 @@ void PatternLanguage::read_numbers(Document& document) const {
   }
 }
 
+bool PatternLanguage::counts_amount(const Match& match) const {
+  // 11.08: digits, a decimal mark, digits
+  std::u32string_view text = match.text;
+  size_t mark = digits_end(text, 0);
+  if (mark == 0 || mark == text.size() || !strings::contains(decimals_, text[mark]) ||
+      digits_end(text, mark + 1) != text.size() || mark + 1 == text.size()) {
+    return false;
+  }
+  std::u32string_view head = match.context.head(), tail = match.context.tail();
+  size_t start = skip_space(tail, 0);
+  for (auto key : keys_at(tail, start, amounts_)) {
+    if (is_clear_after(tail, start + key.size())) {
+      return true;
+    }
+  }
+  if (!head.empty() && unicode::isspace(head.back())) {
+    head.remove_suffix(1);
+  }
+  return std::ranges::any_of(currencies_, [&](const auto& currency) {
+    return head.ends_with(currency) && is_clear_before(head, head.size() - currency.size());
+  });
+}
+
 std::optional<std::u32string> PatternLanguage::read_match(const Match& match) const {
+  if ((match.kind == Kind::DATE || match.kind == Kind::TIME) && counts_amount(match)) {
+    return std::nullopt;
+  }
   switch (match.kind) {
     case Kind::DATE: {
+      // 2020-05: the month, and the year, which the numbers read after it as they read May 2020
+      if (match.separator == U'-' && match.numbers.size() == 2 && match.numbers[0].integer.size() == 4) {
+        std::u32string month = month_before_year(numbers::value(match.numbers[1]));
+        return month.empty() ? std::nullopt : std::optional(month + U" " + match.numbers[0].integer);
+      }
       // Amora01/09/2015: words apart from the letters they touch
       auto words = read_date(match);
       std::u32string_view head = match.context.head(), tail = match.context.tail();
@@ -78,8 +127,9 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
       return read_international_phone(match);
     case Kind::PHONE:
       return read_phone(match);
-    case Kind::VERSION:
-      return read_version(match);
+    case Kind::VERSION: // v1.2.3: the v as written, apart from the words
+      return unicode::isdigit(match.text[0]) ? read_version(match) :
+                                               std::u32string{match.text[0], U' '} + read_version(match);
     case Kind::DIFFERENCE:
     case Kind::SUM:
     case Kind::RANGE:
@@ -110,7 +160,7 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
     case Kind::UNIT:
       return read_amount(match, &PatternLanguage::read_unit);
     case Kind::ORDINAL:
-      return read_ordinal(match);
+      return match.numbers.size() == 2 ? read_ordinal_range(match) : read_ordinal(match);
     case Kind::DECADE:
       return read_decade(match);
     case Kind::ROMAN:
@@ -174,6 +224,24 @@ std::optional<std::u32string> PatternLanguage::read_primes(const Match& match) c
   return join(prime_words(match));
 }
 
+std::u32string PatternLanguage::read_prime(const Number& number, Prime unit, const Match& match) const {
+  static constexpr std::array<std::u32string_view, 5> kSymbols = {U"h", U"min", U"s", U"ft", U"″"};
+  std::u32string_view symbol = kSymbols[static_cast<size_t>(unit)];
+  if (std::ranges::find(*tables().units, symbol) != tables().units->end()) {
+    std::u32string written =
+        number.integer + (number.fraction.empty() ? U"" : U"," + number.fraction) + U" " + std::u32string(symbol);
+    Match measure = match;
+    measure.kind = Kind::UNIT;
+    measure.text = written;
+    measure.numbers = {number};
+    measure.unit = symbol;
+    if (auto words = read_unit(number, measure)) {
+      return *words;
+    }
+  }
+  return read_number(number, match);
+}
+
 std::vector<std::u32string> PatternLanguage::prime_words(const Match& match) const {
   // A time counts on from the unit of its first number: 2h11'13" from hours, 1'27"23 from minutes, 23"42 seconds
   size_t first = match.unit == U"h" ? 0 : match.unit == U"min" ? 1 : 2;
@@ -191,6 +259,20 @@ std::vector<std::u32string> PatternLanguage::prime_words(const Match& match) con
 
 std::optional<std::u32string> PatternLanguage::read_ordinal(const Match& match) const {
   return read_number(match.numbers[0], match);
+}
+
+std::optional<std::u32string> PatternLanguage::read_ordinal_range(const Match& match) const {
+  Match first = match, second = match;
+  first.numbers.pop_back();
+  second.numbers.erase(second.numbers.begin());
+  auto from = read_ordinal(first), to = read_ordinal(second);
+  if (!from || !to) {
+    return std::nullopt;
+  }
+  if (from->ends_with(U'.')) {
+    from->pop_back(); // A dot a reading keeps for the sentence it closes closes only the second
+  }
+  return *from + joiners_.range + *to;
 }
 
 std::optional<std::u32string> PatternLanguage::read_decade(const Match& match) const {
@@ -235,12 +317,34 @@ std::optional<std::u32string> PatternLanguage::read_joiner(const Match& match) c
     }
     case Kind::SUM:
       return U" " + joiners_.plus + U" ";
-    case Kind::RANGE:
-      return read_range(match.numbers[0], match.numbers[1], match);
+    case Kind::RANGE: {
+      if (numbers::is_model_code(match)) {
+        return std::nullopt; // Boeing 737-800: a model's code keeps its hyphen
+      }
+      const auto& [from, to] = std::tie(match.numbers[0], match.numbers[1]);
+      if (match.span.end == to.span.end && match.span.begin != from.span.begin) {
+        // 2005-06 (numbers::SeasonPattern): the joiner of the range up to its mark, with the full year, then the year
+        std::u32string_view head = match.context.head(), tail = match.context.tail();
+        std::u32string_view text(head.data(), head.size() + match.text.size() + tail.size());
+        Match range = match;
+        range.span = {match.span.begin, match.span.begin + 1};
+        range.text = text.substr(range.span.begin, 1);
+        range.context = Context(text, range.span);
+        uint64_t year = numbers::value(from), full = year - year % 100 + numbers::value(to) % 100;
+        range.numbers[1].integer = numbers::to_digits(full <= year ? full + 100 : full);
+        return read_range(from, range.numbers[1], range) + read_number(to, match);
+      }
+      std::u32string joiner = read_range(from, to, match);
+      // A range whose span takes its numbers (1 000-2 000) reads them too
+      return match.span.begin == from.span.begin ? read_number(from, match) + joiner + read_number(to, match) : joiner;
+    }
     case Kind::DIMENSION:
       return U" " + joiners_.by + U" ";
-    case Kind::SIGN:
-      return joiners_.minus + U" ";
+    case Kind::SIGN: {
+      // x-1: apart from the variable before it
+      std::u32string_view head = match.context.head();
+      return (!head.empty() && unicode::isalpha(head.back()) ? U" " : U"") + joiners_.minus + U" ";
+    }
     case Kind::SCORE:
       return joiners_.score;
     case Kind::RATING:

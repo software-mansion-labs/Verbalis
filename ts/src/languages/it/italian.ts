@@ -29,7 +29,7 @@ import {
   isScore,
 } from "../../numbers/scanning.ts";
 import { isClearAfter, isClearBefore, join } from "../../text/scan.ts";
-import { contains, size, split, toLower, type Text } from "../../text/strings.ts";
+import { contains, size, split, str, toLower, type Text } from "../../text/strings.ts";
 import { stripped, wordsOf } from "../../text/context.ts";
 import { isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms } from "../grammar.ts";
@@ -408,6 +408,10 @@ class Italian extends PatternLanguage {
     return n !== undefined ? cardinal(n) : digits(text);
   }
 
+  protected override monthBeforeYear(month: number): string {
+    return MONTHS[month - 1];
+  }
+
   protected override readDate(match: Match): string | undefined {
     const day = value(match.numbers[0]);
     const words = `${day === 1n ? "primo" : cardinal(day)} ${MONTHS[Number(value(match.numbers[1])) - 1]}`;
@@ -592,6 +596,10 @@ class Italian extends PatternLanguage {
 
   // 350-450 grammi keeps its hyphen, but a score is "a": vinto 2-1 (due a uno)
   protected override readRange(_from: Numeral, _to: Numeral, match: Match): string {
+    // 50%-70% (PercentRangePattern): a dash apart from the words, which a minus would otherwise read
+    if (str(match.context.head()).endsWith("%")) {
+      return " - ";
+    }
     return isScore(match, SPORT_WORDS, RALLY_WORDS) ? this.joiners().score : this.joiners().range;
   }
 

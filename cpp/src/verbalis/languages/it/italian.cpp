@@ -294,6 +294,8 @@ protected:
     return n ? cardinal(*n) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
     uint64_t day = value(match.numbers[0]);
     std::u32string words = (day == 1 ? U"primo" : cardinal(day)) + U" " + kMonths[value(match.numbers[1]) - 1];
@@ -466,6 +468,10 @@ protected:
 
   // 350-450 grammi keeps its hyphen, but a score is "a": vinto 2-1 (due a uno)
   std::u32string read_range(const Number& /*from*/, const Number& /*to*/, const Match& match) const override {
+    // 50%-70% (numbers::PercentRangePattern): a dash apart from the words, which a minus would otherwise read
+    if (match.context.head().ends_with(U'%')) {
+      return U" - ";
+    }
     return is_score(match, kSportWords, kRallyWords) ? joiners().score : joiners().range;
   }
 

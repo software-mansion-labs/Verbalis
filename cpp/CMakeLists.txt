@@ -1,22 +1,35 @@
 cmake_minimum_required(VERSION 3.21)
 # The version of every package (Python reads it from here; ts/package.json must match, see tests/python/test_version.py)
-project(verbalis VERSION 0.1.1 LANGUAGES CXX)
+project(verbalis VERSION 0.2.0 LANGUAGES CXX)
 
 option(VERBALIS_BUILD_TESTS "Build the C++ tests and the parity check" OFF)
 include(GNUInstallDirs)
 option(VERBALIS_INSTALL "Install the library, its header, and a CMake package" ${PROJECT_IS_TOP_LEVEL})
 
 add_library(verbalis STATIC
+  src/verbalis/languages/ar/arabic.cpp
+  src/verbalis/languages/cs/czech.cpp
+  src/verbalis/languages/da/danish.cpp
   src/verbalis/languages/de/german.cpp
   src/verbalis/languages/en/english.cpp
   src/verbalis/languages/es/spanish.cpp
+  src/verbalis/languages/fi/finnish.cpp
   src/verbalis/languages/fr/french.cpp
   src/verbalis/languages/hi/hindi.cpp
+  src/verbalis/languages/id/indonesian.cpp
+  src/verbalis/languages/is/icelandic.cpp
   src/verbalis/languages/it/italian.cpp
+  src/verbalis/languages/ja/japanese.cpp
   src/verbalis/languages/language.cpp
+  src/verbalis/languages/nb/norwegian.cpp
+  src/verbalis/languages/nl/dutch.cpp
   src/verbalis/languages/pl/polish.cpp
   src/verbalis/languages/pt/portuguese.cpp
   src/verbalis/languages/registry.cpp
+  src/verbalis/languages/ro/romanian.cpp
+  src/verbalis/languages/sk/slovak.cpp
+  src/verbalis/languages/sv/swedish.cpp
+  src/verbalis/languages/tr/turkish.cpp
   src/verbalis/languages/zh/mandarin.cpp
   src/verbalis/numbers/patterns.cpp
   src/verbalis/numbers/scanning.cpp

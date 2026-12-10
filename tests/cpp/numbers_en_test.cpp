@@ -63,6 +63,9 @@ REGISTER_TEST(numbers_en_test) {
       verbalize("en-us", U"It is ¥30b, £7.45m and US$76.3 trillion.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Open two p.m. to five p.m., two percent to ten percent, fifty dollars to one hundred dollars.",
                 verbalize("en-us", U"Open 2pm-5pm, 2%-10%, $50-$100.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"five percent minus three percent equals two percent", verbalize("en-us", U"5% - 3% = 2%"));
+  ASSERT_EQUALS(U"five percent minus three percent minus one percent equals one percent",
+                verbalize("en-us", U"5% - 3% - 1% = 1%"));
   ASSERT_EQUALS(U"So one minus two equals five, two times eight is sixteen, and apt five b is three meters tall.",
                 verbalize("en-us", U"So 1-2=5, 2*8 is 16, and apt 5b is 3 m tall."));
   ASSERT_EQUALS(
@@ -103,10 +106,70 @@ REGISTER_TEST(numbers_en_test) {
   // A slashed date's two-digit year below 30 is in the 2000s, one from 30 on reads as written
   ASSERT_EQUALS(U"On May fifth twenty nineteen, not December thirty-first ninety-eight.",
                 verbalize("en-us", U"On 5/5/19, not 12/31/98."));
+  // A time with an h: a clock time, never a score
+  ASSERT_EQUALS(U"At ten o'clock, ten o'clock and twelve thirty.", verbalize("en-us", U"At 10:00h, 10.00h and 12h30."));
+  // Unit letters: seconds after a decimal only (the 80s is a decade), hours, Fahrenheit; a label and a model stay
+  ASSERT_EQUALS(
+      U"eleven point zero eight seconds, eight hours, the eighties, minus forty degrees Fahrenheit, b: "
+      U"thirty-five h: forty-four, Lexus UX two fifty h",
+      verbalize("en-us", U"11.08 s, 8h, the 80s, -40°F, b: 35 h: 44, Lexus UX 250h"));
+  ASSERT_EQUALS(U"five minutes thirty seconds, six feet two inches", verbalize("en-us", U"5'30\", 6'2\""));
+
+  // A minus apart from its number, before a currency sign, after one, in an equation, and after a variable
+  ASSERT_EQUALS(U"minus ten degrees Celsius", verbalize("en-us", U"- 10 °C"));
+  ASSERT_EQUALS(U"Paid minus five euros, not minus five euros; five minus eight equals minus three.",
+                verbalize("en-us", U"Paid -€5, not €-5; 5-8=-3."));
+  ASSERT_EQUALS(U"x minus one, but A one and F sixteen.", verbalize("en-us", U"x-1, but A-1 and F-16."));
+
+  // A model's code after a name is no range, but two years are
+  ASSERT_EQUALS(
+      U"A Boeing seven hundred thirty-seven-eight hundred, in the Champions League twenty twenty to twenty "
+      U"twenty-one.",
+      verbalize("en-us", U"A Boeing 737-800, in the Champions League 2020-2021."));
+  // A range of numbers grouped by spaces
+  ASSERT_EQUALS(U"one thousand to two thousand", verbalize("en-us", U"1 000-2 000"));
+  // A year and its month, but not a code nor a range of years
+  ASSERT_EQUALS(
+      U"May twenty twenty, thirty-three ten-zero seven and two thousand three to two thousand "
+      U"four",
+      verbalize("en-us", U"2020-05, 3310-07 and 2003-04"));
+  // A short later year with a leading zero or into the next century, and a season after a slash
+  ASSERT_EQUALS(
+      U"two thousand five to two thousand six, nineteen ninety-nine to two thousand and twenty nineteen to "
+      U"twenty twenty",
+      verbalize("en-us", U"2005-06, 1999-00 and 2019/20"));
+  // A range of amounts, not a phone number
+  ASSERT_EQUALS(U"five hundred to one thousand kilometers, five five five, one two three four",
+                verbalize("en-us", U"500-1000 km, 555-1234"));
 
   ASSERT_EQUALS(U"It stretches nine hundred eleven kilometers across the desert.",
                 verbalize("en-us", U"It stretches 911 km across the desert."));
 
+  return true;
+}
+
+// As the whole text, MIX, CD, and MD are words or letters; IV and MMXXIV are numbers
+REGISTER_TEST(numbers_en_roman_letters_test) {
+  ASSERT_EQUALS(U"MIX", verbalize("en-us", U"MIX"));
+  ASSERT_EQUALS(U"CD", verbalize("en-us", U"CD"));
+  ASSERT_EQUALS(U"four", verbalize("en-us", U"IV"));
+  ASSERT_EQUALS(U"two thousand twenty-four", verbalize("en-us", U"MMXXIV"));
+  return true;
+}
+
+// Where a comma is no decimal mark, 1,5 is two numbers; no number has two decimal points, so 2.000.000 is grouped
+REGISTER_TEST(numbers_en_other_notation_test) {
+  ASSERT_EQUALS(U"one,five", verbalize("en-us", U"1,5"));
+  ASSERT_EQUALS(U"two million", verbalize("en-us", U"2.000.000"));
+  ASSERT_EQUALS(U"three point eight point ten", verbalize("en-us", U"3.8.10"));
+  ASSERT_EQUALS(U"v one point two point three, av one point two three", verbalize("en-us", U"v1.2.3, av1.2.3"));
+  return true;
+}
+
+// A scientific exponent keeps its minus, but a code and a range of ordinals don't take one
+REGISTER_TEST(numbers_en_exponent_test) {
+  ASSERT_EQUALS(U"one point five e minus three, model E five, ten e eleven e",
+                verbalize("en-us", U"1.5e-3, model E-5, 10e-11e"));
   return true;
 }
 

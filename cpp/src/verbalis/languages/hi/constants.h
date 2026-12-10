@@ -103,6 +103,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kUnits = {
   {U"सेमी", U"सेंटीमीटर"},     {U"mm", U"मिलीमीटर"},       {U"मिमी", U"मिलीमीटर"},       {U"km²", U"वर्ग किलोमीटर"},
   {U"m²", U"वर्ग मीटर"},       {U"kg", U"किलोग्राम"},       {U"किग्रा", U"किलोग्राम"},     {U"g", U"ग्राम"},
   {U"mg", U"मिलीग्राम"},       {U"l", U"लीटर"},            {U"ml", U"मिलीलीटर"},        {U"km/h", U"किलोमीटर प्रति घंटा"},
+  {U"s", U"सेकंड"}, {U"h", U"घंटे"},
   {U"km/hr", U"किलोमीटर प्रति घंटा"}, {U"°C", U"डिग्री सेल्सियस"}, {U"°F", U"डिग्री फारेनहाइट"}, {U"ft", U"फीट"},
   {U"MW", U"मेगावाट"},         {U"kW", U"किलोवाट"},        {U"GB", U"गीगाबाइट"},         {U"MB", U"मेगाबाइट"},
   {U"ha", U"हेक्टेयर"},         {U"ac", U"एकड़"},           {U"mi", U"मील"},             {U"in", U"इंच"},
@@ -173,7 +174,7 @@ inline const std::unordered_map<std::u32string, size_t> kOrdinalSuffixes = {
 // --- Notation: how numbers are written ---
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .currencies = keys_of(kCurrencies),
-  .scales = kScales, .units = keys_of(kUnits), .fractions = true
+  .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -183,12 +184,14 @@ inline const Joiners kJoiners = {
 };
 
 // 27.03.2026, 27-03-2026: the year has four digits. Without it (06-05), the reading decides.
-inline const DateFormat kDateFormat = {.separators = U".-/", .year_required = false, .short_year = false};
+// (not after a hyphen: the 05-12 of 2020-05-12 is the month and day of an ISO date)
+inline const DateFormat kDateFormat = {.separators = U".-/", .boundaries = U".,/-", .year_required = false, .short_year = false};
 
 using ::verbalis::text::Readings;
 
 // TODO: not verified against a reference verbalizer yet
 inline const Readings kSymbols = {
+  {U"§§", {U"धाराएँ"}}, {U"§", {U"धारा"}},
   {U"&", {U"एंड"}},       {U"+", {U"प्लस"}},     {U"=", {U"बराबर"}},    {U"%", {U"प्रतिशत"}},  {U"@", {U"एट"}},
   {U"±", {U"प्लस माइनस"}}, {U"°", {U"डिग्री"}},    {U"$", {U"डॉलर"}},     {U"€", {U"यूरो"}},      {U"£", {U"पाउंड"}},    {U"₹", {U"रुपये"}}
 };
@@ -318,6 +321,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"No.", {{U"नंबर", text::before_number}}},
     // Titles before a name: डॉ. अमित -> डॉक्टर अमित
     {U"डॉ.", {U"डॉक्टर"}},
     {U"डॉ0", {U"डॉक्टर"}},

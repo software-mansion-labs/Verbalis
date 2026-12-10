@@ -32,6 +32,10 @@ struct DateFormat {
   std::vector<std::u32string> months{};
 };
 
+// 12/05/20, 12/05/2020: with slashes, the day first, and a year of two or four digits; for the languages whose own
+// format leaves it (dots only, or no two-digit year, so that 1.2.22 and 7-9-13 stay as they are)
+inline const DateFormat kSlashDateFormat = {.boundaries = U".,/-"};
+
 // How a phone number is written: its groups of digits and what separates them.
 struct PhoneFormat {
   std::vector<std::pair<size_t, size_t>> groups; // Length range of each group of digits
@@ -43,6 +47,18 @@ struct PhoneFormat {
   std::u32string boundaries = U"-"; // Besides letters, what may not stand right before it
   std::u32string closing = U"-";    // Besides letters, what may not stand right after it
 };
+
+// 0800 123 456, 06 12 34 56 78: a leading zero, then two to four more groups after spaces; a phone number in every
+// language, after its own formats. The longest first, so that no shorter one takes the start of a longer number.
+inline const std::vector<PhoneFormat> kSpacedPhoneFormats = [] {
+  std::vector<PhoneFormat> formats;
+  for (size_t groups = 5; groups >= 3; --groups) {
+    PhoneFormat format{.groups = {{2, 5}}, .separators = U" ", .leading_zero = true};
+    format.groups.resize(groups, {2, 4});
+    formats.push_back(format);
+  }
+  return formats;
+}();
 
 // How a suffix marks a number: 21st, 1 º, 90's, 2020 r.
 struct SuffixFormat {
@@ -87,8 +103,12 @@ struct Notation {
   Keys scales;                       // million, mln, k
   Keys units;                        // km, kg, °C
   bool fractions = false;            // Whether 3/4 reads as a fraction
+  bool short_seasons = false;        // Whether the short year of a season reads short: 2005-06, ... six (else ... 2006)
   // What an amount is counted by after a slash, and its words: the h of 5 km/h, "per hour"
   std::unordered_map<std::u32string, std::u32string> per{};
+  // Whether an s after a whole number is seconds (40s, 40 s); where it is a plural or a decade (the 80s, 500s), only
+  // a decimal takes it (11.08 s)
+  bool whole_seconds = true;
 };
 
 // The keys of a table, for a Notation built out of a language's constants.

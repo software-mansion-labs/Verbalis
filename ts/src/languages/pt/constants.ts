@@ -57,6 +57,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "vez", many: "vezes" },
   "″": { one: "polegada", many: "polegadas" },
   "km":   { one: "quilômetro", many: "quilômetros" },        "m":    { one: "metro", many: "metros" },
   "cm":   { one: "centímetro", many: "centímetros" },        "mm":   { one: "milímetro", many: "milímetros" },
@@ -221,7 +222,7 @@ export const PER: Readonly<Record<string, string>> = {
 
 export const NOTATION = notation({
   groupSeparators: ". \u00a0\u202f", decimalSeparators: ",.", timeSeparators: ":hH.", timeSuffixes: ["h", "hs"],
-  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -292,6 +293,7 @@ export const ORDINAL_SIGN_FORMAT = suffixFormat({
 });
 
 export const SYMBOLS: Readings = {
+  "§§": ["parágrafos"],
   "&": ["e"],         "+": ["mais"],    "=": ["igual a"],     "@": ["arroba"],   "%": ["por cento"],
   "°": ["graus"],     "#": ["hashtag"], "²": ["ao quadrado"], "³": ["ao cubo"],  "π": ["pi"],
   "×": ["vezes"],     "€": ["euros"],   "$": ["dólares"],     "£": ["libras"],   "§": ["parágrafo"],
@@ -307,6 +309,8 @@ export const SYMBOLS: Readings = {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "vs.": [{ words: "versus", when: beforeName }, { words: "versus", when: beforeNumber }], // but a title cut after it: "Batman vs.
+    "No.": [{ words: "número", when: beforeNumber }],
     // Before a number only: nº 5
     nº: [{ words: "número", when: beforeNumber }],
     Nº: [{ words: "número", when: beforeNumber }],
@@ -321,6 +325,7 @@ export const TERMS: Terms = {
     "Art.": [{ words: "artigo", when: beforeNumber }],
     "pág.": [{ words: "página", when: beforeNumber }],
     "§": [{ words: "parágrafo", when: beforeNumber }],
+    "§§": [{ words: "parágrafos", when: beforeNumber }],
     "ext.": [{ words: "extensão", when: beforeNumber }],
     "Nº.": [{ words: "número", when: beforeNumber }],
     art: [{ words: "artigo", when: beforeNumber }],

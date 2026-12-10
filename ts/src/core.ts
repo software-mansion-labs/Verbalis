@@ -77,7 +77,12 @@ export class Verbalizer {
     const abbreviations = readingsOf(options.abbreviations);
     if ((options.terms ?? true) && (tables.terms || Object.keys(abbreviations).length > 0)) {
       const terms = tables.terms ?? { abbreviations: {}, web: { dot: "", at: "", slash: "" } };
-      this.#terms = new TermReader({ ...terms, abbreviations: { ...terms.abbreviations, ...abbreviations } });
+      this.#terms = new TermReader({
+        ...terms,
+        abbreviations: { ...terms.abbreviations, ...abbreviations },
+        units: tables.units,
+        per: tables.per,
+      });
     }
     const symbolWords = readingsOf(options.symbolWords);
     if ((options.symbols ?? true) && (tables.symbols || Object.keys(symbolWords).length > 0)) {

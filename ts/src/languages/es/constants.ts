@@ -185,6 +185,7 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "x": { one: "vez", many: "veces" },
   "″": INCH,
   "km":   { one: "kilómetro", many: "kilómetros" },         "m":    { one: "metro", many: "metros" },
   "cm":   { one: "centímetro", many: "centímetros" },       "mm":   { one: "milímetro", many: "milímetros" },
@@ -388,6 +389,7 @@ export const DECADE_FORMAT = suffixFormat({ apostrophes: true, boundaries: ".,-"
 
 // "+" is "plus" after a name (Google+), "más" otherwise (C++)
 export const SYMBOLS: Readings = {
+  "§§": ["párrafos"], "§": ["párrafo"],
   "&": ["y"],       "=": ["igual a"],     "@": ["arroba"],  "%": ["por ciento"], "°": ["grados"],
   "#": ["numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"],
   "€": ["euros"],   "$": ["dólares"],     "£": ["libras"],  "+": [{ words: "plus", when: afterName }, "más"],
@@ -439,6 +441,7 @@ function beforeTitle(context: Context): boolean {
 
 const TERMS_BASE: Terms = {
   abbreviations: {
+    "vs.": ["versus"],
     // Before a number only: Nº 5
     "Nº": [{ words: "número", when: beforeNumber }],
     "ext.": [{ words: "extensión", when: beforeNumber }],

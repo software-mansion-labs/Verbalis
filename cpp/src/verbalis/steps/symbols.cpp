@@ -65,13 +65,20 @@ void SymbolReader::apply(Document& document, bool conditional) const {
     // 2. The words, separated from the text around by single spaces (none before punctuation but an opening
     // parenthesis: "Z+ (abo" -> "Z plus (abo").
     // A run right after another one already has its space: "™ &" -> "trademark and"
-    bool left = start > 0 && !unicode::isspace(text[start - 1]);
+    // A word of a script written without spaces stays unspaced: 気温は+3℃ -> 気温はプラス三度; an unsaid symbol
+    // leaves no space before punctuation: kr 249,-. -> kr 249.
+    std::u32string said = join(words);
+    bool spaceless = !said.empty() && unicode::is_cjk(said.front());
+    // (a word of such a script is spaced only from a Latin letter: com アットマーク mobile)
+    bool left =
+        start > 0 && !unicode::isspace(text[start - 1]) && (!spaceless || unicode::is_latin(text[start - 1]));
     std::u32string replacement;
-    if (words.empty()) {
-      replacement = left && end < text.size() ? U" " : U"";
+    if (said.empty()) {
+      replacement = left && end < text.size() && !strings::contains(kPunctuation, text[end]) ? U" " : U"";
     } else {
-      bool right = end < text.size() && (!strings::contains(kPunctuation, text[end]) || text[end] == U'(');
-      replacement = (left ? U" " : U"") + join(words) + (right ? U" " : U"");
+      bool right = end < text.size() && (!strings::contains(kPunctuation, text[end]) || text[end] == U'(') &&
+                   (!spaceless || unicode::is_latin(text[end]));
+      replacement = (left ? U" " : U"") + said + (right ? U" " : U"");
     }
     document.replace({start, end}, replacement);
     start = end;

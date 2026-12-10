@@ -75,6 +75,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 
 // A singular ending in -a is feminine: una tonnellata, un'ora
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"x", {U"volta", U"volte"}},
   {U"″", {U"pollice", U"pollici"}},
   {U"km", {U"chilometro", U"chilometri"}},          {U"m", {U"metro", U"metri"}},
   {U"cm", {U"centimetro", U"centimetri"}},          {U"mm", {U"millimetro", U"millimetri"}},
@@ -105,6 +106,7 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"°C", {U"grado", U"gradi"}},                    {U"°F", {U"grado Fahrenheit", U"gradi Fahrenheit"}},
   {U"°", {U"grado", U"gradi"}},                     {U"h", {U"ora", U"ore"}},
   {U"min", {U"minuto", U"minuti"}},                 {U"sec", {U"secondo", U"secondi"}},
+  {U"s", {U"secondo", U"secondi"}},
   {U"ms", {U"millisecondo", U"millisecondi"}},      {U"gg", {U"giorno", U"giorni"}},
   {U"d", {U"giorno", U"giorni"}},                   {U"mL", {U"millilitro", U"millilitri"}},
   {U"KWh", {U"kilowattora", U"kilowattora"}},       {U"KW", {U"kilowatt", U"kilowatt"}},
@@ -194,8 +196,8 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 
 inline const Notation kNotation = {
   .group_separators = U".'’", .decimal_separators = U",.", .time_separators = U":.",
-  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
+  .per = kPer, .whole_seconds = false
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -327,6 +329,7 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  {U"§§", {U"paragrafi"}},
   {U"&", {U"e"}},           {U"+", {U"più"}},       {U"=", {U"uguale a"}}, {U"@", {U"chiocciola"}}, {U"%", {U"per cento"}},
   {U"°", {U"gradi"}},       {U"#", {U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
   {U"×", {U"per"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
@@ -348,6 +351,8 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"vs.", {U"contro"}},
+    {U"No.", {{U"numero", before_number}}},
     // Before a number only: n. 5
     {U"n.", {{U"numero", before_number}}},
     {U"N.", {{U"numero", before_number}}},
@@ -365,6 +370,7 @@ inline const Terms kTerms = {
     {U"pag.", {{U"pagina", before_number}}},
     {U"cap.", {{U"capitolo", before_number}}},
     {U"§", {{U"paragrafo", before_number}}},
+    {U"§§", {{U"paragrafi", before_number}}},
     {U"pp.", {{U"pagine", before_number}}},
     {U"fig.", {{U"figura", before_number}}},
     {U"Fig.", {{U"figura", before_number}}},

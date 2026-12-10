@@ -261,7 +261,7 @@ Cues cues_of(const Match& match) {
       std::u32string_view noun;
       for (auto word : words_of(context.tail())) {
         if (capitalized(word)) {
-          size_t end = word.find_last_not_of(U".,;:!?");
+          size_t end = word.find_last_not_of(U".,;:!?)]");
           noun = word.substr(0, end == std::u32string_view::npos ? 0 : end + 1);
           break;
         }
@@ -348,29 +348,6 @@ public:
       return std::nullopt;
     }
     return Match{.kind = Kind::DATE, .span = {0, end}, .numbers = {day, month}, .separator = U'.'};
-  }
-};
-
-// 2003-03: a year and its month; not a range of years, whose end is later (2003-04)
-class YearMonthPattern : public Pattern {
-public:
-  YearMonthPattern() : Pattern(Kind::DATE) {}
-
-  std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    size_t hyphen = digits_end(text, position);
-    if (!is_clear_before(text, position, U".,-/") || hyphen != position + 4 || hyphen >= text.size() ||
-        text[hyphen] != U'-') {
-      return std::nullopt;
-    }
-    size_t end = digits_end(text, hyphen + 1);
-    if (end != hyphen + 3 || !is_clear_after(text, end) || is_digit_after(text, end, U".-/")) {
-      return std::nullopt;
-    }
-    Number year = digits_at(text, position), month = digits_at(text, hyphen + 1);
-    if (value(month) < 1 || value(month) > 12 || value(month) > value(year) % 100) {
-      return std::nullopt;
-    }
-    return Match{.kind = Kind::DATE, .span = {position, end}, .numbers = {year, month}, .separator = U'-'};
   }
 };
 
@@ -475,14 +452,16 @@ class German final : public PatternLanguage {
 public:
   German() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat));
+    add_pattern(std::make_unique<DatePattern>(kSlashDateFormat));
     add_pattern(std::make_unique<BareDatePattern>());
-    add_pattern(std::make_unique<YearMonthPattern>());
     add_pattern(std::make_unique<AreaCodePattern>());
     add_pattern(std::make_unique<CoordinatePattern>());
     add_pattern(std::make_unique<SecondsPattern>(kSecondsSuffixes, true));
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.cues = kPrimeCues, .heights = kHeightCues}));
     add_pattern(std::make_unique<UnitAfterPattern>(std::make_unique<ScalePattern>(kNotation)));
     add_pattern(std::make_unique<UnitAfterPattern>(std::make_unique<FractionPattern>()));
+    add_pattern(std::make_unique<OrdinalRangePattern>());
     add_pattern(std::make_unique<DotOrdinalPattern>(true));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
@@ -525,11 +504,9 @@ protected:
     return n ? year(*n) : digits(text);
   }
 
+  std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
+
   std::optional<std::u32string> read_date(const Match& match) const override {
-    // 2003-03: März zweitausenddrei
-    if (match.separator == U'-' && match.numbers.size() == 2) {
-      return std::u32string(kMonths[value(match.numbers[1]) - 1]) + U" " + year(value(match.numbers[0]));
-    }
     // "am 12. 3." and "(16. 12.)" are dates, "Platz 1. 2 Tore" is not
     if (match.text.find(U' ') != std::u32string_view::npos && !kDateCues.contains(match.context.before()) &&
         !match.context.head().ends_with(U'(')) {
@@ -629,7 +606,16 @@ protected:
     bool month = std::ranges::find(kMonths, stripped(next)) != kMonths.end();
     // 100. Geburtstag, 2.: a text doesn't open with a sentence of a bare number
     bool start = match.context.head().empty();
-    bool sentence = capitalized(next) && !month && !inflecting.contains(match.context.before()) && !start;
+    // 1. FC Köln: an ordinal before an abbreviation; but a year or an amount before one ends a sentence, as in Czech:
+    // 2024. USA, 500. EU
+    std::u32string_view letters = stripped(next);
+    bool acronym =
+        value(match.numbers[0]) >= 100 && letters.size() >= 2 && std::ranges::all_of(letters, unicode::isupper);
+    // (11. Minute), [1. Platz]: an opening bracket starts a phrase as the text does, unless an article follows: (1. Die Regel)
+    bool bracket = (match.context.head().ends_with(U'(') || match.context.head().ends_with(U'[')) &&
+                   !inflecting.contains(strings::to_lower(letters));
+    bool sentence =
+        (capitalized(next) && !month && !inflecting.contains(match.context.before()) && !start && !bracket) || acronym;
     // Before a comma or the end: only right after an article (in der 79., am 3.), not "Platz 23.," or "von 1983."
     bool word = !next.empty() && !strings::contains(text::kPunctuation, next[0]);
     if (!word) {

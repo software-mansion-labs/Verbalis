@@ -381,6 +381,18 @@ std::optional<TermReader::Term> TermReader::read_abbreviation(std::u32string_vie
     // A dot which also ends the text stays with it, and so does the dot of a closing abbreviation before a capital
     // (1st St. About, etc. The), but not the dot of a title (St. Louis). A word right after gets a space: nr5 -> numer 5
     auto chosen = std::ranges::find_if(readings, [&](const Reading& r) { return !r.when || r.when(context); });
+    // 10 €/m², 12 kr./stk., 1 m²: a per-unit after a slash, or a unit after a number, is the numbers step's, unless a
+    // reading for this context claims it (408 W Alexander Avenue, 3 St. Gallen)
+    size_t before = position;
+    while (before > 0 && text[before - 1] == U' ') {
+      before--;
+    }
+    bool slash = before > 0 && text[before - 1] == U'/' && terms_.per && terms_.per->contains(std::u32string(key));
+    bool counted = before > 0 && unicode::isdigit(text[before - 1]) && terms_.units &&
+                   std::ranges::find(*terms_.units, key) != terms_.units->end();
+    if (!chosen->when && (slash || counted)) {
+      continue;
+    }
     auto condition = chosen->when ? chosen->when.target<bool (*)(const Context&)>() : nullptr;
     bool title = condition && *condition == &before_name;
     bool closing = terms_.closing.contains(std::u32string(key)) && !title;

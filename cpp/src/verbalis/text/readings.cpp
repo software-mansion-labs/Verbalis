@@ -30,6 +30,12 @@ bool before_number(const Context& context) {
   return is_digit_after(tail, skip_space(tail, 0));
 }
 
+bool after_digit(const Context& context) {
+  std::u32string_view head = context.head();
+  size_t end = head.find_last_not_of(U' ');
+  return end != std::u32string_view::npos && unicode::isdigit(head[end]);
+}
+
 bool before_value(const Context& context) {
   std::u32string_view head = context.head();
   std::u32string_view tail = context.tail();
