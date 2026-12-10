@@ -15,16 +15,22 @@ using namespace text;
 
 namespace {
 // Whether the labels of a host end with a top-level domain, which makes a bare host an address: example.com, gov.in
-bool is_domain(const std::vector<std::u32string_view>& labels) {
+bool is_domain(const std::vector<std::u32string_view>& labels, const WebWords& web) {
   static const std::unordered_set<std::u32string> domains = {
-      U"com", U"org", U"net", U"edu",  U"gov", U"io", U"pl", U"de", U"fr", U"es", U"it", U"pt", U"uk",
-      U"eu",  U"at",  U"ch",  U"info", U"tv",  U"co", U"br", U"me", U"mx", U"us", U"ru", U"nl"};
+      U"com", U"org", U"net", U"edu", U"gov", U"io",   U"pl", U"de", U"fr", U"es", U"it",
+      U"pt",  U"uk",  U"eu",  U"at",  U"ch",  U"info", U"tv", U"co", U"br", U"me", U"mx",
+      U"us",  U"ru",  U"nl",  U"dk",  U"no",  U"jp",   U"is", U"cz", U"sk", U"ro"};
   // India's only under its second-level domains: rbi.org.in, but not the Polish m.in.
   static const std::unordered_set<std::u32string> indian = {U"gov", U"nic", U"org", U"co", U"ac", U"edu", U"net"};
   size_t n = labels.size();
-  std::u32string last = strings::to_lower(labels[n - 1]);
-  return n >= 2 &&
-         (domains.contains(last) || (n >= 3 && last == U"in" && indian.contains(strings::to_lower(labels[n - 2]))));
+  // 1.Se llenará: a sentence after a dot, not a domain
+  auto raw = labels[n - 1];
+  if (raw.size() > 1 && unicode::isupper(raw[0]) && unicode::islower(raw[1])) {
+    return false;
+  }
+  std::u32string last = strings::to_lower(raw);
+  return n >= 2 && (domains.contains(last) || web.domains.contains(last) ||
+                    (n >= 3 && last == U"in" && indian.contains(strings::to_lower(labels[n - 2]))));
 }
 
 // Whether a part of a path is a file name, by its extension: report.pdf
@@ -51,6 +57,22 @@ bool is_label(char32_t c) {
   return unicode::isword(c) || c == U'-';
 }
 
+// Whether the run of digits at i is kept whole for the numbers step (see WebWords::numbers and lone_numbers)
+bool is_whole_run(std::u32string_view part, size_t i, const WebWords& web) {
+  if (!web.numbers || !web.lone_numbers) {
+    return web.numbers;
+  }
+  size_t begin = i, end = i;
+  while (begin > 0 && unicode::isdigit(part[begin - 1])) {
+    begin--;
+  }
+  while (end < part.size() && unicode::isdigit(part[end])) {
+    end++;
+  }
+  return end - begin <= 4 && !(begin > 0 && unicode::isalpha(part[begin - 1])) &&
+         !(end < part.size() && unicode::isalpha(part[end]));
+}
+
 // A part of an address with its dots (and hyphens, if the language reads them) read: jan.kowalski -> jan dot kowalski
 // A part of an address with its separators read, and its digits apart, to be read one by one: a1 -> a 1
 std::u32string dotted(std::u32string_view part, const WebWords& web) {
@@ -61,9 +83,12 @@ std::u32string dotted(std::u32string_view part, const WebWords& web) {
     if (!word.empty()) {
       words += U" " + word + U" ";
     } else if (unicode::isdigit(c)) {
-      bool apart = !words.empty() && words.back() != U' ';
-      bool next = i + 1 < part.size() && part[i + 1] != U'.' && part[i + 1] != U'-' && part[i + 1] != U'_';
-      std::u32string digit = web.digits.size() == 10 ? web.digits[c - U'0'] : std::u32string(1, c);
+      bool whole = is_whole_run(part, i, web);
+      bool run = whole && i > 0 && unicode::isdigit(part[i - 1]);
+      bool apart = !run && !words.empty() && words.back() != U' ';
+      bool next = i + 1 < part.size() && part[i + 1] != U'.' && part[i + 1] != U'-' && part[i + 1] != U'_' &&
+                  !(whole && unicode::isdigit(part[i + 1]));
+      std::u32string digit = web.digits.size() == 10 && !whole ? web.digits[c - U'0'] : std::u32string(1, c);
       words += (apart ? U" " : U"") + digit + (next ? U" " : U"");
     } else {
       words += c;
@@ -198,9 +223,14 @@ std::optional<TermReader::Term> TermReader::read_address(std::u32string_view tex
     end++;
   }
 
-  // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
   bool www = !labels.empty() && strings::to_lower(labels[0]) == U"www";
-  bool domain = !labels.empty() && is_domain(labels);
+  bool domain = !labels.empty() && is_domain(labels, web);
+  // An address cut at its first dot, which ends the text: https://www. -> w w w dot.
+  if (web.cut && labels.size() == 1 && (scheme || www) && user.empty() && end + 1 == text.size() && text[end] == U'.') {
+    return Term{.span = {position, end},
+                .words = (www ? web.www : dotted(labels[0], web)) + (web.cut_bare ? U"" : U" " + web.dot)};
+  }
+  // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
   if (labels.size() < 2 || !(scheme || www || domain || !user.empty())) {
     return std::nullopt;
   }
@@ -219,8 +249,10 @@ std::optional<TermReader::Term> TermReader::read_address(std::u32string_view tex
   // 5. The words: jan at example dot com, w w w dot example dot com slash news
   std::u32string words = user.empty() ? U"" : dotted(user, web) + U" " + web.at + U" ";
   for (size_t i = 0; i < labels.size(); ++i) {
-    bool spelled = i == 0 && www;
-    words += (i > 0 ? U" " + web.dot + U" " : U"") + (spelled ? U"w w w" : dotted(labels[i], web));
+    auto said = web.labels.find(strings::to_lower(labels[i]));
+    words += (i > 0 ? U" " + web.dot + U" " : U"") + (i == 0 && www            ? web.www :
+                                                      said != web.labels.end() ? said->second :
+                                                                                 dotted(labels[i], web));
   }
   for (auto path = text.substr(end, path_end - end); !path.empty();) {
     size_t next = path.find(U'/', 1);

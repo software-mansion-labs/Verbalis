@@ -200,7 +200,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new PercentPattern(notation),
     new UnitPattern(notation),
     new CompoundPattern(notation),
-    new CodePattern(),
+    new CodePattern(notation),
     new NumberPattern(notation),
   );
   return patterns;
@@ -330,7 +330,7 @@ class SumPattern extends Pattern {
 }
 
 // The "-" of 10-15 and 2020-2022. Its numbers are the digits on both sides.
-class RangePattern extends Pattern {
+export class RangePattern extends Pattern {
   constructor() {
     super(Kind.RANGE);
   }
@@ -557,6 +557,81 @@ function around(text: Text, begin: number, end: number, before: number, after: n
     spaces += isSpace(text[end]) ? 1 : 0;
   }
   return text.slice(begin, end);
+}
+
+// 07°19', 43°39'38": degrees with minutes, and maybe seconds. A TIME match with the separator °: its numbers are the
+// degrees, the minutes, and the seconds.
+export class CoordinatePattern extends Pattern {
+  readonly #compass: Keys;
+
+  /**
+   * @param compass letters which may follow it, after an optional space, as its suffix (39°29'43N); seconds before one
+   * need no ″.
+   */
+  constructor(compass: Keys = []) {
+    super(Kind.TIME);
+    this.#compass = compass;
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const degreesEnd = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position, NUMBER_BOUNDARIES) ||
+      degreesEnd === position ||
+      degreesEnd > position + 3 ||
+      degreesEnd >= text.length ||
+      text[degreesEnd] !== "°"
+    ) {
+      return undefined;
+    }
+    const minutes = skipSpace(text, degreesEnd + 1);
+    const minutesEnd = digitsEnd(text, minutes);
+    if (
+      minutesEnd === minutes ||
+      minutesEnd > minutes + 2 ||
+      smallValue(str(text, minutes, minutesEnd)) > 59 ||
+      !primeAt(text, minutesEnd)
+    ) {
+      return undefined;
+    }
+    const coordinate = match({
+      kind: Kind.TIME,
+      numbers: [digitsAt(text, position), digitsAt(text, minutes)],
+      separator: "°",
+    });
+    // A compass letter at a position, after an optional space: N, V
+    const compassAt = (at: number): string => {
+      const start = skipSpace(text, at);
+      return keysAt(text, start, this.#compass).find((key) => isClearAfter(text, start + size(key))) ?? "";
+    };
+    let end = minutesEnd + 1;
+    const seconds = skipSpace(text, end);
+    const secondsEnd = digitsEnd(text, seconds);
+    const second = digitsAt(text, seconds);
+    // 46,13" or 10.2": seconds with a fraction, before their mark
+    if (
+      secondsEnd + 1 < text.length &&
+      (text[secondsEnd] === "," || text[secondsEnd] === ".") &&
+      isDigit(text[secondsEnd + 1]) &&
+      doublePrimeAt(text, digitsEnd(text, secondsEnd + 1)) > 0
+    ) {
+      second.decimalMark = text[secondsEnd];
+      second.span.end = digitsEnd(text, secondsEnd + 1);
+      second.fraction = str(text, secondsEnd + 1, second.span.end);
+    }
+    const mark = doublePrimeAt(text, second.span.end);
+    if (secondsEnd > seconds && secondsEnd <= seconds + 2 && (mark > 0 || compassAt(secondsEnd) !== "")) {
+      coordinate.numbers.push(second);
+      end = second.span.end + mark;
+    }
+    const compass = compassAt(end);
+    if (compass !== "") {
+      coordinate.suffix = compass;
+      end = skipSpace(text, end) + size(compass);
+    }
+    coordinate.span = { begin: position, end };
+    return coordinate;
+  }
 }
 
 /**
@@ -905,7 +980,7 @@ class SignPattern extends Pattern {
 }
 
 // 18:30, 10.30 pm, 21h30: hours and minutes, with an optional suffix.
-class TimePattern extends Pattern {
+export class TimePattern extends Pattern {
   readonly #separators: string;
   readonly #suffixes: Keys;
   readonly #measures: Keys;
@@ -979,7 +1054,10 @@ class TimePattern extends Pattern {
 
   // Whether a time may end at a position: not a longer number, nor a measure (1.30 min), unless a suffix closes it
   #endsAt(text: Text, position: number, suffixed = false): boolean {
-    if (!isClearAfter(text, position) || (!suffixed && isDigitAfter(text, position, ".,:"))) {
+    // à 10:32Ce qui: a capital right after the minutes starts the next sentence, glued on as scraped text has it (a
+    // lowercase letter is a unit: 10:32h)
+    const glued = !suffixed && position < text.length && isUpper(text[position]);
+    if (!(isClearAfter(text, position) || glued) || (!suffixed && isDigitAfter(text, position, ".,:"))) {
       return false;
     }
     for (const start of [position, skipSpace(text, position)]) {
@@ -1110,7 +1188,7 @@ export class PrefixedMoneyPattern extends Pattern {
 }
 
 // 50$, 12,99 zł, 10-15 €, 3 mln zł: an amount, possibly a range, followed by its currency.
-class MoneyPattern extends Pattern {
+export class MoneyPattern extends Pattern {
   readonly #notation: Notation;
   readonly #per: Keys;
 
@@ -1183,7 +1261,7 @@ export class ScalePattern extends Pattern {
 }
 
 // 20%, 10-15 %, 8%ige
-class PercentPattern extends Pattern {
+export class PercentPattern extends Pattern {
   readonly #notation: Notation;
 
   constructor(notation: Notation) {
@@ -1231,7 +1309,7 @@ function isInches(text: Text, position: number, number: Numeral): boolean {
 }
 
 // 5 kg, 10-15 km, 230 V; a unit of a single capital letter only after a space.
-class UnitPattern extends Pattern {
+export class UnitPattern extends Pattern {
   readonly #notation: Notation;
   readonly #letters: Keys; // Units of a single capital letter (W, V)
   readonly #per: Keys;
@@ -1253,6 +1331,19 @@ class UnitPattern extends Pattern {
           if (
             !isClearAfter(text, unitEnd, "'") ||
             (unit === "″" && !isInches(text, position, numbers[numbers.length - 1]))
+          ) {
+            continue;
+          }
+          // 1980s, '80s: a decade, not seconds (nor pages, Icelandic s.)
+          const n = numbers[numbers.length - 1];
+          const apostrophe = position > 0 && contains(PRIMES, text[position - 1]);
+          if (
+            (unit === "s" || unit === "s.") &&
+            start === end &&
+            numbers.length === 1 &&
+            n.fraction === "" &&
+            n.integer.endsWith("0") &&
+            (n.integer.length === 4 || (n.integer.length === 2 && apostrophe))
           ) {
             continue;
           }
@@ -1321,10 +1412,14 @@ class CompoundPattern extends Pattern {
   }
 }
 
-// MP3, A380, COVID-19, H.264: a token mixing letters and digits.
-class CodePattern extends Pattern {
-  constructor() {
+// MP3, A380, COVID-19, H.264: a token mixing letters and digits. A number starting it keeps its decimal comma, where
+// the notation has one: 6,3procent.
+export class CodePattern extends Pattern {
+  readonly #notation: Notation;
+
+  constructor(notation: Notation) {
     super(Kind.CODE);
+    this.#notation = notation;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -1334,11 +1429,39 @@ class CodePattern extends Pattern {
 
     // A token of word characters, apostrophes, dots and hyphens, with both a digit and a Latin letter
     const start = text[position] === "." ? position + 1 : position;
+    // A decimal comma after the number starting it, so the code takes the whole decimal: 6,3procent; only letters
+    // follow its decimals, to the end of the code and of a list (not 18,33b-37, 610,640C,620NCP)
+    const decimalComma = (i: number): boolean => {
+      if (
+        text[i] !== "," ||
+        !contains(this.#notation.decimalSeparators, ",") ||
+        i <= start ||
+        digitsEnd(text, start) !== i ||
+        !isDigitAfter(text, i + 1)
+      ) {
+        return false;
+      }
+      const letters = digitsEnd(text, i + 1);
+      let end = letters;
+      while (end < text.length && isAlpha(text[end])) {
+        end++;
+      }
+      return (
+        end > letters &&
+        (end === text.length ||
+          !(
+            isWord(text[end]) ||
+            text[end] === "'" ||
+            text[end] === "-" ||
+            ((text[end] === "." || text[end] === ",") && isDigitAfter(text, end + 1))
+          ))
+      );
+    };
     let digit = false;
     let letter = false;
     for (
       let i = start;
-      i < text.length && (isWord(text[i]) || text[i] === "'" || text[i] === "." || text[i] === "-");
+      i < text.length && (isWord(text[i]) || text[i] === "'" || text[i] === "." || text[i] === "-" || decimalComma(i));
       ++i
     ) {
       digit ||= isDigit(text[i]);
@@ -1355,7 +1478,8 @@ class CodePattern extends Pattern {
       (isWord(text[end]) ||
         text[end] === "'" ||
         text[end] === "-" ||
-        (text[end] === "." && isDigitAfter(text, end + 1)))
+        (text[end] === "." && isDigitAfter(text, end + 1)) ||
+        decimalComma(end))
     ) {
       end++;
     }
@@ -1364,7 +1488,7 @@ class CodePattern extends Pattern {
 }
 
 // 42, 1 000,5, .5: any other number.
-class NumberPattern extends Pattern {
+export class NumberPattern extends Pattern {
   readonly #notation: Notation;
 
   constructor(notation: Notation) {
@@ -1484,7 +1608,34 @@ export class DatePattern extends Pattern {
     // A named month needs no year: (19.ago)
     const named = !isDigit(text[month]);
     if (format.yearRequired && !named) {
-      return undefined;
+      // 21/11-18/12: a range of days of months needs no year. Its numbers are both days and months. Only with
+      // slashes (3.5-5.6 is decimals), in order, and with a day above its month (1/6-1/3 is fractions).
+      const dash = skipSpace(text, monthEnd);
+      if (separator !== "/" || dash === text.length || text[dash] !== "-") {
+        return undefined;
+      }
+      const day = skipSpace(text, dash + 1);
+      const toDayEnd = digitsEnd(text, day);
+      if (toDayEnd === day || toDayEnd > day + 2 || toDayEnd >= text.length || text[toDayEnd] !== separator) {
+        return undefined;
+      }
+      const toMonthEnd = digitsEnd(text, toDayEnd + 1);
+      const toD = smallValue(str(text, day, toDayEnd));
+      const toM = smallValue(str(text, toDayEnd + 1, toMonthEnd));
+      if (
+        toMonthEnd === toDayEnd + 1 ||
+        toMonthEnd > toDayEnd + 3 ||
+        toD < 1 ||
+        toD > 31 ||
+        toM < 1 ||
+        toM > 12 ||
+        toM * 100 + toD <= m * 100 + d ||
+        (d <= m && toD <= toM)
+      ) {
+        return undefined;
+      }
+      date.numbers.push(digitsAt(text, day), digitsAt(text, toDayEnd + 1));
+      return this.#complete(text, date, toMonthEnd);
     }
     return this.#complete(text, date, format.closingSeparator ? monthEnd + 1 : monthEnd);
   }

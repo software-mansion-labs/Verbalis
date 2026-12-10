@@ -114,7 +114,7 @@ export const MASCULINE_IN_E: ReadonlySet<string> = new Set([
   "kilogramme", "milligramme", "pourcentage", "ordre", "type", "genre", "acte", "arbre", "autre",
   "génome", "crime", "trimestre", "semestre", "siècle", "masque", "risque", "casque", "disque", "manque",
   "parc", "vice", "film", "été", "côté", "comité", "traité", "député", "pâté", "arrêté", "comté",
-  "karaté", "velouté",
+  "karaté", "velouté", "trophée", "hectare",
 ]);
 export const MASCULINE_ENDINGS = ["age", "ège", "isme", "ème", "aire", "tre", "cle", "ste", "ome"] as const;
 
@@ -122,7 +122,7 @@ export const MASCULINE_ENDINGS = ["age", "ège", "isme", "ème", "aire", "tre", 
 export const STOP_WORDS: ReadonlySet<string> = new Set([
   "avec", "dans", "pour", "mais", "donc", "puis", "sur", "sous", "par", "chez", "vers", "entre", "sans",
   "contre", "comme", "selon", "alors", "aussi", "déjà", "encore", "très", "plus", "moins", "tout",
-  "tous", "toute", "toutes", "des", "cette", "ces",
+  "tous", "toute", "toutes", "des", "cette", "ces", "que",
 ]);
 
 export const NUMBER_WORDS: ReadonlySet<string> = new Set([
@@ -137,11 +137,18 @@ export const ORDINAL_WORDS: ReadonlySet<string> = new Set([
   "années", "année", "an", "l'an", "page", "numéro", "chapitre", "article", "chambre",
 ]);
 
+// Nouns after "le 17", "la 17", "du 17" which make the number an ordinal written without its suffix: la 17 édition
+export const ORDINAL_NOUNS: ReadonlySet<string> = new Set(["édition", "anniversaire", "arrondissement"]);
+export const ORDINAL_ARTICLES: ReadonlySet<string> = new Set(["le", "la", "du", "au"]);
+
 // Words before a version, which is not a date: version 3.8.10
 export const VERSION_WORDS: ReadonlySet<string> = new Set(["version", "v", "ios", "android"]);
 
 // Words before a decade written with an s: les 80s
 export const DECADE_WORDS: ReadonlySet<string> = new Set(["les", "des", "aux", "dans", "années"]);
+
+// des 80's: a decade written the English way
+export const DECADE_SUFFIXES: Keys = ["'s", "’s"];
 
 // Words before a number which make it a code: numéro 1035836, code 75001
 export const CODE_WORDS: ReadonlySet<string> = new Set(["numéro", "n°", "nº", "code", "réf", "référence"]);
@@ -151,11 +158,11 @@ export const TIME_WORDS: ReadonlySet<string> = new Set([
   "à", "vers", "dès", "de", "jusqu'à", "avant", "après", "entre", "et",
 ]);
 
-// Words of a text about time, which make its 3'16" minutes and seconds, and a lone 23″ seconds
+// Words of a text about time, which make its 3'16" and 1:51 minutes and seconds, and a lone 23″ seconds
 export const PRIME_CUES: ReadonlySet<string> = new Set([
   "temps", "chrono", "chronomètre", "course", "record", "retard", "avance", "étape", "général", "vainqueur",
   "maillot", "marathon", "sprint", "finale", "demi-finales", "minutes", "secondes", "podium",
-  "couru", "courir", "chronométré",
+  "couru", "courir", "chronométré", "intervalle",
 ]);
 
 // Words around a 6'2" which make it feet and inches: il mesure 6'2"
@@ -170,18 +177,19 @@ export const PRIME_UNITS: Readonly<Record<Prime, Forms>> = {
 // XIXe, Ier, Ire: the suffixes of an ordinal in Roman numerals
 export const ROMAN_ORDINAL_SUFFIXES: Keys = ["er", "re", "ère", "e", "ème"];
 
-// Louis XIV (quatorze), chapitre III (trois), le XXI siècle (vingt et unième); XIXe and Ier have their own pattern
+// Louis XIV (quatorze), chapitre III (trois), Final Fantasy I (un), le XXI siècle (vingt et unième); XIXe and
+// Ier have their own pattern
 export const ROMAN_CUES: RomanCues = {
   names: new Set([
     "louis", "henri", "charles", "philippe", "françois", "jean", "paul", "jean-paul", "benoît", "léon", "pie",
     "grégoire", "clément", "innocent", "napoléon", "élisabeth", "édouard", "george", "georges", "guillaume",
     "frédéric", "nicolas", "alexandre", "pierre", "ramsès", "ferdinand", "alphonse", "carlos", "felipe",
-    "victor-emmanuel", "emmanuel", "catherine", "marie", "victoria",
+    "victor-emmanuel", "emmanuel", "catherine", "marie", "victoria", "richard", "mehmet", "léopold", "elizabeth",
   ]),
   before: new Set([
     "chapitre", "tome", "livre", "acte", "scène", "titre", "article", "partie", "volume", "saison", "épisode",
     "annexe", "phase", "vatican", "niveau", "type", "classe", "catégorie", "l'acte",
-    "l'article", "l'annexe", "l'épisode",
+    "l'article", "l'annexe", "l'épisode", "fantasy", "warcraft", "astron",
   ]),
   after: new Set([
     "siècle", "siècles", "millénaire", "république", "empire", "arrondissement", "congrès", "édition", "festival",
@@ -191,7 +199,7 @@ export const ROMAN_CUES: RomanCues = {
 
 // Names with a regnal number which are feminine (Élisabeth Ire), and nouns after a numeral which make it feminine
 export const FEMININE_NAMES: ReadonlySet<string> = new Set([
-  "élisabeth", "catherine", "marie", "victoria",
+  "élisabeth", "elizabeth", "catherine", "marie", "victoria",
 ]);
 
 
@@ -211,7 +219,7 @@ export const PER: Readonly<Record<string, string>> = {
 };
 
 export const NOTATION = notation({
-  groupSeparators: "   .'’", decimalSeparators: ",.", timeSeparators: ":.h", timeSuffixes: ["h"],
+  groupSeparators: "   .'’", decimalSeparators: ",.", timeSeparators: ":.hH", timeSuffixes: ["h", "H"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
 });
 

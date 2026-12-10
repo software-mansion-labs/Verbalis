@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { Verbalizer as Core } from "../src/core.ts";
 import { Verbalizer } from "../src/index.ts";
 import { language as polish } from "../src/languages/pl/polish.ts";
+import { parseValue } from "../src/numbers/scanning.ts";
 
 describe("Verbalizer", () => {
   test("changes count UTF-16 code units", () => {
@@ -23,5 +24,12 @@ describe("Verbalizer", () => {
       expect(Verbalizer.languages()).toContain(code);
     }
     expect(() => new Verbalizer("xx")).toThrow(new RangeError("Unsupported language: xx"));
+  });
+
+  test("parseValue reads ASCII digits only", () => {
+    expect(parseValue("188")).toBe(188n);
+    expect(parseValue("18,8")).toBeUndefined();
+    expect(parseValue("\u0661\u0662")).toBeUndefined();
+    expect(parseValue("")).toBeUndefined();
   });
 });

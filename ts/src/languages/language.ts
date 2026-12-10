@@ -175,6 +175,10 @@ export abstract class PatternLanguage extends Language {
   protected readPrimeFraction(_digits: string, _match: Match): string | undefined {
     return undefined;
   }
+  // Degrees with minutes, and maybe seconds (07°19', 43°39'38"; see CoordinatePattern); left as written by default
+  protected readCoordinate(_match: Match): string | undefined {
+    return undefined;
+  }
 
   protected readOrdinal(match: Match): string | undefined {
     return this.readNumber(match.numbers[0], match);
@@ -282,8 +286,18 @@ export abstract class PatternLanguage extends Language {
         return this.readJoiner(match);
       case Kind.FRACTION:
         return this.readMixedFraction(match);
-      case Kind.TIME:
-        return match.separator === "′" ? this.readPrimes(match) : this.readTime(match);
+      case Kind.TIME: {
+        if (match.separator !== "°") {
+          return match.separator === "′" ? this.readPrimes(match) : this.readTime(match);
+        }
+        // 86°34'N: words apart from the letter after them
+        let words = this.readCoordinate(match);
+        const tail = match.context.tail();
+        if (words !== undefined && tail.length > 0 && isAlpha(tail[0])) {
+          words += " ";
+        }
+        return words;
+      }
       case Kind.MONEY:
         return this.#readAmount(match, (amount, m) => this.readMoney(amount, m));
       case Kind.SCALE:
@@ -377,15 +391,15 @@ export abstract class PatternLanguage extends Language {
       let plural: string | undefined;
       if (part === "-" || part === ".") {
         word = undefined;
-      } else if (isDigit(part[0]) && !part.includes(".")) {
+      } else if (isDigit(part[0]) && !part.includes(".") && !part.includes(",")) {
         word = this.readCodeDigits(part);
       } else if (part[0] === "." && out.length > 0) {
         word = this.readCodeDigits(part.slice(1)); // H.264
       } else if (isDigit(part.at(-1))) {
-        // 2.5 inside a code, or .5 starting it
-        const dot = part.indexOf(".");
+        // 2.5 inside a code, 6,3 starting it, or .5 starting it
+        const dot = part.search(/[.,]/);
         const number = { span: { begin: 0, end: 0 }, integer: part.slice(0, dot), fraction: part.slice(dot + 1) };
-        word = this.readNumber(numeral({ ...number, decimalMark: "." }), match);
+        word = this.readNumber(numeral({ ...number, decimalMark: part[dot] }), match);
       } else if (part === "s" && afterDigits && (plural = this.plural(out[out.length - 1])) !== undefined) {
         out[out.length - 1] = plural; // F-16s
       } else {

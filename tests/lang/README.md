@@ -74,12 +74,12 @@ python3 tests/lang/build.py /tmp/nemo /tmp/wetext
 ## Scoring and the ratchet
 
 A case passes when the output equals one of its readings, ignoring case, whitespace, and punctuation: "twenty-one"
-and "twenty one" are the same speech. `scores.json` lists every passing gold case and corpus sentence (the latter by a
-hash of the input). `score.py` exits 1 if one no longer passes: a change may fix cases, never break them
-(`tests/python/test_lang.py`). After a change that fixes cases, record them with `--write`.
+and "twenty one" are the same speech. `failures.json` lists every failing gold case and corpus sentence (the latter by a
+hash of the input). `score.py` exits 1 if a case fails that it doesn't list: a change may fix cases, never break them
+(`tests/python/test_lang.py`). After a change that fixes cases, remove them with `--write`.
 
 ```bash
-.venv/bin/python tests/lang/score.py              # both tables, and changes since scores.json
+.venv/bin/python tests/lang/score.py              # both tables, and changes since failures.json
 .venv/bin/python tests/lang/score.py --corpus pl  # every corpus sentence Verbalis still misreads
 .venv/bin/python tests/lang/score.py --show de    # every failing gold case
 ```

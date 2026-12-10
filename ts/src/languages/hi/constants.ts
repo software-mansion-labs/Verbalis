@@ -3,7 +3,7 @@ import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import { afterAny, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeNumber, type Readings } from "../../text/readings.ts";
 import { isAlpha, isDigit } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -82,11 +82,6 @@ export const CENTS: Readonly<Record<string, string>> = {
   "₩": "जिओन", "৳": "पैसे", "₦": "कोबो",
 };
 
-// Currencies written as words after an amount: 888.60 रुपये
-export const CURRENCY_WORDS: ReadonlySet<string> = new Set([
-  "रुपये", "रुपए", "रुपया", "रूपये", "रूपए", "डॉलर", "यूरो", "पाउंड",
-]);
-
 // Scales written as words after an amount: ₹ 5 लाख
 const SCALES: Keys = ["हज़ार", "लाख", "करोड़", "अरब", "खरब", "मिलियन", "बिलियन", "ट्रिलियन"];
 
@@ -97,17 +92,22 @@ export const UNITS: Readonly<Record<string, string>> = {
   "m²": "वर्ग मीटर",       "kg": "किलोग्राम",       "किग्रा": "किलोग्राम",     "g": "ग्राम",
   "mg": "मिलीग्राम",       "l": "लीटर",            "ml": "मिलीलीटर",        "km/h": "किलोमीटर प्रति घंटा",
   "km/hr": "किलोमीटर प्रति घंटा", "°C": "डिग्री सेल्सियस", "°F": "डिग्री फारेनहाइट", "ft": "फीट",
-  "MW": "मेगावाट",         "kW": "किलोवाट",        "GB": "जीबी",            "MB": "एमबी",
+  "MW": "मेगावाट",         "kW": "किलोवाट",        "GB": "गीगाबाइट",         "MB": "मेगाबाइट",
   "ha": "हेक्टेयर",         "ac": "एकड़",           "mi": "मील",             "in": "इंच",
   "yd": "यार्ड",            "µm": "माइक्रोमीटर",      "mi/hr": "मील प्रति घंटा", "mph": "मील प्रति घंटा",
   "qt": "क्वार्ट",          "gal": "गैलन",          "pt": "पिंट",            "cg": "सेंटीग्राम",
   "dg": "डेसीग्राम",        "t": "टन",             "st": "स्टोन",           "lb": "पाउंड",
   "oz": "आउन्स",           "q": "क्विंटल",          "yr": "साल",             "″": "इंच",
   "W": "वाट",              "Km/h": "किलोमीटर प्रति घंटा", "x": "गुना", "Hz": "हर्ट्ज़",
+  "MP": "मेगापिक्सल",       "°N": "डिग्री उत्तर",     "°E": "डिग्री पूर्व",      "°S": "डिग्री दक्षिण",
+  "°W": "डिग्री पश्चिम",
   // Abbreviations with ० (read as 0) or ॰ as their dot: 34 किमी०, 20 कि॰मी॰, 6 मी॰, 3,000 कि॰
   "किमी0": "किलोमीटर",     "कि॰मी॰": "किलोमीटर",     "मी॰": "मीटर",           "कि॰": "किलोग्राम",
   "रु.": "रुपये",
 };
+
+// Compass letters after coordinates: 81°14′N -> इक्यासी डिग्री चौदह मिनट उत्तर
+export const COMPASS: Readonly<Record<string, string>> = { N: "उत्तर", E: "पूर्व", S: "दक्षिण", W: "पश्चिम" };
 
 // Words of a text about time, which make its 3'16" minutes and seconds, and a lone 25″ seconds
 export const PRIME_CUES: ReadonlySet<string> = new Set([
@@ -171,8 +171,8 @@ export const DATE_FORMAT = dateFormat({ separators: ".-/", yearRequired: false, 
 
 // TODO: not verified against a reference verbalizer yet
 export const SYMBOLS: Readings = {
-  "&": ["और"],       "+": ["प्लस"],     "=": ["बराबर"],    "%": ["प्रतिशत"],  "@": ["एट"],
-  "°": ["डिग्री"],    "$": ["डॉलर"],     "€": ["यूरो"],      "£": ["पाउंड"],    "₹": ["रुपये"],
+  "&": ["एंड"],       "+": ["प्लस"],     "=": ["बराबर"],    "%": ["प्रतिशत"],  "@": ["एट"],
+  "±": ["प्लस माइनस"], "°": ["डिग्री"],    "$": ["डॉलर"],     "€": ["यूरो"],      "£": ["पाउंड"],    "₹": ["रुपये"],
 };
 
 // Words which mark the number after them as a year: सन 1999, साल 1971, 31 मई 1990
@@ -185,6 +185,9 @@ export const YEARS_AFTER: ReadonlySet<string> = new Set([
 export const YEARS_BEFORE: ReadonlySet<string> = new Set([
   "में", "का", "की", "के", "से", "तक", "ईसवी", "ईस्वी", "ईसा",
 ]);
+
+// Words after a number and से which make it a count, not a year: 1700 से ज्यादा
+export const MORE_THAN: ReadonlySet<string> = new Set(["ज्यादा", "ज़्यादा", "अधिक", "कम"]);
 
 // Words before a time written with a dot: सुबह 8.30
 export const DAY_TIMES: ReadonlySet<string> = new Set(["सुबह", "सवेरे", "दोपहर", "शाम", "रात", "तड़के"]);
@@ -230,14 +233,18 @@ export const ENGLISH_TENTHS: readonly string[] = [
 ];
 export const ENGLISH_ORDINAL_SUFFIXES: Keys = ["st", "nd", "rd", "th"];
 
-// Latin capitals as said in Hindi, spelled in codes: ABC-123 -> ए बी सी एक सौ तेईस
-export const LETTERS: readonly string[] = [
-  "ए",  "बी",  "सी",  "डी",   "ई",   "एफ",  "जी",  "एच",  "आई",  "जे",  "के",  "एल",  "एम",
-  "एन", "ओ",  "पी",  "क्यू",  "आर",  "एस",  "टी",  "यू",  "वी",  "डब्ल्यू", "एक्स", "वाई", "ज़ेड",
-];
+// Nouns one or two words after an English ordinal which keep it English, as in an address: 4th फ्लोर -> फ़ोर्थ फ्लोर
+export const ADDRESS_NOUNS: ReadonlySet<string> = new Set([
+  "फ्लोर", "फ़्लोर", "क्रॉस", "मेन", "ब्लॉक", "स्ट्रीट", "एवेन्यू", "रोड", "एली", "Floor", "Cross", "Main", "Block",
+  "Street", "Avenue", "Road",
+]);
 
-// Capitalized words of codes which are said as words, not spelled: COVID-19
-export const CODE_WORDS: ReadonlySet<string> = new Set(["COVID", "SARS", "NASA", "ISRO", "UEFA", "FIFA"]);
+// Words before an English ordinal which make it a school class, feminine: CBSE 10th -> दसवीं; and nouns after it which
+// are feminine: 20th सेंचुरी -> बीसवीं
+export const CLASS_CUES: ReadonlySet<string> = new Set([
+  "Board", "board", "Class", "class", "CBSE", "ICSE", "JAC", "JKBOSE", "CGBSE", "कक्षा", "बोर्ड",
+]);
+export const FEMININE_NOUNS: ReadonlySet<string> = new Set(["सेंचुरी", "सदी", "शताब्दी", "कक्षा", "परीक्षा"]);
 
 // Nouns numbered by a Roman numeral after them (कक्षा XII, अध्याय IV, विश्व युद्ध II), or before them (XC विद्यार्थी)
 export const ROMAN_CUES: RomanCues = {
@@ -245,9 +252,22 @@ export const ROMAN_CUES: RomanCues = {
   before: new Set([
     "कक्षा", "अध्याय", "भाग", "खंड", "खण्ड", "युद्ध", "योजना", "राजमार्ग", "श्रेणी", "मिशन", "चरण", "पाठ",
     "अनुच्छेद", "अनुसूची", "सत्र", "स्तर", "वर्ग", "संस्करण", "सीज़न", "सीजन", "टाइप", "फेज़", "फेज",
+    "वेपन", "लीड", "क्षेत्र", "पृष्ठ",
   ]),
   after: new Set(["विद्यार्थी", "छात्र"]),
 };
+
+// Names which take a regnal number: जॉर्ज VI -> जॉर्ज छठा
+export const REGNAL_NAMES: ReadonlySet<string> = new Set([
+  "जॉर्ज", "सिरिल", "अलेक्जेंडर", "बेनेडिक्ट", "रॉबर्ट", "हेनरी", "एडवर्ड", "लुई", "चार्ल्स", "जेम्स",
+  "विलियम", "एलिजाबेथ", "एलिज़ाबेथ", "फिलिप", "ग्रेगरी", "पायस", "लियो", "निकोलस", "पीटर", "फ्रेडरिक",
+  "रिचर्ड",
+]);
+
+// Postpositions after a noun, which put it in the oblique: जॉर्ज छठे ने
+export const OBLIQUE_WORDS: ReadonlySet<string> = new Set([
+  "ने", "नें", "के", "की", "का", "को", "से", "में", "पर", "तक", "द्वारा",
+]);
 
 // Ordinal suffixes which may follow a Roman numeral after a space: LIII वा गणतंत्र दिवस
 export const ROMAN_ORDINAL_SUFFIXES: Keys = ["वाँ", "वां", "वा", "वीं", "वें"];
@@ -255,6 +275,12 @@ export const ROMAN_ORDINAL_SUFFIXES: Keys = ["वाँ", "वां", "वा",
 // A number right before: the year of an era (1990 ई., 297-272 ई. पू.)
 function afterNumber(context: Context): boolean {
   return isDigit(context.before().at(-1));
+}
+
+// A degree right before: a scale or a compass point (-20 डिग्री सें., 2 ° C, 67 ° S)
+function afterDegree(context: Context): boolean {
+  const word = context.before();
+  return word === "डिग्री" || word.endsWith("°");
 }
 
 // A title before a name: at the start, or after punctuation or a postposition. Not the verb of "रोक ले."
@@ -294,7 +320,21 @@ export const TERMS: Terms = {
     "ई॰पू॰": [{ words: "ईसा पूर्व", when: afterNumber }],
     "ईपू": [{ words: "ईसा पूर्व", when: afterNumber }],
     "वि.": [{ words: "विक्रम संवत्", when: afterNumber }],
+    // Scales and compass points after a degree: 150° सें., 2 ° C, 24.9 ° N
+    "सें.": [{ words: "सेंटीग्रेड", when: afterDegree }],
+    "से.": [{ words: "सेल्सियस", when: afterDegree }],
+    "C": [{ words: "सेल्सियस", when: afterDegree }],
+    "F": [{ words: "फारेनहाइट", when: afterDegree }],
+    "K": [{ words: "केल्विन", when: afterDegree }],
+    "N": [{ words: "उत्तर", when: afterDegree }],
+    "E": [{ words: "पूर्व", when: afterDegree }],
+    "S": [{ words: "दक्षिण", when: afterDegree }],
+    "W": [{ words: "पश्चिम", when: afterDegree }],
     // Anywhere: प्रति है०, नियम क्र. ७२
+    // Pages before a number: पृ. 115, पृ0 151
+    "पृ.": [{ words: "पृष्ठ", when: beforeNumber }],
+    "पृ0": [{ words: "पृष्ठ", when: beforeNumber }],
+    "पृ॰": [{ words: "पृष्ठ", when: beforeNumber }],
     "है0": ["हेक्टेयर"],
     "कु0": ["कुन्तल"],
     "क्र.": ["क्रमांक"],

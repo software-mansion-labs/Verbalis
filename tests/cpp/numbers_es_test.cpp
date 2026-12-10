@@ -5,6 +5,12 @@ namespace verbalis::test {
 
 // Spanish readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_es_test) {
+  // Review of #12: DC is no numeral, 6s after a name is a letter, a range of grouped numbers
+  ASSERT_EQUALS(
+      U"Entre mil quinientos a dos mil quinientos euros, pero llame al uno dos tres cuatro cinco seis siete ocho.",
+      verbalize("es", U"Entre 1500-2500 euros, pero llame al 1234-5678."));
+  ASSERT_EQUALS(U"En Washington DC compré un iPhone seis ese, los sietes y los seis, para mil a dos mil personas.",
+                verbalize("es", U"En Washington DC compré un iPhone 6s, los 7s y los 6s, para 1.000-2.000 personas."));
 
   ASSERT_EQUALS(U"La Ley dos de dos mil dieciocho entró en vigor el catorce de julio de dos mil veintitrés.",
                 verbalize("es", U"La Ley 2/2018 entró en vigor el 14/07/2023.", only(&Options::numbers)));
@@ -20,6 +26,8 @@ REGISTER_TEST(numbers_es_test) {
       verbalize("es", U"Cuesta $5,50 o 3,99 € y 1 £, son $5.000 dólares.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Ganó tres millones de euros y dos mil quinientos millones.",
                 verbalize("es", U"Ganó 3 millones de euros y 2.500 millones.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"La CD del gremio y Resident Evil ocho.",
+                verbalize("es", U"La CD del gremio y Resident Evil VIII.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Tiene diez mil seguidores y una tarjeta cuatro K.",
                 verbalize("es", U"Tiene 10k seguidores y una tarjeta 4K.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Mide un kilómetro y veintiún kilómetros, uno coma cinco kilogramos de harina, una hectárea.",
@@ -40,7 +48,7 @@ REGISTER_TEST(numbers_es_test) {
                 verbalize("es", U"Abre de 9 a. m. a 19 h y cierra a las 5:02 p. m.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Costó cincuenta y cinco centavos y tres billones de dólares.",
                 verbalize("es", U"Costó $0,55 y US$3 billones.", only(&Options::numbers)));
-  ASSERT_EQUALS(U"En los ochentas y los noventas hubo cambios.",
+  ASSERT_EQUALS(U"En los ochenta y los noventa hubo cambios.",
                 verbalize("es", U"En los 80s y los 90's hubo cambios.", only(&Options::numbers)));
   ASSERT_EQUALS(U"La versión tres punto ocho punto diez y el resultado dos a uno, el marcador tres a dos.",
                 verbalize("es", U"La versión 3.8.10 y el resultado 2-1, el marcador 3:2.", only(&Options::numbers)));
@@ -68,9 +76,11 @@ REGISTER_TEST(numbers_es_test) {
   ASSERT_EQUALS(U"Hizo nueve coma cinco segundos a ciento veinte kilómetros por hora y menos ocho grados centígrados.",
                 verbalize("es", U"Hizo 9,5 s a 120 kph y -8° c.", only(&Options::numbers)));
 
-  // A falling or tied range among words of sport is a score; any other keeps its hyphen
-  ASSERT_EQUALS(U"Argentina ganó dos a cero y empató uno a uno; vivió diez-diecisiete años.",
+  // A rising range is "a"; a falling or tied one only among words of sport, else it keeps its hyphen
+  ASSERT_EQUALS(U"Argentina ganó dos a cero y empató uno a uno; vivió diez a diecisiete años.",
                 verbalize("es", U"Argentina ganó 2-0 y empató 1-1; vivió 10-17 años.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"la temporada dos mil once a dos mil doce, el decreto ciento nueve-veintidós",
+                verbalize("es", U"la temporada 2011-12, el decreto 109-22", only(&Options::numbers)));
 
   // A hyphen after a word joins it to the number; a minus needs no word before it, or a time zone: GMT -4
   ASSERT_EQUALS(U"Viajó por Portugal -dos mil quince a dos mil diecisiete-, con COVID -diecinueve y GMT menos cuatro.",
@@ -88,6 +98,9 @@ REGISTER_TEST(numbers_es_test) {
 
   // Feet and inches by a word of height
   ASSERT_EQUALS(U"Mide cinco pies y una pulgada.", verbalize("es", U"Mide 5'1\".", only(&Options::numbers)));
+
+  // "ha" before an irregular participle is the verb, not hectares
+  ASSERT_EQUALS(U"En dos mil veinte ha hecho historia.", verbalize("es", U"En 2020 ha hecho historia."));
 
   return true;
 }

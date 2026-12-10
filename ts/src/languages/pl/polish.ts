@@ -47,8 +47,10 @@ import {
   BILLION,
   CARDINALS,
   CHARACTERS,
+  CITATION_WORDS,
   CLITICS,
   COMBINING,
+  COMPOUND_STEMS,
   CALL_VERBS,
   COMPLEX_PREPOSITIONS,
   CONJUNCTIONS,
@@ -59,13 +61,17 @@ import {
   DATE_FORMAT,
   DECADE_WORDS,
   FEMININE_PLURALS,
+  GENITIVE_ADJECTIVES,
   GENITIVE_VERBS,
+  HAVE_VERBS,
   GROSZ,
   CENT,
   CENTS,
   SAME_IN_BOTH_CASES,
   VIRILE_NOUNS,
   HOUR_WORDS,
+  CLOCK_WORDS,
+  HOUR_STEMS,
   TIME_UNITS,
   HEADINGS,
   JOINERS,
@@ -77,6 +83,7 @@ import {
   noun,
   IMPERATIVES,
   STREET_WORDS,
+  FRACTION_ADVERBS,
   FRACTION_STOPS,
   NOTATION,
   NOUN_ENDINGS,
@@ -90,12 +97,14 @@ import {
   PHONE_FORMATS,
   PHONE_WORDS,
   PREPOSITION_CASES,
+  PUBLICATION_PLACES,
   SCALES,
   SPORT_WORDS,
   SYMBOLS,
   TERMS,
   THOUSAND,
   TIME_WORDS,
+  TIMES_OF_DAY,
   UNITS,
   YEAR_FORMAT,
   YEAR_PREPOSITIONS,
@@ -103,7 +112,10 @@ import {
   type Noun,
   CENTURY_ABBREVIATIONS,
   REGNAL_NAMES,
+  RANGE_NOUNS,
   ROMAN_NOUNS,
+  ROMAN_MODELS,
+  SCALE_GENITIVES,
   HEIGHT_CUES,
   PRIME_CUES,
   BECOME_STEM,
@@ -431,8 +443,16 @@ function enumerated(context: Context): Context | undefined {
 // The case of a number governed by an amount noun, a genitive verb or a negation right before it.
 function governed(before: readonly string[]): Case | undefined {
   const w1 = before.length === 0 ? "" : before[before.length - 1];
+  if (GENITIVE_ADJECTIVES.has(w1)) {
+    return Case.GENITIVE; // kolejnych dwudziestu siedmiu osób
+  }
   for (const stem of AMOUNT_NOUNS) {
-    if (w1.startsWith(stem) && NOUN_ENDINGS.has(w1.slice(stem.length))) {
+    const ending = w1.startsWith(stem) ? w1.slice(stem.length) : "-";
+    // but a nominative opening its clause names the number: Kwota 5 mln euro, kara -200 punktów; and so does the
+    // object of "mieć": ma długość 120 m
+    const subject = before.length === 1 && (ending === "" || ending === "a");
+    const had = ending === "ć" && before.length >= 2 && HAVE_VERBS.has(before[before.length - 2]);
+    if (NOUN_ENDINGS.has(ending) && !subject && !had) {
       return Case.GENITIVE; // od kwoty trzystu tysięcy
     }
   }
@@ -519,6 +539,9 @@ function nounForm(word: string, preposition: string): NounForm {
     ["ami", { grammaticalCase: Case.INSTRUMENTAL, gender: Gender.MASCULINE, plural: true }],
     ["ach", { grammaticalCase: Case.LOCATIVE, gender: Gender.MASCULINE, plural: true }],
     ["ych", { grammaticalCase: Case.GENITIVE, gender: Gender.MASCULINE, plural: true }],
+    ["ego", { grammaticalCase: Case.GENITIVE, gender: Gender.MASCULINE, plural: false }],
+    ["ej", { grammaticalCase: locative ? Case.LOCATIVE : Case.GENITIVE, gender: Gender.FEMININE, plural: false }],
+    ["im", { grammaticalCase: locative ? Case.LOCATIVE : Case.INSTRUMENTAL, gender: Gender.MASCULINE, plural: false }],
     ["ów", { grammaticalCase: Case.GENITIVE, gender: Gender.MASCULINE, plural: true }],
     ["iem", { grammaticalCase: Case.INSTRUMENTAL, gender: Gender.MASCULINE, plural: false }],
     ["em", { grammaticalCase: Case.INSTRUMENTAL, gender: Gender.MASCULINE, plural: false }],
@@ -550,11 +573,60 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   const w1 = before.length === 0 ? "" : before[before.length - 1];
   const w2 = before.length < 2 ? "" : before[before.length - 2];
   const w3 = before.length < 3 ? "" : before[before.length - 3];
-  const noun = yearAbbreviation ? "roku" : next; // 2020 r.
+  let noun = yearAbbreviation ? "roku" : next; // 2020 r.
+  // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
+  const yearWord = (w: string) => size(w) === 4 && madeOf(w, DIGITS);
+  if (isYearValue(n) && noun !== "roku") {
+    const after = wordsOf(context.tail());
+    let i = 0;
+    while (
+      i < after.length &&
+      (yearWord(str(stripped(after[i]))) || stripped(after[i]).length === 0 || LIST_CONJUNCTIONS.has(str(after[i])))
+    ) {
+      i++;
+    }
+    // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
+    const readYear = (k: number): boolean => {
+      for (let j = k; j < after.length && j < k + 6; ++j) {
+        const w = str(stripped(after[j]));
+        if (w === "roku" && j > k) {
+          return true;
+        }
+        const cardinal =
+          w === "tysiąc" ||
+          w === "dwa" ||
+          w === "tysiące" ||
+          w.endsWith("set") ||
+          w.endsWith("sta") ||
+          w === "sto" ||
+          w === "dwieście";
+        if (!cardinal && !w.endsWith("ego") && !w.endsWith("ym")) {
+          return false;
+        }
+      }
+      return false;
+    };
+    if (i > 0 && i < after.length && (str(after[i]) === "r." || str(stripped(after[i])) === "roku" || readYear(i))) {
+      noun = "roku";
+    }
+  }
 
   // do lat 3, od lat 5: an age in the case of the preposition before "lat" (but z lat 1991-2020 are years)
   if (w1 === "lat" && PREPOSITION_CASES.has(w2) && n < 100n) {
     return inflection(Form.CARDINAL, PREPOSITION_CASES.get(w2)!);
+  }
+
+  // lat 60 XX w., lat '80 i '90: a decade without its dot (an apostrophe alone is no word)
+  const words = before.filter((w) => w !== "");
+  const k = words.length;
+  // prettier-ignore
+  const decade =
+    k >= 3 && LIST_CONJUNCTIONS.has(words[k - 1]) && madeOf(words[k - 2], DIGITS) ? words[k - 3]
+    : k >= 1 ? words[k - 1]
+    : "";
+  const decadeCase = DECADE_WORDS.get(decade);
+  if (decadeCase !== undefined && n % 10n === 0n && n >= 10n && n < 100n && !decimal) {
+    return { form: Form.ORDINAL, grammaticalCase: decadeCase, gender: Gender.MASCULINE, plural: true };
   }
 
   // 1990-1994: the end of a range of years stays a cardinal, as its start (but od 2020 do 2022 reads ordinals)
@@ -564,7 +636,8 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   }
 
   // 1. Years, days and headings are ordinals
-  const locative = LOCATIVE_PREPOSITIONS.has(w1);
+  // w roku 1995 roku: the second "roku" repeats the first
+  const locative = LOCATIVE_PREPOSITIONS.has(w1) || (w1 === "roku" && LOCATIVE_PREPOSITIONS.has(w2));
   if ((noun === "roku" || noun === "rok" || noun === "rokiem") && !decimal) {
     // prettier-ignore
     const c =
@@ -581,6 +654,12 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   if (hour !== undefined && n <= 24n && !decimal && !counted(noun)) {
     return { ...inflection(Form.ORDINAL, hour), gender: Gender.FEMININE }; // o godzinie piętnastej
   }
+  if ((w1 === "między" || w1 === "pomiędzy") && HOUR_WORDS.has(w2) && n <= 24n && !decimal && !counted(noun)) {
+    return { ...inflection(Form.ORDINAL, Case.INSTRUMENTAL), gender: Gender.FEMININE }; // w godzinach między dziewiątą a jedenastą
+  }
+  if (w1 === "o" && n <= 24n && !decimal && TIMES_OF_DAY.has(noun)) {
+    return { ...inflection(Form.ORDINAL, Case.LOCATIVE), gender: Gender.FEMININE }; // o 4 rano: o czwartej
+  }
   // w (samym) roku 2016; but roku 76 pracowników counts
   if ((w1 === "roku" || w1 === "rok") && !counted(noun)) {
     const w2Locative =
@@ -588,9 +667,13 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
     return inflection(Form.ORDINAL, w1 === "rok" ? Case.NOMINATIVE : w2Locative ? Case.LOCATIVE : Case.GENITIVE);
   }
   // od pierwszego do piątego lipca: the first day of a range, before "do" and a day of a month
+  // 23 i 24 sierpnia, 14, 15 września, z 17 na 18 sierpnia: the first of two days, too
   const after = wordsOf(context.tail());
+  const joiner = after.length === 0 ? "" : toLower(str(stripped(after[0])));
+  const joined =
+    joiner === "do" || joiner === "na" || LIST_CONJUNCTIONS.has(joiner) || (joiner === "" && context.tail()[0] === ",");
   const monthAfterRange =
-    noun === "do" &&
+    joined &&
     after.length >= 3 &&
     madeOf(str(stripped(after[1])), DIGITS) &&
     (MONTHS_GENITIVE as readonly string[]).includes(toLower(str(stripped(after[2]))));
@@ -627,6 +710,31 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   if (dayAfterMonth || yearAfterDay) {
     return inflection(Form.ORDINAL, Case.GENITIVE);
   }
+  if (PUBLICATION_PLACES.has(w1) && isYearValue(n) && !counted(noun)) {
+    return inflection(Form.ORDINAL, Case.NOMINATIVE); // Warszawa 1992, s. 98: a place and year of publication
+  }
+  // na jesień 2021!, sezon 2019.: a year closing its sentence after a common noun names a season or a period (but not
+  // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
+  // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
+  const last = written.length === 0 ? "" : str(stripped(written[written.length - 1]));
+  const verb = ["ł", "ła", "ło", "li", "ły"].some((ending) => last.endsWith(ending));
+  const rest = context.tail();
+  if (
+    isYearValue(n, 1900n, 2031n) &&
+    !decimal &&
+    w1 !== "" &&
+    last !== "" &&
+    isAlpha([...last].at(-1)) &&
+    !isUpper(String.fromCodePoint(last.codePointAt(0)!)) &&
+    !verb &&
+    !PREPOSITION_CASES.has(w1) &&
+    !COPULAS.has(w1) &&
+    !["w", "we", "z", "ze"].includes(w2) &&
+    (rest.length === 0 || (".!?".includes(rest[0]) && (rest.length === 1 || isSpace(rest[1])))) &&
+    governed(before) === undefined
+  ) {
+    return inflection(Form.ORDINAL, Case.GENITIVE);
+  }
   if ((w1 === "w" || w1 === "we") && isYearValue(n) && !genitivePlurals().has(noun)) {
     return inflection(Form.ORDINAL, Case.LOCATIVE);
   }
@@ -634,20 +742,34 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   if (yearCase !== undefined && isYearValue(n, 1900n) && !counted(noun)) {
     return inflection(Form.ORDINAL, yearCase); // od dwa tysiące dwudziestego do dwa tysiące dwudziestego drugiego
   }
-  if (startsWithAny(w1, ORDINAL_HEADINGS) && n < 100n && !counted(noun)) {
+  // art. 296 (artykuł dwieście dziewięćdziesiąty szósty), od równoleżnika 40° (czterdziestego stopnia): any number
+  // names them; but a citation which goes on stays cardinal: art. 66 ust. 1, and so does a road chainage: w km 407
+  const citedTail = str(context.tail());
+  const citedWords = wordsOf(context.tail().slice(citedTail.startsWith(", ") ? 1 : 0));
+  const cited =
+    (citedTail !== "" && !" ),.;:".includes(context.tail()[0])) ||
+    citedTail.startsWith(" §") ||
+    (citedWords.length > 0 && CITATION_WORDS.has(toLower(str(stripped(citedWords[0])))));
+  const numbered = (w1.startsWith("artyku") && !cited) || w1.startsWith("równoleżnik") || w1.startsWith("południk");
+  if (((startsWithAny(w1, ORDINAL_HEADINGS) && n < 100n) || (numbered && !decimal)) && !counted(noun)) {
     const heading = nounForm(w1, w2);
     return { ...inflection(Form.ORDINAL, heading.grammaticalCase), gender: heading.gender }; // w punkcie drugim, część druga
   }
   // w 4 lidze, na 6 kroku, 22 urodziny: before a form of a noun no count takes (a singular, or a noun with no
-  // singular), a number is an ordinal agreeing with it; but nr 4 turnieju is a label
+  // singular), a number is an ordinal agreeing with it, and before "ligi", which a count rarely takes (kolejce 4
+  // ligi); but nr 4 turnieju is a label
+  // 92 Dywizji: a capitalized name, even in a form a count also takes
+  const writtenNext = context.after();
+  const name = writtenNext !== "" && isUpper(String.fromCodePoint(writtenNext.codePointAt(0)!));
   const forms = ordinalNouns().get(noun);
   if (
     forms !== undefined &&
     n >= 2n &&
+    n < 1000n &&
     !decimal &&
     !w1.startsWith(NUMBER_STEM) &&
     w1 !== NUMBER_ABBREVIATION &&
-    !forms.some((form) => form.plural && !form.pluralOnly)
+    (name || noun === "ligi" || !forms.some((form) => form.plural && !form.pluralOnly))
   ) {
     const form = nounForm(noun, w1);
     return { form: Form.ORDINAL, grammaticalCase: form.grammaticalCase, gender: form.gender, plural: form.plural };
@@ -667,35 +789,61 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
   } else if ((governing = decimal || COPULAS.has(noun) ? undefined : governed(before)) !== undefined) {
     result.grammaticalCase = governing;
   } else if ((earlier = enumerated(context)) !== undefined) {
-    result.grammaticalCase = inflectionOf(earlier, 0n, false).grammaticalCase;
+    // Zginęło 7 cywilów, a 17: its count too, for a noun of men (but not a day: 24 sierpnia, 2013)
+    const first = inflectionOf(earlier, parseValue(str(earlier.text())) ?? 0n, false);
+    result.grammaticalCase =
+      first.form === Form.CARDINAL ? first.grammaticalCase : inflectionOf(earlier, 0n, false).grammaticalCase;
   }
 
   // 3. The noun after it, as it agrees with the number, or with the end of the range it starts: 4-5 godzin agrees
   // with pięć, so cztery-pięć godzin
   const tail = context.tail();
   if (tail.length > 1 && tail[0] === "-" && isDigit(tail[1])) {
-    n = parseValue(str(tail, 1, digitsEnd(tail, 1))) ?? n;
+    const end = digitsEnd(tail, 1);
+    n = parseValue(str(tail, 1, end)) ?? n;
+    // w 80-95%: a locative, as w 10-15 proc.
+    if ((w1 === "w" || w1 === "we") && result.grammaticalCase === Case.ACCUSATIVE && tail[end] === "%") {
+      result.grammaticalCase = Case.LOCATIVE;
+    }
+  } else if ((w1 === "w" || w1 === "we") && result.grammaticalCase === Case.ACCUSATIVE && str(tail, 0, 4) === " do ") {
+    // The end may be read already: w 80-95% (do dziewięćdziesięciu pięciu procent)
+    const words = wordsOf(tail.slice(4));
+    const percent = words.findIndex((w) => str(stripped(w)) === "procent");
+    if (
+      percent >= 0 &&
+      percent < 4 &&
+      words.slice(0, percent).every((w) => madeOf(str(w), "abcdefghijklmnopqrstuwyząćęłńóśźż"))
+    ) {
+      result.grammaticalCase = Case.LOCATIVE;
+    }
   }
   const few = n % 10n >= 2n && n % 10n <= 4n && (n % 100n < 12n || n % 100n > 14n);
   const nominative = result.grammaticalCase === Case.NOMINATIVE || result.grammaticalCase === Case.ACCUSATIVE;
-  if ((noun.endsWith("ami") || noun.endsWith("mi")) && size(noun) > 4) {
+  // na 2 równe części: the noun after an adjective; w 846 oficjalnych meczach: its case too
+  const adjective = noun.endsWith("e") || noun.endsWith("ych") || noun.endsWith("ich");
+  const headNoun = adjective && after.length >= 2 ? toLower(str(stripped(after[1]))) : noun;
+  const cased = noun.endsWith("e") ? noun : headNoun;
+  if ((cased.endsWith("ami") || cased.endsWith("mi")) && size(cased) > 4) {
     result.grammaticalCase = Case.INSTRUMENTAL;
-  } else if (noun.endsWith("ach") && size(noun) > 4) {
+  } else if (cased.endsWith("ach") && size(cased) > 4) {
     result.grammaticalCase = Case.LOCATIVE;
-  } else if (noun.endsWith("om") && size(noun) > 4 && !decimal) {
+  } else if (cased.endsWith("om") && size(cased) > 4 && !decimal) {
     result.grammaticalCase = Case.DATIVE; // pomogliśmy czterem rodzinom
   } else if (nominative && n >= 2n && n % 1000n !== 0n && VIRILE_NOUNS.has(noun)) {
     result.grammaticalCase = Case.GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
-  } else if (nominative && few && counted(noun) && !SAME_IN_BOTH_CASES.has(noun)) {
+  } else if (nominative && few && n < 1000n && !name && counted(noun) && !SAME_IN_BOTH_CASES.has(noun)) {
     result.grammaticalCase = Case.GENITIVE; // trzech osób: the noun is genitive, so the number is too
   }
 
-  // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a)
-  const nominativeFeminine = noun.endsWith("a") && result.grammaticalCase === Case.NOMINATIVE;
+  // 1 miliarda zł: the genitive of a masculine noun in -a, as the noun says
+  if (n === 1n && SCALE_GENITIVES.has(noun)) {
+    result.grammaticalCase = Case.GENITIVE;
+  }
+  // jedna godzina, jednej godziny, but jednego stopnia (a masculine genitive in -a); nr 1 na trawniku: but not a
+  // preposition
+  const nominativeFeminine =
+    noun.endsWith("a") && size(noun) > 2 && !PREPOSITION_CASES.has(noun) && result.grammaticalCase === Case.NOMINATIVE;
   const genitiveFeminine = (noun.endsWith("y") || noun.endsWith("i")) && result.grammaticalCase === Case.GENITIVE;
-  // na 2 równe części: the noun after an adjective
-  const adjective = noun.endsWith("e") || noun.endsWith("ych") || noun.endsWith("ich");
-  const headNoun = adjective && after.length >= 2 ? toLower(str(stripped(after[1]))) : noun;
   if (((nominativeFeminine || genitiveFeminine) && n === 1n) || startsWithAny(headNoun, FEMININE_PLURALS)) {
     result.gender = Gender.FEMININE;
   } else if (noun === "euro") {
@@ -707,7 +855,10 @@ function inflectionOf(context: Context, n: bigint, decimal: boolean, yearAbbrevi
 // The word governing a dot ordinal: the one before it, or before the first ordinal of "lat 50. i 60."
 // The case of a fraction, from the word before it: około jednej piątej, w jednej czwartej, zjadł jedną szóstą
 function fractionCase(context: Context): Case {
-  const before = context.before();
+  let before = context.before();
+  if (FRACTION_ADVERBS.has(before) || PARTICLES.has(before)) {
+    before = context.before(2); // o ponad jedną czwartą: an adverb of quantity leaves the case to the word before it
+  }
   if (before === "w" || before === "we") {
     return Case.LOCATIVE;
   }
@@ -742,16 +893,17 @@ function ordinalCue(context: Context): string {
 
 // The gender of a counted noun, for the number before it: dwie tony, dwa metry
 function genderOf(noun: Noun): Gender {
-  const nominative = noun.singular[Case.NOMINATIVE];
+  const nominative = noun.singular[Case.NOMINATIVE].split(" ")[0]; // stopień Celsjusza
   return nominative.endsWith("a") ? Gender.FEMININE : nominative === "euro" ? Gender.NEUTER : Gender.MASCULINE;
 }
 
 // A decimal number in a case: dwa przecinek pięć, półtora, dwa i pół
-function decimal(number: Numeral, c: Case): string {
-  // 801.04, 4.0: a dotted code rather than a decimal (but 0.05 is a decimal)
+function decimal(number: Numeral, c: Case, amount = false): string {
+  // 801.04, 4.0: a dotted code rather than a decimal (but 0.05 is a decimal, and so is 18.57 m)
   if (
     number.decimalMark === "." &&
     number.integer !== "0" &&
+    !amount &&
     (number.fraction.length === 2 || number.fraction === "0")
   ) {
     const f = parseValue(number.fraction) ?? 0n;
@@ -774,7 +926,7 @@ function decimal(number: Numeral, c: Case): string {
   const zeros = number.fraction.search(/[^0]/);
   words.push(...Array<string>(zeros === -1 ? number.fraction.length : zeros).fill("zero"));
   if (zeros !== -1) {
-    words.push(cardinal(parseValue(number.fraction) ?? 0n, c));
+    words.push(cardinal(parseValue(number.fraction) ?? 0n)); // its digits stay nominative: do trzydziestu pięciu przecinek jeden
   }
   return head + join(words);
 }
@@ -783,7 +935,7 @@ function decimal(number: Numeral, c: Case): string {
 function amount(number: Numeral, noun: Noun, c: Case): string {
   let words: string;
   if (number.fraction !== "") {
-    words = decimal(number, c);
+    words = decimal(number, c, true);
   } else {
     const n = parseValue(number.integer);
     words = n === undefined || isSpokenDigits(number, 7) ? digits(number.integer) : cardinal(n, c, genderOf(noun));
@@ -816,6 +968,7 @@ function cuesOf(match: Match): Cues {
       // prettier-ignore
       cues.grammaticalCase =
         hour !== undefined ? hour
+        : w1 === "godzin" ? Case.GENITIVE
         : w1 === "o" || w1 === "po" ? Case.LOCATIVE
         : w1 === "do" || w1 === "od" || w1 === "około" || w1 === "koło" ? Case.GENITIVE
         : w1 === "przed" || w1 === "między" || w1 === "pomiędzy" ? Case.INSTRUMENTAL
@@ -837,9 +990,22 @@ function cuesOf(match: Match): Cues {
       } else {
         // 21. najbardziej zakorkowanym: the word after an adverb of degree
         const words = wordsOf(context.tail());
-        const i = words.length > 0 && DEGREE_ADVERBS.has(toLower(str(stripped(words[0])))) ? 1 : 0;
+        let i = words.length > 0 && DEGREE_ADVERBS.has(toLower(str(stripped(words[0])))) ? 1 : 0;
+        // 50. i 56. pozycję: the noun of the ordinal after
+        if (
+          words.length > 2 &&
+          LIST_CONJUNCTIONS.has(toLower(str(words[0]))) &&
+          words[1][words[1].length - 1] === "." &&
+          madeOf(str(words[1].slice(0, -1)), DIGITS)
+        ) {
+          i = 2;
+        }
         const word = words.length > i ? toLower(str(stripped(words[i]))) : "";
-        const next = { ...nounForm(word, w1) };
+        // na miejscu 884. w rankingu: with no noun after it, the ordinal agrees with the noun before it
+        const unnamed = word === "" || PREPOSITION_CASES.has(word) || CONJUNCTIONS.has(word);
+        const next = {
+          ...(unnamed && ordinalNouns().has(w1) ? nounForm(w1, context.before(2)) : nounForm(word, w1)),
+        };
         // został 11. kierowcą: an instrumental after a form of "zostać" or "być", in the gender of the verb
         const verb = COPULAS.has(w1) || w1.startsWith(BECOME_STEM) ? w1 : context.before(2);
         if (word.endsWith("ą") && (COPULAS.has(verb) || verb.startsWith(BECOME_STEM))) {
@@ -893,6 +1059,10 @@ function cuesOf(match: Match): Cues {
         ? inflectionOf(context, value(first), false, yearAbbreviation)
         : inflectionOf(context, 0n, true, yearAbbreviation),
     );
+    // do minus 0, do -0,5: zero after minus stays nominative (do minus zero)
+    if (value(first) === 0n && context.before() === "minus") {
+      cues.grammaticalCase = Case.NOMINATIVE;
+    }
 
     const last = match.numbers[match.numbers.length - 1];
     const grosze = match.kind === Kind.MONEY && match.scale === "" && last.fraction.length === 2 && isZloty(match.unit);
@@ -914,6 +1084,31 @@ function cuesOf(match: Match): Cues {
 
 // 5.VI, 5.VI.2024: a date with its month in Roman numerals
 // lat 80.-90., latach 20. - 30.: a range of decades after a word for years. Its numbers are both decades.
+// lat '90, w roku '89: two digits after an apostrophe, which the match takes in so it isn't left before the words
+class ApostropheNumberPattern extends Pattern {
+  constructor() {
+    super(Kind.NUMBER);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const end = position + 3;
+    if (
+      text[position] !== "'" ||
+      (position > 0 && !isSpace(text[position - 1])) ||
+      digitsEnd(text, position + 1) !== end ||
+      (end < text.length && (isWord(text[end]) || "'-–/".includes(text[end])))
+    ) {
+      return undefined;
+    }
+    // A quote, not a year: '99 Luftballons', liczba '12'
+    const next = text.indexOf("'", end);
+    if (next !== -1 && (next + 1 === text.length || !isWord(text[next + 1]))) {
+      return undefined;
+    }
+    return matchOf({ kind: Kind.NUMBER, span: { begin: position, end }, numbers: [digitsAt(text, position + 1)] });
+  }
+}
+
 class DecadeRangePattern extends Pattern {
   constructor() {
     super(Kind.ORDINAL);
@@ -966,7 +1161,11 @@ class YearlessDatePattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
-    if (!isClearBefore(text, position, ".,-/")) {
+    // o godzinie 12.02: a time
+    if (
+      !isClearBefore(text, position, ".,-/") ||
+      HOUR_WORDS.has(toLower(new Context(text, { begin: position, end: position }).before()))
+    ) {
       return undefined;
     }
     const dateAt = (at: number): [Numeral, Numeral] | undefined => {
@@ -993,6 +1192,18 @@ class YearlessDatePattern extends Pattern {
       return undefined;
     }
     const end = first[1].span.end;
+    // o 17.05, od 8.05 do 17.05 (godz.): a time, unless a year follows (o 17.05 2020)
+    const around = new Context(text, { begin: position, end });
+    const cue = toLower(around.before());
+    const next = around.after();
+    const year = [...next].length === 4 && [...next].every((c) => isDigit(c));
+    if (
+      value(first[0]) <= 24n &&
+      !year &&
+      (CLOCK_WORDS.has(cue) || ((cue === "od" || cue === "do") && mentions(around, HOUR_STEMS)))
+    ) {
+      return undefined;
+    }
     // 23.07-22.08: a range
     if (end < text.length && text[end] === "-") {
       const second = dateAt(end + 1);
@@ -1058,6 +1269,117 @@ class GluedDatePattern extends Pattern {
   }
 }
 
+// z 10. Wojskowego Szpitala, 76. Rocznicy: a capitalized adjective, or a noun of kOrdinalNouns, after an ordinal
+function namedOrdinal(word: string): boolean {
+  const lower = toLower(word);
+  return (
+    word !== "" &&
+    isUpper(String.fromCodePoint(word.codePointAt(0)!)) &&
+    (ordinalNouns().has(lower) || ["ego", "ej", "ym", "im", "ych", "ich"].some((e) => lower.endsWith(e)))
+  );
+}
+
+// 76. Rocznicy: an ordinal before a capitalized word of a name, its dot no sentence's end
+class NamedOrdinalPattern extends Pattern {
+  constructor() {
+    super(Kind.ORDINAL);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const dot = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position, ".,") ||
+      dot === position ||
+      dot + 2 >= text.length ||
+      text[dot] !== "." ||
+      text[dot + 1] !== " "
+    ) {
+      return undefined;
+    }
+    const words = wordsOf(text.slice(dot + 2, dot + 42));
+    if (words.length === 0 || !namedOrdinal(str(stripped(words[0])))) {
+      return undefined;
+    }
+    return matchOf({
+      kind: Kind.ORDINAL,
+      span: { begin: position, end: dot + 1 },
+      numbers: [digitsAt(text, position)],
+      suffix: ".",
+    });
+  }
+}
+
+// 22 - letni, 10- latka: a compound of a number written with a spaced hyphen, before a stem of kCompoundStems
+class SpacedCompoundPattern extends Pattern {
+  constructor() {
+    super(Kind.COMPOUND);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const end = digitsEnd(text, position);
+    const hyphen = skipSpace(text, end);
+    if (!isClearBefore(text, position, ".,-") || end === position || hyphen >= text.length || text[hyphen] !== "-") {
+      return undefined;
+    }
+    const word = skipSpace(text, hyphen + 1);
+    if (word === hyphen + 1 && hyphen === end) {
+      return undefined; // 22-letni is a compound of its own
+    }
+    let wordEnd = word;
+    while (wordEnd < text.length && isAlpha(text[wordEnd])) {
+      wordEnd++;
+    }
+    const suffix = str(text, word, wordEnd);
+    if (!startsWithAny(suffix, COMPOUND_STEMS)) {
+      return undefined;
+    }
+    return matchOf({
+      kind: Kind.COMPOUND,
+      span: { begin: position, end: wordEnd },
+      numbers: [digitsAt(text, position)],
+      suffix,
+    });
+  }
+}
+
+// klasy I–III, w I-III kw.: a range of two Roman numerals
+class RomanRangePattern extends Pattern {
+  constructor() {
+    super(Kind.ROMAN);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (!isClearBefore(text, position, "'.-/")) {
+      return undefined;
+    }
+    const numeralAt = (at: number): Numeral | undefined => {
+      let end = at;
+      while (end < text.length && contains("IVXLCDM", text[end])) {
+        end++;
+      }
+      const written = str(text, at, end);
+      const roman = romanValue(written);
+      if (roman === undefined || (written.length === 1 && written !== "I" && written !== "V" && written !== "X")) {
+        return undefined;
+      }
+      return numeral({ span: { begin: at, end }, integer: toDigits(roman) });
+    };
+    const from = numeralAt(position);
+    if (from === undefined) {
+      return undefined;
+    }
+    const dash = skipSpace(text, from.span.end);
+    if (dash >= text.length || (text[dash] !== "-" && text[dash] !== "–")) {
+      return undefined;
+    }
+    const to = numeralAt(skipSpace(text, dash + 1));
+    if (to === undefined || !isClearAfter(text, to.span.end) || value(to) <= value(from)) {
+      return undefined;
+    }
+    return matchOf({ kind: Kind.ROMAN, span: { begin: position, end: to.span.end }, numbers: [from, to] });
+  }
+}
+
 // 1/2 kg, 3/4 l: a fraction of a unit, read with the unit's genitive (pół kilograma, trzy czwarte litra)
 class FractionUnitPattern extends Pattern {
   readonly #units: Keys = keysOf(UNITS);
@@ -1088,6 +1410,109 @@ class FractionUnitPattern extends Pattern {
       }
     }
     return undefined;
+  }
+}
+
+// Lipca'80, Grudnia '70: a month before a year of two digits after an apostrophe (lipca tysiąc dziewięćset
+// osiemdziesiątego), the apostrophe included
+class MonthYearPattern extends Pattern {
+  constructor() {
+    super(Kind.DATE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (position > 0 && isAlpha(text[position - 1])) {
+      return undefined;
+    }
+    const index = MONTHS_GENITIVE.findIndex((m: string) => toLower(str(text, position, position + size(m))) === m);
+    if (index < 0) {
+      return undefined;
+    }
+    let year = position + size(MONTHS_GENITIVE[index]) + 1;
+    if (year < text.length && text[year - 1] === " ") {
+      year++;
+    }
+    if (
+      year >= text.length ||
+      text[year - 1] !== "'" ||
+      digitsEnd(text, year) !== year + 2 ||
+      !isClearAfter(text, year + 2)
+    ) {
+      return undefined;
+    }
+    return matchOf({
+      kind: Kind.DATE,
+      span: { begin: position, end: year + 2 },
+      numbers: [numeral({ span: { begin: 0, end: 0 }, integer: toDigits(BigInt(index + 1)) }), digitsAt(text, year)],
+      separator: "'",
+    });
+  }
+}
+
+// 10^-6, 2^10: the power of a number (only the caret and the exponent are matched), as a difference, which is matched
+// before the sign of -6
+class PowerPattern extends Pattern {
+  constructor() {
+    super(Kind.DIFFERENCE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const digits = position + 1 < text.length && text[position + 1] === "-" ? position + 2 : position + 1;
+    if (position === 0 || text[position] !== "^" || !isDigit(text[position - 1]) || !isDigitAfter(text, digits)) {
+      return undefined;
+    }
+    const exponent = digitsAt(text, digits);
+    if (!isClearAfter(text, exponent.span.end)) {
+      return undefined;
+    }
+    return matchOf({
+      kind: Kind.DIFFERENCE,
+      span: { begin: position, end: exponent.span.end },
+      numbers: [exponent],
+      separator: "^",
+    });
+  }
+}
+
+// 1:17,66, 0:58,1: a race time of minutes, seconds and their decimal fraction (a score has no fraction)
+class RaceTimePattern extends Pattern {
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const colon = digitsEnd(text, position);
+    if (
+      !isClearBefore(text, position, ".,:") ||
+      colon === position ||
+      colon > position + 2 ||
+      colon + 4 >= text.length ||
+      text[colon] !== ":" ||
+      digitsEnd(text, colon + 1) !== colon + 3 ||
+      text[colon + 3] !== ","
+    ) {
+      return undefined;
+    }
+    const end = digitsEnd(text, colon + 4);
+    const seconds = digitsAt(text, colon + 1);
+    if (
+      end === colon + 4 ||
+      end > colon + 7 ||
+      !isClearAfter(text, end) ||
+      isDigitAfter(text, end, ".,:") ||
+      value(seconds) > 59n
+    ) {
+      return undefined;
+    }
+    seconds.span.end = end;
+    seconds.fraction = str(text.slice(colon + 4, end));
+    seconds.decimalMark = ",";
+    return matchOf({
+      kind: Kind.TIME,
+      span: { begin: position, end },
+      numbers: [digitsAt(text, position), seconds],
+      separator: ",",
+    });
   }
 }
 
@@ -1160,6 +1585,63 @@ const NAME_CUES: RomanCues = {
   after: new Set(),
 };
 
+// A number in the inflection its cues give it
+// Grudnia '70, Lipca'80, w roku '00: a year of two digits after an apostrophe, read in full when the words before it
+// make it a year (tysiąc dziewięćset siedemdziesiątego)
+function apostropheYear(number: Numeral, match: Match): string | undefined {
+  const head = match.context.head();
+  // The apostrophe is in the match (lat '89), or glued before it (Lipca'80)
+  const glued = head[head.length - 1] === "'" ? 1 : 0;
+  if (
+    match.kind !== Kind.NUMBER ||
+    match.numbers.length !== 1 ||
+    number.integer.length !== 2 ||
+    number.fraction !== "" ||
+    (glued === 0 && match.context.text()[0] !== "'") ||
+    inflectionOf(match.context, value(number), false).plural
+  ) {
+    // lat '80 i '90: decades
+    return undefined;
+  }
+  const year = value(number) + (value(number) <= 30n ? 2000n : 1900n);
+  const span = match.context.span();
+  const text = [...head, ...match.context.text(), ...match.context.tail()];
+  const inflection = inflectionOf(new Context(text, { begin: span.begin - glued, end: span.end }), year, false);
+  if (inflection.form !== Form.ORDINAL) {
+    return undefined;
+  }
+  return ordinal(year, inflection.grammaticalCase, inflection.gender);
+}
+
+function numberWords(number: Numeral, match: Match): string {
+  const year = apostropheYear(number, match);
+  if (year !== undefined) {
+    return year;
+  }
+  const cues = cuesOf(match);
+  if (number.fraction !== "") {
+    return decimal(number, cues.grammaticalCase);
+  }
+
+  const n = parseValue(number.integer);
+  // km 409+013: the metres of a road chainage drop their leading zeros (trzynaście), but 0+000 reads zero zero zero.
+  // Earlier steps have written its words already: kilometra 409 plus 013
+  const written = wordsOf(match.context.head());
+  const count = written.length;
+  const chainage =
+    count > 2 &&
+    str(written[count - 1]) === "plus" &&
+    madeOf(str(written[count - 2]), DIGITS) &&
+    str(written[count - 3]).startsWith("kilometr");
+  if (n === undefined || (isSpokenDigits(number, 7) && !(chainage && n > 0n))) {
+    return digits(number.integer);
+  }
+  if (cues.form === Form.ORDINAL) {
+    return ordinal(n, cues.grammaticalCase, cues.gender, cues.plural);
+  }
+  return cardinal(n, cues.grammaticalCase, cues.gender);
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -1177,32 +1659,30 @@ class Polish extends PatternLanguage {
     this.addPattern(new DatePattern(DATE_FORMAT));
     this.addPattern(new YearlessDatePattern());
     this.addPattern(new GluedDatePattern());
+    this.addPattern(new MonthYearPattern());
     this.addPattern(new RomanDatePattern());
+    this.addPattern(new RaceTimePattern());
+    this.addPattern(new PowerPattern());
     this.addPattern(new FractionUnitPattern());
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
     this.addPattern(new DecadeRangePattern());
+    this.addPattern(new ApostropheNumberPattern());
+    this.addPattern(new SpacedCompoundPattern());
+    this.addPattern(new NamedOrdinalPattern());
     this.addPattern(new DotOrdinalPattern(true, true));
     this.addPattern(new SuffixPattern(Kind.NUMBER, YEAR_SUFFIXES, YEAR_FORMAT));
+    this.addPattern(new RomanRangePattern());
     this.addPattern(new RomanPattern(false, CENTURY_ABBREVIATIONS));
   }
 
   protected override readNumber(number: Numeral, match: Match): string {
-    const cues = cuesOf(match);
-    if (number.fraction !== "") {
-      return decimal(number, cues.grammaticalCase);
-    }
-
-    const n = parseValue(number.integer);
-    if (n === undefined || isSpokenDigits(number, 7)) {
-      return digits(number.integer);
-    }
-    if (cues.form === Form.ORDINAL) {
-      return ordinal(n, cues.grammaticalCase, cues.gender, cues.plural);
-    }
-    return cardinal(n, cues.grammaticalCase, cues.gender);
+    // na wysokości 800-890 m: od ośmiuset do ośmiuset dziewięćdziesięciu metrów, the start of a range (whose "do"
+    // the range has already written)
+    const from = RANGE_NOUNS.has(match.context.before()) && str(match.context.tail()).startsWith(" do ");
+    return (from ? "od " : "") + numberWords(number, match);
   }
 
   protected override readCodeDigits(text: string): string {
@@ -1211,6 +1691,11 @@ class Polish extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.separator === "'") {
+      // Lipca'80: '30 and earlier are 20xx
+      const year = value(match.numbers[1]);
+      return `${MONTHS_GENITIVE[Number(value(match.numbers[0])) - 1]} ${ordinal(year + (year <= 30n ? 2000n : 1900n), Case.GENITIVE)}`;
+    }
     // 23.07-22.08: dwudziestego trzeciego lipca do dwudziestego drugiego sierpnia
     if (match.numbers.length === 4) {
       return (
@@ -1270,6 +1755,13 @@ class Polish extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 1:17,66: jedna minuta siedemnaście przecinek sześćdziesiąt sześć sekundy
+    if (match.separator === ",") {
+      const seconds = amount(match.numbers[1], UNITS["s"], Case.NOMINATIVE);
+      return value(match.numbers[0]) === 0n
+        ? seconds
+        : `${amount(match.numbers[0], UNITS["min"], Case.NOMINATIVE)} ${seconds}`;
+    }
     const minutes = match.numbers[1].integer;
     const round = minutes === "00" || minutes === "15" || minutes === "30" || minutes === "45";
     const decimal = match.separator === "." && !round && !TIME_WORDS.has(match.context.before());
@@ -1292,13 +1784,36 @@ class Polish extends PatternLanguage {
   }
 
   protected override readRoman(match: Match): string | undefined {
-    const n = value(match.numbers[0]);
-    let previous = match.context.before();
-    // w XX czy XXI wieku: the second of two numerals takes the case of the word before the first
-    const first = match.context.before(2); // lowercased: xix
-    if (CONJUNCTIONS.has(previous) && first !== "" && madeOf(first, "ivxlcdm")) {
-      previous = match.context.before(3);
+    // klasy I–III: a range, both ends agreeing with the noun
+    const range = match.numbers.length === 2;
+    const first = this.#romanOrdinal(value(match.numbers[0]), match, range);
+    if (!range || first === undefined) {
+      return first;
     }
+    const second = this.#romanOrdinal(value(match.numbers[1]), match, true);
+    return second !== undefined ? `${first}-${second}` : undefined;
+  }
+
+  // A Roman numeral as an ordinal; one of several (a range, or a list) agrees with a plural noun in the singular:
+  // Rozdziały II, IV i VI (drugi, czwarty i szósty)
+  #romanOrdinal(n: bigint, match: Match, range: boolean): string | undefined {
+    if (ROMAN_MODELS.has(match.context.before())) {
+      return cardinal(n); // Mark II: dwa
+    }
+    // w XX czy XXI wieku, Rozdziały II, IV i VI: a numeral of a list takes the word before the first (lowercased: xix)
+    const numeral = (w: string): boolean => w !== "" && madeOf(w, "ivxlcdm-–");
+    let k = 1;
+    while (
+      k < 8 &&
+      (numeral(match.context.before(k)) ||
+        (CONJUNCTIONS.has(match.context.before(k)) && numeral(match.context.before(k + 1))))
+    ) {
+      k++;
+    }
+    const previous = match.context.before(k);
+    const afterWords = wordsOf(match.context.tail());
+    const word = afterWords.find((w) => stripped(w).length > 0);
+    const several = range || k > 1 || (word !== undefined && romanValue(str(stripped(word))) !== undefined);
 
     // XIX w.: dziewiętnastego wieku, w dziewiętnastym wieku; opening its sentence or clause, osiemnasty wiek
     let next = toLower(match.context.after());
@@ -1347,14 +1862,17 @@ class Polish extends PatternLanguage {
       }
       return form;
     };
-    // XIX i XX wieku: the first of two numerals shares the noun of the second
-    if (CONJUNCTIONS.has(next) && romanValue(match.context.after(2)) !== undefined) {
-      next = toLower(match.context.after(3));
+    // XIX i XX wieku: the first of two numerals shares the noun of the second; XIX Ogólnopolskiego Festiwalu: the
+    // noun after an adjective
+    const a = CONJUNCTIONS.has(next) && romanValue(match.context.after(2)) !== undefined ? 3 : 1;
+    next = toLower(match.context.after(a));
+    if (genderOf(next) === undefined && ["ego", "ej", "ym", "im", "ych", "ich"].some((e) => next.endsWith(e))) {
+      next = toLower(match.context.after(a + 1));
     }
     const after = genderOf(next);
     if (after !== undefined) {
       const noun = formOf(next, previous);
-      return ordinal(n, noun.grammaticalCase, after, noun.plural);
+      return ordinal(n, noun.grammaticalCase, after, noun.plural && !several);
     }
     const head = match.context.head();
     let last = head.length;
@@ -1362,9 +1880,9 @@ class Polish extends PatternLanguage {
       last--;
     }
     const before = genderOf(previous);
-    if (before !== undefined && last > 0 && isAlpha(head[last - 1])) {
-      const noun = formOf(previous, match.context.before(2));
-      return ordinal(n, noun.grammaticalCase, before, noun.plural);
+    if (before !== undefined && (k > 1 || (last > 0 && isAlpha(head[last - 1])))) {
+      const noun = formOf(previous, match.context.before(k + 1));
+      return ordinal(n, noun.grammaticalCase, before, noun.plural && !several);
     }
     return undefined;
   }
@@ -1381,7 +1899,7 @@ class Polish extends PatternLanguage {
     if (DECADE_WORDS.has(w1) && !decade) {
       return undefined;
     }
-    if (!decade && !heading && (next.length === 0 || !isLower(next[0]))) {
+    if (!decade && !heading && !namedOrdinal(str(next)) && (next.length === 0 || !isLower(next[0]))) {
       return undefined;
     }
 
@@ -1429,7 +1947,10 @@ class Polish extends PatternLanguage {
     const currency = CURRENCIES[match.unit];
     const c = this.#amountCase(match);
     if (match.scale !== "") {
-      return `${amount(number, SCALES[match.scale], c)} ${currency.plural[Case.GENITIVE]}`;
+      // $80 miliardów dolarów: the currency named again after the scale is said once
+      const named = currency.plural[Case.GENITIVE];
+      const again = toLower(match.context.after()) === named;
+      return amount(number, SCALES[match.scale], c) + (again ? "" : ` ${named}`);
     }
 
     // dwanaście złotych dziewięćdziesiąt dziewięć groszy; 5,00 zł pięć złotych; 0,99 zł dziewięćdziesiąt dziewięć
@@ -1461,6 +1982,13 @@ class Polish extends PatternLanguage {
 
   protected override readUnit(number: Numeral, match: Match): string | undefined {
     const unit = UNITS[match.unit];
+    // od równoleżnika 40°: an ordinal names the unit (czterdziestego stopnia)
+    const cues = cuesOf(match);
+    const w1 = toLower(match.context.before());
+    const line = w1.startsWith("równoleżnik") || w1.startsWith("południk");
+    if (line && cues.form === Form.ORDINAL && match.numbers.length === 1 && number.fraction === "") {
+      return `${ordinal(value(number), cues.grammaticalCase)} ${unit.singular[cues.grammaticalCase]}`;
+    }
     return amount(number, unit, this.#amountCase(match));
   }
 
@@ -1468,6 +1996,22 @@ class Polish extends PatternLanguage {
     // Only where it divides a noun after it (2/3 głosów), after "ułamek", or after a whole number: 10/12 may be a
     // house number, and 7/10 a score
     const [a, b] = fractionOf(match);
+    // w sezonie 2010/2011, rozgrywki 2007/08: a season of two years, dwa tysiące siedem do dwa tysiące osiem
+    if (
+      match.numbers.length === 2 &&
+      match.unit === "" &&
+      match.numbers[0].integer.length === 4 &&
+      a >= 1900n &&
+      a < 2100n
+    ) {
+      let next = match.numbers[1].integer.length === 2 ? (a / 100n) * 100n + b : b;
+      if (match.numbers[1].integer.length === 2 && next < a) {
+        next += 100n; // 1999/00: the next century
+      }
+      if (next === a + 1n && (match.numbers[1].integer.length === 2 || match.numbers[1].integer.length === 4)) {
+        return `${cardinal(a)} do ${cardinal(next)}`;
+      }
+    }
     // 1/2 kg pół kilograma, 3/4 l trzy czwarte litra: a unit's genitive after the fraction
     if (match.unit !== "") {
       if (b < 2n || a === 0n || a >= b) {
@@ -1489,7 +2033,9 @@ class Polish extends PatternLanguage {
     const noun =
       next !== "" && isAlpha(String.fromCodePoint(next.codePointAt(0)!)) && !FRACTION_STOPS.has(next) && !month;
     const compared = match.context.before() === "niż" && !FRACTION_STOPS.has(next); // większy niż 1/2
-    const marked = match.numbers.length === 3 || match.context.before().startsWith("ułam") || compared || noun;
+    const quantity = FRACTION_ADVERBS.has(match.context.before()) || PARTICLES.has(match.context.before());
+    const marked =
+      match.numbers.length === 3 || match.context.before().startsWith("ułam") || compared || noun || quantity;
     const head = match.context.head();
     const decimal = head.length >= 2 && head[head.length - 1] === "," && isDigit(head[head.length - 2]); // 10,8/12 V
     const common = b <= 10n || b === 12n || b === 16n || b === 20n || b === 100n || b === 1000n;
@@ -1498,7 +2044,11 @@ class Polish extends PatternLanguage {
     }
 
     // pół szklanki; jedna trzecia, dwie trzecie, pięć ósmych; około jednej piątej, w jednej czwartej finału
-    const c = fractionCase(match.context);
+    let c = fractionCase(match.context);
+    // meczu 1/8 finału, na 1/8 finału: the name of a round, a genitive unless a preposition gives it a case
+    if (next === "finału" && (c === Case.NOMINATIVE || c === Case.ACCUSATIVE)) {
+      c = match.context.before() === "na" ? Case.LOCATIVE : Case.GENITIVE;
+    }
     const direct = c === Case.NOMINATIVE || c === Case.ACCUSATIVE;
     if (a === 1n && b === 2n && noun && direct) {
       return "pół";
@@ -1526,6 +2076,10 @@ class Polish extends PatternLanguage {
   }
 
   protected override readJoiner(match: Match): string | undefined {
+    // 10^-6: dziesięć do minus szóstej (potęgi)
+    if (match.separator === "^") {
+      return ` do ${match.text.includes("-") ? "minus " : ""}${ordinal(value(match.numbers[0]), Case.GENITIVE, Gender.FEMININE)}`;
+    }
     if (match.kind === Kind.DIMENSION) {
       // 5 × 3 = 15, oblicz 5 × 3: a product; 60 × 35 cm, wymiary 20 × 30: a dimension
       const product = match.context.after(2) === "=" || MATH_WORDS.has(match.context.before(2));
@@ -1537,6 +2091,14 @@ class Polish extends PatternLanguage {
     // 1990 - 1994: a spaced dash between numbers is a range, unless an equation follows (5 - 3 = 2)
     if (match.kind === Kind.DIFFERENCE && match.text === " - " && match.context.after(2) !== "=") {
       return " do ";
+    }
+    // 1 maja -26 września, 34%-36%: a dash before a number after a month or a percent ends a range, not a sign
+    if (match.kind === Kind.SIGN) {
+      const head = match.context.head();
+      const month = (MONTHS_GENITIVE as readonly string[]).includes(match.context.before());
+      if (month || head[head.length - 1] === "%") {
+        return head[head.length - 1] === " " ? "do " : " do ";
+      }
     }
     return super.readJoiner(match);
   }
@@ -1561,7 +2123,10 @@ class Polish extends PatternLanguage {
         ? str(stripped(after[1]))
         : "";
     const counted = noun !== "" && isLower([...noun][0]) && !(noun in UNITS) && !(noun in CURRENCIES);
-    return counted && !(year(from) && year(to)) ? "-" : " do ";
+    // na poziomie 300-400 nowych zakażeń: a range in a case, read with "do"
+    const c = cuesOf(match).grammaticalCase;
+    const direct = c === Case.NOMINATIVE || c === Case.ACCUSATIVE;
+    return counted && direct && !(year(from) && year(to)) ? "-" : " do ";
   }
 
   // The case of an amount, or of the end of its range after "do": 4-5 proc. cztery do pięciu procent

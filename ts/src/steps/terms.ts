@@ -3,7 +3,7 @@ import type { Document, Span } from "../text/document.ts";
 import { beforeName, read, type Readings } from "../text/readings.ts";
 import { isClearAfter, isClearBefore, isSentenceEnd, join, keysAt, type Keys } from "../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
-import { isAlnum, isAlpha, isDigit, isLatin, isSpace, isWord } from "../text/unicode.ts";
+import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
 
 // The words between the parts of a web address.
 interface WebWords {
@@ -16,6 +16,13 @@ interface WebWords {
   readonly backslash?: string;
   readonly colon?: string;
   readonly digits?: readonly string[]; // The names of the digits 0-9, read one by one: covid one nine dot gov
+  readonly cut?: boolean; // Read an address cut at its first dot, as sentence splitters leave it: https://www. -> w w w dot
+  readonly cutBare?: boolean; // With cut, leave that dot as written, a full stop: https://mlb. -> mlb.
+  readonly www?: string; // The first label www: w w w if unset
+  readonly labels?: ReadonlyMap<string, string>; // Labels read otherwise than as written: pl -> pe el
+  readonly numbers?: boolean; // Keep each run of digits whole, for the numbers step to read: hkc22 -> hkc 22
+  readonly loneNumbers?: boolean; // With numbers, keep whole only a run of up to 4 digits no letter touches: festa-25, but 12df and 33479 digit by digit
+  readonly domains?: ReadonlySet<string>; // More top-level domains that make a bare host an address: sme.sk
 }
 
 // The terms of a language: written forms which are not said as written.
@@ -37,17 +44,27 @@ interface Term {
 const DOMAINS = new Set([
   "com", "org", "net", "edu", "gov", "io", "pl", "de", "fr", "es",
   "it", "pt", "uk", "eu", "at", "ch", "info", "tv", "co", "br",
-  "me", "mx", "us", "ru", "nl",
+  "me", "mx", "us", "ru", "nl", "dk", "no", "jp", "is", "cz", "sk", "ro",
 ]);
 
 // India's only under its second-level domains: rbi.org.in, but not the Polish m.in.
 const INDIAN_DOMAINS = new Set(["gov", "nic", "org", "co", "ac", "edu", "net"]);
 
 // Whether the labels of a host end with a top-level domain, which makes a bare host an address: example.com, gov.in
-function isDomain(labels: readonly string[]): boolean {
+function isDomain(labels: readonly string[], web: WebWords): boolean {
   const n = labels.length;
-  const last = toLower(labels[n - 1]);
-  return n >= 2 && (DOMAINS.has(last) || (n >= 3 && last === "in" && INDIAN_DOMAINS.has(toLower(labels[n - 2]))));
+  // 1.Se llenará: a sentence after a dot, not a domain
+  const raw = labels[n - 1];
+  if (raw.length > 1 && isUpper(raw[0]) && isLower(raw[1])) {
+    return false;
+  }
+  const last = toLower(raw);
+  return (
+    n >= 2 &&
+    (DOMAINS.has(last) ||
+      (web.domains?.has(last) ?? false) ||
+      (n >= 3 && last === "in" && INDIAN_DOMAINS.has(toLower(labels[n - 2]))))
+  );
 }
 
 // prettier-ignore
@@ -80,6 +97,22 @@ function isLabel(c: string | undefined): boolean {
 // A part of an address with its dots (and hyphens, if the language reads them) read: jan.kowalski -> jan dot kowalski
 const SCHEMES: ReadonlySet<string> = new Set(["http", "https", "ftp", "sftp", "file", "ws", "wss"]);
 
+// Whether the run of digits at i is kept whole for the numbers step (see WebWords.numbers and loneNumbers)
+function isWholeRun(chars: string[], i: number, web: WebWords): boolean {
+  if (web.numbers !== true || web.loneNumbers !== true) {
+    return web.numbers === true;
+  }
+  let begin = i;
+  let end = i;
+  while (begin > 0 && isDigit(chars[begin - 1])) {
+    begin--;
+  }
+  while (end < chars.length && isDigit(chars[end])) {
+    end++;
+  }
+  return end - begin <= 4 && !(begin > 0 && isAlpha(chars[begin - 1])) && !(end < chars.length && isAlpha(chars[end]));
+}
+
 // A part of an address with its separators read, and its digits apart, to be read one by one: a1 -> a 1
 function dotted(part: string, web: WebWords): string {
   const chars = [...part];
@@ -90,9 +123,16 @@ function dotted(part: string, web: WebWords): string {
     if (word !== "") {
       words += ` ${word} `;
     } else if (isDigit(c)) {
-      const apart = words !== "" && !words.endsWith(" ");
-      const next = i + 1 < chars.length && chars[i + 1] !== "." && chars[i + 1] !== "-" && chars[i + 1] !== "_";
-      const digit = web.digits?.length === 10 ? web.digits[Number(c)] : c;
+      const whole = isWholeRun(chars, i, web);
+      const run = whole && i > 0 && isDigit(chars[i - 1]);
+      const apart = !run && words !== "" && !words.endsWith(" ");
+      const next =
+        i + 1 < chars.length &&
+        chars[i + 1] !== "." &&
+        chars[i + 1] !== "-" &&
+        chars[i + 1] !== "_" &&
+        !(whole && isDigit(chars[i + 1]));
+      const digit = web.digits?.length === 10 && !whole ? web.digits[Number(c)] : c;
       words += (apart ? " " : "") + digit + (next ? " " : "");
     } else {
       words += c;
@@ -226,9 +266,23 @@ export class TermReader {
       end++;
     }
 
-    // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
     const www = labels.length > 0 && toLower(labels[0]) === "www";
-    const domain = labels.length > 0 && isDomain(labels);
+    const domain = labels.length > 0 && isDomain(labels, web);
+    // An address cut at its first dot, which ends the text: https://www. -> w w w dot.
+    if (
+      web.cut &&
+      labels.length === 1 &&
+      (scheme || www) &&
+      user === "" &&
+      end + 1 === text.length &&
+      text[end] === "."
+    ) {
+      return {
+        span: { begin: position, end },
+        words: (www ? (web.www ?? "w w w") : dotted(labels[0], web)) + (web.cutBare ? "" : ` ${web.dot}`),
+      };
+    }
+    // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
     if (labels.length < 2 || !(scheme || www || domain || user !== "")) {
       return undefined;
     }
@@ -247,8 +301,8 @@ export class TermReader {
     // 5. The words: jan at example dot com, w w w dot example dot com slash news
     let words = user === "" ? "" : `${dotted(user, web)} ${web.at} `;
     labels.forEach((label, i) => {
-      const spelled = i === 0 && www;
-      words += (i > 0 ? ` ${web.dot} ` : "") + (spelled ? "w w w" : dotted(label, web));
+      const said = web.labels?.get(toLower(label));
+      words += (i > 0 ? ` ${web.dot} ` : "") + (i === 0 && www ? (web.www ?? "w w w") : (said ?? dotted(label, web)));
     });
     let path = text.slice(end, pathEnd);
     while (path.length > 0) {

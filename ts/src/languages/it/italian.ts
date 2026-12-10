@@ -17,6 +17,7 @@ import {
   isSpokenDigits,
   fractionOf,
   isMarkedFraction,
+  mentions,
   namedFraction,
   parseValue,
   spacedSuffix,
@@ -56,10 +57,14 @@ import {
   ORDINAL_SIGN_FORMAT,
   ORDINAL_SIGNS,
   ORDINAL_SUFFIXES,
+  AGE_SUFFIXES,
+  MINUTE_ARTICLES,
+  MINUTE_MARKS,
   ORDINALS,
   PHONE_FORMATS,
   SCALES,
   SPORT_WORDS,
+  RALLY_WORDS,
   SYMBOLS,
   TENS,
   TERMS,
@@ -141,6 +146,14 @@ function cardinal(n: bigint): string {
   return accented(join(words));
 }
 
+// The cardinal before a suffix in e-: ventitre(esimo), ventisei(enne), but undic(esimo), trent(enne)
+function stem(words: string): string {
+  if (words.endsWith("tré")) {
+    words = `${words.slice(0, -1)}e`;
+  }
+  return words.endsWith("tre") || words.endsWith("sei") ? words : words.slice(0, -1);
+}
+
 // primo ... decimo, then the cardinal with -esimo: undicesimo, ventitreesimo, millesimo
 function ordinal(n: bigint, ending: string): string {
   if (n <= 10n) {
@@ -148,17 +161,11 @@ function ordinal(n: bigint, ending: string): string {
     return word.slice(0, -1) + ending;
   }
 
-  let words = cardinal(n);
-  if (words.endsWith("tré")) {
-    words = `${words.slice(0, -1)}e`;
-  }
-  if (words.endsWith("tre") || words.endsWith("sei")) {
-    return `${words}esim${ending}`;
-  }
+  const words = cardinal(n);
   if (words.endsWith("mila")) {
     return `${words.slice(0, -4)}millesim${ending}`;
   }
-  return `${words.slice(0, -1)}esim${ending}`;
+  return `${stem(words)}esim${ending}`;
 }
 
 function digits(text: string): string {
@@ -276,11 +283,17 @@ function countsNoun(match: Match): boolean {
 
 // A whole number before its noun: un euro, una sterlina, due euro
 function counted(number: Numeral, noun: Forms): string {
-  return isOne(number) ? oneOf(noun.one) : `${integerWords(number)} ${noun.many}`;
+  return isOne(number) ? oneOf(noun.one) : of(integerWords(number)) + noun.many;
 }
 
 function countedValue(n: bigint, noun: Forms): string {
-  return n === 1n ? oneOf(noun.one) : `${cardinal(n)} ${noun.many}`;
+  return n === 1n ? oneOf(noun.one) : of(cardinal(n)) + noun.many;
+}
+
+// A count before its noun, with "di" after a round million: due euro, due milioni di euro
+function of(words: string): string {
+  const round = ["milione", "milioni", "miliardo", "miliardi"].some((scale) => words.endsWith(scale));
+  return words + (round ? " di " : " ");
 }
 
 // --------------------
@@ -329,6 +342,8 @@ class Italian extends PatternLanguage {
     }
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SIGNS, ORDINAL_SIGN_FORMAT));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
+    this.addPattern(new SuffixPattern(Kind.ORDINAL, MINUTE_MARKS));
+    this.addPattern(new SuffixPattern(Kind.COMPOUND, AGE_SUFFIXES));
     this.addPattern(new DecadePattern());
     this.addPattern(new RomanPattern(false, ROMAN_MARKERS));
   }
@@ -422,6 +437,17 @@ class Italian extends PatternLanguage {
     if (first === 1n && second === 2n && match.numbers.length === 2 && isNoun(noun) && !FRACTION_WORDS.has(noun)) {
       return isFeminine(noun) ? "mezza" : "mezzo";
     }
+    // 4/4 dall'arco, 21/22 al tiro: shots made of shots taken, in a text of sport; not the sets of 6-3/6-4 (sei a tre/sei a quattro)
+    const shots =
+      match.numbers.length === 2 &&
+      first <= second &&
+      second < 100n &&
+      match.context.before() !== "a" &&
+      match.context.after() !== "a" &&
+      !isMarkedFraction(match, FRACTION_WORDS);
+    if (shots && (mentions(match.context, SPORT_WORDS) || mentions(match.context, RALLY_WORDS))) {
+      return `${cardinal(first)} su ${cardinal(second)}`;
+    }
     const words = namedFraction(FRACTIONS, match);
     if (words !== undefined) {
       return words;
@@ -479,6 +505,10 @@ class Italian extends PatternLanguage {
     if (value(match.numbers[0]) === 0n) {
       return undefined;
     }
+    // al 18', all'82': the minute of a match, but a lone 31' stays as written
+    if (MINUTE_MARKS.includes(match.suffix)) {
+      return MINUTE_ARTICLES.has(match.context.before()) ? ordinal(value(match.numbers[0]), "o") : undefined;
+    }
     // il 3° posto, la 3° edizione: ° takes the gender of the article, or of the noun (l'11° edizione, 5° tappa)
     let ending = match.suffix.endsWith("ª") ? "a" : match.suffix.endsWith("º") ? "o" : match.suffix.slice(-1);
     const article = match.context.before();
@@ -487,6 +517,14 @@ class Italian extends PatternLanguage {
       ending = (byArticle ? FEMININE_ARTICLES.has(article) : isFeminine(match.context.after())) ? "a" : "o";
     }
     return ordinal(value(match.numbers[0]), ending);
+  }
+
+  // 45enne: quarantacinquenne, 23enni: ventitreenni
+  protected override readCompound(match: Match): string | undefined {
+    if (!match.suffix.startsWith("enn")) {
+      return super.readCompound(match);
+    }
+    return stem(cardinal(value(match.numbers[0]))) + match.suffix;
   }
 
   protected override readDecade(match: Match): string | undefined {
@@ -554,7 +592,7 @@ class Italian extends PatternLanguage {
 
   // 350-450 grammi keeps its hyphen, but a score is "a": vinto 2-1 (due a uno)
   protected override readRange(_from: Numeral, _to: Numeral, match: Match): string {
-    return isScore(match, SPORT_WORDS) ? this.joiners().score : this.joiners().range;
+    return isScore(match, SPORT_WORDS, RALLY_WORDS) ? this.joiners().score : this.joiners().range;
   }
 
   // 1'12"76: un minuto e dodici secondi e settantasei centesimi; 2h11'13": due ore undici minuti e tredici secondi, but

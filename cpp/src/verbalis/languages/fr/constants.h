@@ -135,7 +135,7 @@ inline const std::unordered_set<std::u32string> kMasculineInE = {
   U"kilogramme", U"milligramme", U"pourcentage", U"ordre", U"type", U"genre", U"acte", U"arbre", U"autre",
   U"génome", U"crime", U"trimestre", U"semestre", U"siècle", U"masque", U"risque", U"casque", U"disque", U"manque",
   U"parc", U"vice", U"film", U"été", U"côté", U"comité", U"traité", U"député", U"pâté", U"arrêté", U"comté",
-  U"karaté", U"velouté"
+  U"karaté", U"velouté", U"trophée", U"hectare"
 };
 inline const std::vector<std::u32string> kMasculineEndings = {U"age", U"ège", U"isme", U"ème", U"aire", U"tre", U"cle", U"ste", U"ome"};
 
@@ -143,7 +143,7 @@ inline const std::vector<std::u32string> kMasculineEndings = {U"age", U"ège", U
 inline const std::unordered_set<std::u32string> kStopWords = {
   U"avec", U"dans", U"pour", U"mais", U"donc", U"puis", U"sur", U"sous", U"par", U"chez", U"vers", U"entre", U"sans",
   U"contre", U"comme", U"selon", U"alors", U"aussi", U"déjà", U"encore", U"très", U"plus", U"moins", U"tout",
-  U"tous", U"toute", U"toutes", U"des", U"cette", U"ces"
+  U"tous", U"toute", U"toutes", U"des", U"cette", U"ces", U"que"
 };
 
 inline const std::unordered_set<std::u32string> kNumberWords = {
@@ -158,11 +158,18 @@ inline const std::unordered_set<std::u32string> kOrdinalWords = {
   U"années", U"année", U"an", U"l'an", U"page", U"numéro", U"chapitre", U"article", U"chambre"
 };
 
+// Nouns after "le 17", "la 17", "du 17" which make the number an ordinal written without its suffix: la 17 édition
+inline const std::unordered_set<std::u32string> kOrdinalNouns = {U"édition", U"anniversaire", U"arrondissement"};
+inline const std::unordered_set<std::u32string> kOrdinalArticles = {U"le", U"la", U"du", U"au"};
+
 // Words before a version, which is not a date: version 3.8.10
 inline const std::unordered_set<std::u32string> kVersionWords = {U"version", U"v", U"ios", U"android"};
 
 // Words before a decade written with an s: les 80s
 inline const std::unordered_set<std::u32string> kDecadeWords = {U"les", U"des", U"aux", U"dans", U"années"};
+
+// des 80's: a decade written the English way
+inline const Keys kDecadeSuffixes = {U"'s", U"’s"};
 
 // Words before a number which make it a code: numéro 1035836, code 75001
 inline const std::unordered_set<std::u32string> kCodeWords = {U"numéro", U"n°", U"nº", U"code", U"réf", U"référence"};
@@ -172,11 +179,11 @@ inline const std::unordered_set<std::u32string> kTimeWords = {
   U"à", U"vers", U"dès", U"de", U"jusqu'à", U"avant", U"après", U"entre", U"et"
 };
 
-// Words of a text about time, which make its 3'16" minutes and seconds, and a lone 23″ seconds
+// Words of a text about time, which make its 3'16" and 1:51 minutes and seconds, and a lone 23″ seconds
 inline const std::unordered_set<std::u32string> kPrimeCues = {
   U"temps", U"chrono", U"chronomètre", U"course", U"record", U"retard", U"avance", U"étape", U"général", U"vainqueur",
   U"maillot", U"marathon", U"sprint", U"finale", U"demi-finales", U"minutes", U"secondes", U"podium",
-  U"couru", U"courir", U"chronométré"
+  U"couru", U"courir", U"chronométré", U"intervalle"
 };
 
 // Words around a 6'2" which make it feet and inches: il mesure 6'2"
@@ -191,18 +198,20 @@ inline const std::unordered_map<Prime, Forms> kPrimeUnits = {
 // XIXe, Ier, Ire: the suffixes of an ordinal in Roman numerals
 inline const Keys kRomanOrdinalSuffixes = {U"er", U"re", U"ère", U"e", U"ème"};
 
-// Louis XIV (quatorze), chapitre III (trois), le XXI siècle (vingt et unième); XIXe and Ier have their own pattern
+// Louis XIV (quatorze), chapitre III (trois), Final Fantasy I (un), le XXI siècle (vingt et unième); XIXe and
+// Ier have their own pattern
 inline const RomanCues kRomanCues = {
   .names = {
     U"louis", U"henri", U"charles", U"philippe", U"françois", U"jean", U"paul", U"jean-paul", U"benoît", U"léon",
     U"pie", U"grégoire", U"clément", U"innocent", U"napoléon", U"élisabeth", U"édouard", U"george", U"georges",
     U"guillaume", U"frédéric", U"nicolas", U"alexandre", U"pierre", U"ramsès", U"ferdinand", U"alphonse", U"carlos",
-    U"felipe", U"victor-emmanuel", U"emmanuel", U"catherine", U"marie", U"victoria"
+    U"felipe", U"victor-emmanuel", U"emmanuel", U"catherine", U"marie", U"victoria", U"richard", U"mehmet",
+    U"léopold", U"elizabeth"
   },
   .before = {
     U"chapitre", U"tome", U"livre", U"acte", U"scène", U"titre", U"article", U"partie", U"volume", U"saison",
     U"épisode", U"annexe", U"phase", U"vatican", U"niveau", U"type", U"classe", U"catégorie", U"l'acte",
-    U"l'article", U"l'annexe", U"l'épisode"
+    U"l'article", U"l'annexe", U"l'épisode", U"fantasy", U"warcraft", U"astron"
   },
   .after = {
     U"siècle", U"siècles", U"millénaire", U"république", U"empire", U"arrondissement", U"congrès", U"édition",
@@ -211,7 +220,9 @@ inline const RomanCues kRomanCues = {
 };
 
 // Names with a regnal number which are feminine (Élisabeth Ire), and nouns after a numeral which make it feminine
-inline const std::unordered_set<std::u32string> kFeminineNames = {U"élisabeth", U"catherine", U"marie", U"victoria"};
+inline const std::unordered_set<std::u32string> kFeminineNames = {
+  U"élisabeth", U"elizabeth", U"catherine", U"marie", U"victoria"
+};
 inline const std::unordered_set<std::u32string> kFeminineRomanNouns = {
   U"république", U"édition", U"législature", U"armée"
 };
@@ -230,7 +241,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 };
 
 inline const Notation kNotation = {
-  .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.h", .time_suffixes = {U"h"},
+  .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.hH", .time_suffixes = {U"h", U"H"},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
   .per = kPer
 };

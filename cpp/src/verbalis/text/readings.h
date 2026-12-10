@@ -46,6 +46,11 @@ bool before_name(const Context& context);   // A capitalized word after: St. Lou
 // spaced as a separator (a > 9h).
 bool before_value(const Context& context);
 
+// A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing
+// parenthesis before it, with a space on both sides or neither: B*256, 15*$50, 2 * (28 - 18); but not (*1954), nr *3450,
+// nor a list mark after a word (Breiðskífur * 1994)
+bool between_numbers(const Context& context);
+
 // The word before is one of given words: im § 5
 Condition after_any(std::unordered_set<std::u32string> words);
 

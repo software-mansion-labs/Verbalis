@@ -1,7 +1,7 @@
 import type { Context } from "./context.ts";
 import { isDigitAfter, skipSpace } from "./scan.ts";
 import { contains, str } from "./strings.ts";
-import { isAlpha, isDigit, isSpace, isUpper } from "./unicode.ts";
+import { isAlnum, isAlpha, isDigit, isSpace, isUpper } from "./unicode.ts";
 
 // A condition on the context of a written phrase, which decides between its readings.
 export type Condition = (context: Context) => boolean;
@@ -41,6 +41,26 @@ export function afterName(context: Context): boolean {
 export function beforeNumber(context: Context): boolean {
   const tail = context.tail();
   return isDigitAfter(tail, skipSpace(tail, 0));
+}
+
+// A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing
+// parenthesis before it, with a space on both sides or neither: B*256, 15*$50, 2 * (28 - 18); but not (*1954), nr *3450,
+// nor a list mark after a word (Breiðskífur * 1994)
+export function betweenNumbers(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  const spaced = head.length > 0 && isSpace(head[head.length - 1]);
+  const left = head.length - (spaced ? 1 : 0);
+  let right = spaced ? skipSpace(tail, 0) : 0;
+  const previous = left === 0 ? " " : head[left - 1];
+  const operand = (spaced ? isDigit(previous) : isAlnum(previous)) || previous === ")";
+  if (left === 0 || (spaced && right === 0) || !operand) {
+    return false;
+  }
+  if (right < tail.length && contains("$€£(", tail[right])) {
+    right++;
+  }
+  return isDigitAfter(tail, right);
 }
 
 // A number after a comparison or approximation sign, maybe after a currency sign: p<0.05, ~$145, (< 60%).

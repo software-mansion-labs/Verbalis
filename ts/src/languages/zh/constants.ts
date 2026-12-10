@@ -1,6 +1,7 @@
 import type { Characters } from "../../steps/normalize.ts";
+import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import type { Readings } from "../../text/readings.ts";
+import { beforeValue, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 
 // Full-width punctuation in the forms Mandarin speech models expect; it replaces the default classes
@@ -20,7 +21,20 @@ export const GROUP_UNITS = ["", "万", "亿", "万亿"] as const;
 // Decimal digits read after the point; longer fractions are truncated.
 export const MAX_DECIMALS = 16;
 
+// Characters written only in traditional or only in simplified text; the more frequent kind sets the script of the
+// readings: "2萬" -> "兩萬", "1.5" -> "一點五"
+export const TRADITIONAL_ONLY =
+  "們這個來說為與會國對時後過還點萬億兩東車門長開關問題頭見現發經機學實際區縣灣廣場網買賣錢價錄電話號樓衛應醫療報導鐘讓禮將麼沒並間無總";
+export const SIMPLIFIED_ONLY =
+  "们这个来说为与会国对时后过还点万亿两东车门长开关问题头见现发经机学实际区县湾广场网买卖钱价录电话号楼卫应医疗报导钟让礼将么没并间无总";
+// The words of readings in traditional script, character by character
+export const SIMPLIFIED = "万亿点两负时摄华纳兹币欧镑韩卢罗于约节贝";
+export const TRADITIONAL = "萬億點兩負時攝華納茲幣歐鎊韓盧羅於約節貝";
+
 export const NEGATIVE = "负";
+// Characters after which a hyphen before a number is a minus; after any other a hyphen joins a name and its number:
+// "达到-13等级" -> "达到负十三等级", but "米格-15" -> "米格-十五"
+export const BEFORE_SIGN = "到達达至为為是得于於温溫低高约約下增减減跌升降";
 export const POINT = "点";
 export const TWO = "两";
 export const RANGE_TO = "到";
@@ -52,7 +66,7 @@ export const YEAR_COUNTS = [
 
 // Words after a year written without 年: "2020款" -> "二零二零款"
 export const YEAR_WORDS = [
-  "款", "届", "屆", "财年", "財年", "年度", "赛季", "賽季", "球季",
+  "款", "届", "屆", "财年", "財年", "年度", "赛季", "賽季", "球季", "冠状病毒", "冠狀病毒",
 ] as const;
 
 // Words a lone 2 counts as 两 before: "2个" -> "两个", "2万" -> "两万"
@@ -63,7 +77,7 @@ export const TWO_BEFORE = [
   "对", "對", "万", "萬", "亿", "億", "千", "百", "点", "點", "小时", "小時", "分钟", "分鐘",
   "秒钟", "秒鐘", "公里", "公斤", "米", "句", "口", "头", "頭", "匹", "颗", "顆", "块", "塊",
   "片", "枚", "首", "篇", "段", "季", "届", "屆", "轮", "輪", "局", "盘", "盤", "杯", "瓶",
-  "箱", "款", "宗", "船",
+  "箱", "款", "宗", "船", "大匙", "组", "組", "盒", "包", "镇", "鎮",
 ] as const;
 
 // Words before a number that make it a code read digit by digit: "尾号1702" -> "尾号一七零二"
@@ -122,14 +136,17 @@ function unit(symbol: string, word: string, per = "", counted = true): Unit {
 export const UNITS: readonly Unit[] = [
   unit("km/h", "公里", "每小时"), unit("公里/小时", "公里每小时"), unit("km/s", "公里", "每秒"), unit("m/s", "米", "每秒"),
   unit("km²", "平方公里"), unit("m²", "平方米"), unit("m2", "平方米"), unit("cm²", "平方厘米"), unit("m³", "立方米"),
-  unit("kg", "千克"), unit("KG", "千克"), unit("mg", "毫克"), unit("g", "克"),
+  unit("kg", "千克"), unit("KG", "千克"), unit("mg", "毫克"), unit("g", "克"), unit("mg/L", "毫克每升"),
+  unit("mg/m3", "毫克每立方米"),
   unit("km", "公里"), unit("cm", "厘米"), unit("CM", "厘米"), unit("mm", "毫米"), unit("nm", "纳米"), unit("μm", "微米"), unit("m", "米"),
   unit("ml", "毫升"), unit("mL", "毫升"), unit("L", "升"),
   unit("ms", "毫秒"), unit("min", "分钟"),
   unit("℃", "摄氏度", "", false), unit("°C", "摄氏度", "", false), unit("℉", "华氏度", "", false),
   unit("°F", "华氏度", "", false), unit("°", "度", "", false),
   unit("kWh", "千瓦时"), unit("kW", "千瓦"), unit("W", "瓦"), unit("mAh", "毫安时"), unit("V", "伏"),
-  unit("kHz", "千赫"), unit("MHz", "兆赫"), unit("GHz", "吉赫"), unit("Hz", "赫兹"),
+  unit("GPa", "吉帕"), unit("MPa", "兆帕"), unit("kPa", "千帕"), unit("hPa", "百帕"),
+  unit("kHz", "千赫"), unit("MHz", "兆赫"), unit("GHz", "吉赫"), unit("Hz", "赫兹"), unit("dB", "分贝"),
+  unit("MB", "兆字节"), unit("TB", "太字节"), unit("MB/s", "兆字节每秒"),
   unit("%", "", "百分之", false), unit("％", "", "百分之", false),
 ];
 
@@ -153,7 +170,63 @@ function beforeNumeral(context: Context): boolean {
   return numeral && (head.length === 0 || !isDigit(head[head.length - 1]));
 }
 
-// Symbols left after the numbers: "±1" -> "正负一", "y = x" -> "y 等于 x"
+// A plus sign is 加 but in a name of doubled signs ("C++") or between numbers, which are read as a sum
+function lonePlus(context: Context): boolean {
+  let head = context.head();
+  let tail = context.tail();
+  if (head[head.length - 1] === " " && tail[0] === " ") {
+    // "1 + 1"
+    head = head.slice(0, -1);
+    tail = tail.slice(1);
+  }
+  const sum = head.length > 0 && isDigit(head[head.length - 1]) && tail.length > 0 && isDigit(tail[0]);
+  return head[head.length - 1] !== "+" && tail[0] !== "+" && !sum;
+}
+
+// A tilde between a date or time and a number is a range: "2月5日~3月2日", "4时41分～6时23分"
+function afterDate(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  return (
+    head.length > 0 &&
+    "年月日号號时時分秒度°".includes(head[head.length - 1]) &&
+    tail.length > 0 &&
+    (isDigit(tail[0]) || tail[0] === "+" || tail[0] === "-")
+  );
+}
+
+// An ampersand with a space beside it joins names: "Johnson & Johnson", but "S&P"
+function spaced(context: Context): boolean {
+  const head = context.head();
+  return head[head.length - 1] === " " || context.tail()[0] === " ";
+}
+
+// Symbols left after the numbers: "±1" -> "正负一", "y = x" -> "y 等于 x", "黑+櫻桃紅" -> "黑加櫻桃紅"
 export const SYMBOLS: Readings = {
-  "+": [{ words: "加", when: beforeNumeral }], "≈": [{ words: "约", when: beforeNumeral }], "±": ["正负"], "=": ["等于"],
+  "+": [{ words: "加", when: lonePlus }], "＋": [{ words: "加", when: lonePlus }],
+  "≈": [{ words: "约", when: beforeNumeral }], "±": ["正负"], "=": ["等于"],
+  "&": [{ words: "和", when: spaced }], "<": [{ words: "小于", when: beforeValue }],
+  ">": [{ words: "大于", when: beforeValue }], "≤": [{ words: "小于等于", when: beforeValue }],
+  "≥": [{ words: "大于等于", when: beforeValue }], "~": [{ words: "到", when: afterDate }], "～": [{ words: "到", when: afterDate }],
+};
+
+// Words before a Roman numeral: a regnal name, read with 世 ("Napoleon III" -> "Napoleon 三世"), or a noun it numbers
+// ("Mark II" -> "Mark 二"); after 第 it is a number too ("第II卷" -> "第二卷"). Anywhere else it stays as written.
+export const ROMAN_NAMES: readonly string[] = [
+  "henry", "francis", "edward", "george", "william", "richard", "charles", "james", "elizabeth", "mary",
+  "victoria", "anne", "john", "paul", "benedict", "leo", "pius", "gregory", "clement", "louis", "philip",
+  "frederick", "alexander", "nicholas", "peter", "ivan", "catherine", "napoleon", "ferdinand", "alfonso",
+  "carlos", "felipe", "wilhelm", "ludwig", "constantine", "ramesses", "friedrich", "karl", "gustav",
+];
+export const ROMAN_NOUNS: readonly string[] = [
+  "mark", "part", "chapter", "volume", "phase", "type", "class", "level", "stage", "season", "war", "act",
+];
+export const REIGN = "世";
+
+// Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
+export const TERMS: Terms = {
+  abbreviations: {},
+  web: { dot: "点", at: "艾特", slash: "斜杠", hyphen: "杠", underscore: "下划线",
+    digits: ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
+  },
 };

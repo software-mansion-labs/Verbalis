@@ -177,6 +177,11 @@ inline const std::unordered_set<std::u32string> kWeakNominative = {
   U"ihre", U"unsere"
 };
 
+// Weekdays, which pass the ending of "am" before them to a date: am Mittwoch (23. September), am Samstag, 8.2.2020
+inline const std::array<std::u32string_view, 7> kWeekdays = {
+  U"montag", U"dienstag", U"mittwoch", U"donnerstag", U"freitag", U"samstag", U"sonntag"
+};
+
 // ein-words, after which an ordinal takes a mixed ending: ein zweiter, ein drittes
 inline const std::unordered_set<std::u32string> kMixed = {
   U"ein", U"kein", U"mein", U"dein", U"sein", U"ihr", U"unser", U"euer"
@@ -248,7 +253,9 @@ inline const RomanCues kRomanCues = {
     U"ludwig", U"karl", U"friedrich", U"wilhelm", U"heinrich", U"otto", U"rudolf", U"albrecht", U"maximilian",
     U"ferdinand", U"leopold", U"joseph", U"franz", U"georg", U"eduard", U"richard", U"johannes", U"paul", U"benedikt",
     U"leo", U"pius", U"gregor", U"klemens", U"innozenz", U"elisabeth", U"katharina", U"maria", U"viktoria", U"philipp",
-    U"napoleon", U"alexander", U"nikolaus", U"peter", U"iwan", U"konstantin", U"ramses"
+    U"napoleon", U"alexander", U"nikolaus", U"peter", U"iwan", U"konstantin", U"ramses", U"elizabeth", U"gustav",
+    U"thutmosis", U"alfonso", U"charles", U"victoria", U"catherine", U"mary", U"george", U"edward", U"henry",
+    U"william", U"louis", U"john", U"philip", U"frederick", U"nicholas"
   },
   .before = {
     U"kapitel", U"teil", U"band", U"buch", U"akt", U"szene", U"abschnitt", U"artikel", U"anhang", U"phase", U"stufe",
@@ -262,7 +269,11 @@ inline const RomanCues kRomanCues = {
 
 // Names with a regnal number which are feminine: Elisabeth die Zweite
 inline const std::unordered_set<std::u32string> kFeminineNames = {
-  U"elisabeth", U"katharina", U"maria", U"viktoria"
+  U"elisabeth", U"elizabeth", U"katharina", U"maria", U"viktoria", U"victoria", U"catherine", U"mary"
+};
+// Titles between a regnal name and the word which gives it its case: von Papst Pius VI.
+inline const std::unordered_set<std::u32string> kTitles = {
+  U"papst", U"kaiser", U"kaiserin", U"könig", U"königin", U"zar", U"zarin", U"herzog", U"fürst", U"prinz", U"pharao"
 };
 
 // Words of a text about time, which make its 3'16" minutes and seconds, and a lone 25″ seconds
@@ -300,7 +311,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 };
 
 inline const Notation kNotation = {
-  .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {U"Uhr"},
+  .group_separators = U". \u00a0\u202f'’", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {U"Uhr"},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
   .per = kPer
 };

@@ -1,4 +1,4 @@
-"""The gold set and the corpus (tests/lang/) as a ratchet: no case recorded as passing in scores.json may fail."""
+"""The gold set and the corpus (tests/lang/) as a ratchet: no case may fail that failures.json doesn't list."""
 
 import subprocess
 import sys
@@ -13,7 +13,7 @@ def test_no_gold_case_stops_passing():
 
 
 def test_corpus_is_frozen():
-    """The corpus (tests/lang/<lang>/corpus.jsonl) is the target, frozen at tag corpus-v2: it changes only by version."""
+    """The corpus (tests/lang/<lang>/corpus.jsonl) is the target, rebuilt only through tools/xval: corpus.sha256 pins it."""
     import hashlib
 
     root = SCORE.parent

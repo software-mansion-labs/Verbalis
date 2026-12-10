@@ -1,4 +1,4 @@
-import type { Context } from "../../text/context.ts";
+import { stripped, wordsOf, type Context } from "../../text/context.ts";
 import {
   SecondsPattern,
   DatePattern,
@@ -32,7 +32,7 @@ import {
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../../text/strings.ts";
-import { isAlpha, isDigit, isLower } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
 import { Gender, Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -40,6 +40,8 @@ import {
   DATE_FORMAT,
   DOT_DATE_FORMAT,
   DATE_WORDS,
+  DAY_WORDS,
+  REFERENCE_WORDS,
   DECADE_FORMAT,
   DECADE_SUFFIXES,
   YEAR_WORDS,
@@ -90,7 +92,7 @@ import {
 // What the words around a match say about reading its numbers
 interface Cues {
   gender: Gender; // Of the noun after: duas pessoas; an hour is feminine (às duas)
-  day: boolean; // 1 de maio: "1" before "de" and a month is "primeiro"
+  day: boolean; // 1 de maio, sexta-feira (1): a day, so "1" is "primeiro"
   heading: boolean; // artigo 80º: an ordinal after a legal heading reads as a cardinal
   lettered: boolean; // A320-200, 3-4x: a range touching letters is a plain hyphen
   named: boolean; // R$ 50 reais: the currency is already named after the amount
@@ -202,13 +204,14 @@ function withDe(words: string): string {
 }
 
 // A number of a given gender, as before a currency or a unit
-function numberWith(number: Numeral, gender: Gender): string {
+function numberWith(number: Numeral, gender: Gender, dotted = false): string {
   if (number.fraction === "") {
     const n = parseValue(number.integer);
     return n === undefined || isSpokenDigits(number, 7) ? digits(number.integer) : cardinal(n, gender);
   }
 
-  // The separator is read as written: dois vírgula cinco, dois ponto cinco
+  // A decimal dot reads as a comma does: 6.85 milhões, seis vírgula oitenta e cinco milhões; but a version: Android
+  // 5.0, cinco ponto zero
   let fraction: string;
   if (number.fraction.length > 2) {
     fraction = digits(number.fraction);
@@ -222,7 +225,8 @@ function numberWith(number: Numeral, gender: Gender): string {
     fraction = join(words);
   }
   const head = number.integer === "" ? "" : `${cardinal(value(number), gender)} `;
-  return head + (number.decimalMark === "," ? "vírgula " : "ponto ") + fraction;
+  const version = number.decimalMark === "." && (dotted || number.fraction === "0");
+  return head + (version ? "ponto " : "vírgula ") + fraction;
 }
 
 // An amount with its scale: vinte e duas mil pessoas, três milhões
@@ -256,13 +260,64 @@ function feminine(noun: string): boolean {
   return FEMININE_NOUNS.has(singular) || FEMININE_NOUNS.has(word) || feminineEnding;
 }
 
+// A dotted number which refers rather than measures, so its dot reads "ponto": Figura 3.18, Marcos 16.15, cláusula
+// 11.1. das, a quoted "11.1., 4.8 A aquisição, 3p25.3, f/1.6, 617/10.5BECBR, 10.4T2SNT, Android 16.2X (but 1.5x,
+// 2.5M, 1.6L)
+function isReference(number: Numeral, match: Match): boolean {
+  if (number.decimalMark !== "." || number.fraction === "") {
+    return false;
+  }
+  const head = str(match.context.head());
+  const text = str(match.context.text());
+  const written = `${number.integer}.${number.fraction}`;
+  // A number inside a code has no span: it is glued to letters unless the code starts with it (3p25.3, but 1.5V)
+  const inside = match.kind === Kind.CODE ? !text.startsWith(written) : number.span.begin > match.span.begin;
+  const end = text.indexOf(written);
+  const after =
+    end === -1 || end + written.length === text.length ? str(match.context.tail()) : text.slice(end + written.length);
+  let word = match.context.before();
+  if (word.endsWith(".")) {
+    word = word.slice(0, -1);
+  }
+  const start = !inside && /^[ "'(“]*$/.test(head);
+  const section = after.startsWith(".") && (after.length === 1 ? head.endsWith('"') : after[1] === " ");
+  const chars = [...after];
+  let letters = 0;
+  while (letters < chars.length && isAlpha(chars[letters])) {
+    letters++;
+  }
+  const run = chars.slice(0, letters);
+  // Android 16.2X, but not Gastou 2.5M
+  const words = wordsOf(match.context.head());
+  const name = words.length === 0 ? [] : stripped(words[words.length - 1]);
+  const named = words.length > 1 && name.length > 0 && isUpper(name[0]);
+  const capitals =
+    letters > 0 && run.every((c) => isUpper(c)) && (letters > 1 || named) && !Object.hasOwn(UNITS, run.join(""));
+  const code = capitals || (letters > 0 && letters < chars.length && isDigit(chars[letters]));
+  const last = [...head].at(-1);
+  const glued = inside || code || (last !== undefined && (isAlpha(last) || last === ":" || head.endsWith("f/")));
+  return REFERENCE_WORDS.has(word) || start || section || glued;
+}
+
 // The gender of the noun after a number; an hour is feminine: às duas, duas da tarde
 function genderOf(context: Context): Gender {
-  const word = context.after();
+  let word = context.after();
   if ((word === "da" || word === "de") && DAY_PARTS.has(toLower(context.after(2)))) {
     return Gender.FEMININE;
   }
-  if (word === "" || !isAlpha(String.fromCodePoint(word.codePointAt(0) as number)) || STOP_WORDS.has(toLower(word))) {
+  // 600 a 700 vagas: the noun after the second number
+  const next = context.after(2);
+  if ((word === "a" || word === "e" || word === "ou") && /^[0-9]+$/.test(next)) {
+    word = context.after(3);
+  }
+  // 967 hPa: a symbol with a capital inside is no noun
+  const symbol = [...word].slice(1).some((c) => isUpper(c));
+  if (
+    word === "" ||
+    !isAlpha(String.fromCodePoint(word.codePointAt(0) as number)) ||
+    STOP_WORDS.has(toLower(word)) ||
+    symbol
+  ) {
     return HOUR_WORDS.has(context.before()) ? Gender.FEMININE : Gender.MASCULINE;
   }
   return feminine(word) ? Gender.FEMININE : Gender.MASCULINE;
@@ -332,6 +387,9 @@ function spacedPhone(phone: Match): boolean {
   const word = toLower(context.after());
   const counts = next < tail.length && tail[next] !== "(" && word !== "" && !STOP_WORDS.has(word);
   const numbers = phone.numbers;
+  if (numbers[0].integer.length === 4 && numbers[0].integer[0] === "0") {
+    return true; // 0800 644 6543: a toll-free or shared-cost number
+  }
   const national = numbers.length === 3 && contains("23789", numbers[0].integer[0]);
   return national && numbers[numbers.length - 1].integer !== "000" && !counts;
 }
@@ -388,10 +446,14 @@ function bareFraction(fraction: Match): boolean {
 
 function cuesOf(match: Match): Cues {
   const context = match.context;
+  const before = context.before();
+  // sexta-feira (07): the weekday before a parenthesis
+  const weekday = before === "" && context.head().at(-1) === "(" ? context.before(2) : before;
+  const month = toLower(context.after()) === "de" && MONTHS.includes(toLower(context.after(2)));
   const cues: Cues = {
     gender: genderOf(context),
-    day: toLower(context.after()) === "de" && MONTHS.includes(toLower(context.after(2))),
-    heading: HEADINGS.has(context.before()),
+    day: month || weekday.endsWith("-feira") || weekday === "sábado" || weekday === "domingo",
+    heading: HEADINGS.has(before),
     lettered: false,
     named: false,
   };
@@ -454,6 +516,86 @@ class ReorderedDatePattern extends Pattern {
   }
 }
 
+// 1h36m20s, 3h37min20s, 16h30min, 2m'40s: a time whose hours, minutes and seconds are marked by letters, read as one
+// marked by primes: its unit is that of its first number
+class DurationPattern extends Pattern {
+  static readonly #marks = [["h"], ["min", "m"], ["s"]];
+  static readonly #units = ["h", "min", "s"];
+
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (!isClearBefore(text, position, ".,:")) {
+      return undefined;
+    }
+    const time = match({ kind: Kind.TIME, separator: "′" });
+    let end = position;
+    for (let unit = 0; unit < DurationPattern.#marks.length && end < text.length && isDigit(text[end]); ++unit) {
+      const number = digitsAt(text, end);
+      const mark = DurationPattern.#marks[unit].find((m) => startsWith(text, number.span.end, m));
+      if (mark === undefined) {
+        if (time.numbers.length > 0) {
+          break;
+        }
+        continue; // 2m'40s: the first number may be minutes
+      }
+      if (time.numbers.length === 0) {
+        time.unit = DurationPattern.#units[unit];
+      }
+      time.numbers.push(number);
+      end = number.span.end + size(mark);
+      if (unit === 1 && end < text.length && (text[end] === "'" || text[end] === "’")) {
+        end++;
+      }
+    }
+    if (time.numbers.length < 2 || !isClearAfter(text, end)) {
+      return undefined;
+    }
+    time.span = { begin: position, end };
+    return time;
+  }
+}
+
+// ISBN 0-00-714874-7, ISBN 088 112 618-2: the 10 or 13 digits of an ISBN, read one by one as a phone number's
+class IsbnPattern extends Pattern {
+  constructor() {
+    super(Kind.PHONE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const head = str(text, 0, position);
+    if (!head.endsWith("ISBN ") && !head.endsWith("ISBN: ")) {
+      return undefined;
+    }
+    const isbn = match({ kind: Kind.PHONE, separator: "-" });
+    let end = position;
+    let count = 0;
+    while (true) {
+      const group = digitsAt(text, end);
+      isbn.numbers.push(group);
+      count += group.integer.length;
+      end = group.span.end;
+      if (
+        count >= 13 ||
+        end + 1 >= text.length ||
+        (count === 10 && text[end] !== "-") ||
+        (text[end] !== "-" && text[end] !== " ") ||
+        !isDigit(text[end + 1])
+      ) {
+        break;
+      }
+      end++;
+    }
+    if (isbn.numbers.length < 2 || (count !== 10 && count !== 13) || !isClearAfter(text, end)) {
+      return undefined;
+    }
+    isbn.span = { begin: position, end };
+    return isbn;
+  }
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -464,6 +606,8 @@ class Portuguese extends PatternLanguage {
     this.addPattern(new DatePattern(DATE_FORMAT));
     this.addPattern(new DatePattern(DOT_DATE_FORMAT));
     this.addPattern(new ReorderedDatePattern());
+    this.addPattern(new IsbnPattern());
+    this.addPattern(new DurationPattern());
     this.addPattern(new SecondsPattern());
     this.addPattern(
       new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, minutes: MINUTE_CUES, heights: HEIGHT_CUES })),
@@ -483,8 +627,33 @@ class Portuguese extends PatternLanguage {
       return this.readNumber(day, match);
     }
     const cues = cuesOf(match);
+    // sexta-feira (07), dia 05, 01 ano: a padded day, or a count, reads without its zero
+    const integer = number.integer;
+    if (
+      size(integer) === 2 &&
+      integer[0] === "0" &&
+      integer[1] !== "0" &&
+      number.fraction === "" &&
+      (cues.day || DAY_WORDS.has(match.context.before()) || counted(match.context))
+    ) {
+      return this.readNumber({ ...number, integer: integer.slice(1) }, match);
+    }
     if (number.fraction === "" && cues.day && number.integer === "1") {
       return "primeiro";
+    }
+    // quinta-feira (28.04): a day and a month
+    const month = parseValue(number.fraction) ?? 0n;
+    const whole = value(number);
+    if (
+      cues.day &&
+      number.decimalMark === "." &&
+      size(number.fraction) === 2 &&
+      whole >= 1n &&
+      whole <= 31n &&
+      month >= 1n &&
+      month <= 12n
+    ) {
+      return `${whole === 1n ? "primeiro" : cardinal(whole)} de ${MONTHS[Number(month) - 1]}`;
     }
     // 1234567890 alone: the whole text is a number, not a code
     const n = parseValue(number.integer);
@@ -510,7 +679,11 @@ class Portuguese extends PatternLanguage {
       head.length >= 5 &&
       head[head.length - 1] === "-" &&
       head.slice(head.length - 5, head.length - 1).every((c) => isDigit(c));
-    return numberWith(number, number.fraction === "" && !year && !postal ? cues.gender : Gender.MASCULINE);
+    return numberWith(
+      number,
+      number.fraction === "" && !year && !postal ? cues.gender : Gender.MASCULINE,
+      isReference(number, match),
+    );
   }
 
   protected override readCodeDigits(text: string): string {
@@ -558,7 +731,15 @@ class Portuguese extends PatternLanguage {
       }
     }
 
-    const groups = match.numbers.map((group) => (group.integer === "0800" ? "zero oitocentos" : digits(group.integer)));
+    // Digit by digit, but an area code is a number: (77) 99855-9114, setenta e sete, nove nove oito cinco cinco; not
+    // after a country code: +55 (11) 3333-4444
+    const numbers = match.numbers;
+    const area =
+      match.kind === Kind.PHONE &&
+      numbers.length === 3 &&
+      numbers[0].integer.length === 2 &&
+      numbers[0].integer[0] !== "0";
+    const groups = numbers.map((group, i) => (area && i === 0 ? cardinal(value(group)) : digits(group.integer)));
     return join(groups, ", ");
   }
 
@@ -570,7 +751,7 @@ class Portuguese extends PatternLanguage {
     }
     const [a, b] = fractionOf(match);
     if (b < 2n || a >= b || !(isMarkedFraction(match, FRACTION_WORDS) || bareFraction(match))) {
-      return Portuguese.#setScore(match) ? this.#readSetScore(match) : undefined;
+      return Portuguese.#setScore(match) ? this.#readSetScore(match) : this.#readSlashed(match);
     }
     // um quinto, dois terços, um centésimo, três onze avos
     if (b > 10n && b !== 100n && b !== 1000n) {
@@ -609,11 +790,22 @@ class Portuguese extends PatternLanguage {
 
   protected override readRoman(match: Match): string | undefined {
     const n = value(match.numbers[0]);
-    const role = romanRole(match, ROMAN_CUES);
+    let role = romanRole(match, ROMAN_CUES);
+    let previous = match.context.before();
+    // séculos XVII e XVIII, classe II, III e IV: a numeral listed after one which a noun numbers
+    const roman = (word: string) => /^[ivxlcdm]+$/.test(word);
+    const before = (k: number) => match.context.before(k);
+    let k = 1;
+    while (k < 10 && (before(k) === "e" || before(k) === "ou" || roman(before(k)))) {
+      k++;
+    }
+    if (role === undefined && k > 1 && roman(before(k - 1)) && ROMAN_CUES.before.has(before(k))) {
+      role = RomanRole.BEFORE;
+      previous = before(k);
+    }
     if (role === undefined) {
       return undefined;
     }
-    const previous = match.context.before();
     switch (role) {
       case RomanRole.NAME: {
         // Dom Pedro segundo, Dona Maria segunda, but Bento dezesseis
@@ -632,6 +824,10 @@ class Portuguese extends PatternLanguage {
     if (n === 0n || (match.suffix === "°" && !isOrdinalDegree(match, ORDINAL_ARTICLES, ORDINAL_NOUNS))) {
       return undefined; // 39° 2' are degrees
     }
+    // (-5º): no ordinal is negative, so this is a temperature
+    if (str(match.context.head()).endsWith(`${this.joiners().minus} `) && !match.suffix.endsWith("ª")) {
+      return `${cardinal(n)} ${n === 1n ? "grau" : "graus"}`;
+    }
     // 2° takes the gender of its article or noun: na 5° edição
     const before = match.context.before();
     const feminineDegree =
@@ -649,20 +845,21 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readCompound(match: Match): string | undefined {
-    return `${numberWith(match.numbers[0], Gender.MASCULINE)}-${match.suffix}`;
+    return `${numberWith(match.numbers[0], Gender.MASCULINE, isReference(match.numbers[0], match))}-${match.suffix}`;
   }
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
     const currency = CURRENCIES[match.unit];
     const gender = currency.one === "libra" ? Gender.FEMININE : Gender.MASCULINE;
 
-    // R$ 37,517: prices have two decimals, so three digits are a thousands group
+    // R$ 37,517: prices have two decimals, so three digits are a thousands group; but R$ 5,976 milhões
     let amount = number;
     if (
       number.decimalMark === "," &&
       number.integer !== "" &&
       number.integer.length <= 3 &&
-      number.fraction.length === 3
+      number.fraction.length === 3 &&
+      match.scale === ""
     ) {
       amount = numeral({
         span: { begin: 0, end: 0 },
@@ -737,6 +934,14 @@ class Portuguese extends PatternLanguage {
     return `${numberWith(number, gender)} ${one ? unit.one : unit.many}`;
   }
 
+  protected override readJoiner(match: Match): string | undefined {
+    // Covid -19: a hyphen after "covid" is a dash, not a minus
+    if (match.kind === Kind.SIGN && match.context.before() === "covid") {
+      return "- ";
+    }
+    return super.readJoiner(match);
+  }
+
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
     // 2016-2022 and 10-15 read "a"; formations and splits (4-3-3, 60-40) keep "-", but scores read "a": venceu 5-2
     if (isScore(match, SPORT_WORDS)) {
@@ -760,6 +965,25 @@ class Portuguese extends PatternLanguage {
   }
   #readSetScore(match: Match): string {
     return cardinal(value(match.numbers[0])) + this.joiners().score + cardinal(value(match.numbers[1]));
+  }
+
+  // A slashed pair which is no fraction: 2020/2021 (a), Lei 4401/2021 (de), 360/65 and 00616/2022 (barra); but 1978/79
+  // as written
+  #readSlashed(match: Match): string | undefined {
+    const numbers = match.numbers;
+    if (numbers.length !== 2 || match.separator !== "/") {
+      return undefined;
+    }
+    const year = (n: Numeral) => n.integer.length === 4 && isYearValue(value(n));
+    const law = LAW_WORDS.has(match.context.before()) && numbers[0].integer[0] !== "0";
+    let joiner = law ? " de " : " barra ";
+    if (year(numbers[0]) && numbers[1].integer.length === 2) {
+      return undefined;
+    }
+    if (year(numbers[0]) && year(numbers[1]) && value(numbers[1]) > value(numbers[0])) {
+      joiner = this.joiners().range;
+    }
+    return this.readNumber(numbers[0], match) + joiner + this.readNumber(numbers[1], match);
   }
 
   // 2'14'': dois minutos e catorze segundos; 1'12''00: um minuto e doze segundos e zero centésimos

@@ -105,6 +105,30 @@ REGISTER_TEST(numbers_pl_test) {
       verbalize("pl", U"Ukazał się 30.05.23 r., ważna do 31/07/2018."));
   ASSERT_EQUALS(U"Jutro (siedemnastego stycznia) i kwietnia czternastego, dwa tysiące siedemnastego.",
                 verbalize("pl", U"Jutro (17stycznia) i kwietnia 14, 2017."));
+  // A month glued to a year of two digits after an apostrophe
+  ASSERT_EQUALS(U"Strajki z lipca tysiąc dziewięćset osiemdziesiątego i grudnia tysiąc dziewięćset siedemdziesiątego.",
+                verbalize("pl", U"Strajki z Lipca'80 i Grudnia'70."));
+  ASSERT_EQUALS(
+      U"Muzyka lat osiemdziesiątych i dziewięćdziesiątych, w roku tysiąc dziewięćset osiemdziesiątym "
+      U"dziewiątym, sto dwadzieścia osób na kilometr kwadratowy.",
+      verbalize("pl", U"Muzyka lat '80 i '90, w roku '89, 120 osób/km²."));
+  // Each year of a list before "r." is a year, but not a list of amounts
+  ASSERT_EQUALS(
+      U"Powstania z tysiąc osiemset trzydziestego pierwszego, tysiąc osiemset czterdziestego ósmego i tysiąc "
+      U"osiemset sześćdziesiątego trzeciego roku, a tysiąc pięćset i dwa tysiące osób z dwa tysiące "
+      U"dwudziestego roku.",
+      verbalize("pl", U"Powstania z 1831, 1848 i 1863 r., a 1500 i 2000 osób z 2020 roku."));
+  // A range of percents after "w" is a locative, its start too
+  ASSERT_EQUALS(U"Rośnie w osiemdziesięciu do dziewięćdziesięciu pięciu procent przypadków.",
+                verbalize("pl", U"Rośnie w 80-95% przypadków."));
+  // A power, with a negative exponent too
+  ASSERT_EQUALS(U"Błąd rzędu dziesięciu do minus szóstej, a wynik dwa do dziesiątej.",
+                verbalize("pl", U"Błąd rzędu 10^-6, a wynik 2^10."));
+  // The Roman numeral of a model is a cardinal
+  ASSERT_EQUALS(U"Czołg Mark dwa i samolot Gulfstream cztery.",
+                verbalize("pl", U"Czołg Mark II i samolot Gulfstream IV."));
+  // An apostrophe groups thousands
+  ASSERT_EQUALS(U"Kosztuje tysiąc sto złotych.", verbalize("pl", U"Kosztuje 1'100 zł."));
 
   return true;
 }
@@ -119,6 +143,64 @@ REGISTER_TEST(numbers_pl_quoted_inches_test) {
                 verbalize("pl", U"Mam 5'5\" wzrostu, a ona 2'1\".", only(&Options::numbers)));
   ASSERT_EQUALS(U"Mam wzrost osiem minut dwadzieścia dwie sekundy i czas.",
                 verbalize("pl", U"Mam wzrost 8'22\" i czas.", only(&Options::numbers)));
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_clock_and_units_test) {
+  // A dotted day and month after a word of time is a time, unless a year follows
+  ASSERT_EQUALS(U"Jutro o siedemnastej zero pięć.", verbalize("pl", U"Jutro o 17.05."));
+  ASSERT_EQUALS(U"o siedemnastego maja dwa tysiące dwudziestego", verbalize("pl", U"o 17.05 2020"));
+  ASSERT_EQUALS(U"Wyjazd siedemnastego maja.", verbalize("pl", U"Wyjazd 17.05."));
+  // A square kilometre after "na" and as km kw.; an hour after a slash; the age of a person
+  ASSERT_EQUALS(U"sto osób na kilometr kwadratowy", verbalize("pl", U"100 osób na km2"));
+  ASSERT_EQUALS(U"trzysta kilometrów kwadratowych.", verbalize("pl", U"300 km kw."));
+  ASSERT_EQUALS(U"Płacą cztery złote na godzinę.", verbalize("pl", U"Płacą 4 zł/godz."));
+  ASSERT_EQUALS(U"Ani (dwadzieścia trzy lata) i Jana (czterdzieści dziewięć lat)",
+                verbalize("pl", U"Ani (23 l.) i Jana (49 l.)"));
+  // Zero after minus stays nominative
+  ASSERT_EQUALS(U"do minus zero stopni", verbalize("pl", U"do minus 0 stopni"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_numbered_nouns_test) {
+  // A kilometre of a road before its number: a cardinal, and the metres of a chainage without leading zeros
+  ASSERT_EQUALS(U"(w kilometrze dziewiętnaście)", verbalize("pl", U"(w km 19)"));
+  ASSERT_EQUALS(U"do kilometra dziewięć", verbalize("pl", U"do km 9"));
+  ASSERT_EQUALS(U"kilometr sto pięćdziesiąt pięć plus sto.", verbalize("pl", U"km 155+100."));
+  ASSERT_EQUALS(
+      U"w kilometrze czterysta siedem plus sto trzydzieści dwa do kilometra czterysta dziewięć plus trzynaście",
+      verbalize("pl", U"w km 407+132 do km 409+013"));
+  ASSERT_EQUALS(U"od kilometra zero plus zero zero zero", verbalize("pl", U"od km 0+000"));
+  // Before "ligi", a number is an ordinal; a feminine numeral noun takes "dwie"; a noun of men, the genitive
+  ASSERT_EQUALS(U"po minionej kolejce czwartej ligi", verbalize("pl", U"po minionej kolejce 4 ligi"));
+  ASSERT_EQUALS(U"aż dwadzieścia dwie jedenastki", verbalize("pl", U"aż 22 jedenastki"));
+  ASSERT_EQUALS(U"z poparciem pięćdziesięciu deputowanych", verbalize("pl", U"z poparciem 50 deputowanych"));
+  // An article: an ordinal, accusative after "o"; a citation which goes on stays cardinal
+  ASSERT_EQUALS(U"Chodzi o artykuł dwieście dziewięćdziesiąty szósty.", verbalize("pl", U"Chodzi o art. 296."));
+  ASSERT_EQUALS(U"Na podstawie artykułu piątego.", verbalize("pl", U"Na podstawie art. 5."));
+  ASSERT_EQUALS(U"z artykułu sześć, ustęp jeden", verbalize("pl", U"z art. 6, ust. 1"));
+  // A dot ordinal with no noun after it agrees with the noun before it
+  ASSERT_EQUALS(U"na miejscu osiemset osiemdziesiątym czwartym w rankingu",
+                verbalize("pl", U"na miejscu 884. w rankingu"));
+  // A fraction after an adverb of quantity
+  ASSERT_EQUALS(U"Ponad jedna czwarta.", verbalize("pl", U"Ponad 1/4."));
+  ASSERT_EQUALS(U"wzrósł o ponad jedną czwartą", verbalize("pl", U"wzrósł o ponad 1/4"));
+  ASSERT_EQUALS(U"przynajmniej jedna trzecia.", verbalize("pl", U"przynajmniej 1/3."));
+  // Genitive after kolejnych; nominative after "ma długość" and "na dystansie"
+  ASSERT_EQUALS(U"kolejnych dziesięciu osób", verbalize("pl", U"kolejnych 10 osób"));
+  ASSERT_EQUALS(U"Most ma długość sto dwadzieścia metrów.", verbalize("pl", U"Most ma długość 120 metrów."));
+  ASSERT_EQUALS(U"na dystansie dziesięć kilometrów", verbalize("pl", U"na dystansie 10 kilometrów"));
+  // A parallel names its degree
+  ASSERT_EQUALS(U"od równoleżnika czterdziestego stopnia", verbalize("pl", U"od równoleżnika 40°"));
+  // A year closing its sentence: a season after a common noun, part of the name after a capitalized one
+  ASSERT_EQUALS(U"na jesień dwa tysiące dwudziestego pierwszego!", verbalize("pl", U"na jesień 2021!"));
+  ASSERT_EQUALS(U"w klubie Energy dwa tysiące.", verbalize("pl", U"w klubie Energy 2000."));
+  ASSERT_EQUALS(U"modne w karnawale dwa tysiące dwadzieścia cztery?", verbalize("pl", U"modne w karnawale 2024?"));
+  ASSERT_EQUALS(U"z historii dwa tysiące dwadzieścia cztery?", verbalize("pl", U"z historii 2024?"));
+  // Review of #12: a plus that isn't a death, a season across centuries, a year after a spaced apostrophe
+  ASSERT_EQUALS(U"zysk ( plus dwa tysiące), sezon tysiąc dziewięćset dziewięćdziesiąt dziewięć do dwa tysiące",
+                verbalize("pl", U"zysk (+2000), sezon 1999/00"));
+  ASSERT_EQUALS(U"Wydarzenia grudnia tysiąc dziewięćset siedemdziesiątego", verbalize("pl", U"Wydarzenia Grudnia '70"));
   return true;
 }
 

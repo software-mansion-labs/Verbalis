@@ -93,7 +93,7 @@ REGISTER_TEST(numbers_hi_context_test) {
   // Times with seconds and with a dot, money with its smaller unit, units
   ASSERT_EQUALS(U"बारह बजकर दस मिनट दस सेकंड", verbalize("hi", U"12:10:10"));
   ASSERT_EQUALS(U"रात ग्यारह पचपन बजे", verbalize("hi", U"रात 11.55 बजे"));
-  ASSERT_EQUALS(U"तीन तीस बजे।", verbalize("hi", U"3:30 बजे।"));
+  ASSERT_EQUALS(U"तीन बीस बजे।", verbalize("hi", U"3:20 बजे।"));
 
   // Prime marks: three parts are a time; two are feet and inches by a word of height
   ASSERT_EQUALS(U"समय एक मिनट तेईस दशमलव चार पाँच सेकंड रहा।", verbalize("hi", U"समय 1'23\"45 रहा।"));
@@ -115,7 +115,10 @@ REGISTER_TEST(numbers_hi_context_test) {
   ASSERT_EQUALS(U"प्लस नौ एक नौ आठ सात छह पाँच चार तीन दो एक शून्य", verbalize("hi", U"+91 9876543210"));
   ASSERT_EQUALS(U"शून्य तीन आठ छह दो तीन पाँच एक सात नौ एक", verbalize("hi", U"03862-351791"));
   ASSERT_EQUALS(U"टी बीस मैच", verbalize("hi", U"टी20 मैच"));
-  ASSERT_EQUALS(U"ए बी सी एक सौ तेईस", verbalize("hi", U"ABC-123"));
+  // Latin capitals stay as written; only the digits are read
+  ASSERT_EQUALS(U"ABC एक सौ तेईस", verbalize("hi", U"ABC-123"));
+  ASSERT_EQUALS(U"Galaxy A सत्तर", verbalize("hi", U"Galaxy A70"));
+  ASSERT_EQUALS(U"PSLV C उनचास", verbalize("hi", U"PSLV C49"));
   ASSERT_EQUALS(U"COVID उन्नीस", verbalize("hi", U"COVID-19"));
   ASSERT_EQUALS(U"दो क्यूब", verbalize("hi", U"2^3"));
   ASSERT_EQUALS(U"एक-आठ सौ-पाँच सौ पचपन", verbalize("hi", U"1-800-555"));

@@ -75,6 +75,9 @@ inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
 };
 inline const Keys kCurrencyKeys = keys_of(kCurrencies);
 
+// Currencies written as words which also precede an amount, with a space: Rs 5,000
+inline const Keys kCurrencyWords = {U"Rs"};
+
 // What an amount is counted by after a slash: $20/mo, twenty dollars per month; $12/kg
 inline const std::unordered_map<std::u32string, std::u32string> kPer = {
   {U"mo", U"month"}, {U"month", U"month"}, {U"yr", U"year"}, {U"year", U"year"}, {U"wk", U"week"},
@@ -83,7 +86,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
   {U"person", U"person"}, {U"night", U"night"}, {U"share", U"share"}, {U"barrel", U"barrel"}, {U"bbl", U"barrel"},
   {U"oz", U"ounce"}, {U"ton", U"ton"}, {U"tonne", U"tonne"}, {U"gallon", U"gallon"}, {U"kWh", U"kilowatt-hour"},
   {U"MWh", U"megawatt-hour"}, {U"s", U"second"}, {U"sec", U"second"}, {U"t", U"ton"}, {U"ha", U"hectare"},
-  {U"dL", U"deciliter"}
+  {U"dL", U"deciliter"}, {U"serving", U"serving"}
 };
 inline const Keys kPerKeys = keys_of(kPer);
 
@@ -103,7 +106,9 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
   {U"b", U"billion"},         {U"B", U"billion"},       {U"m", U"million"},
   {U"mn", U"million"},
   {U"tn", U"trillion"},
-  {U"mln", U"million"}
+  {U"mln", U"million"},
+  // Indian: Rs 112 crore, Rs 6 Lakh
+  {U"crore", U"crore"}, {U"lakh", U"lakh"}, {U"Lakh", U"lakh"}
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
@@ -156,7 +161,12 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"ha", {U"hectare", U"hectares"}},
   {U"bpd", {U"barrel per day", U"barrels per day"}},
   {U"yrs", {U"year", U"years"}},
-  {U"㎡", {U"square meter", U"square meters"}}
+  {U"㎡", {U"square meter", U"square meters"}},
+  {U"MW", {U"megawatt", U"megawatts"}},
+  {U"GW", {U"gigawatt", U"gigawatts"}},
+  {U"MWh", {U"megawatt-hour", U"megawatt-hours"}},
+  {U"GWh", {U"gigawatt-hour", U"gigawatt-hours"}},
+  {U"Nm", {U"newton-meter", U"newton-meters"}}
 };
 
 inline const std::map<std::pair<uint64_t, uint64_t>, std::u32string> kFractions = {
@@ -177,6 +187,19 @@ inline const std::unordered_set<std::u32string> kSpellingWords = {
 
 // Words before a range: aged 1-59, sizes 0-14 (not "from", which NeMo reads "from two - ten")
 inline const std::unordered_set<std::u32string> kRangeWords = {U"aged", U"ages", U"sizes", U"between"};
+
+// Words around betting odds, read "to one": on 2/1, a 25/1 shot
+inline const std::unordered_set<std::u32string> kOddsWords = {U"on", U"a", U"an", U"shot", U"favourite", U"favorite"};
+
+// Words before a win-loss record, which keeps its "-": went 16-15
+inline const std::unordered_set<std::u32string> kRecordWords = {U"went", U"go", U"goes", U"going"};
+
+// Words around 24-7 which make it a score, not "around the clock": won 24-7, a 24-7 lead
+inline const std::unordered_set<std::u32string> kScoreWords = {U"won", U"beat", U"lost", U"led", U"trailed", U"defeated", U"win", U"lead", U"victory", U"loss", U"defeat"};
+
+// Words around 911 which make it the emergency number (nine one one): called 911, 911 calls; else a count (911 people)
+inline const std::unordered_set<std::u32string> kCallWords = {U"call", U"called", U"calling", U"calls", U"dial", U"dialed", U"dialled", U"dialing", U"dialling"};
+inline const std::unordered_set<std::u32string> kEmergencyWords = {U"call", U"calls", U"caller", U"callers", U"dispatcher", U"dispatchers", U"dispatch", U"communicator", U"communicators", U"operator", U"operators", U"center", U"centre", U"system", U"line", U"service", U"emergency"};
 
 // Months, also abbreviated (lowercase)
 inline const std::unordered_set<std::u32string> kMonthWords = {
@@ -230,7 +253,11 @@ inline const std::unordered_set<std::u32string> kStopWords = {
   U"outside", U"inside", U"apart", U"ahead", U"behind", U"above", U"below", U"long", U"wide", U"high", U"tall",
   U"deep", U"old", U"later", U"earlier", U"overall", U"last", U"next", U"this",
   // 6.6 mm thick, 20 km northwest, £12 upfront, £209,474 made up
-  U"thick", U"thin", U"far", U"near", U"nearby", U"north", U"south", U"east", U"west", U"northwest", U"northeast", U"southwest", U"southeast", U"upfront", U"worldwide", U"pa", U"apiece", U"total", U"made", U"paid", U"spent", U"lost", U"won", U"left", U"raised"
+  U"thick", U"thin", U"far", U"near", U"nearby", U"north", U"south", U"east", U"west", U"northwest", U"northeast", U"southwest", U"southeast", U"upfront", U"worldwide", U"pa", U"apiece", U"total", U"made", U"paid", U"spent", U"lost", U"won", U"left", U"raised",
+  // $15 million towards
+  U"towards", U"toward",
+  // 911 km across
+  U"across", U"along", U"through", U"between", U"beyond", U"within", U"without"
 };
 
 // Henry VIII (the Eighth), Chapter IV (four), the XXI century (twenty-first)
@@ -271,7 +298,7 @@ inline const std::vector<PhoneFormat> kPhoneFormats = {
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .parenthesized = true},
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .separators = U"."},
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .separators = U" "},
-  {.groups = {{3, 5}, {3, 4}, {3, 4}}, .separators = U" ", .leading_zero = true}, // UK: 0207 946 0018
+  {.groups = {{3, 5}, {3, 4}, {3, 4}}, .separators = U" ", .leading_zero = true}, // UK: 0800 169 3845, 0207 946 0018
   {.groups = {{3, 3}, {4, 4}}},
   {.groups = {{3, 3}, {2, 2}, {4, 4}}} // A Social Security number: 123-45-6789
 };
@@ -340,6 +367,12 @@ inline bool after_number(const ::verbalis::text::Context& context) {
   return !head.empty() && ::verbalis::text::unicode::isdigit(head.back());
 }
 
+// Not before more of a date: 9/11, but not 9/11/01
+inline bool undated(const ::verbalis::text::Context& context) {
+  std::u32string_view tail = context.tail();
+  return tail.empty() || (tail[0] != U'/' && !::verbalis::text::unicode::isdigit(tail[0]));
+}
+
 // Before a number, but not between the day and the year of a date, which the date pattern reads: Jan-2020, not
 // 5-Jan-20
 inline bool before_year(const ::verbalis::text::Context& context) {
@@ -400,12 +433,56 @@ inline const std::vector<std::pair<std::u32string, std::u32string>> kStates = {
   {U"WV", U"West Virginia"}, {U"WI", U"Wisconsin"}, {U"WY", U"Wyoming"}, {U"DC", U"D C"}
 };
 
+// The AP abbreviations of the US states, read after a town and a comma: Talent, Ore., CHICAGO, Ill.
+inline const std::vector<std::pair<std::u32string, std::u32string>> kApStates = {
+  {U"Ala.", U"Alabama"}, {U"Ariz.", U"Arizona"}, {U"Ark.", U"Arkansas"}, {U"Calif.", U"California"},
+  {U"Colo.", U"Colorado"}, {U"Conn.", U"Connecticut"}, {U"Del.", U"Delaware"}, {U"Fla.", U"Florida"},
+  {U"Ga.", U"Georgia"}, {U"Ill.", U"Illinois"}, {U"Ind.", U"Indiana"}, {U"Kan.", U"Kansas"}, {U"Ky.", U"Kentucky"},
+  {U"La.", U"Louisiana"}, {U"Md.", U"Maryland"}, {U"Mass.", U"Massachusetts"}, {U"Mich.", U"Michigan"},
+  {U"Minn.", U"Minnesota"}, {U"Miss.", U"Mississippi"}, {U"Mo.", U"Missouri"}, {U"Mont.", U"Montana"},
+  {U"Neb.", U"Nebraska"}, {U"Nev.", U"Nevada"}, {U"N.H.", U"New Hampshire"}, {U"N.J.", U"New Jersey"},
+  {U"N.M.", U"New Mexico"}, {U"N.Y.", U"New York"}, {U"N.C.", U"North Carolina"}, {U"N.D.", U"North Dakota"},
+  {U"Okla.", U"Oklahoma"}, {U"Ore.", U"Oregon"}, {U"Pa.", U"Pennsylvania"}, {U"R.I.", U"Rhode Island"},
+  {U"S.C.", U"South Carolina"}, {U"S.D.", U"South Dakota"}, {U"Tenn.", U"Tennessee"}, {U"Tex.", U"Texas"},
+  {U"Vt.", U"Vermont"}, {U"Va.", U"Virginia"}, {U"Wash.", U"Washington"}, {U"W.Va.", U"West Virginia"},
+  {U"Wis.", U"Wisconsin"}, {U"Wyo.", U"Wyoming"}
+};
+
+// After a town and a comma: Talent, Ore.
+inline bool after_place(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  return head.size() > 2 && head.ends_with(U", ") && ::verbalis::text::unicode::isupper(::verbalis::text::words_of(head).back()[0]);
+}
+
+// After the name of a company, not before a hyphen: Wells Fargo & Co, Eli Lilly And Co; not Co-Ordinator
+inline bool after_company(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  if (tail.starts_with(U'-') || !head.ends_with(U' ') || head.ends_with(U", ")) {
+    return false;
+  }
+  auto words = ::verbalis::text::words_of(head);
+  return !words.empty() && (words.back() == U"&" || words.back() == U"and" || ::verbalis::text::unicode::isupper(words.back()[0]));
+}
+
 // Street types after the name of a street: Laguna Ct, San Tomas Expy
 inline const std::vector<std::pair<std::u32string, std::u32string>> kStreetTypes = {
   {U"Ave", U"Avenue"}, {U"Blvd", U"Boulevard"}, {U"Rd", U"Road"}, {U"Ct", U"Court"}, {U"Ln", U"Lane"},
   {U"Pkwy", U"Parkway"}, {U"Hwy", U"Highway"}, {U"hwy", U"Highway"}, {U"Expy", U"Expressway"}, {U"Dr", U"Drive"},
   {U"St", U"Street"}, {U"st", U"Street"}, {U"Pl", U"Place"}, {U"Sq", U"Square"}, {U"Ter", U"Terrace"}
 };
+
+// Near a street or a state, without a house number: at NW 15th Avenue, 11th St NW, SE Colorado
+inline bool around_street(const ::verbalis::text::Context& context) {
+  namespace strings = ::verbalis::text::strings;
+  std::u32string next = context.after(), previous = context.before();
+  bool ordinal = next.size() > 2 && ::verbalis::text::unicode::isdigit(next[0]) &&
+                 (next.ends_with(U"st") || next.ends_with(U"nd") || next.ends_with(U"rd") || next.ends_with(U"th"));
+  bool state = std::ranges::any_of(kStates, [&](const auto& entry) { return entry.second == next; });
+  bool street = std::ranges::any_of(kStreetTypes, [&](const auto& entry) {
+    return strings::to_lower(entry.first) == previous || strings::to_lower(entry.second) == previous;
+  });
+  return ordinal || state || street;
+}
 
 // Directions between a house number and its street
 inline const std::vector<std::pair<std::u32string, std::u32string>> kDirections = {
@@ -438,6 +515,7 @@ inline const Terms kTermsBase = {
     {U"Fig.", {{U"figure", before_number}}},
     // Anywhere
     {U"401(k)", {U"four oh one k"}},
+    {U"9/11", {{U"September eleventh", undated}}},
     {U"e.g.", {U"for example"}},
     {U"i.e.", {U"that is"}},
     {U"etc.", {U"et cetera"}},
@@ -445,6 +523,21 @@ inline const Terms kTermsBase = {
     {U"Mr.", {U"Mister"}},
     {U"Mrs.", {U"Missus"}},
     {U"Dr.", {{U"Doctor", before_name}}},
+    // Titles and company names, which the readers say in full: Dr Harries, Gov. Lamont, Harvest Health, Inc.
+    {U"Dr", {{U"Doctor", before_name}}},
+    {U"Mr", {{U"Mister", before_name}}},
+    {U"Mrs", {{U"Missus", before_name}}},
+    {U"Prof", {{U"Professor", before_name}}},
+    {U"Prof.", {{U"Professor", before_name}}},
+    {U"Rev.", {{U"Reverend", before_name}}},
+    {U"Gov.", {{U"Governor", before_name}}},
+    {U"Rep.", {{U"Representative", before_name}}},
+    {U"Jr", {U"Junior"}},
+    {U"Jr.", {U"Junior"}},
+    {U"Inc", {U"Incorporated"}},
+    {U"Inc.", {U"Incorporated"}},
+    {U"Co", {{U"Company", after_company}}},
+    {U"Co.", {{U"Company", after_company}}},
     {U"St.", {{U"Street", after_street}, {U"Saint", before_name}, U"Street"}},
     {U"&c.", {U"et cetera"}},
     {U"&c", {U"et cetera"}},
@@ -487,13 +580,20 @@ inline const Terms kTerms = [] {
       readings.insert(readings.begin(), {name, after_street});
     }
   }
-  terms.closing = {U"etc.", U"St."};
+  for (const auto& [abbreviation, state] : kApStates) {
+    terms.abbreviations[abbreviation] = {{state, after_place}};
+    terms.closing.insert(abbreviation);
+  }
+  terms.closing.insert({U"etc.", U"St.", U"Jr.", U"Inc."});
   for (const auto& [abbreviation, name] : kStreetTypes) {
     terms.closing.insert(abbreviation + U".");
   }
+  // NE: Northeast around a street, beside Nebraska after a town
   for (const auto& [abbreviation, name] : kDirections) {
     for (const auto& key : {abbreviation, abbreviation + U"."}) {
-      terms.abbreviations[key] = {{name, between_number_and_street}};
+      auto& readings = terms.abbreviations[key];
+      readings.push_back({name, between_number_and_street});
+      readings.push_back({name, around_street});
     }
   }
   return terms;

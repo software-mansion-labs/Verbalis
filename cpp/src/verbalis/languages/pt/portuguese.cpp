@@ -23,7 +23,7 @@ using namespace numbers;
 // What the words around a match say about reading its numbers
 struct Cues {
   Gender gender = Gender::MASCULINE; // Of the noun after: duas pessoas; an hour is feminine (às duas)
-  bool day = false;                  // 1 de maio: "1" before "de" and a month is "primeiro"
+  bool day = false;                  // 1 de maio, sexta-feira (1): a day, so "1" is "primeiro"
   bool heading = false;              // artigo 80º: an ordinal after a legal heading reads as a cardinal
   bool lettered = false;             // A320-200, 3-4x: a range touching letters is a plain hyphen
   bool named = false;                // R$ 50 reais: the currency is already named after the amount
@@ -129,13 +129,14 @@ std::u32string with_de(const std::u32string& words) {
 }
 
 // A number of a given gender, as before a currency or a unit
-std::u32string number_with(const Number& number, Gender gender) {
+std::u32string number_with(const Number& number, Gender gender, bool dotted = false) {
   if (number.fraction.empty()) {
     auto n = parse_value(number.integer);
     return !n || is_spoken_digits(number, 7) ? digits(number.integer) : cardinal(*n, gender);
   }
 
-  // The separator is read as written: dois vírgula cinco, dois ponto cinco
+  // A decimal dot reads as a comma does: 6.85 milhões, seis vírgula oitenta e cinco milhões; but a version: Android
+  // 5.0, cinco ponto zero
   std::u32string fraction;
   if (number.fraction.size() > 2) {
     fraction = digits(number.fraction);
@@ -149,7 +150,8 @@ std::u32string number_with(const Number& number, Gender gender) {
     fraction = join(words);
   }
   std::u32string head = number.integer.empty() ? U"" : cardinal(value(number), gender) + U" ";
-  return head + (number.decimal_mark == U',' ? U"vírgula " : U"ponto ") + fraction;
+  bool version = number.decimal_mark == U'.' && (dotted || number.fraction == U"0");
+  return head + (version ? U"ponto " : U"vírgula ") + fraction;
 }
 
 // An amount with its scale: vinte e duas mil pessoas, três milhões
@@ -183,13 +185,59 @@ bool feminine(std::u32string_view noun) {
   return kFeminineNouns.contains(singular) || kFeminineNouns.contains(word) || feminine_ending;
 }
 
+// A dotted number which refers rather than measures, so its dot reads "ponto": Figura 3.18, Marcos 16.15, cláusula
+// 11.1. das, a quoted "11.1., 4.8 A aquisição, 3p25.3, f/1.6, 617/10.5BECBR, 10.4T2SNT, Android 16.2X (but 1.5x,
+// 2.5M, 1.6L)
+bool reference(const Number& number, const Match& match) {
+  if (number.decimal_mark != U'.' || number.fraction.empty()) {
+    return false;
+  }
+  std::u32string_view head = match.context.head(), text = match.context.text();
+  std::u32string written = number.integer + U"." + number.fraction;
+  // A number inside a code has no span: it is glued to letters unless the code starts with it (3p25.3, but 1.5V)
+  bool inside = match.kind == Kind::CODE ? !text.starts_with(written) : number.span.begin > match.span.begin;
+  size_t end = text.find(written);
+  std::u32string_view after = end == std::u32string_view::npos || end + written.size() == text.size() ?
+                                  match.context.tail() :
+                                  text.substr(end + written.size());
+  std::u32string word = match.context.before();
+  if (!word.empty() && word.back() == U'.') {
+    word.pop_back();
+  }
+  bool start = !inside && head.find_first_not_of(U" \"'(“") == std::u32string_view::npos;
+  bool section = after.starts_with(U'.') && (after.size() == 1 ? head.ends_with(U'"') : after[1] == U' ');
+  size_t letters = 0;
+  while (letters < after.size() && unicode::isalpha(after[letters])) {
+    letters++;
+  }
+  std::u32string_view run = after.substr(0, letters);
+  // Android 16.2X, but not Gastou 2.5M
+  auto words = words_of(head);
+  std::u32string_view name = words.empty() ? U"" : stripped(words.back());
+  bool named = words.size() > 1 && !name.empty() && unicode::isupper(name[0]);
+  bool capitals = letters > 0 && std::ranges::all_of(run, unicode::isupper) && (letters > 1 || named) &&
+                  !kUnits.contains(std::u32string(run));
+  bool code = capitals || (letters > 0 && letters < after.size() && unicode::isdigit(after[letters]));
+  bool glued = inside || code ||
+               (!head.empty() && (unicode::isalpha(head.back()) || head.back() == U':' || head.ends_with(U"f/")));
+  return kReferenceWords.contains(word) || start || section || glued;
+}
+
 // The gender of the noun after a number; an hour is feminine: às duas, duas da tarde
 Gender gender_of(const Context& context) {
   std::u32string word = context.after();
   if ((word == U"da" || word == U"de") && kDayParts.contains(strings::to_lower(context.after(2)))) {
     return Gender::FEMININE;
   }
-  if (word.empty() || !unicode::isalpha(word[0]) || kStopWords.contains(strings::to_lower(word))) {
+  // 600 a 700 vagas: the noun after the second number
+  std::u32string next = context.after(2);
+  if ((word == U"a" || word == U"e" || word == U"ou") && !next.empty() && std::ranges::all_of(next, unicode::isdigit)) {
+    word = context.after(3);
+  }
+  // 967 hPa: a symbol with a capital inside is no noun
+  bool symbol =
+      std::ranges::any_of(std::u32string_view(word).substr(std::min<size_t>(word.size(), 1)), unicode::isupper);
+  if (word.empty() || !unicode::isalpha(word[0]) || kStopWords.contains(strings::to_lower(word)) || symbol) {
     return kHourWords.contains(context.before()) ? Gender::FEMININE : Gender::MASCULINE;
   }
   return feminine(word) ? Gender::FEMININE : Gender::MASCULINE;
@@ -257,6 +305,9 @@ bool spaced_phone(const Match& phone) {
   std::u32string word = strings::to_lower(context.after());
   bool counts = next < tail.size() && tail[next] != U'(' && !word.empty() && !kStopWords.contains(word);
   const auto& numbers = phone.numbers;
+  if (numbers[0].integer.size() == 4 && numbers[0].integer[0] == U'0') {
+    return true; // 0800 644 6543: a toll-free or shared-cost number
+  }
   bool national = numbers.size() == 3 && strings::contains(std::u32string_view(U"23789"), numbers[0].integer[0]);
   return national && numbers.back().integer != U"000" && !counts;
 }
@@ -309,10 +360,14 @@ bool bare_fraction(const Match& fraction) {
 
 Cues cues_of(const Match& match) {
   const Context& context = match.context;
+  std::u32string before = context.before();
+  // sexta-feira (07): the weekday before a parenthesis
+  std::u32string weekday = before.empty() && context.head().ends_with(U'(') ? context.before(2) : before;
+  bool month = strings::to_lower(context.after()) == U"de" &&
+               std::ranges::find(kMonths, strings::to_lower(context.after(2))) != kMonths.end();
   Cues cues{.gender = gender_of(context),
-            .day = strings::to_lower(context.after()) == U"de" &&
-                   std::ranges::find(kMonths, strings::to_lower(context.after(2))) != kMonths.end(),
-            .heading = kHeadings.contains(context.before())};
+            .day = month || weekday.ends_with(U"-feira") || weekday == U"sábado" || weekday == U"domingo",
+            .heading = kHeadings.contains(before)};
   if (match.kind == Kind::RANGE) {
     cues.lettered = lettered(match, context);
   }
@@ -372,6 +427,77 @@ public:
   }
 };
 
+// 1h36m20s, 3h37min20s, 16h30min, 2m'40s: a time whose hours, minutes and seconds are marked by letters, read as one
+// marked by primes: its unit is that of its first number
+class DurationPattern : public Pattern {
+public:
+  DurationPattern() : Pattern(Kind::TIME) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    if (!is_clear_before(text, position, U".,:")) {
+      return std::nullopt;
+    }
+    static const std::array<std::vector<std::u32string_view>, 3> marks = {{{U"h"}, {U"min", U"m"}, {U"s"}}};
+    static const std::array<std::u32string_view, 3> units = {U"h", U"min", U"s"};
+    Match time{.kind = Kind::TIME, .separator = U'′'};
+    size_t end = position;
+    for (size_t unit = 0; unit < marks.size() && end < text.size() && unicode::isdigit(text[end]); ++unit) {
+      Number number = digits_at(text, end);
+      auto mark = std::ranges::find_if(
+          marks[unit], [&](std::u32string_view m) { return text.substr(number.span.end).starts_with(m); });
+      if (mark == marks[unit].end()) {
+        if (!time.numbers.empty()) {
+          break;
+        }
+        continue; // 2m'40s: the first number may be minutes
+      }
+      if (time.numbers.empty()) {
+        time.unit = units[unit];
+      }
+      time.numbers.push_back(number);
+      end = number.span.end + mark->size();
+      if (unit == 1 && end < text.size() && (text[end] == U'\'' || text[end] == U'’')) {
+        end++;
+      }
+    }
+    if (time.numbers.size() < 2 || !is_clear_after(text, end)) {
+      return std::nullopt;
+    }
+    time.span = {position, end};
+    return time;
+  }
+};
+
+// ISBN 0-00-714874-7, ISBN 088 112 618-2: the 10 or 13 digits of an ISBN, read one by one as a phone number's
+class IsbnPattern : public Pattern {
+public:
+  IsbnPattern() : Pattern(Kind::PHONE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    std::u32string_view head = text.substr(0, position);
+    if (!head.ends_with(U"ISBN ") && !head.ends_with(U"ISBN: ")) {
+      return std::nullopt;
+    }
+    Match isbn{.kind = Kind::PHONE, .separator = U'-'};
+    size_t end = position, count = 0;
+    while (true) {
+      isbn.numbers.push_back(digits_at(text, end));
+      count += isbn.numbers.back().integer.size();
+      end = isbn.numbers.back().span.end;
+      if (count >= 13 || end + 1 >= text.size() || (count == 10 && text[end] != U'-') ||
+          (text[end] != U'-' && text[end] != U' ') || !unicode::isdigit(text[end + 1])) {
+        break;
+      }
+      end++;
+    }
+    if (isbn.numbers.size() < 2 || (count != 10 && count != 13) || !is_clear_after(text, end)) {
+      return std::nullopt;
+    }
+    isbn.span = {position, end};
+    return isbn;
+  }
+};
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -382,6 +508,8 @@ public:
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
     add_pattern(std::make_unique<DatePattern>(kDotDateFormat));
     add_pattern(std::make_unique<ReorderedDatePattern>());
+    add_pattern(std::make_unique<IsbnPattern>());
+    add_pattern(std::make_unique<DurationPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(
         kNotation, PrimeFormat{.cues = kPrimeCues, .minutes = kMinuteCues, .heights = kHeightCues}));
@@ -400,8 +528,22 @@ protected:
       return read_number(*day, match);
     }
     Cues cues = cues_of(match);
+    // sexta-feira (07), dia 05, 01 ano: a padded day, or a count, reads without its zero
+    const std::u32string& integer = number.integer;
+    if (integer.size() == 2 && integer[0] == U'0' && integer[1] != U'0' && number.fraction.empty() &&
+        (cues.day || kDayWords.contains(match.context.before()) || counted(match.context))) {
+      Number plain = number;
+      plain.integer.erase(0, 1);
+      return read_number(plain, match);
+    }
     if (number.fraction.empty() && cues.day && number.integer == U"1") {
       return U"primeiro";
+    }
+    // quinta-feira (28.04): a day and a month
+    uint64_t month = parse_value(number.fraction).value_or(0);
+    if (cues.day && number.decimal_mark == U'.' && number.fraction.size() == 2 && value(number) >= 1 &&
+        value(number) <= 31 && month >= 1 && month <= 12) {
+      return (value(number) == 1 ? U"primeiro" : cardinal(value(number))) + U" de " + kMonths[month - 1];
     }
     // 1234567890 alone: the whole text is a number, not a code
     if (auto n = parse_value(number.integer); n && number.fraction.empty() && number.integer[0] != U'0' &&
@@ -415,7 +557,8 @@ protected:
     std::u32string_view head = match.context.head();
     bool postal = number.integer.size() == 3 && head.size() >= 5 && head.ends_with(U'-') &&
                   std::ranges::all_of(head.substr(head.size() - 5, 4), unicode::isdigit);
-    return number_with(number, number.fraction.empty() && !year && !postal ? cues.gender : Gender::MASCULINE);
+    return number_with(number, number.fraction.empty() && !year && !postal ? cues.gender : Gender::MASCULINE,
+                       reference(number, match));
   }
 
   std::u32string read_code_digits(std::u32string_view text) const override {
@@ -460,9 +603,14 @@ protected:
       }
     }
 
+    // Digit by digit, but an area code is a number: (77) 99855-9114, setenta e sete, nove nove oito cinco cinco; not
+    // after a country code: +55 (11) 3333-4444
+    const auto& numbers = match.numbers;
+    bool area = match.kind == Kind::PHONE && numbers.size() == 3 && numbers[0].integer.size() == 2 &&
+                numbers[0].integer[0] != U'0';
     std::vector<std::u32string> groups;
-    for (const auto& group : match.numbers) {
-      groups.push_back(group.integer == U"0800" ? U"zero oitocentos" : digits(group.integer));
+    for (const auto& group : numbers) {
+      groups.push_back(area && groups.empty() ? cardinal(value(group)) : digits(group.integer));
     }
     return join(groups, U", ");
   }
@@ -474,7 +622,7 @@ protected:
     }
     auto [a, b] = fraction_of(match);
     if (b < 2 || a >= b || !(is_marked_fraction(match, kFractionWords) || bare_fraction(match))) {
-      return set_score(match) ? std::optional(read_set_score(match)) : std::nullopt;
+      return set_score(match) ? std::optional(read_set_score(match)) : read_slashed(match);
     }
     // um quinto, dois terços, um centésimo, três onze avos
     if (b > 10 && b != 100 && b != 1000) {
@@ -512,10 +660,23 @@ protected:
   std::optional<std::u32string> read_roman(const Match& match) const override {
     uint64_t n = value(match.numbers[0]);
     auto role = roman_role(match, kRomanCues);
+    std::u32string previous = match.context.before();
+    // séculos XVII e XVIII, classe II, III e IV: a numeral listed after one which a noun numbers
+    auto roman = [](const std::u32string& word) {
+      return !word.empty() && std::ranges::all_of(word, [](char32_t c) { return strings::contains(U"ivxlcdm", c); });
+    };
+    size_t k = 1;
+    while (k < 10 &&
+           (match.context.before(k) == U"e" || match.context.before(k) == U"ou" || roman(match.context.before(k)))) {
+      k++;
+    }
+    if (!role && k > 1 && roman(match.context.before(k - 1)) && kRomanCues.before.contains(match.context.before(k))) {
+      role = RomanRole::BEFORE;
+      previous = match.context.before(k);
+    }
     if (!role) {
       return std::nullopt;
     }
-    std::u32string previous = match.context.before();
     switch (*role) {
       case RomanRole::NAME: { // Dom Pedro segundo, Dona Maria segunda, but Bento dezesseis
         bool feminine = kFeminineNames.contains(previous);
@@ -533,6 +694,10 @@ protected:
     uint64_t n = value(match.numbers[0]);
     if (n == 0 || (match.suffix == U"°" && !is_ordinal_degree(match, kOrdinalArticles, kOrdinalNouns))) {
       return std::nullopt; // 39° 2' are degrees
+    }
+    // (-5º): no ordinal is negative, so this is a temperature
+    if (match.context.head().ends_with(joiners().minus + U" ") && !match.suffix.ends_with(U'ª')) {
+      return cardinal(n) + (n == 1 ? U" grau" : U" graus");
     }
     // 2° takes the gender of its article or noun: na 5° edição
     bool feminine_degree =
@@ -552,17 +717,18 @@ protected:
   }
 
   std::optional<std::u32string> read_compound(const Match& match) const override {
-    return number_with(match.numbers[0], Gender::MASCULINE) + U"-" + std::u32string(match.suffix);
+    return number_with(match.numbers[0], Gender::MASCULINE, reference(match.numbers[0], match)) + U"-" +
+           std::u32string(match.suffix);
   }
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {
     const Forms& currency = kCurrencies.at(std::u32string(match.unit));
     Gender gender = currency.one == U"libra" ? Gender::FEMININE : Gender::MASCULINE;
 
-    // R$ 37,517: prices have two decimals, so three digits are a thousands group
+    // R$ 37,517: prices have two decimals, so three digits are a thousands group; but R$ 5,976 milhões
     Number amount = number;
     if (number.decimal_mark == U',' && !number.integer.empty() && number.integer.size() <= 3 &&
-        number.fraction.size() == 3) {
+        number.fraction.size() == 3 && match.scale.empty()) {
       amount = {.integer = number.integer + number.fraction};
     }
     // R$ 1811605: an amount, however long, is not a code
@@ -626,6 +792,14 @@ protected:
     return number_with(number, gender) + U" " + (one ? unit.one : unit.many);
   }
 
+  std::optional<std::u32string> read_joiner(const Match& match) const override {
+    // Covid -19: a hyphen after "covid" is a dash, not a minus
+    if (match.kind == Kind::SIGN && match.context.before() == U"covid") {
+      return U"- ";
+    }
+    return PatternLanguage::read_joiner(match);
+  }
+
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
     // 2016-2022 and 10-15 read "a"; formations and splits (4-3-3, 60-40) keep "-", but scores read "a": venceu 5-2
     if (is_score(match, kSportWords)) {
@@ -645,6 +819,25 @@ private:
   }
   std::u32string read_set_score(const Match& match) const {
     return cardinal(value(match.numbers[0])) + joiners().score + cardinal(value(match.numbers[1]));
+  }
+
+  // A slashed pair which is no fraction: 2020/2021 (a), Lei 4401/2021 (de), 360/65 and 00616/2022 (barra); but 1978/79
+  // as written
+  std::optional<std::u32string> read_slashed(const Match& match) const {
+    const auto& numbers = match.numbers;
+    if (numbers.size() != 2 || match.separator != U'/') {
+      return std::nullopt;
+    }
+    auto year = [](const Number& n) { return n.integer.size() == 4 && is_year_value(value(n)); };
+    bool law = kLawWords.contains(match.context.before()) && numbers[0].integer[0] != U'0';
+    std::u32string_view joiner = law ? U" de " : U" barra ";
+    if (year(numbers[0]) && numbers[1].integer.size() == 2) {
+      return std::nullopt;
+    }
+    if (year(numbers[0]) && year(numbers[1]) && value(numbers[1]) > value(numbers[0])) {
+      joiner = joiners().range;
+    }
+    return read_number(numbers[0], match) + std::u32string(joiner) + read_number(numbers[1], match);
   }
 
   // 2'14'': dois minutos e catorze segundos; 1'12''00: um minuto e doze segundos e zero centésimos

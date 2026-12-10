@@ -171,7 +171,7 @@ bool counted(const Context& context) {
 
 // An ungrouped number of five digits or more is an amount (166870 euros, 12500 habitants, 415297) unless something
 // marks it as a code: a hyphen or a slash (0-89100-396-7), a word naming a code (numéro 1035836), or a name next to
-// it (75005 Paris, Naca 23012) without a noun it counts after it (Environ 12500 personnes)
+// it (75005 Paris, Naca 23012, Montvalen (81630)) without a noun it counts after it (Environ 12500 personnes)
 bool is_code(const Number& number, const Match& match) {
   if (number.grouped || !number.fraction.empty() || number.integer.size() < 5) {
     return false;
@@ -179,7 +179,11 @@ bool is_code(const Number& number, const Match& match) {
   std::u32string_view head = match.context.head(), tail = match.context.tail();
   bool joined = (!head.empty() && strings::contains(std::u32string_view(U"-/"), head.back())) ||
                 (!tail.empty() && strings::contains(std::u32string_view(U"-/"), tail.front()));
+  // Montvalen (81630): the name before an opening parenthesis
   auto words = words_of(head);
+  if (words.size() > 1 && words.back() == U"(") {
+    words.pop_back();
+  }
   std::u32string_view previous = words.empty() ? U"" : stripped(words.back());
   std::u32string after = match.context.after();
   bool name = (!previous.empty() && unicode::isupper(previous[0])) || (!after.empty() && unicode::isupper(after[0]));
@@ -347,6 +351,31 @@ public:
   }
 };
 
+// à 2'50'', 4'30 d'avance: minutes and seconds in any text, as French writes feet "pi"; the seconds' mark is optional
+class MinutesPattern : public Pattern {
+public:
+  MinutesPattern() : Pattern(Kind::TIME) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    size_t mark = digits_end(text, position);
+    if (!is_clear_before(text, position, U".,:-'’′´°$€£") || mark == position || mark > position + 2 ||
+        mark >= text.size() || !strings::contains(kPrimes, text[mark]) || digits_end(text, mark + 1) != mark + 3 ||
+        value(digits_at(text, mark + 1)) >= 60) {
+      return std::nullopt;
+    }
+    size_t end = mark + 3 + double_prime_at(text, mark + 3);
+    if (!is_clear_after(text, end) || is_digit_after(text, end, U".,") ||
+        (end < text.size() && strings::contains(kPrimes, text[end]))) {
+      return std::nullopt;
+    }
+    return Match{.kind = Kind::TIME,
+                 .span = {position, end},
+                 .numbers = {digits_at(text, position), digits_at(text, mark + 1)},
+                 .unit = U"min",
+                 .separator = U'′'};
+  }
+};
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -362,7 +391,9 @@ public:
     add_pattern(std::make_unique<MetersPattern>());
     add_pattern(std::make_unique<HalfUnitPattern>());
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.cues = kPrimeCues, .heights = kHeightCues}));
+    add_pattern(std::make_unique<MinutesPattern>());
     add_pattern(std::make_unique<GroupedOrdinalPattern>(kOrdinalSuffixes, U" \u00a0\u202f"));
+    add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
     add_pattern(std::make_unique<RomanOrdinalPattern>(kRomanOrdinalSuffixes));
     add_pattern(std::make_unique<RomanPattern>());
@@ -373,6 +404,14 @@ protected:
     // 04 juin: a day, despite its leading zero
     if (auto day = unpadded_day(number, match, kMonths)) {
       return read_number(*day, match);
+    }
+    // âgés de 02 ans, les 09 et 10 février: a count or a day, despite its leading zero
+    bool coordinated = kConjunctions.contains(match.context.after()) &&
+                       std::ranges::find(kMonths, match.context.after(3)) != kMonths.end();
+    if (number.integer.size() == 2 && number.integer[0] == U'0' && number.integer[1] != U'0' &&
+        number.fraction.empty() && match.kind == Kind::NUMBER && match.context.head().ends_with(U' ') &&
+        (counted(match.context) || coordinated)) {
+      return cardinal(value(number));
     }
     if (is_code(number, match)) {
       return digits(number.integer);
@@ -385,6 +424,12 @@ protected:
     // 3 1/2 km: trois kilomètres (et demi)
     if (match.kind == Kind::FRACTION && !match.unit.empty()) {
       return cardinal(value(number)) + U" " + number_form(number, kUnits.at(std::u32string(match.unit)));
+    }
+    // after() keeps the case: la 3 Édition
+    std::u32string next = strings::to_lower(match.context.after());
+    if (match.kind == Kind::NUMBER && number.fraction.empty() && kOrdinalNouns.contains(next) &&
+        kOrdinalArticles.contains(match.context.before())) {
+      return ordinal(value(number), feminine(match.context.after()));
     }
     Cues cues = cues_of(match);
     return gendered(number, cues, number.fraction.empty() && cues.feminine);
@@ -471,6 +516,15 @@ protected:
         return std::nullopt;
       }
     }
+    // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it
+    std::u32string_view tail = match.context.tail();
+    auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
+    bool race = std::ranges::any_of(words_of(match.context.head()), cue) || std::ranges::any_of(words_of(tail), cue);
+    if (match.separator == U':' && match.numbers.size() == 2 && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
+      const Number& seconds = match.numbers[1];
+      return read_prime(match.numbers[0], Prime::MINUTE, match) + U" " + cardinal(value(seconds), true) + U" " +
+             number_form(seconds, kPrimeUnits.at(Prime::SECOND));
+    }
     uint64_t hours = value(match.numbers[0]);
     std::u32string words = cardinal(hours, true) + (hours < 2 ? U" heure" : U" heures");
     if (match.numbers.size() == 2 && value(match.numbers[1]) > 0) {
@@ -505,6 +559,15 @@ protected:
       words = ordinal(value(match.numbers[0]), feminine);
     }
     return words + (suffix.ends_with(U's') ? U"s" : U"");
+  }
+
+  std::optional<std::u32string> read_decade(const Match& match) const override {
+    uint64_t n = value(match.numbers[0]);
+    if (n % 10 != 0 || (n >= 100 && n < 1000) || n >= 10000) {
+      return std::nullopt;
+    }
+    // des 80's: des années quatre-vingt; les années 80's already says it
+    return (match.context.before() == U"années" ? U"" : U"années ") + cardinal(n, false, false);
   }
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {
@@ -592,10 +655,14 @@ protected:
 private:
   // 1'27"23: une minute vingt-sept secondes et vingt-trois centièmes; 23"42: vingt-trois secondes quarante-deux;
   // 6'2": six pieds deux pouces
-  std::u32string read_prime(const Number& number, Prime unit, const Match& /*match*/) const override {
+  std::u32string read_prime(const Number& number, Prime unit, const Match& match) const override {
     uint64_t n = value(number);
     const Forms& forms = kPrimeUnits.at(unit);
     bool feet = unit == Prime::FOOT || unit == Prime::INCH;
+    if (unit == Prime::SECOND && number.fraction.empty() && !strings::contains(kDoublePrimes, match.text.back()) &&
+        !strings::contains(kPrimes, match.text.back())) {
+      return cardinal(n, true); // 4'30: quatre minutes trente
+    }
     return cardinal(n, !feet) + U" " + (n < 2 ? forms.one : forms.many);
   }
   std::optional<std::u32string> read_prime_fraction(std::u32string_view digits, const Match& match) const override {

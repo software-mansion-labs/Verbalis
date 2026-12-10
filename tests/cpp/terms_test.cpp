@@ -32,6 +32,8 @@ REGISTER_TEST(terms_abbreviation_test) {
                 verbalize("en-us", U"St. Louis is on Main St.", only(&Options::terms)));
   ASSERT_EQUALS(U"Doctor Smith, Mister Brown and Dr. no",
                 verbalize("en-us", U"Dr. Smith, Mr. Brown and Dr. no", only(&Options::terms)));
+  ASSERT_EQUALS(U"Mister Magee met Mr no", verbalize("en-us", U"Mr Magee met Mr no", only(&Options::terms)));
+  ASSERT_EQUALS(U"Missus Magee met Mrs no", verbalize("en-us", U"Mrs Magee met Mrs no", only(&Options::terms)));
   ASSERT_EQUALS(U"O senhor Silva e a senhora Lima.",
                 verbalize("pt", U"O Sr. Silva e a Sra. Lima.", only(&Options::terms)));
 

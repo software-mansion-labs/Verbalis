@@ -1,6 +1,8 @@
 #include "test.h"
 #include "verbalize.h"
 
+#include <verbalis/numbers/scanning.h>
+
 namespace verbalis::test {
 
 // Phone numbers: international ones (+48 ...) in every language, and each language's own formats.
@@ -47,7 +49,7 @@ REGISTER_TEST(numbers_phone_test) {
                 verbalize("it", U"Chiama il +39 333 123 4567.", only(&Options::numbers)));
 
   ASSERT_EQUALS(
-      U"Ligue para um um, nove oito sete seis cinco, quatro três dois um ou mais cinquenta e cinco um um, nove oito "
+      U"Ligue para onze, nove oito sete seis cinco, quatro três dois um ou mais cinquenta e cinco um um, nove oito "
       U"sete seis cinco, quatro três dois um.",
       verbalize("pt", U"Ligue para (11) 98765-4321 ou +55 11 98765-4321.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Ligue para dois um três, quatro cinco seis, sete oito nove.",
@@ -56,6 +58,15 @@ REGISTER_TEST(numbers_phone_test) {
   ASSERT_EQUALS(U"Telefon: plus neunundvierzig drei null eins zwei drei vier fünf sechs sieben.",
                 verbalize("de", U"Telefon: +49 30 1234567.", only(&Options::numbers)));
 
+  return true;
+}
+
+// parse_value reads ASCII digits only: anything else is no value, not garbage
+REGISTER_TEST(parse_value_test) {
+  ASSERT_EQUALS(uint64_t{188}, numbers::parse_value(U"188").value_or(0));
+  ASSERT_EQUALS(false, numbers::parse_value(U"18,8").has_value());
+  ASSERT_EQUALS(false, numbers::parse_value(U"\u0661\u0662").has_value());
+  ASSERT_EQUALS(false, numbers::parse_value(U"").has_value());
   return true;
 }
 

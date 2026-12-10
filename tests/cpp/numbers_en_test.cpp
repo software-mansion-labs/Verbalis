@@ -37,8 +37,13 @@ REGISTER_TEST(numbers_en_test) {
   ASSERT_EQUALS(
       U"Temperatures of minus five degrees Celsius, twenty percent humidity and one half of the three/seven votes.",
       verbalize("en-us", U"Temperatures of -5 °C, 20% humidity and 1/2 of the 3/7 votes.", only(&Options::numbers)));
+  // Review of #12: 911 is the emergency number only around a call; NE is Nebraska before a ZIP code
+  ASSERT_EQUALS(U"Called nine one one about nine hundred eleven people in Omaha, Nebraska six eight one zero two.",
+                verbalize("en-us", U"Called 911 about 911 people in Omaha, NE 68102."));
   ASSERT_EQUALS(U"The score was two to one and five minus three equals two.",
                 verbalize("en-us", U"The score was 2:1 and 5 - 3 equals 2.", only(&Options::numbers)));
+  ASSERT_EQUALS(U"Dustin May (six to six) works twenty-four-seven; they won twenty-four to seven.",
+                verbalize("en-us", U"Dustin May (6-6) works 24-7; they won 24-7.", only(&Options::numbers)));
   ASSERT_EQUALS(
       U"MP three, COVID nineteen, F sixteens and H two sixty-four are codes; a twenty-one-year-old won.",
       verbalize("en-us", U"MP3, COVID-19, F-16s and H.264 are codes; a 21-year-old won.", only(&Options::numbers)));
@@ -98,6 +103,9 @@ REGISTER_TEST(numbers_en_test) {
   // A slashed date's two-digit year below 30 is in the 2000s, one from 30 on reads as written
   ASSERT_EQUALS(U"On May fifth twenty nineteen, not December thirty-first ninety-eight.",
                 verbalize("en-us", U"On 5/5/19, not 12/31/98."));
+
+  ASSERT_EQUALS(U"It stretches nine hundred eleven kilometers across the desert.",
+                verbalize("en-us", U"It stretches 911 km across the desert."));
 
   return true;
 }

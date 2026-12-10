@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -93,6 +93,17 @@ export const DATE_WORDS: ReadonlySet<string> = new Set([
   "dia", "dias", "em", "até", "desde", "hoje", "ontem", "amanhã", "data", "sábado", "domingo",
 ]);
 
+// Words before a zero-padded day, which reads without its zero: dia 05 (cinco)
+export const DAY_WORDS: ReadonlySet<string> = new Set(["dia", "dias"]);
+
+// Words before a dotted number which make it a reference, whose dot reads "ponto": Figura 3.18, Marcos 16.15
+export const REFERENCE_WORDS: ReadonlySet<string> = new Set([
+  "figura", "fig", "tabela", "quadro", "gráfico", "capítulo", "cap", "seção", "secção", "cláusula", "parágrafo",
+  "artigo", "art", "item", "cf", "versão", "mateus", "mt", "marcos", "mc", "lucas", "lc", "joão", "jo",
+  "génesis", "gênesis", "gn", "êxodo", "ex", "salmo", "salmos", "sl", "romanos", "rm", "atos", "at",
+  "isaías", "is", "apocalipse", "ap",
+]);
+
 // Words before a number and a year after a slash, which is not a fraction: Lei 15/98, nº 913/2010
 export const LAW_WORDS: ReadonlySet<string> = new Set([
   "lei", "decreto", "decreto-lei", "portaria", "processo", "proc", "resolução", "despacho", "emenda",
@@ -172,7 +183,7 @@ export const ROMAN_CUES: RomanCues = {
   names: new Set([
     "pedro", "joão", "paulo", "bento", "leão", "pio", "manuel", "afonso", "sebastião", "josé", "luís", "carlos",
     "filipe", "henrique", "dinis", "maria", "isabel", "jorge", "guilherme", "gregório", "clemente", "napoleão",
-    "fernando", "duarte", "sancho", "eduardo", "elizabeth", "beatriz", "leonor", "teresa",
+    "fernando", "duarte", "sancho", "eduardo", "elizabeth", "beatriz", "leonor", "teresa", "emanuel", "emmanuel",
   ]),
   before: new Set([
     "capítulo", "tomo", "livro", "ato", "título", "parte", "volume", "temporada", "fase", "século", "séculos",
@@ -182,7 +193,7 @@ export const ROMAN_CUES: RomanCues = {
     "guerra", "congresso", "encontro", "festival", "edição", "bienal", "feira", "cimeira", "conferência", "jornada",
     "jornadas", "seminário", "simpósio", "fórum", "campeonato", "república", "olimpíada", "assembleia",
     "aniversário", "centenário", "reunião", "plano", "prémio", "prêmio", "torneio", "semana", "mostra", "corrida",
-    "marcha", "salão", "colóquio",
+    "marcha", "salão", "colóquio", "sessão",
   ]),
 };
 
@@ -194,7 +205,7 @@ export const FEMININE_NAMES: ReadonlySet<string> = new Set([
 
 export const FEMININE_ROMAN_NOUNS: ReadonlySet<string> = new Set([
   "guerra", "edição", "bienal", "feira", "cimeira", "conferência", "jornada", "jornadas", "república", "olimpíada",
-  "assembleia", "reunião", "semana", "mostra", "corrida", "marcha",
+  "assembleia", "reunião", "semana", "mostra", "corrida", "marcha", "sessão",
 ]);
 
 // --- Notation: how numbers are written ---
@@ -234,9 +245,10 @@ export const DATE_FORMAT = dateFormat({ separators: "/-", boundaries: ".,/-", ye
 // 15.03.2024: with dots, only with a full year
 export const DOT_DATE_FORMAT = dateFormat({ separators: ".", boundaries: ".,/-", shortYear: false, months: MONTHS });
 
-// (11) 98765-4321, 0800-123456, 3456-7890, 213 456 789 (after a word of PHONE_WORDS): the longest first
+// (11) 98765-4321, 0800 644 6543, 0800-123456, 3456-7890, 213 456 789 (after a word of PHONE_WORDS): the longest first
 export const PHONE_FORMATS = [
-  phoneFormat({ groups: [[2, 2], [4, 5], [4, 4]], parenthesized: true, closing: "-" }),
+  phoneFormat({ groups: [[2, 2], [4, 5], [4, 4]], separators: " -", parenthesized: true, closing: "-" }),
+  phoneFormat({ groups: [[4, 4], [3, 3], [3, 4]], separators: " -", leadingZero: true, boundaries: ".,-", closing: "-" }),
   phoneFormat({ groups: [[2, 2], [4, 5], [4, 4]], separators: " -", boundaries: ".,-", closing: "-" }),
   phoneFormat({ groups: [[4, 5], [4, 7]], separators: "-", boundaries: ".,-", closing: "-" }),
   phoneFormat({ groups: [[3, 3], [3, 3], [3, 3]], separators: " ", boundaries: ".,-", closing: "-" }),
@@ -251,10 +263,10 @@ export const PHONE_WORDS: ReadonlySet<string> = new Set([
 // 1º, 2 ª, 3°, 24.º: a sign, possibly after a space; 3° is an ordinal only by its words
 export const ORDINAL_SIGNS: Keys = ["º", "ª", "°", ".º", ".ª", ".°"];
 
-// Articles before 2° which make it an ordinal (o 2° lugar), not degrees (a 30°), and the feminine ones (na 5°)
+// Articles before 2° which make it an ordinal (o 2° lugar, Art. 2°), not degrees (a 30°), and the feminine ones (na 5°)
 export const ORDINAL_ARTICLES: ReadonlySet<string> = new Set([
   "o", "do", "no", "ao", "pelo", "à", "da", "na",
-  "pela", "seu", "sua", "este", "esta", "nosso", "nossa",
+  "pela", "seu", "sua", "este", "esta", "nosso", "nossa", "artigo", "art",
 ]);
 export const FEMININE_ORDINAL_ARTICLES: ReadonlySet<string> = new Set([
   "à", "da", "na", "pela", "sua", "esta", "nossa",
@@ -313,6 +325,8 @@ export const TERMS: Terms = {
     "Nº.": [{ words: "número", when: beforeNumber }],
     art: [{ words: "artigo", when: beforeNumber }],
     "cap.": [{ words: "capítulo", when: beforeNumber }],
+    km: [{ words: "quilômetro", when: (c) => beforeNumber(c) && !betweenNumbers(c) }],
+    KM: [{ words: "quilômetro", when: (c) => beforeNumber(c) && !betweenNumbers(c) }],
     "Av.": [{ words: "Avenida", when: beforeName }, { words: "Avenida", when: beforeNumber }],
     "av.": [{ words: "avenida", when: beforeName }],
     // Anywhere

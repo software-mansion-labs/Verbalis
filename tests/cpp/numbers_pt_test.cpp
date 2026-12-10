@@ -5,17 +5,28 @@ namespace verbalis::test {
 
 // Portuguese readings follow the Echo verbalizer; ISO dates are read by Verbalis only.
 REGISTER_TEST(numbers_pt_test) {
+  // Review of #12: one degree below zero, a minus after a place name, but Covid -19
+  ASSERT_EQUALS(U"Fez menos um grau em Moscou menos quinze graus Celsius, e a Covid - dezenove.",
+                verbalize("pt", U"Fez -1º em Moscou -15°C, e a Covid -19."));
+  ASSERT_EQUALS(U"Fechou o Ibovespa menos dois vírgula três por cento.", verbalize("pt", U"Fechou o Ibovespa -2,3%."));
 
   ASSERT_EQUALS(
       U"No dia vinte e quatro de março de dois mil e vinte e dois e sete de novembro de dois mil e dezoito, às catorze "
       U"horas e trinta e às vinte e uma horas.",
       verbalize("pt", U"No dia 24/03/2022 e 07-11-2018, às 14h30 e às 21h.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"Ligue para zero oitocentos, um dois três quatro cinco seis ou três quatro cinco seis, sete oito nove zero, de "
+      U"Ligue para zero oito zero zero, um dois três quatro cinco seis ou três quatro cinco seis, sete oito nove zero, "
+      U"de "
       U"dois mil e vinte e um a dois mil e vinte e dois.",
       verbalize("pt", U"Ligue para 0800-123456 ou 3456-7890, de 2021-2022.", only(&Options::numbers)));
   ASSERT_EQUALS(U"São vinte e duas mil pessoas, dois mil reais e um vírgula cinco milhão de reais.",
                 verbalize("pt", U"São 22 mil pessoas, 2 mil reais e R$ 1,5 milhão.", only(&Options::numbers)));
+  ASSERT_EQUALS(
+      U"Tipo Android dezesseis ponto dois X, motor um vírgula seis L, um vírgula cinco x, dois vírgula cinco M, proc. "
+      U"dez ponto cinco BECBR. Diz: \"onze ponto um.",
+      verbalize("pt", U"Tipo Android 16.2X, motor 1.6L, 1.5x, 2.5M, proc. 10.5BECBR. Diz: \"11.1.",
+                only(&Options::numbers)));
+  ASSERT_EQUALS(U"Subiu (dois vírgula cinco.", verbalize("pt", U"Subiu (2.5.", only(&Options::numbers)));
   ASSERT_EQUALS(
       U"Custa vinte e nove reais e noventa centavos e um real e cinquenta centavos, trinta e sete mil quinhentos e "
       U"dezessete reais e cinquenta reais.",
@@ -53,18 +64,19 @@ REGISTER_TEST(numbers_pt_test) {
 
   ASSERT_EQUALS(U"Às catorze horas e trinta minutos e cinco segundos, à uma hora e cinco e às três horas da tarde.",
                 verbalize("pt", U"Às 14:30:05, à 1h05 e às 15h da tarde.", only(&Options::numbers)));
-  ASSERT_EQUALS(U"Pelas vinte e uma horas e trinta, às vinte horas e trinta e um ponto setenta e um.",
+  ASSERT_EQUALS(U"Pelas vinte e uma horas e trinta, às vinte horas e trinta e um vírgula setenta e um.",
                 verbalize("pt", U"Pelas 21.30h, às 20:30 hs e 1.71.", only(&Options::numbers)));
   ASSERT_EQUALS(
       U"No dia quinze de setembro, quinta-feira (primeiro de março), três de abril, quinze de março de dois mil e "
       U"vinte e quatro e trinta e um de dezembro de dois mil e vinte e cinco.",
       verbalize("pt", U"No dia 15/9, quinta-feira (1/3), 03/04, 2024.03.15 e 12/31/2025.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"três oitavos, cinco treze avos, um quarto do salário, meia xícara, uma e meia xícara e três/seis, seis/dois.",
+      U"três oitavos, cinco treze avos, um quarto do salário, meia xícara, uma e meia xícara e três barra seis, seis "
+      U"barra dois.",
       verbalize("pt", U"3/8, 5/13, 1/4 do salário, 1/2 xícara, 1 1/2 xícara e 3/6, 6/2.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"Ligue um um, três três três três, quatro quatro quatro quatro extensão doze, cinco cinco cinco, um "
-      U"dois três quatro ou zero oitocentos, sete seis cinco quatro três dois um; quinhentos-mil.",
+      U"Ligue onze, três três três três, quatro quatro quatro quatro extensão doze, cinco cinco cinco, um "
+      U"dois três quatro ou zero oito zero zero, sete seis cinco quatro três dois um; quinhentos-mil.",
       verbalize("pt", U"Ligue 11 3333-4444 ext. 12, 555-1234 ou 0800-7654321; 500-1000."));
   ASSERT_EQUALS(
       U"Em dois mil e vinte havia cento e nove mil trezentos e noventa e nove nados vivos, duas irmãs e um "
@@ -97,6 +109,10 @@ REGISTER_TEST(numbers_pt_test) {
 
   // Feet and inches by a word of height
   ASSERT_EQUALS(U"Ele mede cinco pés e uma polegada.", verbalize("pt", U"Ele mede 5'1\".", only(&Options::numbers)));
+
+  // km between two amounts is the unit of the first; an ISBN at the end of the text
+  ASSERT_EQUALS(U"Ele correu cinco quilômetros trezentos metros.", verbalize("pt", U"Ele correu 5 km 300 m."));
+  ASSERT_EQUALS(U"ISBN zero, zero zero, sete um quatro oito sete quatro, sete", verbalize("pt", U"ISBN 0-00-714874-7"));
 
   return true;
 }

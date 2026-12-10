@@ -11,9 +11,9 @@ Verbalis rewrites text the way it's read aloud. It's the text front end of a tex
 dates, times, phone numbers, money, units, symbols, abbreviations, and web addresses become words before the text
 reaches the model.
 
-* **Nine languages:** German, English (US and UK), Spanish, French, Hindi, Italian, Polish, Portuguese, and Chinese.
+* **Nine languages:** Chinese, English (US and UK), French, German, Hindi, Italian, Polish, Portuguese, and Spanish.
 * **One output, three packages:** a C++17 library, a Python package, and a TypeScript package that produce identical
-  text, checked on all 23,814 test sentences.
+  text, checked on all 13,042 test sentences.
 * **No runtime dependencies:** the TypeScript package runs in Node.js, browsers, and React Native (Hermes), and bundles
   only the languages you import.
 * **Traceable:** `process_with_changes` maps every replacement back to its place in the input.
@@ -36,8 +36,10 @@ reaches the model.
 
 
 > [!NOTE]
-> People have checked the Polish and English readings. The readings in the other languages are checked by language
-> models and against the [NeMo](https://github.com/NVIDIA/NeMo-text-processing) and
+> People have checked the Polish and English readings. Every language is measured on 300 held-out news and
+> Wikipedia sentences: three language models of different families read each one blind, without seeing Verbalis's
+> output, and a fourth grades the sentences they disagree on. Every language reads at least 85% of them right. The
+> readings are also checked against the [NeMo](https://github.com/NVIDIA/NeMo-text-processing) and
 > [WeTextProcessing](https://github.com/wenet-e2e/WeTextProcessing) test cases, so a native speaker may still find
 > mistakes. Contributions are welcome: if Verbalis misreads a sentence in your language,
 > [open an issue](https://github.com/software-mansion-labs/Verbalis/issues) with the sentence, what Verbalis reads, and
@@ -148,8 +150,8 @@ uv venv && uv pip install ".[test]" && .venv/bin/pytest   # Python: build the ex
 (cd ts && npm ci && npm run lint && npx vitest run)        # TypeScript: format, types, and ts/test
 ```
 
-The parity tests check the C++, Python, and TypeScript output against `tests/parity/outputs/`, which every
-implementation must match.
+The parity tests check that TypeScript reproduces what the C++ says for every corpus and gold sentence:
+`tests/parity/regen.py` writes it to `tests/parity/outputs/`, and CI does so for every pull request.
 
 ## License
 

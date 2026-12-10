@@ -87,9 +87,9 @@ export function numbersAt(text: Text, position: number, group: string, decimal: 
   return numbers;
 }
 
-// The value of a run of digits; undefined if it is empty or longer than 18 digits.
+// The value of a run of digits; undefined if it is empty, longer than 18 digits, or not all ASCII digits (18,8).
 export function parseValue(digits: string): bigint | undefined {
-  return digits === "" || digits.length > 18 ? undefined : BigInt(digits);
+  return /^[0-9]{1,18}$/.test(digits) ? BigInt(digits) : undefined;
 }
 
 // The value of a number's integer part; 0 if it has none or it is too long to hold.
@@ -136,8 +136,9 @@ export function isYearValue(value: bigint, from = 1000n, to = 2100n): boolean {
 const ELISIONS = "'’´";
 
 // A score rather than a range: a range of at most three digits that drops or ties (3-1, 1-1), or follows an
-// elided article (l'1-2), in a text with a word of sport (a prefix of sportWords). Not 3-15 años, nor 14-2b.
-export function isScore(range: Match, sportWords: Keys): boolean {
+// elided article (l'1-2), in a text with a word of sport (a prefix of sportWords). Not 3-15 años, nor 14-2b. A text
+// with a word of a sport whose scores also rise (a prefix of rallyWords: muro, canestri) makes any such range a score.
+export function isScore(range: Match, sportWords: Keys, rallyWords: Keys = []): boolean {
   if (range.kind !== Kind.RANGE) {
     return false;
   }
@@ -157,6 +158,9 @@ export function isScore(range: Match, sportWords: Keys): boolean {
     return false;
   }
   const elided = start > 0 && contains(ELISIONS, head[start - 1]);
+  if (mentions(range.context, rallyWords)) {
+    return true;
+  }
   return (value(to) <= value(from) || elided) && mentions(range.context, sportWords);
 }
 
@@ -357,7 +361,7 @@ export function romanRole(match: Match, cues: RomanCues): RomanRole | undefined 
   return undefined;
 }
 
-// The parts of a code (MP3, H.264, F-16s): digits with their decimals, ".digits", runs of other characters, and single
+// The parts of a code (MP3, H.264, F-16s, 6,3procent): digits with their decimals, ".digits", runs of other characters, and single
 // apostrophes, dots and hyphens.
 export function codeParts(written: string): string[] {
   const code = textOf(written);
@@ -367,9 +371,9 @@ export function codeParts(written: string): string[] {
   for (let i = 0; i < code.length;) {
     let end = i + 1;
     if (isDigit(code[i])) {
-      // 264, 2.5
+      // 264, 2.5, 6,3
       end = digitsEnd(code, i);
-      if (end + 1 < code.length && code[end] === "." && isDigit(code[end + 1])) {
+      if (end + 1 < code.length && (code[end] === "." || code[end] === ",") && isDigit(code[end + 1])) {
         end = digitsEnd(code, end + 1);
       }
     } else if (code[i] === "." && i + 1 < code.length && isDigit(code[i + 1])) {

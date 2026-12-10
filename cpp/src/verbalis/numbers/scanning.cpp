@@ -80,7 +80,8 @@ std::vector<Number> numbers_at(std::u32string_view text, size_t position, std::u
 }
 
 std::optional<uint64_t> parse_value(std::u32string_view digits) {
-  if (digits.empty() || digits.size() > 18) {
+  if (digits.empty() || digits.size() > 18 ||
+      !std::ranges::all_of(digits, [](char32_t c) { return c >= U'0' && c <= U'9'; })) {
     return std::nullopt;
   }
 
@@ -197,7 +198,7 @@ std::u32string bare_word(std::u32string_view word) {
   return lower.substr(lower.find_last_of(kElisions) + 1);
 }
 
-bool is_score(const Match& range, const Keys& sport_words) {
+bool is_score(const Match& range, const Keys& sport_words, const Keys& rally_words) {
   if (range.kind != Kind::RANGE) {
     return false;
   }
@@ -215,6 +216,9 @@ bool is_score(const Match& range, const Keys& sport_words) {
     return false;
   }
   bool elided = start > 0 && strings::contains(kElisions, head[start - 1]);
+  if (mentions(range.context, rally_words)) {
+    return true;
+  }
   return (value(to) <= value(from) || elided) && mentions(range.context, sport_words);
 }
 
@@ -344,9 +348,9 @@ std::vector<std::u32string_view> code_parts(std::u32string_view code) {
   for (size_t i = 0; i < code.size();) {
     size_t end = i + 1;
     if (unicode::isdigit(code[i])) {
-      // 264, 2.5
+      // 264, 2.5, 6,3
       end = digits_end(code, i);
-      if (end + 1 < code.size() && code[end] == U'.' && unicode::isdigit(code[end + 1])) {
+      if (end + 1 < code.size() && (code[end] == U'.' || code[end] == U',') && unicode::isdigit(code[end + 1])) {
         end = digits_end(code, end + 1);
       }
     } else if (code[i] == U'.' && i + 1 < code.size() && unicode::isdigit(code[i + 1])) {

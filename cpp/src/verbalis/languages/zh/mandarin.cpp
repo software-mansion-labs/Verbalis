@@ -1,6 +1,7 @@
 #include "constants.h"
 
 #include <verbalis/languages/language.h>
+#include <verbalis/numbers/scanning.h>
 
 #include <algorithm>
 #include <array>
@@ -60,21 +61,27 @@ size_t digits_at(std::u32string_view s, size_t i) {
   return j - i;
 }
 
-// Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0.
+// Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0. Groups may be spaced
+// ("148 746") unless a word is written before ("iPhone 11 128GB"), and a space may follow the point before a percentage
+// or a scale ("0. 2%").
 size_t number_at(std::u32string_view s, size_t i) {
   size_t n = digits_at(s, i);
   if (n == 0) {
     return 0;
   }
   size_t j = i + n;
-  if (n <= 3) {
-    while (at(s, j) == U',' && digits_at(s, j + 1) == 3) {
+  bool spaced = at(s, j) == U' ' && !is_letter(before(s, i)) && !(before(s, i) == U' ' && is_letter(before(s, i - 1)));
+  if (n <= 3 && (at(s, j) == U',' || spaced)) {
+    for (char32_t separator = at(s, j); at(s, j) == separator && digits_at(s, j + 1) == 3;) {
       j += 4;
     }
   }
   if (at(s, j) == U'.') {
-    if (size_t fraction = digits_at(s, j + 1); fraction > 0) {
-      j += 1 + fraction;
+    size_t space = at(s, j + 1) == U' ' ? 1 : 0;
+    size_t fraction = digits_at(s, j + 1 + space);
+    size_t end = j + 1 + space + fraction;
+    if (fraction > 0 && (space == 0 || is_one_of(at(s, at(s, end) == U' ' ? end + 1 : end), U"%％万萬亿億"))) {
+      j = end;
     }
   }
   return j - i;
@@ -105,7 +112,8 @@ size_t longest_at(std::u32string_view s, size_t i, const Table& table, Word word
 }
 
 // Reads the digits of a number without its sign and decimal part, e.g. "1024" -> "一千零二十四", by groups of four
-// digits: a zero between digits is read once, and a leading 2 of thousands or of the first group is 两 (两千, 两万).
+// digits: a zero between digits is read once, and the 2 of a round number of thousands or of the first group is 两
+// (两千, 两万), but 二 elsewhere ("2329" -> "二千三百二十九", "182000" -> "十八万二千").
 std::optional<std::u32string> integer_to_words(std::u32string_view digits) {
   size_t first = 0;
   while (first + 1 < digits.size() && digit_value(digits[first]) == 0) {
@@ -137,7 +145,10 @@ std::optional<std::u32string> integer_to_words(std::u32string_view digits) {
         words += kDigits[0];
         zero = false;
       }
-      bool two = digit == 2 && (power == 3 || (g == 0 && group.size() == 1 && groups > 1));
+      size_t rest = (g == 0 ? 0 : end - 4) + k + 1;
+      bool round =
+          words.empty() && std::ranges::all_of(digits.substr(rest), [](char32_t c) { return digit_value(c) == 0; });
+      bool two = round && digit == 2 && (power == 3 || (g == 0 && group.size() == 1 && groups > 1));
       words += two ? kTwo : std::u32string(1, kDigits[static_cast<size_t>(digit)]);
       words += kDigitUnits[power];
     }
@@ -162,7 +173,7 @@ std::optional<std::u32string> to_cardinal(std::u32string_view number) {
   size_t point = number.find(U'.');
   std::u32string integer;
   for (char32_t c : number.substr(0, point)) {
-    if (c != U',') {
+    if (c != U',' && c != U' ') {
       integer += c;
     }
   }
@@ -174,7 +185,7 @@ std::optional<std::u32string> to_cardinal(std::u32string_view number) {
   *words = sign + *words;
   if (point != std::u32string_view::npos && point + 1 < number.size()) {
     *words += kPoint;
-    for (char32_t c : number.substr(point + 1, kMaxDecimals)) {
+    for (char32_t c : number.substr(number[point + 1] == U' ' ? point + 2 : point + 1, kMaxDecimals)) {
       *words += kDigits[static_cast<size_t>(digit_value(c))];
     }
   }
@@ -353,10 +364,13 @@ std::optional<Reading> read_written_date(std::u32string_view s, size_t i) {
                   (n == 3 && !(count && value % 10 == 0));
     words = (digits ? to_digits(s.substr(i, n)) : *to_cardinal(s.substr(i, n))) + kYear;
   } else if (n == 4 && is_year(s.substr(i, 4), 1900)) {
-    // "2020款", and a year cited after a name or in brackets: "Price 2008,", "(2003)"
+    // "2020款", a year cited after a name or in brackets, before no count ("Price 2008,", "(2003)", "〔2020〕",
+    // "Pro 2020整机"), and one ending a title ("《年鉴2019》")
     char32_t next = at(s, i + 4);
-    bool cited = (before(s, i) == U'(' || (before(s, i) == U' ' && is_letter(before(s, i - 1)))) && next <= 0x7F &&
-                 !is_one_of(next, U"-~/");
+    bool count = next > 0x7F && (longest_at(s, i + 4, kTwoBefore, table) > 0 || is_one_of(next, U"元万萬亿億"));
+    bool cited = ((is_one_of(before(s, i), U"(〔[") || (before(s, i) == U' ' && is_letter(before(s, i - 1)))) &&
+                  !count && !is_one_of(next, U"-~/")) ||
+                 next == U'”';
     if (cited || longest_at(s, i + 4, kYearWords, table) > 0) {
       return Reading{4, to_digits(s.substr(i, 4))};
     }
@@ -438,10 +452,14 @@ bool is_time(std::u32string_view s, const Clock& clock) {
          value_of(clock.minutes) <= 59 && (clock.seconds.empty() || value_of(clock.seconds) <= 59);
 }
 
+// "2" -> "两点"
+std::u32string hour_words(std::u32string_view hours) {
+  return (value_of(hours) == 2 ? kTwo : *to_cardinal(hours)) + kHour;
+}
+
 std::u32string time_words(const Clock& clock) {
-  uint64_t hours = value_of(clock.hours);
   uint64_t minutes = value_of(clock.minutes);
-  std::u32string words = (hours == 2 ? kTwo : *to_cardinal(clock.hours)) + kHour;
+  std::u32string words = hour_words(clock.hours);
   if (minutes > 0 || !clock.seconds.empty()) {
     words +=
         (minutes < 10 && minutes > 0 ? std::u32string(1, kDigits[0]) : U"") + *to_cardinal(clock.minutes) + kMinute;
@@ -475,6 +493,13 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
   }
   auto clock = clock_at(s, i);
   if (!clock) {
+    // An hour before a time: "4-5:30" -> "四点到五点三十分"
+    size_t h = digits_at(s, i);
+    if (h <= 2 && value_of(s.substr(i, h)) <= 24 && is_one_of(at(s, i + h), U"-~～")) {
+      if (auto end = clock_at(s, i + h + 1); end && is_time(s, *end)) {
+        return Reading{h + 1 + end->length, hour_words(s.substr(i, h)) + kRangeTo + time_words(*end)};
+      }
+    }
     return std::nullopt;
   }
   size_t j = i + clock->length;
@@ -495,9 +520,22 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
     words = (!meridiem->second ? kMorning : hours < 12 ? kAfternoon : hours == 12 ? kNoon : U"") + words;
     j += space + meridiem->first;
   } else if (is_one_of(at(s, j), U"-~～") && is_digit(at(s, j + 1))) {
+    size_t h = digits_at(s, j + 1);
+    size_t space_after = at(s, j + 1 + h) == U' ' ? 1 : 0;
     if (auto end = clock_at(s, j + 1); end && is_time(s, *end)) {
       words += kRangeTo + time_words(*end);
       j += 1 + end->length;
+    } else if (auto end_meridiem = meridiem_at(s, j + 1 + h + space_after); end_meridiem && h <= 2) {
+      // An hour with its end_meridiem after a time: "12:30-4PM" -> "十二点三十分到下午四点"
+      uint64_t hours = value_of(s.substr(j + 1, h));
+      if (hours <= 12) {
+        words += kRangeTo +
+                 (!end_meridiem->second ? kMorning :
+                  hours < 12            ? kAfternoon :
+                                          kNoon) +
+                 hour_words(s.substr(j + 1, h));
+        j += 1 + h + space_after + end_meridiem->first;
+      }
     }
   }
   return Reading{j - i, words};
@@ -524,11 +562,14 @@ size_t phone_at(std::u32string_view s, size_t i) {
       (at(s, j) == U'.' && is_digit(at(s, j + 1)))) {
     return 0;
   }
+  // A range of round numbers: "300-1600米"
+  if (groups.size() == 2 && value_of(groups[0]) % 100 == 0 && value_of(groups[1]) % 100 == 0) {
+    return 0;
+  }
   if (groups.size() == 2 && groups[0].size() == 4 && groups[1].size() == 4) {
     char32_t next = at(s, j);
     bool years = is_year(groups[0], 1500) && is_year(groups[1], 1500);
-    bool round = value_of(groups[0]) % 100 == 0 && value_of(groups[1]) % 100 == 0;
-    if (years || round || (next != 0 && (next > 0x7F || is_letter(next)))) {
+    if (years || (next != 0 && (next > 0x7F || is_letter(next)))) {
       return 0;
     }
   }
@@ -666,7 +707,20 @@ std::optional<Reading> read_money(std::u32string_view s, size_t i) {
     if (!number) {
       return std::nullopt;
     }
-    size_t scale = longest_at(s, j + n, kScales, [](const auto& w) -> std::u32string_view { return w; });
+    auto table = [](const auto& w) -> std::u32string_view { return w; };
+    size_t scale = longest_at(s, j + n, kScales, table);
+    // A range of amounts: "$50-60" -> "五十到六十美元", "$7,000-$10,000" -> "七千美元到一万美元"
+    if (size_t k = j + n + scale; is_one_of(at(s, k), U"-~～")) {
+      size_t m = k + 1 + (starts_with(s, k + 1, symbol) ? symbol.size() : 0);
+      size_t n2 = number_at(s, m);
+      if (auto high = n2 > 0 ? to_count(s.substr(m, n2)) : std::nullopt) {
+        size_t scale2 = longest_at(s, m + n2, kScales, table);
+        std::u32string currency = is_one_of(at(s, m + n2 + scale2), U"元圓圆块塊") ? U"" : name;
+        std::u32string low = *number + std::u32string(s.substr(j + n, scale)) + (m > k + 1 ? currency : U"");
+        return Reading{m + n2 + scale2 - i,
+                       low + kRangeTo + *high + std::u32string(s.substr(m + n2, scale2)) + currency};
+      }
+    }
     // "$500元" names its currency once
     std::u32string currency = is_one_of(at(s, j + n + scale), U"元圓圆块塊") ? U"" : name;
     auto per = per_unit(s, j + n + scale);
@@ -872,12 +926,42 @@ std::optional<Reading> read_range(std::u32string_view s, size_t i) {
   if (second < first) {
     return std::nullopt;
   }
-  auto low = to_cardinal(from);
-  auto high = to_cardinal(to);
+  // A count before a measure word: "1-2所" -> "一到两所"
+  bool counted = longest_at(s, end, kTwoBefore, [](const auto& w) -> std::u32string_view { return w; }) > 0;
+  auto low = counted ? to_count(from) : to_cardinal(from);
+  auto high = counted ? to_count(to) : to_cardinal(to);
   if (!low || !high) {
     return std::nullopt;
   }
   return Reading{end - i, *low + kRangeTo + *high};
+}
+
+// "Napoleon III" -> "Napoleon 三世", "Mark II" -> "Mark 二", "第II卷" -> "第二卷"
+std::optional<Reading> read_roman(std::u32string_view s, size_t i) {
+  size_t n = 0;
+  while (is_one_of(at(s, i + n), U"IVXLCDM")) {
+    n++;
+  }
+  if (n == 0 || is_letter(before(s, i)) || is_letter(at(s, i + n))) {
+    return std::nullopt;
+  }
+  auto value = numbers::roman_value(s.substr(i, n));
+  if (!value) {
+    return std::nullopt;
+  }
+  std::u32string word; // The word before, in lower case
+  for (size_t k = i - (before(s, i) == U' ' ? 1 : 0); k > 0 && is_letter(s[k - 1]); k--) {
+    word.insert(word.begin(), s[k - 1] | 0x20);
+  }
+  auto cardinal = *to_cardinal(numbers::to_digits(*value));
+  if (before(s, i) == U' ' && std::ranges::find(kRomanNames, word) != kRomanNames.end()) {
+    return Reading{n, cardinal + kReign};
+  }
+  bool noun = before(s, i) == U' ' && std::ranges::find(kRomanNouns, word) != kRomanNouns.end();
+  if (noun || before(s, i) == U'第') {
+    return Reading{n, cardinal};
+  }
+  return Reading{n, std::nullopt};
 }
 
 // "2个" -> "两个"
@@ -903,12 +987,39 @@ std::optional<Reading> read_number(std::u32string_view s, size_t i) {
   if (sign && starts_with(s, i + 1, kPercent)) {
     return Reading{1, std::u32string(1, kNegative)}; // "-百分之1"
   }
+  // A hyphen joins a name and its number: "米格-15", "COVID -19"
+  char32_t c = before(s, i);
+  if ((c >= U'\u4e00' && c <= U'\u9fff' && !is_one_of(c, kBeforeSign)) || (c == U' ' && is_letter(before(s, i - 1)))) {
+    sign = false;
+  }
   size_t start = sign ? i + 1 : i;
   size_t n = number_at(s, start);
   if (n == 0) {
     return std::nullopt;
   }
   return Reading{start + n - i, to_cardinal(s.substr(i, start + n - i))};
+}
+
+// ----- Script -----
+
+size_t script_count(std::u32string_view s, std::u32string_view characters) {
+  return static_cast<size_t>(std::ranges::count_if(s, [&](char32_t c) { return is_one_of(c, characters); }));
+}
+
+// Rewrites readings in traditional script, where a 2 before 千, 萬 or 億 is 二 unless the number ends there:
+// "兩萬四千" -> "二萬四千", but "兩千"
+void to_traditional(std::u32string& words) {
+  for (char32_t& c : words) {
+    if (size_t k = kSimplified.find(c); k != std::u32string_view::npos) {
+      c = kTraditional[k];
+    }
+  }
+  for (size_t k = 0; k + 2 < words.size(); k++) {
+    if (words[k] == U'兩' && is_one_of(words[k + 1], U"千萬億") &&
+        is_one_of(words[k + 2], U"零一二兩三四五六七八九十百千")) {
+      words[k] = kDigits[2];
+    }
+  }
 }
 
 // --------------------
@@ -923,18 +1034,22 @@ std::optional<Reading> read_number(std::u32string_view s, size_t i) {
  */
 class Mandarin final : public Language {
 public:
-  Mandarin() : Language({.characters = &kCharacters, .symbols = &kSymbols}) {}
+  Mandarin() : Language({.characters = &kCharacters, .terms = &kTerms, .symbols = &kSymbols}) {}
 
   void read_numbers(Document& document) const override {
     // Each pass rewrites a draft in turn: later passes see the words of earlier ones
     Document draft(document.text());
-    for (auto read : {read_date, read_time, read_code, read_money, read_price, read_measure, read_math, read_fraction,
-                      read_range, read_two, read_number}) {
+    for (auto read : {read_roman, read_date, read_time, read_code, read_money, read_price, read_measure, read_math,
+                      read_fraction, read_range, read_two, read_number}) {
       substitute(draft, read);
     }
 
-    // The changes of the draft are the edits of the document
+    // The changes of the draft are the edits of the document, in the script of its text
+    bool traditional = script_count(document.text(), kTraditionalOnly) > script_count(document.text(), kSimplifiedOnly);
     for (auto& [span, words] : draft.changes()) {
+      if (traditional) {
+        to_traditional(words);
+      }
       document.replace(span, std::move(words));
     }
   }

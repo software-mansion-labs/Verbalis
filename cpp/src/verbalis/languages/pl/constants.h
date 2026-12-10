@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <map>
 #include <string>
 #include <string_view>
@@ -132,6 +133,12 @@ inline const std::map<uint64_t, std::u32string_view> kCombining = {
 };
 
 // Hyphenated endings which make a number an ordinal (lat 70-tych), with the adjective ending they stand for.
+// Starts of adjectives and nouns made from a number, which may follow it after a spaced hyphen: 22 - letni, 10- latka
+inline const std::vector<std::u32string> kCompoundStems = {
+  U"letn", U"latk", U"latek", U"minutow", U"godzinn", U"dniow", U"tygodniow", U"miesięczn", U"procentow", U"metrow",
+  U"osobow", U"krotn"
+};
+
 inline const std::unordered_map<std::u32string, std::u32string_view> kOrdinalSuffixes = {
   {U"tych", U"ych"}, {U"ych", U"ych"}, {U"ty", U"y"},    {U"y", U"y"},     {U"szy", U"y"},    {U"gi", U"y"},
   {U"ci", U"y"},     {U"go", U"ego"},  {U"ego", U"ego"}, {U"tego", U"ego"}, {U"ej", U"ej"},    {U"tej", U"ej"},
@@ -188,7 +195,7 @@ inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
   {U"CHF", noun(U"frank szwajcarski|franka szwajcarskiego|frankowi szwajcarskiemu|frank szwajcarski|frankiem szwajcarskim|franku szwajcarskim|franki szwajcarskie|franków szwajcarskich|frankom szwajcarskim|franki szwajcarskie|frankami szwajcarskimi|frankach szwajcarskich")},
   // Prices per unit: 100 zł/m² sto złotych za metr kwadratowy
   {U"zł/m²", followed(kZloty, U"za metr kwadratowy")}, {U"zł/m2", followed(kZloty, U"za metr kwadratowy")},
-  {U"zł/h", followed(kZloty, U"za godzinę")},           {U"zł/godz.", followed(kZloty, U"za godzinę")},
+  {U"zł/h", followed(kZloty, U"za godzinę")},           {U"zł/godz.", followed(kZloty, U"na godzinę")},
   {U"zł/kg", followed(kZloty, U"za kilogram")},         {U"zł/szt.", followed(kZloty, U"za sztukę")},
   {U"zł/l", followed(kZloty, U"za litr")},              {U"zł/os.", followed(kZloty, U"za osobę")},
   {U"zł/km", followed(kZloty, U"za kilometr")},         {U"zł/mies.", followed(kZloty, U"miesięcznie")},
@@ -196,7 +203,10 @@ inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kScales = {
-  {U"tys.", kThousand}, {U"mln", kMillion}, {U"mld", kBillion}
+  {U"tys.", kThousand}, {U"tys", kThousand}, {U"mln", kMillion}, {U"mld", kBillion},
+  // Written out, so that a currency sign before the number moves after them: $80 milionów
+  {U"milion", kMillion}, {U"miliony", kMillion}, {U"milionów", kMillion}, {U"miliona", kMillion},
+  {U"miliard", kBillion}, {U"miliardy", kBillion}, {U"miliardów", kBillion}, {U"miliarda", kBillion}
 };
 
 
@@ -238,9 +248,15 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"V", masculine(U"wolt", U"wolcie")},            {U"GB", masculine(U"gigabajt", U"gigabajcie")},
   {U"MB", masculine(U"megabajt", U"megabajcie")},   {U"TB", masculine(U"terabajt", U"terabajcie")},
   {U"kWh", noun(U"kilowatogodzina kilowatogodziny kilowatogodzinie kilowatogodzinę kilowatogodziną kilowatogodzinie kilowatogodziny kilowatogodzin kilowatogodzinom kilowatogodziny kilowatogodzinami kilowatogodzinach")},
+  {U"MWh", noun(U"megawatogodzina megawatogodziny megawatogodzinie megawatogodzinę megawatogodziną megawatogodzinie megawatogodziny megawatogodzin megawatogodzinom megawatogodziny megawatogodzinami megawatogodzinach")},
+  {U"GWh", noun(U"gigawatogodzina gigawatogodziny gigawatogodzinie gigawatogodzinę gigawatogodziną gigawatogodzinie gigawatogodziny gigawatogodzin gigawatogodzinom gigawatogodziny gigawatogodzinami gigawatogodzinach")},
+  {U"TWh", noun(U"terawatogodzina terawatogodziny terawatogodzinie terawatogodzinę terawatogodziną terawatogodzinie terawatogodziny terawatogodzin terawatogodzinom terawatogodziny terawatogodzinami terawatogodzinach")},
+  {U"GJ", masculine(U"gigadżul", U"gigadżulu")},     {U"MJ", masculine(U"megadżul", U"megadżulu")},
   {U"Hz", noun(U"herc herca hercowi herc hercem hercu herce herców hercom herce hercami hercach")},
   {U"°C", kCelsius},
+  {U"st. C", kCelsius},
   {U"°", noun(kDegree)},
+  {U"º", noun(kDegree)},
   {U"t", noun(U"tona tony tonie tonę toną tonie tony ton tonom tony tonami tonach")},
   {U"h", noun(U"godzina godziny godzinie godzinę godziną godzinie godziny godzin godzinom godziny godzinami godzinach")},
   {U"min", noun(U"minuta minuty minucie minutę minutą minucie minuty minut minutom minuty minutami minutach")},
@@ -251,6 +267,7 @@ inline const std::unordered_map<std::u32string, Noun> kUnits = {
   {U"mkw", qualified(kMetre, kSquare)},
   {U"㎡", qualified(kMetre, kSquare)},
   {U"m sześc.", qualified(kMetre, kCubic)},
+  {U"km kw.", qualified(kKilometre, kSquare)},
   {U"ms", noun(U"milisekunda milisekundy milisekundzie milisekundę milisekundą milisekundzie milisekundy milisekund milisekundom milisekundy milisekundami milisekundach")},
   {U"sek.", noun(U"sekunda sekundy sekundzie sekundę sekundą sekundzie sekundy sekund sekundom sekundy sekundami sekundach")},
   {U"szt.", noun(U"sztuka sztuki sztuce sztukę sztuką sztuce sztuki sztuk sztukom sztuki sztukami sztukach")},
@@ -273,7 +290,9 @@ inline const std::unordered_set<std::u32string> kMonthWords = {
   U"stycznia", U"lutego", U"marca", U"kwietnia", U"maja", U"czerwca", U"lipca", U"sierpnia", U"września",
   U"października", U"listopada", U"grudnia", U"styczeń", U"luty", U"marzec", U"kwiecień", U"maj", U"czerwiec",
   U"lipiec", U"sierpień", U"wrzesień", U"październik", U"listopad", U"grudzień", U"styczniu", U"lutym", U"marcu",
-  U"kwietniu", U"maju", U"czerwcu", U"lipcu", U"sierpniu", U"wrześniu", U"październiku", U"listopadzie", U"grudniu"
+  U"kwietniu", U"maju", U"czerwcu", U"lipcu", U"sierpniu", U"wrześniu", U"październiku", U"listopadzie", U"grudniu",
+  // Seasons: od wiosny 2008, latem 2020
+  U"wiosny", U"jesieni", U"zimy", U"wiosną", U"latem", U"jesienią", U"zimą"
 };
 
 // The case a preposition gives the number after it: od pięciu, z trzema
@@ -285,7 +304,7 @@ inline const std::unordered_map<std::u32string, Case> kPrepositionCases = {
   {U"znad", Case::GENITIVE}, {U"oprócz", Case::GENITIVE}, {U"prócz", Case::GENITIVE}, {U"zamiast", Case::GENITIVE},
   {U"wokół", Case::GENITIVE}, {U"dookoła", Case::GENITIVE}, {U"naprzeciwko", Case::GENITIVE},
   {U"blisko", Case::GENITIVE}, {U"niedaleko", Case::GENITIVE}, {U"powyżej", Case::GENITIVE},
-  {U"poniżej", Case::GENITIVE},
+  {U"poniżej", Case::GENITIVE}, {U"pomimo", Case::GENITIVE}, {U"mimo", Case::GENITIVE}, {U"wobec", Case::GENITIVE},
   {U"dzięki", Case::DATIVE}, {U"przeciw", Case::DATIVE}, {U"przeciwko", Case::DATIVE}, {U"ku", Case::DATIVE},
   {U"wbrew", Case::DATIVE},
   {U"przez", Case::ACCUSATIVE}, {U"ponad", Case::ACCUSATIVE}, {U"na", Case::ACCUSATIVE}, {U"o", Case::ACCUSATIVE},
@@ -302,7 +321,7 @@ inline const std::unordered_set<std::u32string> kLocativePrepositions = {U"w", U
 inline const std::unordered_map<std::u32string, std::u32string> kComplexPrepositions = {
   {U"ciągu", U"w"}, {U"trakcie", U"w"}, {U"czasie", U"w"}, {U"wyniku", U"w"}, {U"przypadku", U"w"},
   {U"zakresie", U"w"}, {U"ramach", U"w"}, {U"celu", U"w"}, {U"postaci", U"w"}, {U"powodu", U"z"},
-  {U"przeciągu", U"w"}, {U"okresie", U"w"}, {U"kierunku", U"w"}
+  {U"przeciągu", U"w"}, {U"okresie", U"w"}, {U"kierunku", U"w"}, {U"granicach", U"w"}, {U"śmierci", U"o"}
 };
 
 // Stems of amount nouns: a number after them is their genitive attribute (od kwoty trzystu tysięcy)
@@ -311,8 +330,22 @@ inline const std::vector<std::u32string> kAmountNouns = {
   U"poziom", U"stan", U"strat", U"strac", U"wartoś", U"liczb", U"cen", U"koszt", U"opłat", U"kar", U"moc",
   U"wag", U"wadz", U"pojemnoś", U"powierzchn", U"prędkoś", U"temperatur", U"objętoś", U"odległoś", U"armi",
   U"grup", U"okres", U"limit", U"próg", U"prog", U"budżet", U"deficyt", U"nadwyżk", U"dochod", U"dochód",
-  U"przychod", U"przychód", U"wydatk", U"wzrost", U"spad", U"zysk", U"dotacj", U"wynagrodzen", U"pensj", U"list"
+  U"przychod", U"przychód", U"wydatk", U"wzrost", U"spad", U"zysk", U"dotacj", U"wynagrodzen", U"pensj", U"list", U"kąt", U"kąc",
+  U"granic"
 };
+
+// Words which carry on a legal citation after the number of an article: art. 66 ust. 1, art. 160 § 2
+inline const std::unordered_set<std::u32string> kCitationWords = {U"ustęp", U"ust", U"paragraf", U"par", U"punkt", U"pkt", U"litera", U"lit"};
+
+// Forms of "mieć", after which an amount noun names the number: ma długość sto dwadzieścia metrów
+inline const std::unordered_set<std::u32string> kHaveVerbs = {U"ma", U"mają", U"miał", U"miała", U"miało", U"miały", U"mieć"};
+
+// Adjectives in the genitive plural before a number, which make it genitive: kolejnych dwudziestu siedmiu osób
+inline const std::unordered_set<std::u32string> kGenitiveAdjectives = {U"kolejnych", U"dodatkowych", U"następnych"};
+
+// Nouns before a range of an amount which read it from "od": na wysokości 800-890 m (od ośmiuset do ośmiuset
+// dziewięćdziesięciu metrów)
+inline const std::unordered_set<std::u32string> kRangeNouns = {U"wysokości", U"pojemności", U"przedziale"};
 
 inline const std::unordered_set<std::u32string> kNounEndings = {
   U"", U"a", U"ą", U"ę", U"y", U"i", U"u", U"e", U"ie", U"em", U"iem", U"om", U"ów", U"ami", U"ach", U"ć", U"ci",
@@ -337,6 +370,10 @@ inline const std::unordered_set<std::u32string> kParticles = {
   U"nawet", U"aż", U"prawie", U"niemal", U"zaledwie", U"tylko", U"jedynie"
 };
 
+// Adverbs of quantity before a fraction, which make it one and leave its case to the word before them: ponad 1/4
+// (ponad jedna czwarta), co najmniej 1/3, o ponad 1/4 (o ponad jedną czwartą); and the particles of kParticles
+inline const std::unordered_set<std::u32string> kFractionAdverbs = {U"ponad", U"przynajmniej", U"najmniej", U"niespełna"};
+
 // Adverbs of degree between an ordinal and its adjective: 21. najbardziej zakorkowanym
 inline const std::unordered_set<std::u32string> kDegreeAdverbs = {U"najbardziej", U"najmniej", U"bardziej", U"mniej"};
 
@@ -355,6 +392,12 @@ inline const std::u32string kNumberAbbreviation = U"nr";
 inline const std::unordered_set<std::u32string> kSigns = {U"minus", U"plus", U"+"};
 
 // Prepositions before a bare year (od 2020 do 2022), with the case of the year ordinal after them
+// Places of publication, after which a year is a nominative ordinal: Lwów tysiąc dziewięćset trzydziesty trzeci
+inline const std::unordered_set<std::u32string> kPublicationPlaces = {
+  U"warszawa", U"kraków", U"wrocław", U"lwów", U"poznań", U"łódź", U"lublin", U"gdańsk", U"katowice", U"toruń",
+  U"wilno", U"białystok", U"bydgoszcz", U"szczecin", U"rzeszów", U"opole", U"kielce", U"olsztyn", U"piw"
+};
+
 inline const std::unordered_map<std::u32string, Case> kYearPrepositions = {
   {U"od", Case::GENITIVE}, {U"do", Case::GENITIVE}, {U"z", Case::GENITIVE}, {U"ze", Case::GENITIVE},
   {U"sprzed", Case::GENITIVE}, {U"około", Case::GENITIVE}, {U"przed", Case::INSTRUMENTAL},
@@ -378,7 +421,8 @@ inline const std::unordered_set<std::u32string> kVirileNouns = {
   U"ochotników", U"wolontariuszy", U"funkcjonariuszy", U"oficerów", U"generałów", U"księży", U"biskupów",
   U"więźniów", U"zakładników", U"pracowników", U"robotników", U"sportowców", U"trenerów", U"graczy", U"chłopaków",
   U"panów", U"emerytów", U"rodziców", U"ojców", U"dziadków", U"wnuków", U"sąsiadów", U"świadków", U"podejrzanych",
-  U"zatrzymanych", U"rannych", U"zabitych"
+  U"zatrzymanych", U"rannych", U"zabitych", U"cywilów", U"powstańców", U"deputowanych", U"parlamentarzystów",
+  U"europosłów", U"wyborców", U"demonstrantów"
 };
 
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
@@ -386,18 +430,36 @@ inline const std::unordered_set<std::u32string> kSameInBothCases = {U"razy", U"d
 
 inline const std::unordered_set<std::u32string> kCurrencyWords = {U"zł", U"złoty", U"złote", U"złotych"};
 
+// Scale words written out, after which zł reads złotych: 2,5 tysiąca zł; and their genitives in -a, after which 1
+// is a genitive: 1 miliarda zł (jednego miliarda złotych)
+inline const std::unordered_set<std::u32string> kScaleWords = {
+  U"tysiąc", U"tysiące", U"tysięcy", U"tysiąca", U"milion", U"miliony", U"milionów", U"miliona", U"miliard",
+  U"miliardy", U"miliardów", U"miliarda"
+};
+inline const std::unordered_set<std::u32string> kScaleGenitives = {U"tysiąca", U"miliona", U"miliarda"};
+
 // Stems of nouns whose numbers are feminine: dwie osoby, dwie godziny
 inline const std::vector<std::u32string> kFemininePlurals = {
   U"osob", U"osób", U"godzin", U"minut", U"sekund", U"złotówk", U"kobiet", U"stron", U"sztuk", U"rzecz", U"częś",
   U"noc", U"dob", U"klas", U"wersj", U"sesj", U"edycj", U"zapał", U"tablic", U"butelk", U"szklank", U"łyżk",
   U"dziewczyn", U"dziewcząt", U"córk", U"córek", U"siostr", U"sióstr", U"matk", U"matek", U"rodzin", U"uczennic",
-  U"zawodniczk", U"zawodniczek", U"kropl", U"łyżecz", U"cukini"
+  U"zawodniczk", U"zawodniczek", U"kropl", U"łyżecz", U"cukini", U"bramki", U"bramek",
+  U"dwójki", U"trójki", U"czwórki", U"piątki", U"szóstki", U"siódemki", U"ósemki", U"dziewiątki", U"dziesiątki",
+  U"jedenastki", U"dwunastki", U"setki"
 };
+
+// Words after an hour, which make "o 4" a time: o 4 rano (o czwartej), o 5 nad ranem
+inline const std::unordered_set<std::u32string> kTimesOfDay = {U"rano", U"wieczorem", U"nad"};
 
 // Words before a time with a dot, which make it a time: o 18.30
 inline const std::unordered_set<std::u32string> kTimeWords = {
-  U"o", U"godzinie", U"godz", U"od", U"do", U"około", U"koło", U"po", U"przed", U"na", U"między", U"za"
+  U"o", U"godzinie", U"godziny", U"godzina", U"godzinę", U"godz", U"od", U"do", U"około", U"koło", U"po", U"przed", U"na", U"między", U"za"
 };
+
+// Words before a day and month with a dot which make it a time instead: o 17.05 (siedemnastej pięć); od and do too
+// when a sentence names hours (kHourStems)
+inline const std::unordered_set<std::u32string> kClockWords = {U"o", U"około", U"koło"};
+inline const Keys kHourStems = {U"godz"};
 
 // Nouns which often follow an ordinal, with their twelve forms, so that the ordinal agrees: w 3. rundzie (trzeciej),
 // na 3. piętrze (trzecim), z 1. miejsca (pierwszego), 18. urodziny (osiemnaste)
@@ -456,7 +518,16 @@ inline const std::vector<std::pair<Gender, std::u32string_view>> kOrdinalNouns =
   {Gender::MASCULINE, U"kongres kongresu kongresowi kongres kongresem kongresie kongresy kongresów kongresom kongresy kongresami kongresach"},
   {Gender::MASCULINE, U"krok kroku krokowi krok krokiem kroku kroki kroków krokom kroki krokami krokach"},
   {Gender::MASCULINE, U"rząd rzędu rzędowi rząd rzędem rzędzie rzędy rzędów rzędom rzędy rzędami rzędach"},
+  {Gender::MASCULINE, U"metr metra metrowi metr metrem metrze metry metrów metrom metry metrami metrach"},
+  {Gender::MASCULINE, U"równoleżnik równoleżnika równoleżnikowi równoleżnik równoleżnikiem równoleżniku równoleżniki równoleżników równoleżnikom równoleżniki równoleżnikami równoleżnikach"},
+  {Gender::MASCULINE, U"południk południka południkowi południk południkiem południku południki południków południkom południki południkami południkach"},
+  {Gender::MASCULINE, U"artykuł artykułu artykułowi artykuł artykułem artykule artykuły artykułów artykułom artykuły artykułami artykułach"},
   {Gender::MASCULINE, U"kilometr kilometra kilometrowi kilometr kilometrem kilometrze kilometry kilometrów kilometrom kilometry kilometrami kilometrach"},
+  {Gender::FEMININE, U"dywizja dywizji dywizji dywizję dywizją dywizji dywizje dywizji dywizjom dywizje dywizjami dywizjach"},
+  {Gender::FEMININE, U"flotylla flotylli flotylli flotyllę flotyllą flotylli flotylle flotylli flotyllom flotylle flotyllami flotyllach"},
+  {Gender::FEMININE, U"brygada brygady brygadzie brygadę brygadą brygadzie brygady brygad brygadom brygady brygadami brygadach"},
+  {Gender::MASCULINE, U"batalion batalionu batalionowi batalion batalionem batalionie bataliony batalionów batalionom bataliony batalionami batalionach"},
+  {Gender::MASCULINE, U"pułk pułku pułkowi pułk pułkiem pułku pułki pułków pułkom pułki pułkami pułkach"},
   {Gender::MASCULINE, U"numer numeru numerowi numer numerem numerze numery numerów numerom numery numerami numerach"}
 };
 
@@ -490,7 +561,7 @@ inline const std::unordered_map<std::u32string, Case> kHourWords = {
 
 // Stems of headings: Punkt 3., w punkcie 5., w numerze 9. (but numer 82. stays a label); the ones of kOrdinalHeadings read as ordinals even without a dot
 inline const std::vector<std::u32string> kHeadings = {
-  U"podpunkt", U"punkt", U"punkc", U"rozdział", U"paragraf", U"artykuł", U"pkt", U"ustęp", U"numerz", U"poziom"
+  U"podpunkt", U"punkt", U"punkc", U"rozdział", U"paragraf", U"artykuł", U"pkt", U"ustęp", U"numerz", U"poziom", U"temat"
 };
 inline const std::vector<std::u32string> kOrdinalHeadings = {U"podpunkt", U"punkt", U"punkc", U"paragraf", U"pkt", U"częś"};
 
@@ -504,6 +575,9 @@ inline const std::unordered_set<std::u32string> kConjunctions = {U"a", U"i", U"l
 
 // Conjunctions which join the items of a list, as a comma does: spośród 510 ocen i 68 recenzji (but not "czy")
 inline const std::unordered_set<std::u32string> kListConjunctions = {U"a", U"i", U"lub", U"albo", U"oraz"};
+
+// Names of a model whose Roman numeral reads as a cardinal: Mark II (dwa), Gulfstream IV (cztery)
+inline const std::unordered_set<std::u32string> kRomanModels = {U"mark", U"mk", U"gulfstream", U"falcon"};
 
 // Names which take a regnal number, by case (nominative, genitive, dative, accusative, instrumental, locative)
 // and gender: Jan Paweł II (drugi), Jana Pawła II (drugiego), Elżbiety II (drugiej)
@@ -538,6 +612,7 @@ inline const std::vector<std::pair<std::u32string_view, Gender>> kRegnalNames = 
   {U"leopold leopolda leopoldowi leopolda leopoldem leopoldzie", Gender::MASCULINE},
   {U"klemens klemensa klemensowi klemensa klemensem klemensie", Gender::MASCULINE},
   {U"iwan iwana iwanowi iwana iwanem iwanie", Gender::MASCULINE},
+  {U"baldwin baldwina baldwinowi baldwina baldwinem baldwinie", Gender::MASCULINE},
   {U"elżbieta elżbiety elżbiecie elżbietę elżbietą elżbiecie", Gender::FEMININE},
   {U"katarzyna katarzyny katarzynie katarzynę katarzyną katarzynie", Gender::FEMININE},
 };
@@ -563,7 +638,8 @@ inline const std::vector<std::pair<std::u32string_view, Gender>> kRomanNouns = {
   {U"miejsce", Gender::NEUTER}, {U"miejsca", Gender::NEUTER}, {U"miejscu", Gender::NEUTER},
   {U"część", Gender::FEMININE}, {U"części", Gender::FEMININE}, {U"tom", Gender::MASCULINE}, {U"tomu", Gender::MASCULINE},
   {U"tomie", Gender::MASCULINE}, {U"sezon", Gender::MASCULINE}, {U"sezonu", Gender::MASCULINE},
-  {U"sezonie", Gender::MASCULINE},
+  {U"sezonie", Gender::MASCULINE}, {U"klas", Gender::FEMININE}, {U"olimpiad-", Gender::FEMININE},
+  {U"rund-", Gender::FEMININE}, {U"rzęd-", Gender::MASCULINE}, {U"rząd", Gender::MASCULINE},
 };
 
 // XIX w.: the abbreviation of wiek after a Roman numeral
@@ -582,7 +658,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 };
 
 inline const Notation kNotation = {
-  .group_separators = U" \u00a0\u202f.", .decimal_separators = U",.", .time_separators = U":.",
+  .group_separators = U" \u00a0\u202f.'", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
   .per = kPer
 };
@@ -670,9 +746,31 @@ inline const Characters kCharacters = {
 
 using ::verbalis::text::before_value;
 
+// (+1668), (+ 1986): a cross before the year of a death, in parentheses after a name (but 1136 (+309) is a difference)
+inline bool before_death_year(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  size_t open = head.find_last_not_of(U' ');
+  size_t word = open == std::u32string_view::npos || open == 0 ? open : head.find_last_not_of(U' ', open - 1);
+  size_t year = tail.find_first_not_of(U' ');
+  if (open == std::u32string_view::npos || head[open] != U'(' || word == std::u32string_view::npos ||
+      !::verbalis::text::unicode::isalpha(head[word]) || year == std::u32string_view::npos || year > 1 ||
+      tail.size() < year + 5 || tail[year + 4] != U')') {
+    return false;
+  }
+  // After a name: Jan Kowalski (+2000), but zysk (+2000) is a plus
+  size_t start = word;
+  while (start > 0 && ::verbalis::text::unicode::isalpha(head[start - 1])) {
+    start--;
+  }
+  std::u32string_view digits = tail.substr(year, 4);
+  return ::verbalis::text::unicode::isupper(head[start]) &&
+         std::ranges::all_of(digits, ::verbalis::text::unicode::isdigit) && digits[0] != U'0' && digits <= U"2030";
+}
+
 inline const Readings kSymbols = {
-  {U"&", {U"end"}},        {U"+", {U"plus"}},           {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
-  {U"#", {U""}},           {U"/", {U""}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
+  {U"&", {U"end"}},        {U"+", {{U"zmarły w roku", before_death_year}, {U"plus"}}},         {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
+  {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
   {U"π", {U"pi"}},         {U"×", {U"razy"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
   {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}}, {U"+-", {U"plus minus"}}, {U"‰", {U"promili"}},        {U"§", {U"paragraf"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -698,8 +796,9 @@ using ::verbalis::steps::Terms;
 inline const std::unordered_set<std::u32string> kLocativeWords = {U"w", U"we", U"na", U"o", U"po", U"przy"};
 inline const std::unordered_set<std::u32string> kGenitiveWords = {
   U"od", U"do", U"z", U"ze", U"u", U"obok", U"koło", U"około", U"ok", U"wzdłuż", U"dla", U"spod", U"sprzed", U"zza",
-  U"naprzeciwko", U"blisko", U"niedaleko", U"wokół", U"bez", U"róg", U"rogu", U"okolicach", U"okolice",
+  U"naprzeciwko", U"blisko", U"niedaleko", U"wokół", U"bez", U"róg", U"rogu", U"okolicach", U"okolice", U"podstawie", U"mocy",
   // A title after the name of a street or a patron: ul. ks. Popiełuszki, im. prof. Nowaka
+  U"numer", U"numeru", U"numerem", U"numerze",
   U"ul", U"al", U"pl", U"os", U"ulica", U"ulicy", U"aleja", U"alei", U"plac", U"placu", U"im", U"imienia", U"pw"};
 inline const std::unordered_set<std::u32string> kInstrumentalWords = {U"pod", U"nad", U"przed", U"między", U"pomiędzy"};
 
@@ -751,6 +850,17 @@ inline std::vector<Reading> declined(std::u32string_view forms, Condition when =
   return readings;
 }
 
+// ks. before a man's name in the genitive, which ends in -a: posługa ks. Jana (księdza); otherwise as declined
+inline std::vector<Reading> priest(std::u32string_view forms) {
+  auto readings = declined(forms);
+  auto genitive = [](const Context& context) {
+    std::u32string next = ::verbalis::text::strings::to_lower(context.after());
+    return abbreviation_case(context) == Case::NOMINATIVE && next.size() > 1 && next.ends_with(U'a');
+  };
+  readings.insert(readings.begin(), {std::u32string(::verbalis::text::strings::split(forms, U'|')[1]), genitive});
+  return readings;
+}
+
 // The readings of an abbreviation which mostly ends a sentence, with its dot when a capitalized word follows: itd. Potem
 inline std::vector<Reading> closing(std::u32string words) {
   return {{words + U".", before_name}, {words}};
@@ -783,15 +893,55 @@ inline bool before_alias(const Context& context) {
   return before_name(context) || (start != std::u32string_view::npos && ::verbalis::text::strings::contains(std::u32string_view(U"\"„«»"), tail[start]));
 }
 
+// Before a word in capitals, or a code that starts with one: nr KRS, nr PR1P/00108594/7
+inline bool before_acronym(const Context& context) {
+  std::u32string next = context.after();
+  return next.size() > 1 && std::ranges::all_of(next, [](char32_t c) {
+           return ::verbalis::text::unicode::isupper(c) || ::verbalis::text::unicode::isdigit(c) || c == U'/' || c == U'-';
+         }) && ::verbalis::text::unicode::isupper(next[0]);
+}
+
+// Before a range of numbers: s. 98–99 (strony)
+inline bool before_range(const Context& context) {
+  std::u32string_view tail = context.tail();
+  size_t i = tail.find_first_not_of(U' ');
+  size_t end = i == std::u32string_view::npos ? i : tail.find_first_not_of(U"0123456789", i);
+  return end != std::u32string_view::npos && end > i && end + 1 < tail.size() &&
+         (tail[end] == U'-' || tail[end] == U'–') && ::verbalis::text::unicode::isdigit(tail[end + 1]);
+}
+
+// Before a capitalized name, after a word rather than a number: m. Łodzi, but not the metre of "2,5 m. Jednak"
+inline bool before_town(const Context& context) {
+  std::u32string before = context.before();
+  return before_name(context) && (before.empty() || ::verbalis::text::unicode::isalpha(before.back())) &&
+         std::ranges::none_of(before, ::verbalis::text::unicode::isdigit);
+}
+
+// Before a name, or a title abbreviated before it: im. Jana Pawła II, im. św. Jana
+inline bool before_patron(const Context& context) {
+  auto words = ::verbalis::text::words_of(context.tail());
+  return before_name(context) ||
+         (!words.empty() && words[0].size() > 2 && words[0].ends_with(U'.') && ::verbalis::text::unicode::isalpha(words[0][0]));
+}
+
 // Between numbers: the "m." of mieszkanie in ul. Mickiewicza 3 m. 4
 inline bool after_number_before_number(const Context& context) {
   std::u32string before = context.before();
   return before_number(context) && !before.empty() && ::verbalis::text::unicode::isdigit(before.back());
 }
 
-// Before a number or an hour: ok. 5, ok. godz. 12
+// Before a number, but not after one: na km 4 (kilometrze), but 5 km 300 m stays a unit
+inline bool before_number_not_after(const Context& context) {
+  std::u32string before = context.before();
+  return before_number(context) && (before.empty() || !::verbalis::text::unicode::isdigit(before.back()));
+}
+
+// Before a number, a signed one, an amount of money or an hour: ok. 5, ok. -6, ok. $175, ok. godz. 12
 inline bool before_amount(const Context& context) {
-  return before_number(context) || ::verbalis::text::strings::to_lower(context.after()).starts_with(U"godz");
+  std::u32string next = context.after();
+  bool sign = next.size() > 1 && ::verbalis::text::strings::contains(std::u32string_view(U"-–−+$€£"), next[0]) &&
+              ::verbalis::text::unicode::isdigit(next[1]);
+  return before_number(context) || sign || ::verbalis::text::strings::to_lower(next).starts_with(U"godz");
 }
 
 // Before a number after a space: do temp. 180, but temp.100% stays
@@ -799,10 +949,64 @@ inline bool before_spaced_number(const Context& context) {
   return context.tail().starts_with(U' ') && before_number(context);
 }
 
+// godz. after a slash stays, for the unit before it to read it: 4 zł/godz. (cztery złote na godzinę)
+inline std::vector<Reading> after_slash(std::vector<Reading> readings) {
+  readings.insert(readings.begin(), {U"godz.", [](const Context& context) { return context.head().ends_with(U'/'); }});
+  return readings;
+}
+
+// l. of lat after an age in parentheses, by the form the age counts: (23 l.) lata, (49 l.) lat
+inline Condition age(int form) {
+  return [form](const Context& context) {
+    std::u32string_view head = context.head();
+    size_t open = head.find_last_of(U'(');
+    if (!context.tail().starts_with(U')') || open == std::u32string_view::npos || !head.ends_with(U' ')) {
+      return false;
+    }
+    std::u32string_view number = head.substr(open + 1, head.size() - open - 2);
+    if (number.empty() || number.size() > 3 || !std::ranges::all_of(number, ::verbalis::text::unicode::isdigit)) {
+      return false;
+    }
+    uint64_t n = 0;
+    for (char32_t c : number) {
+      n = n * 10 + (c - U'0');
+    }
+    int found = n == 1 ? 1 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 2 : 5;
+    return found == form;
+  };
+}
+
 // After a Roman numeral, the kw. of kwartał: w III kw. (trzecim kwartale), but stopy kw.
 inline bool after_roman(const Context& context) {
   std::u32string before = context.before();
-  return !before.empty() && before.find_first_not_of(U"ivx") == std::u32string::npos;
+  return !before.empty() && before.find_first_not_of(U"ivx-–") == std::u32string::npos;
+}
+
+// A unit after a dot ordinal, as the noun it numbers, in the case the word before the ordinal gives it: na 50. km
+// (pięćdziesiątym kilometrze), w 8. min (ósmej minucie). Its six forms, in the order of Case, separated by "|".
+inline std::vector<Reading> after_ordinal(std::u32string_view forms) {
+  auto ordinal = [](const Context& context) {
+    std::u32string_view head = context.head();
+    size_t end = head.find_last_not_of(U' ');
+    if (end == std::u32string_view::npos) {
+      return false;
+    }
+    size_t start = head.find_last_of(U' ', end);
+    start = start == std::u32string_view::npos ? 0 : start + 1;
+    std::u32string_view word = head.substr(start, end + 1 - start);
+    return word.size() > 1 && word.ends_with(U'.') &&
+           std::ranges::all_of(word.substr(0, word.size() - 1), ::verbalis::text::unicode::isdigit);
+  };
+  auto words = ::verbalis::text::strings::split(forms, U'|');
+  auto in = [ordinal](const std::unordered_set<std::u32string>& prepositions) {
+    return [ordinal, &prepositions](const Context& context) {
+      return ordinal(context) && prepositions.contains(context.before(2));
+    };
+  };
+  return {{std::u32string(words[5]), in(kLocativeWords)},
+          {std::u32string(words[1]), in(kGenitiveWords)},
+          {std::u32string(words[4]), in(kInstrumentalWords)},
+          {std::u32string(words[0]), ordinal}};
 }
 
 inline const std::vector<Reading> kQuarter = {
@@ -849,23 +1053,33 @@ inline const std::vector<Reading> kSaint = {
 inline const Terms kTerms = {
   .abbreviations = {
     // Before a number only: nr 5
-    {U"nr", {{U"numer", before_number}}},
-    {U"Nr", {{U"numer", before_number}}},
+    {U"nr", {{U"numer", before_number}, {U"numer", before_acronym}}}, // nr KRS
+    {U"Nr", {{U"numer", before_number}, {U"numer", before_acronym}}},
     {U"nr.", {{U"numer", before_number}}},
     {U"ust.", {{U"ustęp", before_number}}},
     {U"pkt", {{U"punkt", before_number}}},
     {U"pkt.", {{U"punkt", before_number}}},
-    {U"art.", declined(U"artykuł|artykułu|artykułowi|artykuł|artykułem|artykule", before_number)},
+    // chodzi o art. 296: an accusative after "o" (artykuł)
+    {U"art.", [] {
+       auto readings = declined(U"artykuł|artykułu|artykułowi|artykuł|artykułem|artykule", before_number);
+       readings.insert(readings.begin(), {U"artykuł", [](const Context& context) {
+                         return before_number(context) && context.before() == U"o";
+                       }});
+       return readings;
+     }()},
+    {U"Art.", declined(U"Artykuł|Artykułu|Artykułowi|Artykuł|Artykułem|Artykule", before_number)},
     {U"str.", declined(U"strona|strony|stronie|stronę|stroną|stronie", before_number)},
     {U"poz.", {{U"pozycja", before_number}}},
     {U"cz.", {{U"część", before_spaced_number}}},
     {U"ok.", {{U"około", before_amount}}},
     {U"ok", {{U"około", before_amount}}}, // ok 50°C; "jest ok" stays
     {U"Ok.", {{U"Około", before_amount}}},
-    {U"s.", {{U"strona", before_number}}},
+    {U"s.", {{U"strony", before_range}, {U"strona", before_number}}},
     {U"temp.", declined(U"temperatura|temperatury|temperaturze|temperaturę|temperaturą|temperaturze", before_spaced_number)},
     {U"lok.", {{U"lokal", before_number}}},
-    {U"m.", {{U"mieszkanie", after_number_before_number}}}, // ul. Mickiewicza 3 m. 4
+    {U"m.", {{U"mieszkanie", after_number_before_number}, // ul. Mickiewicza 3 m. 4
+             {U"miasta", [](const Context& context) { return before_town(context) && before_ending({U"y", U"i", U"a", U"u"})(context); }},
+             {U"miasto", before_town}}},
     {U"#", {{U"numer", before_number}}},
     {U"§", declined(U"paragraf|paragrafu|paragrafowi|paragraf|paragrafem|paragrafie", before_number)},
     // Inflected nouns: przy ul. Długiej, z prof. Nowakiem
@@ -875,7 +1089,8 @@ inline const Terms kTerms = {
     {U"Al.", declined(U"Aleje|Alej|Alejom|Aleje|Alejami|Alejach", before_name)},
     {U"pl.", declined(U"plac|placu|placowi|plac|placem|placu", before_name)},
     {U"os.", declined(U"osiedle|osiedla|osiedlu|osiedle|osiedlem|osiedlu", before_name)},
-    {U"godz.", declined(U"godzina|godziny|godzinie|godzinę|godziną|godzinie")},
+    {U"godz.", after_slash(declined(U"godzina|godziny|godzinie|godzinę|godziną|godzinie"))},
+    {U"l.", {{U"lata", age(2)}, {U"lat", age(5)}}},
     {U"Godz.", declined(U"Godzina|Godziny|Godzinie|Godzinę|Godziną|Godzinie")},
     {U"w godz.", {U"w godzinach"}}, // w godz. 8-16
     {U"W godz.", {U"W godzinach"}},
@@ -886,19 +1101,31 @@ inline const Terms kTerms = {
     {U"prof.", declined(U"profesor|profesora|profesorowi|profesora|profesorem|profesorze")},
     {U"Prof.", declined(U"Profesor|Profesora|Profesorowi|Profesora|Profesorem|Profesorze")},
     {U"Dr", declined(U"Doktor|Doktora|Doktorowi|Doktora|Doktorem|Doktorze")},
-    {U"Ks.", declined(U"Ksiądz|Księdza|Księdzu|Księdza|Księdzem|Księdzu")},
+    {U"Ks.", priest(U"Ksiądz|Księdza|Księdzu|Księdza|Księdzem|Księdzu")},
     {U"Gen.", declined(U"Generał|Generała|Generałowi|Generała|Generałem|Generale")},
     {U"mgr", declined(U"magister|magistra|magistrowi|magistra|magistrem|magistrze")},
     {U"inż.", declined(U"inżynier|inżyniera|inżynierowi|inżyniera|inżynierem|inżynierze")},
     {U"dyr.", declined(U"dyrektor|dyrektora|dyrektorowi|dyrektora|dyrektorem|dyrektorze")},
     {U"gen.", declined(U"generał|generała|generałowi|generała|generałem|generale")},
     {U"płk", declined(U"pułkownik|pułkownika|pułkownikowi|pułkownika|pułkownikiem|pułkowniku")},
-    {U"ks.", declined(U"ksiądz|księdza|księdzu|księdza|księdzem|księdzu")},
+    {U"ks.", priest(U"ksiądz|księdza|księdzu|księdza|księdzem|księdzu")},
     {U"św.", kSaint},
     {U"bp", declined(U"biskup|biskupa|biskupowi|biskupa|biskupem|biskupie", before_name)},
     {U"kmdr", declined(U"komandor|komandora|komandorowi|komandora|komandorem|komandorze")},
     {U"mł. asp.", declined(U"młodszy aspirant|młodszego aspiranta|młodszemu aspirantowi|młodszego aspiranta|młodszym aspirantem|młodszym aspirancie")},
     {U"kw.", kQuarter},
+    {U"km2", {{U"kilometr kwadratowy", after_word({U"na"})}}}, // osób na km2
+    {U"km²", {{U"kilometr kwadratowy", after_word({U"na"})}}},
+    {U"km", [] {
+       // na 50. km (pięćdziesiątym kilometrze); a kilometre of a road before its number: na km 4 (kilometrze)
+       auto readings = after_ordinal(U"kilometr|kilometra|kilometrowi|kilometr|kilometrem|kilometrze");
+       std::ranges::copy(declined(U"kilometr|kilometra|kilometrowi|kilometr|kilometrem|kilometrze", before_number_not_after),
+                         std::back_inserter(readings));
+       return readings;
+     }()},
+    {U"min", after_ordinal(U"minuta|minuty|minucie|minutę|minutą|minucie")},
+    {U"poł.", {{U"połowie", [](const Context& context) { return after_roman(context) && kLocativeWords.contains(context.before(2)); }},
+               {U"połowy", after_roman}}}, // z II poł. (drugiej połowy)
     {U"hab.", {U"habilitowany"}},
     // tzw. by the ending of the noun after it; -ie is mostly the dative or locative of a feminine noun (strefie)
     {U"tzw.", {{U"tak zwana", before_ending({U"a"})}, {U"tak zwaną", before_ending({U"ą"})},
@@ -930,19 +1157,27 @@ inline const Terms kTerms = {
     {U"wg.", {U"według"}},
     {U"Wg.", {U"Według"}},
     {U"ds.", {U"do spraw"}},
-    {U"im.", {{U"imienia", before_name}}},
-    {U"pt.", {{U"pod tytułem", before_name}}},
+    {U"im.", {{U"imienia", before_patron}}},
+    {U"pt.", {{U"pod tytułem", before_alias}}},
+    {U"zł", {{U"złotych", [](const Context& context) { return kScaleWords.contains(context.before()); }}}}, // 2,5 tysiąca zł
     {U"nt.", {U"na temat"}},
     {U"ws.", {U"w sprawie"}},
     {U"pw.", {U"pod wezwaniem"}},
     {U"zob.", {U"zobacz"}},
     {U"Zob.", {U"Zobacz"}},
     {U"dn.", {U"dnia"}},
+    {U"kat.", {U"kategoria"}},
+    {U"C", {{U"Celsjusza", after_word({U"stopni", U"stopnie", U"stopnia", U"stopień", U"stopniach", U"stopniami"})}}},
+    {U"z d.", {{U"z domu", before_name}}},
     {U"br.", of_year(U"bieżącego", U"bieżącym")},
     {U"ub.r.", of_year(U"ubiegłego", U"ubiegłym")},
     {U"ub. r.", of_year(U"ubiegłego", U"ubiegłym")},
     {U"ub.", past()},
-    {U"r.", declined(U"rok|roku|rokowi|rok|rokiem|roku", before_number)}, // w r. 1786
+    // w r. 1786, but not the r. of a year before a number: 2.12.2020 r. 1060
+    {U"r.", declined(U"rok|roku|rokowi|rok|rokiem|roku", [](const Context& context) {
+       std::u32string before = context.before();
+       return before_number(context) && (before.empty() || !::verbalis::text::unicode::isdigit(before.back()));
+     })},
     {U"mjr", declined(U"major|majora|majorowi|majora|majorem|majorze")},
     {U"mjr.", declined(U"major|majora|majorowi|majora|majorem|majorze")},
     {U"kpt.", declined(U"kapitan|kapitana|kapitanowi|kapitana|kapitanem|kapitanie")},
@@ -953,7 +1188,20 @@ inline const Terms kTerms = {
     {U"ur.", {U"urodzony"}},
     {U"p.n.e.", closing(U"przed naszą erą")},
     {U"n.e.", closing(U"naszej ery")},
-    {U"nr tel.", {U"numer telefonu"}},
+    {U"nr tel.", {{U"numerem telefonu", after_word({U"pod"})}, {U"numer telefonu"}}},
+    {U"nr rej.", {U"numer rejestru"}},
+    {U"l.dz.", {{U"liczby dziennika", after_word({U"numer", U"nr"})}, {U"liczba dziennika"}}},
+    {U"przeł.", {U"przełożył"}},
+    {U"wew.", {U"wewnętrzny"}},
+    {U"złp", {U"złotych polskich"}},
+    {U"niem.", {U"niemiecki"}},
+    {U"prob.", declined(U"proboszcz|proboszcza|proboszczowi|proboszcza|proboszczem|proboszczu")},
+    // ww. by the ending of the noun after it, as tzw.
+    {U"ww.", {{U"wyżej wymieniona", before_ending({U"a"})}, {U"wyżej wymienioną", before_ending({U"ą"})},
+              {U"wyżej wymienionego", before_ending({U"ego", U"u"})}, {U"wyżej wymienionej", before_ending({U"ej", U"ie"})},
+              {U"wyżej wymienionych", before_ending({U"ych", U"ów"})}, {U"wyżej wymienionym", before_ending({U"ym"})},
+              {U"wyżej wymienione", before_ending({U"e", U"o"})}, {U"wyżej wymienionych"}}},
+    {U"odc.", declined(U"odcinek|odcinka|odcinkowi|odcinek|odcinkiem|odcinku")},
     {U"Nr tel.", {U"Numer telefonu"}},
     {U"tel. kom.", {U"telefon komórkowy"}},
     {U"Tel. kom.", {U"Telefon komórkowy"}},
@@ -965,7 +1213,8 @@ inline const Terms kTerms = {
     {U"S.A.", closing(U"Spółka Akcyjna")},
   },
   .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik",
-          .digits = {U"zero", U"jeden", U"dwa", U"trzy", U"cztery", U"pięć", U"sześć", U"siedem", U"osiem", U"dziewięć"}}
+          .digits = {U"zero", U"jeden", U"dwa", U"trzy", U"cztery", U"pięć", U"sześć", U"siedem", U"osiem", U"dziewięć"},
+          .cut = true, .cut_bare = true, .www = U"wu wu wu", .labels = {{U"pl", U"pe el"}, {U"lt", U"el te"}}}
 };
 
 } // namespace verbalis::languages::pl

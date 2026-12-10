@@ -1,6 +1,7 @@
 #pragma once
 
 #include <verbalis/steps/normalize.h>
+#include <verbalis/steps/terms.h>
 #include <verbalis/text/readings.h>
 #include <verbalis/text/unicode.h>
 
@@ -29,7 +30,20 @@ inline const std::array<std::u32string, 4> kGroupUnits = {U"", U"万", U"亿", U
 // Decimal digits read after the point; longer fractions are truncated.
 inline constexpr size_t kMaxDecimals = 16;
 
+// Characters written only in traditional or only in simplified text; the more frequent kind sets the script of the
+// readings: "2萬" -> "兩萬", "1.5" -> "一點五"
+inline constexpr std::u32string_view kTraditionalOnly =
+    U"們這個來說為與會國對時後過還點萬億兩東車門長開關問題頭見現發經機學實際區縣灣廣場網買賣錢價錄電話號樓衛應醫療報導鐘讓禮將麼沒並間無總";
+inline constexpr std::u32string_view kSimplifiedOnly =
+    U"们这个来说为与会国对时后过还点万亿两东车门长开关问题头见现发经机学实际区县湾广场网买卖钱价录电话号楼卫应医疗报导钟让礼将么没并间无总";
+// The words of readings in traditional script, character by character
+inline constexpr std::u32string_view kSimplified = U"万亿点两负时摄华纳兹币欧镑韩卢罗于约节贝";
+inline constexpr std::u32string_view kTraditional = U"萬億點兩負時攝華納茲幣歐鎊韓盧羅於約節貝";
+
 inline constexpr char32_t kNegative = U'负';
+// Characters after which a hyphen before a number is a minus; after any other a hyphen joins a name and its number:
+// "达到-13等级" -> "达到负十三等级", but "米格-15" -> "米格-十五"
+inline constexpr std::u32string_view kBeforeSign = U"到達达至为為是得于於温溫低高约約下增减減跌升降";
 inline constexpr char32_t kPoint = U'点';
 inline const std::u32string kTwo = U"两";
 inline const std::u32string kRangeTo = U"到";
@@ -61,7 +75,7 @@ inline const auto kYearCounts = std::to_array<std::u32string>({
 
 // Words after a year written without 年: "2020款" -> "二零二零款"
 inline const auto kYearWords = std::to_array<std::u32string>({
-  U"款", U"届", U"屆", U"财年", U"財年", U"年度", U"赛季", U"賽季", U"球季"
+  U"款", U"届", U"屆", U"财年", U"財年", U"年度", U"赛季", U"賽季", U"球季", U"冠状病毒", U"冠狀病毒"
 });
 
 // Words a lone 2 counts as 两 before: "2个" -> "两个", "2万" -> "两万"
@@ -72,7 +86,7 @@ inline const auto kTwoBefore = std::to_array<std::u32string>({
   U"对", U"對", U"万", U"萬", U"亿", U"億", U"千", U"百", U"点", U"點", U"小时", U"小時", U"分钟", U"分鐘",
   U"秒钟", U"秒鐘", U"公里", U"公斤", U"米", U"句", U"口", U"头", U"頭", U"匹", U"颗", U"顆", U"块", U"塊",
   U"片", U"枚", U"首", U"篇", U"段", U"季", U"届", U"屆", U"轮", U"輪", U"局", U"盘", U"盤", U"杯", U"瓶",
-  U"箱", U"款", U"宗", U"船"
+  U"箱", U"款", U"宗", U"船", U"大匙", U"组", U"組", U"盒", U"包", U"镇", U"鎮"
 });
 
 // Words before a number that make it a code read digit by digit: "尾号1702" -> "尾号一七零二"
@@ -125,14 +139,16 @@ struct Unit {
 inline const auto kUnits = std::to_array<Unit>({
   {U"km/h", U"公里", U"每小时"}, {U"公里/小时", U"公里每小时"}, {U"km/s", U"公里", U"每秒"}, {U"m/s", U"米", U"每秒"},
   {U"km²", U"平方公里"}, {U"m²", U"平方米"}, {U"m2", U"平方米"}, {U"cm²", U"平方厘米"}, {U"m³", U"立方米"},
-  {U"kg", U"千克"}, {U"KG", U"千克"}, {U"mg", U"毫克"}, {U"g", U"克"},
+  {U"kg", U"千克"}, {U"KG", U"千克"}, {U"mg", U"毫克"}, {U"g", U"克"}, {U"mg/L", U"毫克每升"}, {U"mg/m3", U"毫克每立方米"},
   {U"km", U"公里"}, {U"cm", U"厘米"}, {U"CM", U"厘米"}, {U"mm", U"毫米"}, {U"nm", U"纳米"}, {U"μm", U"微米"}, {U"m", U"米"},
   {U"ml", U"毫升"}, {U"mL", U"毫升"}, {U"L", U"升"},
   {U"ms", U"毫秒"}, {U"min", U"分钟"},
   {U"℃", U"摄氏度", U"", false}, {U"°C", U"摄氏度", U"", false}, {U"℉", U"华氏度", U"", false},
   {U"°F", U"华氏度", U"", false}, {U"°", U"度", U"", false},
   {U"kWh", U"千瓦时"}, {U"kW", U"千瓦"}, {U"W", U"瓦"}, {U"mAh", U"毫安时"}, {U"V", U"伏"},
-  {U"kHz", U"千赫"}, {U"MHz", U"兆赫"}, {U"GHz", U"吉赫"}, {U"Hz", U"赫兹"},
+  {U"GPa", U"吉帕"}, {U"MPa", U"兆帕"}, {U"kPa", U"千帕"}, {U"hPa", U"百帕"},
+  {U"kHz", U"千赫"}, {U"MHz", U"兆赫"}, {U"GHz", U"吉赫"}, {U"Hz", U"赫兹"}, {U"dB", U"分贝"},
+  {U"MB", U"兆字节"}, {U"TB", U"太字节"}, {U"MB/s", U"兆字节每秒"},
   {U"%", U"", U"百分之", false}, {U"％", U"", U"百分之", false}
 });
 
@@ -155,9 +171,57 @@ inline bool before_numeral(const ::verbalis::text::Context& context) {
   return numeral && (head.empty() || !::verbalis::text::unicode::isdigit(head.back()));
 }
 
-// Symbols left after the numbers: "±1" -> "正负一", "y = x" -> "y 等于 x"
+// A tilde between a date or time and a number is a range: "2月5日~3月2日", "4时41分～6时23分"
+inline bool after_date(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  return !head.empty() && std::u32string_view(U"年月日号號时時分秒度°").find(head.back()) != std::u32string_view::npos &&
+         !tail.empty() && (::verbalis::text::unicode::isdigit(tail[0]) || tail[0] == U'+' || tail[0] == U'-');
+}
+
+// An ampersand with a space beside it joins names: "Johnson & Johnson", but "S&P"
+inline bool spaced(const ::verbalis::text::Context& context) {
+  return context.head().ends_with(U' ') || context.tail().starts_with(U' ');
+}
+
+// A plus sign is 加 but in a name of doubled signs ("C++") or between numbers, which are read as a sum
+inline bool lone_plus(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  if (head.ends_with(U' ') && tail.starts_with(U' ')) { // "1 + 1"
+    head.remove_suffix(1);
+    tail.remove_prefix(1);
+  }
+  bool sum = !head.empty() && ::verbalis::text::unicode::isdigit(head.back()) && !tail.empty() &&
+             ::verbalis::text::unicode::isdigit(tail[0]);
+  return !head.ends_with(U'+') && !tail.starts_with(U'+') && !sum;
+}
+
+// Symbols left after the numbers: "±1" -> "正负一", "y = x" -> "y 等于 x", "黑+櫻桃紅" -> "黑加櫻桃紅"
 inline const ::verbalis::text::Readings kSymbols = {
-  {U"+", {{U"加", before_numeral}}}, {U"≈", {{U"约", before_numeral}}}, {U"±", {U"正负"}}, {U"=", {U"等于"}}
+  {U"+", {{U"加", lone_plus}}}, {U"＋", {{U"加", lone_plus}}}, {U"≈", {{U"约", before_numeral}}}, {U"±", {U"正负"}}, {U"=", {U"等于"}},
+  {U"&", {{U"和", spaced}}}, {U"<", {{U"小于", ::verbalis::text::before_value}}},
+  {U">", {{U"大于", ::verbalis::text::before_value}}}, {U"≤", {{U"小于等于", ::verbalis::text::before_value}}},
+  {U"≥", {{U"大于等于", ::verbalis::text::before_value}}}, {U"~", {{U"到", after_date}}}, {U"～", {{U"到", after_date}}}
+};
+
+// Words before a Roman numeral: a regnal name, read with 世 ("Napoleon III" -> "Napoleon 三世"), or a noun it numbers
+// ("Mark II" -> "Mark 二"); after 第 it is a number too ("第II卷" -> "第二卷"). Anywhere else it stays as written.
+inline const auto kRomanNames = std::to_array<std::u32string_view>({
+  U"henry", U"francis", U"edward", U"george", U"william", U"richard", U"charles", U"james", U"elizabeth", U"mary",
+  U"victoria", U"anne", U"john", U"paul", U"benedict", U"leo", U"pius", U"gregory", U"clement", U"louis", U"philip",
+  U"frederick", U"alexander", U"nicholas", U"peter", U"ivan", U"catherine", U"napoleon", U"ferdinand", U"alfonso",
+  U"carlos", U"felipe", U"wilhelm", U"ludwig", U"constantine", U"ramesses", U"friedrich", U"karl", U"gustav"
+});
+inline const auto kRomanNouns = std::to_array<std::u32string_view>({
+  U"mark", U"part", U"chapter", U"volume", U"phase", U"type", U"class", U"level", U"stage", U"season", U"war", U"act"
+});
+inline const std::u32string kReign = U"世";
+
+// Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
+inline const ::verbalis::steps::Terms kTerms = {
+  .web = {.dot = U"点", .at = U"艾特", .slash = U"斜杠", .hyphen = U"杠", .underscore = U"下划线",
+          .digits = {U"零", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"}}
 };
 
 } // namespace verbalis::languages::zh

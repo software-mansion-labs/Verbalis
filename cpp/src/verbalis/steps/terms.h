@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -28,12 +29,20 @@ struct WebWords {
   std::u32string backslash{};
   std::u32string colon{};
   std::vector<std::u32string> digits; // The names of the digits 0-9, read one by one: covid one nine dot gov
+  bool cut = false; // Read an address cut at its first dot, as sentence splitters leave it: https://www. -> w w w dot
+  bool cut_bare = false;         // With cut, leave that dot as written, a full stop: https://mlb. -> mlb.
+  std::u32string www = U"w w w"; // The first label www
+  std::unordered_map<std::u32string, std::u32string> labels{}; // Labels read otherwise than as written: pl -> pe el
+  bool numbers = false; // Keep each run of digits whole, for the numbers step to read: hkc22 -> hkc 22
+  bool lone_numbers =
+      false; // With numbers, keep whole only a run of up to 4 digits no letter touches: festa-25, but 12df and 33479 digit by digit
+  std::unordered_set<std::u32string> domains{}; // More top-level domains that make a bare host an address: sme.sk
 };
 
 // The terms of a language: written forms which are not said as written.
 struct Terms {
   // nr -> numer before a number; St. -> Saint before a name, Street otherwise
-  Readings abbreviations;
+  Readings abbreviations{};
   WebWords web;
   // Abbreviations whose dot may also close a sentence before a capital: etc. The, 1st St. About
   std::unordered_set<std::u32string> closing{};

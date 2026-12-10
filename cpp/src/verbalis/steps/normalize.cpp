@@ -225,11 +225,14 @@ std::optional<Document::Edit> read_entity(std::u32string_view text, size_t posit
 } // namespace
 
 Normalizer::Normalizer(const Characters& characters) {
-  for (const auto& [members, canonical, letter] : characters) {
+  for (const auto& [members, canonical, letter, doubtful] : characters) {
     for (char32_t c : members) {
       canonical_[c] = canonical;
       if (letter) {
         letters_.insert(c);
+      }
+      if (doubtful) {
+        doubtful_.insert(c);
       }
     }
   }
@@ -237,6 +240,20 @@ Normalizer::Normalizer(const Characters& characters) {
 
 void Normalizer::apply(Document& document) const {
   std::u32string_view text = document.text();
+  // Sure: a text with a sure letter class character, a doubtful one first in a word before a vowel (Èeská), or a
+  // word with two doubtful ones for different letters (ètyøce); but not Bjørn, Søren, Ørsted, or Niccolò and Alèdua
+  bool sure = false;
+  std::unordered_set<std::u32string> doubtful; // Of the current word
+  for (size_t i = 0; i < text.size() && !sure && !doubtful_.empty(); ++i) {
+    if (!unicode::isalpha(text[i]) && !letters_.contains(text[i])) {
+      doubtful.clear();
+    } else if (letters_.contains(text[i]) && is_letter(text, i)) {
+      if (doubtful_.contains(text[i])) {
+        doubtful.insert(strings::to_lower(canonical_.at(text[i])));
+      }
+      sure = !doubtful_.contains(text[i]) || doubtful.size() > 1 || is_doubtful_letter(text, i, false);
+    }
+  }
 
   for (size_t i = 0; i < text.size();) {
     auto edit = read_utf8(text, i);
@@ -267,8 +284,10 @@ void Normalizer::apply(Document& document) const {
       document.replace({i, i + 1}, U"°");
     } else if (auto fraction = vulgar_fraction(text, i)) {
       document.replace({i, i + 1}, std::move(*fraction));
-    } else if (auto it = canonical_.find(text[i]); it != canonical_.end() && !is_guillemet(text[i], it->second) &&
-                                                   (!letters_.contains(text[i]) || is_letter(text, i))) {
+    } else if (auto it = canonical_.find(text[i]);
+               it != canonical_.end() && !is_guillemet(text[i], it->second) &&
+               (!letters_.contains(text[i]) || is_letter(text, i)) &&
+               (!doubtful_.contains(text[i]) || is_doubtful_letter(text, i, sure))) {
       document.replace({i, i + 1}, it->second);
     }
     i++;
@@ -310,6 +329,14 @@ bool Normalizer::is_letter(std::u32string_view text, size_t position) const {
   }
   std::u32string_view word = text.substr(start, position - start);
   return !word.empty() && word != U"m" && word != U"cm" && word != U"dm" && word != U"km" && word != U"mm";
+}
+
+// The vowels after which a doubtful letter first in a word is one: Èeský, èásti, but not Ørsted
+constexpr std::u32string_view kVowels = U"aeiouyáéíóúůýěAEIOUYÁÉÍÓÚŮÝĚ";
+
+bool Normalizer::is_doubtful_letter(std::u32string_view text, size_t position, bool sure) const {
+  bool first = position == 0 || !(unicode::isalpha(text[position - 1]) || letters_.contains(text[position - 1]));
+  return sure || (first && position + 1 < text.size() && strings::contains(kVowels, text[position + 1]));
 }
 
 std::optional<Document::Edit> Normalizer::read_dash(std::u32string_view text, size_t position) const {

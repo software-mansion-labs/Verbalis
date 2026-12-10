@@ -90,8 +90,17 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
       return read_joiner(match);
     case Kind::FRACTION:
       return read_mixed_fraction(match);
-    case Kind::TIME:
-      return match.separator == U'′' ? read_primes(match) : read_time(match);
+    case Kind::TIME: {
+      if (match.separator != U'°') {
+        return match.separator == U'′' ? read_primes(match) : read_time(match);
+      }
+      // 86°34'N: words apart from the letter after them
+      auto words = read_coordinate(match);
+      if (words && !match.context.tail().empty() && unicode::isalpha(match.context.tail()[0])) {
+        words->push_back(U' ');
+      }
+      return words;
+    }
     case Kind::MONEY:
       return read_amount(match, &PatternLanguage::read_money);
     case Kind::SCALE:
@@ -294,16 +303,16 @@ std::u32string PatternLanguage::read_code(const Match& match) const {
     std::optional<std::u32string> word;
     if (part == U"-" || part == U".") {
       word = std::nullopt;
-    } else if (unicode::isdigit(part.front()) && part.find(U'.') == std::u32string_view::npos) {
+    } else if (unicode::isdigit(part.front()) && part.find_first_of(U".,") == std::u32string_view::npos) {
       word = read_code_digits(part);
     } else if (part.front() == U'.' && !out.empty()) {
       word = read_code_digits(part.substr(1)); // H.264
     } else if (unicode::isdigit(part.back())) {
-      // 2.5 inside a code, or .5 starting it
-      size_t dot = part.find(U'.');
+      // 2.5 inside a code, 6,3 starting it, or .5 starting it
+      size_t dot = part.find_first_of(U".,");
       Number number{.integer = std::u32string(part.substr(0, dot)),
                     .fraction = std::u32string(part.substr(dot + 1)),
-                    .decimal_mark = U'.'};
+                    .decimal_mark = part[dot]};
       word = read_number(number, match);
     } else if (bool after_digits = !previous.empty() && unicode::isdigit(previous.back());
                auto words = part == U"s" && after_digits ? plural(out.back()) : std::nullopt) {

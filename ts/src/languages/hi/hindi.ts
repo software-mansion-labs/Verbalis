@@ -1,4 +1,5 @@
 import {
+  CoordinatePattern,
   DatePattern,
   Pattern,
   PhonePattern,
@@ -22,22 +23,23 @@ import {
   unpaddedDay,
   isYearValue,
 } from "../../numbers/scanning.ts";
-import { isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
-import { type Text } from "../../text/strings.ts";
+import { isClearAfter, isClearBefore, isDigitAfter, join, skipSpace } from "../../text/scan.ts";
+import { str, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isSpace } from "../../text/unicode.ts";
-import { primeFormat } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
   CARDINALS,
   CENTS,
+  ADDRESS_NOUNS,
   CHARACTERS,
+  CLASS_CUES,
   CODE_CUES,
-  CODE_WORDS,
+  COMPASS,
   COUNT_CUES,
   SIGN_CUES,
   CURRENCIES,
-  CURRENCY_WORDS,
   DATE_FORMAT,
   HEIGHT_CUES,
   DAY_TIMES,
@@ -45,11 +47,13 @@ import {
   ENGLISH_ORDINALS,
   ENGLISH_TENS,
   ENGLISH_TENTHS,
+  FEMININE_NOUNS,
   JOINERS,
   LARGE_CARDINALS,
-  LETTERS,
+  MORE_THAN,
   MONTHS,
   NOTATION,
+  OBLIQUE_WORDS,
   ORDINAL_ENDINGS,
   ORDINAL_SUFFIXES,
   ORDINALS_SPECIAL,
@@ -57,6 +61,7 @@ import {
   PHONE_FORMATS,
   PRIME_CUES,
   PRIME_UNITS,
+  REGNAL_NAMES,
   ROMAN_CUES,
   ROMAN_ORDINAL_SUFFIXES,
   SYMBOLS,
@@ -124,6 +129,11 @@ function andAHalf(number: Numeral): string | undefined {
     return undefined;
   }
   return n === 1n ? "डेढ़" : n === 2n ? "ढाई" : `साढ़े ${cardinal(n)}`;
+}
+
+// A unit as said: फीट, किलोमीटर
+function isUnitWord(word: string): boolean {
+  return Object.values(UNITS).includes(word);
 }
 
 function isDevanagari(c: string | undefined): boolean {
@@ -219,6 +229,37 @@ class PowerPattern extends Pattern {
   }
 }
 
+// >50%, > 6: more than a number, which Hindi says after it (only the sign, the number, and a percent sign are matched)
+class MoreThanPattern extends Pattern {
+  constructor() {
+    super(Kind.SCORE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const start = skipSpace(text, position + 1);
+    const word = position > 0 && isAlnum(text[position - 1]);
+    if (text[position] !== ">" || word || !isDigitAfter(text, start)) {
+      return undefined;
+    }
+    for (const number of numbersAt(text, start, NOTATION.groupSeparators, NOTATION.decimalSeparators)) {
+      let end = number.span.end;
+      const sign = skipSpace(text, end);
+      const percent = text[sign] === "%";
+      end = percent ? sign + 1 : end;
+      if (isClearAfter(text, end)) {
+        return match({
+          kind: Kind.SCORE,
+          span: { begin: position, end },
+          numbers: [number],
+          suffix: percent ? "%" : "",
+          separator: ">",
+        });
+      }
+    }
+    return undefined;
+  }
+}
+
 // --------------------
 // ----- Language -----
 // --------------------
@@ -228,14 +269,17 @@ class Hindi extends PatternLanguage {
   constructor() {
     super({ characters: CHARACTERS, terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
     this.addPattern(new SecondsPattern([], true));
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
     this.addPattern(new PowerPattern());
+    this.addPattern(new MoreThanPattern());
     this.addPattern(new SuffixPattern(Kind.ORDINAL, [...ORDINAL_SUFFIXES.keys()]));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ENGLISH_ORDINAL_SUFFIXES));
+    this.addPattern(new SuffixPattern(Kind.DECADE, ["s"], suffixFormat({ apostrophes: true })));
     this.addPattern(new RomanOrdinalPattern([...ORDINAL_SUFFIXES.keys()]));
     this.addPattern(new HyphenRomanPattern());
     this.addPattern(new RomanPattern(false, ROMAN_ORDINAL_SUFFIXES));
@@ -249,14 +293,13 @@ class Hindi extends PatternLanguage {
     if (number.fraction === "" && (address || this.#isSpokenDigits(number, match))) {
       return digits(number.integer);
     }
-    // The fraction is read digit by digit: as written in a number (97.0 -> सत्तानवे दशमलव शून्य), without its
-    // trailing zeros in an amount (5.50 लाख -> पाँच दशमलव पाँच लाख, 888.60 रुपये)
-    let fraction = number.fraction;
-    if (match.kind !== Kind.NUMBER || CURRENCY_WORDS.has(match.context.after())) {
-      fraction = fraction.replace(/0+$/, "");
+    // One and a half: 1.5% -> डेढ़ प्रतिशत, 1.5 लीटर -> डेढ़ लीटर
+    if (match.kind !== Kind.VERSION && match.kind !== Kind.MONEY && number.integer === "1" && number.fraction === "5") {
+      return "डेढ़";
     }
+    // The fraction is read digit by digit, as written: 97.0 -> सत्तानवे दशमलव शून्य, 4.50% -> चार दशमलव पाँच शून्य प्रतिशत
     const integer = cardinal(value(number));
-    return fraction === "" ? integer : `${integer} दशमलव ${digits(fraction)}`;
+    return number.fraction === "" ? integer : `${integer} दशमलव ${digits(number.fraction)}`;
   }
 
   protected override readCodeDigits(text: string): string {
@@ -264,15 +307,6 @@ class Hindi extends PatternLanguage {
     const n = codeValue(text, 4);
     const number = n !== undefined && (n < 1000n || n % 100n === 0n || isYearValue(n, 1900n, 2099n));
     return number ? cardinal(n) : digits(text);
-  }
-
-  protected override readCodeLetters(letters: string): string {
-    // Capitals are spelled (ABC-123: ए बी सी), unless they make a word (COVID-19); other letters stay
-    const capitals = letters.length <= 5 && [...letters].every((c) => c >= "A" && c <= "Z");
-    if (!capitals || CODE_WORDS.has(letters)) {
-      return letters;
-    }
-    return join([...letters].map((c) => LETTERS[c.charCodeAt(0) - 65]));
   }
 
   protected override readCountryCode(text: string): string {
@@ -334,7 +368,37 @@ class Hindi extends PatternLanguage {
   }
 
   protected override readOrdinal(match: Match): string | undefined {
-    return this.#ordinal(value(match.numbers[0]), match.suffix);
+    // 10th as a Hindi ordinal, feminine for a school class or a century: Board 10th -> दसवीं, 3rd Test -> तीसरा. In an
+    // address or alone, as said in English: 4th फ्लोर -> फ़ोर्थ
+    const n = value(match.numbers[0]);
+    const next = match.context.after();
+    const english = ENGLISH_ORDINAL_SUFFIXES.includes(match.suffix);
+    const alone = match.context.before() === "" && next === "";
+    const address = ADDRESS_NOUNS.has(next) || ADDRESS_NOUNS.has(match.context.after(2));
+    if (english && !alone && !address) {
+      const feminine = n === 10n || n === 12n || FEMININE_NOUNS.has(next) || afterAnyOf(match, CLASS_CUES, 3);
+      return this.#ordinal(n, feminine ? "वीं" : "वाँ");
+    }
+    return this.#ordinal(n, match.suffix);
+  }
+
+  protected override readCoordinate(match: Match): string | undefined {
+    // 27° 18' उत्तरी: सत्ताईस डिग्री अठारह मिनट उत्तरी; 81°14′N: इक्यासी डिग्री चौदह मिनट उत्तर
+    const units = ["डिग्री", "मिनट", "सेकंड"];
+    const words = match.numbers.map((number, i) => `${cardinal(value(number))} ${units[i]}`);
+    if (match.suffix !== "") {
+      words.push(COMPASS[match.suffix]);
+    }
+    return join(words);
+  }
+
+  protected override readDecade(match: Match): string | undefined {
+    // 1960s: उन्नीस सौ साठ के दशक, 90s: नब्बे के दशक; only a round number of tens
+    const n = value(match.numbers[0]);
+    if (n % 10n !== 0n || n % 100n === 0n) {
+      return undefined;
+    }
+    return `${n < 100n ? cardinal(n) : year(n)} के दशक`;
   }
 
   protected override readRoman(match: Match): string | undefined {
@@ -343,7 +407,22 @@ class Hindi extends PatternLanguage {
     if (match.suffix !== "") {
       return this.#ordinal(n, match.suffix);
     }
-    if (match.context.head().at(-1) !== "-" && romanRole(match, ROMAN_CUES) === undefined) {
+    // जॉर्ज VI, रॉबर्ट- II: a regnal number, oblique before a postposition (जॉर्ज VI ने -> जॉर्ज छठे ने)
+    let name = match.context.before();
+    if (name.endsWith("-")) {
+      name = name.slice(0, -1);
+    }
+    if (REGNAL_NAMES.has(name)) {
+      return this.#ordinal(n, OBLIQUE_WORDS.has(match.context.after()) ? "वें" : "वाँ");
+    }
+    // चंद्रयान-III, क्षेत्र- IV, ब्रह्मोस – II: a number joined to a word by a dash
+    const head = match.context.head();
+    let end = head.length;
+    while (end > 0 && head[end - 1] === " ") {
+      end--;
+    }
+    const dashed = head[end - 1] === "-" || head[end - 1] === "–";
+    if (!dashed && romanRole(match, ROMAN_CUES) === undefined) {
       return undefined;
     }
     return cardinal(n);
@@ -370,6 +449,17 @@ class Hindi extends PatternLanguage {
       return `${hours} बजकर ` + (minutes ? `${cardinal(minutes)} मिनट ` : "") + `${cardinal(seconds)} सेकंड`;
     }
     if (next === "बजे") {
+      // On the half or a quarter hour of a twelve-hour clock: साढ़े दस बजे, डेढ़ बजे, सवा आठ बजे, पौने एक बजे
+      const h = value(match.numbers[0]);
+      if (minutes === 30n && h > 0n && h <= 12n) {
+        return h === 1n ? "डेढ़" : h === 2n ? "ढाई" : `साढ़े ${hours}`;
+      }
+      if (minutes === 15n && h > 0n && h <= 12n) {
+        return `सवा ${hours}`;
+      }
+      if (minutes === 45n && h <= 12n) {
+        return `पौने ${cardinal((h % 12n) + 1n)}`;
+      }
       return minutes !== 0n ? `${hours} ${cardinal(minutes)}` : hours;
     }
     if (minutes === 0n) {
@@ -379,18 +469,30 @@ class Hindi extends PatternLanguage {
   }
 
   protected override readPlain(match: Match): string | undefined {
-    // A year after सन or a month, or before में, का, तक: 1999 में -> उन्नीस सौ निन्यानवे में. Not 3200 से ज्यादा.
+    // A year after सन or a month, before में, का, तक, or cited: 1999 में -> उन्नीस सौ निन्यानवे में, (1999),
+    // प्रेस, 1999). Not 1700 से ज्यादा.
     const number = match.numbers[0];
-    const dated = YEARS_AFTER.has(match.context.before()) || YEARS_BEFORE.has(match.context.after());
-    const hundreds = value(number) >= 1100n && value(number) < 2000n && number.integer.length === 4;
+    const n = value(number);
+    const head = match.context.head();
+    const tail = match.context.tail();
+    const cited =
+      (head.at(-1) === "(" || str(head, head.length - 2) === ", ") && (tail.length === 0 || tail[0] === ")");
+    const more = match.context.after() === "से" && MORE_THAN.has(match.context.after(2));
+    const dated = cited || YEARS_AFTER.has(match.context.before()) || YEARS_BEFORE.has(match.context.after());
+    const hundreds =
+      n >= 1100n && n < 2000n && number.integer.length === 4 && number.fraction === "" && !number.grouped;
+    // A bare hundred before what it counts: सौ दिन, सौ फीसदी; but a measure keeps एक: एक सौ फीट
+    const next = match.context.after();
+    const hundred = number.integer === "100" && number.fraction === "" && next !== "" && !isUnitWord(next);
+    // ट्वेंटी-20: ट्वेंटी-ट्वेंटी
+    const previous = match.context.before();
+    const twenty = number.integer === "20" && (previous === "ट्वेंटी" || previous === "ट्वेंटी-");
     const words =
-      hundreds && number.fraction === "" && !number.grouped && dated
-        ? year(value(number))
-        : this.readNumber(number, match);
+      hundreds && dated && !more ? year(n) : hundred ? "सौ" : twenty ? "ट्वेंटी" : this.readNumber(number, match);
 
     // A number joined to a word gets spaces: टी20 -> टी बीस
-    const before = isDevanagari(match.context.head().at(-1));
-    const after = isDevanagari(match.context.tail()[0]);
+    const before = isDevanagari(head.at(-1));
+    const after = isDevanagari(tail[0]);
     return (before ? " " : "") + words + (after ? " " : "");
   }
 
@@ -430,7 +532,7 @@ class Hindi extends PatternLanguage {
   }
 
   protected override readPercent(number: Numeral, match: Match): string | undefined {
-    return `${this.readNumber(number, match)} प्रतिशत`;
+    return `${number.integer === "100" && number.fraction === "" ? "सौ" : this.readNumber(number, match)} प्रतिशत`;
   }
 
   protected override readJoiner(match: Match): string | undefined {
@@ -438,6 +540,10 @@ class Hindi extends PatternLanguage {
     if (match.separator === "^") {
       const n = value(match.numbers[0]);
       return n === 2n ? " स्क्वेर्ड" : n === 3n ? " क्यूब" : ` टु द पावर ${cardinal(n)}`;
+    }
+    // >50%: पचास प्रतिशत से अधिक
+    if (match.separator === ">") {
+      return `${this.readNumber(match.numbers[0], match)}${match.suffix === "" ? "" : " प्रतिशत"} से अधिक`;
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
     const head = match.context.head();

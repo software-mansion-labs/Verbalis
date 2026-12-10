@@ -33,6 +33,12 @@ REGISTER_TEST(numbers_de_test) {
       verbalize("de", U"Es ist 1920 mal 1080 und 10-15 km entfernt, 20 % mehr.", only(&Options::numbers)));
   ASSERT_EQUALS(U"Es fiel um minus ein Drittel und minus zwei ein Drittel Grad.",
                 verbalize("de", U"Es fiel um -1/3 und -2 1/3 Grad.", only(&Options::numbers)));
+  // Review of #12: a feminine genitive name, one degree, a negative four-digit number, English spellings of names
+  ASSERT_EQUALS(
+      U"Die Krönung Elisabeths der Zweiten bei ein Grad dreißig Minuten, auf minus eintausendeinhundertsiebzig.",
+      verbalize("de", U"Die Krönung Elisabeths II. bei 1° 30′, auf -1170."));
+  ASSERT_EQUALS(U"Victoria die Zweite und Henry der Achte.", verbalize("de", U"Victoria II. und Henry VIII."));
+  ASSERT_EQUALS(U"Die Epoche Königin Victorias der Ersten.", verbalize("de", U"Die Epoche Königin Victorias I."));
   ASSERT_EQUALS(
       U"Er zahlte achtzehntausendachthundertachtzig Euro für eine Billiarde zweihundert Billionen, PLZ vier null "
       U"vier sieben vier.",
@@ -68,7 +74,7 @@ REGISTER_TEST(numbers_de_test) {
   // A unit or currency per unit; not alternatives (400GB/800GB) nor 24/7
   ASSERT_EQUALS(
       U"Gold kostet drei Dollar pro Unze, Sand fünf Kilogramm pro Quadratmeter, und vierhundert "
-      U"Gigabyte/achthundert Gigabyte laufen vierundzwanzig durch sieben.",
+      U"Gigabyte/achthundert Gigabyte laufen vierundzwanzig/sieben.",
       verbalize("de", U"Gold kostet 3 $/oz, Sand 5 kg/m², und 400GB/800GB laufen 24/7.", only(&Options::numbers)));
 
   // A pair like a clock time among words of sport is a score, unless a time word comes before it
@@ -77,14 +83,14 @@ REGISTER_TEST(numbers_de_test) {
       U"einundzwanzig.",
       verbalize("de", U"Die Füchse siegten mit 37:29 (20:13), Anpfiff um 15:21.", only(&Options::numbers)));
 
-  // A spaced date after a weekday, with a space before its year, or in parentheses
-  ASSERT_EQUALS(U"Am Freitag, siebter Juni zweitausendneunzehn und (sechzehnter Dezember).",
+  // A spaced date after "am" and a weekday, with a space before its year, or in parentheses
+  ASSERT_EQUALS(U"Am Freitag, siebten Juni zweitausendneunzehn und (sechzehnten Dezember).",
                 verbalize("de", U"Am Freitag, 7. 6. 2019 und (16. 12.)."));
 
   // A version or a section number is no date, but a short date after a date cue is
   ASSERT_EQUALS(U"Version drei Komma acht Komma zehn und Paragraph vier Komma eins Komma zwölf.",
                 verbalize("de", U"Version 3.8.10 und Paragraph 4.1.12."));
-  ASSERT_EQUALS(U"Termin am Freitag, siebter Juni zweitausendneunzehn.",
+  ASSERT_EQUALS(U"Termin am Freitag, siebten Juni zweitausendneunzehn.",
                 verbalize("de", U"Termin am Freitag, 7.6.19."));
 
   // Feet and inches by a word of height

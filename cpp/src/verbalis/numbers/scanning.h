@@ -33,7 +33,7 @@ Number digits_at(std::u32string_view text, size_t position);
 std::vector<Number> numbers_at(std::u32string_view text, size_t position, std::u32string_view group,
                                std::u32string_view decimal);
 
-// The value of a run of digits; nullopt if it is empty or too long to hold.
+// The value of a run of digits; nullopt if it is empty, too long to hold, or not all ASCII digits (18,8).
 std::optional<uint64_t> parse_value(std::u32string_view digits);
 
 // The value of a number's integer part; 0 if it has none or it is too long to hold.
@@ -57,8 +57,9 @@ std::optional<Number> unpadded_day(const Number& number, const Match& match, std
 bool is_year_value(uint64_t value, uint64_t from = 1000, uint64_t to = 2100);
 
 // A score rather than a range: a range of at most three digits that drops or ties (3-1, 1-1), or follows an
-// elided article (l'1-2), in a text with a word of sport (a prefix of sport_words). Not 3-15 años, nor 14-2b.
-bool is_score(const Match& range, const text::Keys& sport_words);
+// elided article (l'1-2), in a text with a word of sport (a prefix of sport_words). Not 3-15 años, nor 14-2b. A text
+// with a word of a sport whose scores also rise (a prefix of rally_words: muro, canestri) makes any such range a score.
+bool is_score(const Match& range, const text::Keys& sport_words, const text::Keys& rally_words = {});
 
 // Whether a word of the text around a match starts with one of the stems.
 bool mentions(const text::Context& context, const text::Keys& stems);
@@ -109,7 +110,7 @@ enum class RomanRole { NAME = 0, BEFORE, AFTER };
 // The role of a Roman numeral match by a language's cues, or nullopt if nothing marks it as a number.
 std::optional<RomanRole> roman_role(const Match& match, const RomanCues& cues);
 
-// The parts of a code (MP3, H.264, F-16s): digits with their decimals, ".digits", runs of other characters,
+// The parts of a code (MP3, H.264, F-16s, 6,3procent): digits with their decimals, ".digits", runs of other characters,
 // and single apostrophes, dots and hyphens.
 std::vector<std::u32string_view> code_parts(std::u32string_view code);
 

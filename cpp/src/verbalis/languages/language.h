@@ -111,6 +111,9 @@ protected:
                                                             const Match& /*match*/) const {
     return std::nullopt;
   }
+  // Degrees with minutes, and maybe seconds (07°19', 43°39'38"; see numbers::CoordinatePattern); left as written by
+  // default
+  virtual std::optional<std::u32string> read_coordinate(const Match& /*match*/) const { return std::nullopt; }
   virtual std::optional<std::u32string> read_ordinal(const Match& match) const;
   virtual std::optional<std::u32string> read_decade(const Match& match) const;
   virtual std::optional<std::u32string> read_compound(const Match& match) const;

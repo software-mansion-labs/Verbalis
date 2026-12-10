@@ -127,10 +127,11 @@ inline const std::unordered_map<std::u32string, Forms> kCents = {
   {U"gtq", {U"centavo", U"centavos"}}, {U"R$", {U"centavo", U"centavos"}}, {U"r$", {U"centavo", U"centavos"}}
 };
 
-// Each scale by its singular: millones -> millón
+// Each scale by its singular: millones -> millón; $44 mil millones, US$350 millardos
 inline const std::unordered_map<std::u32string, std::u32string> kScales = {
   {U"millones", U"millón"}, {U"millón", U"millón"}, {U"billones", U"billón"}, {U"billón", U"billón"},
-  {U"mil", U"mil"},         {U"k", U"mil"},         {U"K", U"mil"},         {U"mn", U"millón"}
+  {U"mil", U"mil"},         {U"k", U"mil"},         {U"K", U"mil"},         {U"mn", U"millón"},
+  {U"mil millones", U"mil millones"}, {U"millardos", U"millardo"}, {U"millardo", U"millardo"}
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
@@ -150,8 +151,8 @@ inline const std::unordered_map<std::u32string, Forms> kUnits = {
   {U"W", {U"vatio", U"vatios"}},                  {U"kW", {U"kilovatio", U"kilovatios"}},
   {U"V", {U"voltio", U"voltios"}},                {U"km/h", {U"kilómetro por hora", U"kilómetros por hora"}},
   {U"MPH", {U"milla por hora", U"millas por hora"}}, {U"mph", {U"milla por hora", U"millas por hora"}},
-  {U"°C", {U"grado Celsius", U"grados Celsius"}}, {U"°F", {U"grado Fahrenheit", U"grados Fahrenheit"}}, {U"°", {U"grado", U"grados"}},
-  {U"° C", {U"grado Celsius", U"grados Celsius"}}, {U"° F", {U"grado Fahrenheit", U"grados Fahrenheit"}},
+  {U"°C", {U"grado centígrado", U"grados centígrados"}}, {U"°F", {U"grado Fahrenheit", U"grados Fahrenheit"}}, {U"°", {U"grado", U"grados"}},
+  {U"° C", {U"grado centígrado", U"grados centígrados"}}, {U"° F", {U"grado Fahrenheit", U"grados Fahrenheit"}},
   {U"°c", {U"grado centígrado", U"grados centígrados"}}, {U"° c", {U"grado centígrado", U"grados centígrados"}},
   {U"K", {U"kelvin", U"kelvin"}},                 {U"°K", {U"kelvin", U"kelvin"}},  {U"° K", {U"kelvin", U"kelvin"}},
   {U"°k", {U"grado kelvin", U"grados kelvin"}},   {U"° k", {U"grado kelvin", U"grados kelvin"}},
@@ -173,6 +174,12 @@ inline const Keys kInchMarks = {U"\"", U"''", U"″", U"”"};
 inline const Forms& kInch = kUnits.at(U"″");
 
 // Words of a text about time, which make its 7'11" minutes and seconds, and a lone 25″ seconds
+// Irregular participles after "ha", the verb rather than hectares: 2020 ha hecho
+inline const std::unordered_set<std::u32string> kIrregularParticiples = {
+  U"hecho", U"dicho", U"visto", U"puesto", U"vuelto", U"abierto", U"escrito", U"roto", U"muerto", U"cubierto",
+  U"descubierto", U"resuelto", U"devuelto", U"propuesto", U"impuesto", U"supuesto", U"satisfecho",
+};
+
 inline const std::unordered_set<std::u32string> kPrimeCues = {
   U"tiempo", U"carrera", U"crono", U"cronómetro", U"récord", U"ganador", U"general", U"etapa", U"ventaja", U"vuelta",
   U"minuto", U"minutos", U"segundos", U"maratón", U"clasificación", U"podio", U"corrió", U"correr", U"marca"
@@ -192,6 +199,9 @@ inline const std::unordered_map<Prime, Forms> kPrimeUnits = {
 
 // Words after a fraction which mark it as one: el 1/3 de
 inline const std::unordered_set<std::u32string> kFractionWords = {U"de", U"del"};
+
+// Words before two numbers with a slash which make them a pair, not a fraction: temporada 97/98, Fase 2/3
+inline const std::unordered_set<std::u32string> kPairWords = {U"temporada", U"campaña", U"fase"};
 
 // Words before a day and month which mark them as a date: el 3/5, del 3/5 al 7/5 (a bare 3/5 is a fraction)
 inline const std::unordered_set<std::u32string> kDateWords = {
@@ -234,7 +244,7 @@ inline const std::unordered_set<std::u32string> kYearWords = {U"en", U"de", U"de
 inline const std::unordered_set<std::u32string> kStopWords = {
   U"de", U"del", U"en", U"con", U"por", U"para", U"sin", U"que", U"y", U"e", U"o", U"u", U"a", U"al", U"los",
   U"las", U"el", U"la", U"lo", U"un", U"una", U"unos", U"unas", U"es", U"son", U"era", U"sea", U"pero", U"como",
-  U"más", U"menos", U"hasta", U"desde", U"entre", U"sobre", U"contra", U"hacia", U"tras", U"según", U"durante",
+  U"más", U"menos", U"hasta", U"desde", U"entre", U"sobre", U"contra", U"hacia", U"tras", U"ante", U"según", U"durante",
   U"mediante", U"cada", U"toda", U"todas", U"todo", U"todos", U"esta", U"estas", U"este", U"estos", U"esa",
   U"esas", U"ese", U"esos", U"otra", U"otras", U"otro", U"otros", U"nada", U"ya", U"ahora", U"cuando", U"donde",
   U"mientras", U"muy", U"casi", U"también", U"así", U"se", U"le", U"les", U"me", U"te", U"nos", U"esquina"
@@ -245,7 +255,7 @@ inline const RomanCues kRomanCues = {
   .names = {
     U"felipe", U"juan", U"carlos", U"alfonso", U"fernando", U"isabel", U"enrique", U"pedro", U"jaime", U"sancho",
     U"luis", U"benedicto", U"pío", U"pablo", U"león", U"gregorio", U"clemente", U"inocencio", U"eduardo", U"jorge",
-    U"guillermo", U"napoleón", U"ramsés", U"juana", U"maría", U"catalina", U"leonor", U"victoria"
+    U"guillermo", U"napoleón", U"ramsés", U"amadeo", U"basilio", U"juana", U"maría", U"catalina", U"leonor", U"victoria"
   },
   .before = {
     U"capítulo", U"tomo", U"libro", U"acto", U"título", U"parte", U"volumen", U"temporada", U"fase", U"siglo", U"año",
@@ -298,7 +308,7 @@ inline const Joiners kJoiners = {
 inline const Keys kSportWords = {
   U"partido", U"gol", U"marcador", U"ganó", U"ganar", U"ganaron", U"venci", U"vencer", U"empat", U"derrot",
   U"victoria", U"triunf", U"impus", U"impone", U"cayó", U"superó", U"encuentro", U"jornada", U"torneo", U"liga",
-  U"selección", U"canasta", U"anotación", U"clasificatoria", U"duelo", U"fútbol"
+  U"selección", U"canasta", U"anotación", U"clasificatoria", U"duelo", U"fútbol", U"copa"
 };
 
 // 14/07/2023, 31/12/99, 15/06
@@ -311,7 +321,10 @@ inline const std::vector<PhoneFormat> kPhoneFormats = {
   {.groups = {{3, 3}, {3, 3}, {3, 3}}, .separators = U" ", .boundaries = U".,-", .closing = U"-"},
   // 123-123-5678, 1234-5678: Latin American numbers
   {.groups = {{3, 3}, {3, 3}, {4, 4}}, .separators = U"-", .boundaries = U".,-", .closing = U"-"},
-  {.groups = {{4, 4}, {4, 4}}, .separators = U"-", .boundaries = U".,-/", .closing = U"-/"}
+  {.groups = {{4, 4}, {4, 4}}, .separators = U"-", .boundaries = U".,-/", .closing = U"-/"},
+  // 2983-646318, 0800-222-3294: an area code of four digits
+  {.groups = {{4, 4}, {6, 6}}, .separators = U"-", .boundaries = U".,-", .closing = U"-"},
+  {.groups = {{4, 4}, {3, 3}, {4, 4}}, .separators = U"-", .boundaries = U".,-", .closing = U"-"}
 };
 
 // Words before a phone number written with spaces, which else reads as numbers: llame al 600 123 456
@@ -322,13 +335,15 @@ inline const std::unordered_set<std::u32string> kPhoneWords = {
 // 1º, 2 ª, 4.º, 1.ª, 1.ᵉʳ, 1.°: a sign, possibly after a space or a dot; 2° is an ordinal only by its words
 inline const Keys kOrdinalSigns = {U"º", U"ª", U".º", U".ª", U"ᵉʳ", U".ᵉʳ", U".°", U"°"};
 
-// Articles before 2° which make it an ordinal (el 2° lugar), not degrees (a 30°), and the feminine ones (la 6°)
+// Words before 2° which make it an ordinal (el 2° lugar, viernes 1°, artículo 1°), not degrees (a 30°), and the
+// feminine ones (la 6°, Comisaría 1°)
 inline const std::unordered_set<std::u32string> kOrdinalArticles = {
   U"el", U"la", U"del", U"al", U"su", U"este", U"esta", U"nuestro",
-  U"nuestra"
+  U"nuestra", U"lunes", U"martes", U"miércoles", U"jueves", U"viernes", U"sábado", U"domingo", U"artículo",
+  U"comisaría"
 };
 inline const std::unordered_set<std::u32string> kFeminineOrdinalArticles = {
-  U"la", U"esta", U"nuestra"
+  U"la", U"esta", U"nuestra", U"comisaría"
 };
 // Nouns after 2° which make it an ordinal: 2° lugar, 1° piso
 inline const std::unordered_set<std::u32string> kOrdinalNouns = {

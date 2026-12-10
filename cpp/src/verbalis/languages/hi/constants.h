@@ -94,11 +94,6 @@ inline const std::unordered_map<std::u32string, std::u32string> kCents = {
   {U"₩", U"जिओन"}, {U"৳", U"पैसे"}, {U"₦", U"कोबो"}
 };
 
-// Currencies written as words after an amount: 888.60 रुपये
-inline const std::unordered_set<std::u32string> kCurrencyWords = {
-  U"रुपये", U"रुपए", U"रुपया", U"रूपये", U"रूपए", U"डॉलर", U"यूरो", U"पाउंड"
-};
-
 // Scales written as words after an amount: ₹ 5 लाख
 inline const Keys kScales = {U"हज़ार", U"लाख", U"करोड़", U"अरब", U"खरब", U"मिलियन", U"बिलियन", U"ट्रिलियन"};
 
@@ -109,16 +104,23 @@ inline const std::unordered_map<std::u32string, std::u32string> kUnits = {
   {U"m²", U"वर्ग मीटर"},       {U"kg", U"किलोग्राम"},       {U"किग्रा", U"किलोग्राम"},     {U"g", U"ग्राम"},
   {U"mg", U"मिलीग्राम"},       {U"l", U"लीटर"},            {U"ml", U"मिलीलीटर"},        {U"km/h", U"किलोमीटर प्रति घंटा"},
   {U"km/hr", U"किलोमीटर प्रति घंटा"}, {U"°C", U"डिग्री सेल्सियस"}, {U"°F", U"डिग्री फारेनहाइट"}, {U"ft", U"फीट"},
-  {U"MW", U"मेगावाट"},         {U"kW", U"किलोवाट"},        {U"GB", U"जीबी"},            {U"MB", U"एमबी"},
+  {U"MW", U"मेगावाट"},         {U"kW", U"किलोवाट"},        {U"GB", U"गीगाबाइट"},         {U"MB", U"मेगाबाइट"},
   {U"ha", U"हेक्टेयर"},         {U"ac", U"एकड़"},           {U"mi", U"मील"},             {U"in", U"इंच"},
   {U"yd", U"यार्ड"},            {U"µm", U"माइक्रोमीटर"},      {U"mi/hr", U"मील प्रति घंटा"}, {U"mph", U"मील प्रति घंटा"},
   {U"qt", U"क्वार्ट"},          {U"gal", U"गैलन"},          {U"pt", U"पिंट"},            {U"cg", U"सेंटीग्राम"},
   {U"dg", U"डेसीग्राम"},        {U"t", U"टन"},             {U"st", U"स्टोन"},           {U"lb", U"पाउंड"},
   {U"oz", U"आउन्स"},           {U"q", U"क्विंटल"},          {U"yr", U"साल"},             {U"″", U"इंच"},
   {U"W", U"वाट"},              {U"Km/h", U"किलोमीटर प्रति घंटा"}, {U"x", U"गुना"}, {U"Hz", U"हर्ट्ज़"},
+  {U"MP", U"मेगापिक्सल"},       {U"°N", U"डिग्री उत्तर"},     {U"°E", U"डिग्री पूर्व"},      {U"°S", U"डिग्री दक्षिण"},
+  {U"°W", U"डिग्री पश्चिम"},
   // Abbreviations with ० (read as 0) or ॰ as their dot: 34 किमी०, 20 कि॰मी॰, 6 मी॰, 3,000 कि॰
   {U"किमी0", U"किलोमीटर"},     {U"कि॰मी॰", U"किलोमीटर"},     {U"मी॰", U"मीटर"},           {U"कि॰", U"किलोग्राम"},
   {U"रु.", U"रुपये"}
+};
+
+// Compass letters after coordinates: 81°14′N -> इक्यासी डिग्री चौदह मिनट उत्तर
+inline const std::unordered_map<std::u32string, std::u32string> kCompass = {
+  {U"N", U"उत्तर"}, {U"E", U"पूर्व"}, {U"S", U"दक्षिण"}, {U"W", U"पश्चिम"}
 };
 
 // Words of a text about time, which make its 3'16" minutes and seconds, and a lone 25″ seconds
@@ -187,8 +189,8 @@ using ::verbalis::text::Readings;
 
 // TODO: not verified against a reference verbalizer yet
 inline const Readings kSymbols = {
-  {U"&", {U"और"}},       {U"+", {U"प्लस"}},     {U"=", {U"बराबर"}},    {U"%", {U"प्रतिशत"}},  {U"@", {U"एट"}},
-  {U"°", {U"डिग्री"}},    {U"$", {U"डॉलर"}},     {U"€", {U"यूरो"}},      {U"£", {U"पाउंड"}},    {U"₹", {U"रुपये"}}
+  {U"&", {U"एंड"}},       {U"+", {U"प्लस"}},     {U"=", {U"बराबर"}},    {U"%", {U"प्रतिशत"}},  {U"@", {U"एट"}},
+  {U"±", {U"प्लस माइनस"}}, {U"°", {U"डिग्री"}},    {U"$", {U"डॉलर"}},     {U"€", {U"यूरो"}},      {U"£", {U"पाउंड"}},    {U"₹", {U"रुपये"}}
 };
 
 // Words which mark the number after them as a year: सन 1999, साल 1971, 31 मई 1990
@@ -201,6 +203,9 @@ inline const std::unordered_set<std::u32string> kYearsAfter = {
 inline const std::unordered_set<std::u32string> kYearsBefore = {
   U"में", U"का", U"की", U"के", U"से", U"तक", U"ईसवी", U"ईस्वी", U"ईसा"
 };
+
+// Words after a number and से which make it a count, not a year: 1700 से ज्यादा
+inline const std::unordered_set<std::u32string> kMoreThan = {U"ज्यादा", U"ज़्यादा", U"अधिक", U"कम"};
 
 // Words before a time written with a dot: सुबह 8.30
 inline const std::unordered_set<std::u32string> kDayTimes = {U"सुबह", U"सवेरे", U"दोपहर", U"शाम", U"रात", U"तड़के"};
@@ -248,14 +253,18 @@ inline const std::array<std::u32string, 10> kEnglishTenths = {
 };
 inline const Keys kEnglishOrdinalSuffixes = {U"st", U"nd", U"rd", U"th"};
 
-// Latin capitals as said in Hindi, spelled in codes: ABC-123 -> ए बी सी एक सौ तेईस
-inline const std::array<std::u32string, 26> kLetters = {
-  U"ए",  U"बी",  U"सी",  U"डी",   U"ई",   U"एफ",  U"जी",  U"एच",  U"आई",  U"जे",  U"के",  U"एल",  U"एम",
-  U"एन", U"ओ",  U"पी",  U"क्यू",  U"आर",  U"एस",  U"टी",  U"यू",  U"वी",  U"डब्ल्यू", U"एक्स", U"वाई", U"ज़ेड"
+// Nouns one or two words after an English ordinal which keep it English, as in an address: 4th फ्लोर -> फ़ोर्थ फ्लोर
+inline const std::unordered_set<std::u32string> kAddressNouns = {
+  U"फ्लोर", U"फ़्लोर", U"क्रॉस", U"मेन", U"ब्लॉक", U"स्ट्रीट", U"एवेन्यू", U"रोड", U"एली", U"Floor", U"Cross", U"Main", U"Block",
+  U"Street", U"Avenue", U"Road"
 };
 
-// Capitalized words of codes which are said as words, not spelled: COVID-19
-inline const std::unordered_set<std::u32string> kCodeWords = {U"COVID", U"SARS", U"NASA", U"ISRO", U"UEFA", U"FIFA"};
+// Words before an English ordinal which make it a school class, feminine: CBSE 10th -> दसवीं; and nouns after it which
+// are feminine: 20th सेंचुरी -> बीसवीं
+inline const std::unordered_set<std::u32string> kClassCues = {
+  U"Board", U"board", U"Class", U"class", U"CBSE", U"ICSE", U"JAC", U"JKBOSE", U"CGBSE", U"कक्षा", U"बोर्ड"
+};
+inline const std::unordered_set<std::u32string> kFeminineNouns = {U"सेंचुरी", U"सदी", U"शताब्दी", U"कक्षा", U"परीक्षा"};
 
 using ::verbalis::numbers::RomanCues;
 
@@ -263,9 +272,22 @@ using ::verbalis::numbers::RomanCues;
 inline const RomanCues kRomanCues = {
   .before = {
     U"कक्षा", U"अध्याय", U"भाग", U"खंड", U"खण्ड", U"युद्ध", U"योजना", U"राजमार्ग", U"श्रेणी", U"मिशन", U"चरण", U"पाठ",
-    U"अनुच्छेद", U"अनुसूची", U"सत्र", U"स्तर", U"वर्ग", U"संस्करण", U"सीज़न", U"सीजन", U"टाइप", U"फेज़", U"फेज"
+    U"अनुच्छेद", U"अनुसूची", U"सत्र", U"स्तर", U"वर्ग", U"संस्करण", U"सीज़न", U"सीजन", U"टाइप", U"फेज़", U"फेज",
+    U"वेपन", U"लीड", U"क्षेत्र", U"पृष्ठ"
   },
   .after = {U"विद्यार्थी", U"छात्र"}
+};
+
+// Names which take a regnal number: जॉर्ज VI -> जॉर्ज छठा
+inline const std::unordered_set<std::u32string> kRegnalNames = {
+  U"जॉर्ज", U"सिरिल", U"अलेक्जेंडर", U"बेनेडिक्ट", U"रॉबर्ट", U"हेनरी", U"एडवर्ड", U"लुई", U"चार्ल्स", U"जेम्स",
+  U"विलियम", U"एलिजाबेथ", U"एलिज़ाबेथ", U"फिलिप", U"ग्रेगरी", U"पायस", U"लियो", U"निकोलस", U"पीटर", U"फ्रेडरिक",
+  U"रिचर्ड"
+};
+
+// Postpositions after a noun, which put it in the oblique: जॉर्ज छठे ने
+inline const std::unordered_set<std::u32string> kObliqueWords = {
+  U"ने", U"नें", U"के", U"की", U"का", U"को", U"से", U"में", U"पर", U"तक", U"द्वारा"
 };
 
 // Ordinal suffixes which may follow a Roman numeral after a space: LIII वा गणतंत्र दिवस
@@ -275,6 +297,12 @@ inline const Keys kRomanOrdinalSuffixes = {U"वाँ", U"वां", U"वा"
 inline bool after_number(const text::Context& context) {
   std::u32string word = context.before();
   return !word.empty() && text::unicode::isdigit(word.back());
+}
+
+// A degree right before: a scale or a compass point (-20 डिग्री सें., 2 ° C, 67 ° S)
+inline bool after_degree(const text::Context& context) {
+  std::u32string word = context.before();
+  return word == U"डिग्री" || (!word.empty() && word.back() == U'°');
 }
 
 // A title before a name: at the start, or after punctuation or a postposition. Not the verb of "रोक ले."
@@ -313,7 +341,21 @@ inline const Terms kTerms = {
     {U"ई॰पू॰", {{U"ईसा पूर्व", after_number}}},
     {U"ईपू", {{U"ईसा पूर्व", after_number}}},
     {U"वि.", {{U"विक्रम संवत्", after_number}}},
+    // Scales and compass points after a degree: 150° सें., 2 ° C, 24.9 ° N
+    {U"सें.", {{U"सेंटीग्रेड", after_degree}}},
+    {U"से.", {{U"सेल्सियस", after_degree}}},
+    {U"C", {{U"सेल्सियस", after_degree}}},
+    {U"F", {{U"फारेनहाइट", after_degree}}},
+    {U"K", {{U"केल्विन", after_degree}}},
+    {U"N", {{U"उत्तर", after_degree}}},
+    {U"E", {{U"पूर्व", after_degree}}},
+    {U"S", {{U"दक्षिण", after_degree}}},
+    {U"W", {{U"पश्चिम", after_degree}}},
     // Anywhere: प्रति है०, नियम क्र. ७२
+    // Pages before a number: पृ. 115, पृ0 151
+    {U"पृ.", {{U"पृष्ठ", text::before_number}}},
+    {U"पृ0", {{U"पृष्ठ", text::before_number}}},
+    {U"पृ॰", {{U"पृष्ठ", text::before_number}}},
     {U"है0", {U"हेक्टेयर"}},
     {U"कु0", {U"कुन्तल"}},
     {U"क्र.", {U"क्रमांक"}},
