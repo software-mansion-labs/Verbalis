@@ -16,6 +16,7 @@ const LANGUAGES = {
   is: "icelandic",
   it: "italian",
   ja: "japanese",
+  ko: "korean",
   nb: "norwegian",
   nl: "dutch",
   pl: "polish",

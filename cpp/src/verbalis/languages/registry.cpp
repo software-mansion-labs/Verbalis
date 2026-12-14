@@ -18,6 +18,7 @@ namespace id { const Language& language(); }
 namespace is { const Language& language(); }
 namespace it { const Language& language(); }
 namespace ja { const Language& language(); }
+namespace ko { const Language& language(); }
 namespace nb { const Language& language(); }
 namespace nl { const Language& language(); }
 namespace pl { const Language& language(); }
@@ -39,8 +40,9 @@ const Entry kLanguages[] = {
     {"ar", ar::language},    {"cs", cs::language},    {"da", da::language}, {"de", de::language}, {"en", en::language},
     {"en-gb", en::language}, {"en-us", en::language}, {"es", es::language}, {"fi", fi::language}, {"fr", fr::language},
     {"hi", hi::language},    {"hu", hu::language},    {"id", id::language}, {"is", is::language}, {"it", it::language},
-    {"ja", ja::language},    {"nb", nb::language},    {"nl", nl::language}, {"pl", pl::language}, {"pt", pt::language},
-    {"ro", ro::language},    {"sk", sk::language},    {"sv", sv::language}, {"tr", tr::language}, {"zh", zh::language},
+    {"ja", ja::language},    {"ko", ko::language},    {"nb", nb::language}, {"nl", nl::language}, {"pl", pl::language},
+    {"pt", pt::language},    {"ro", ro::language},    {"sk", sk::language}, {"sv", sv::language}, {"tr", tr::language},
+    {"zh", zh::language},
 };
 } // namespace
 
