@@ -3,6 +3,8 @@
 #include "formats.h"
 #include "match.h"
 
+#include <verbalis/text/document.h>
+
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -147,5 +149,71 @@ bool in_double_quotation(std::u32string_view text, size_t position);
 // Whether a number starting at a position is a temperature: a degree sign follows it, possibly after a space
 // (15 °C, 7℃).
 bool is_degrees_after(std::u32string_view text, size_t position);
+
+/**
+ * The character helpers and the substitution pass of the languages that scan their text by hand, a character at a
+ * time (ja, zh, ko). A language may declare its own variant of one, which hides the shared one.
+ */
+namespace cjk {
+
+// An ASCII or full-width digit.
+inline bool is_digit(char32_t c) {
+  return (c >= U'0' && c <= U'9') || (c >= U'０' && c <= U'９');
+}
+
+// An ASCII letter.
+inline bool is_letter(char32_t c) {
+  return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z');
+}
+
+// The character at i, or 0 past the end.
+inline char32_t at(std::u32string_view s, size_t i) {
+  return i < s.size() ? s[i] : 0;
+}
+
+// The nth character before i (the one right before it by default), or 0 before the start or past the end.
+inline char32_t before(std::u32string_view s, size_t i, size_t n = 1) {
+  return i >= n && i - n < s.size() ? s[i - n] : 0;
+}
+
+inline bool starts_with(std::u32string_view s, size_t i, std::u32string_view word) {
+  return i <= s.size() && s.substr(i).starts_with(word);
+}
+
+inline bool is_one_of(char32_t c, std::u32string_view characters) {
+  return c != 0 && characters.find(c) != std::u32string_view::npos;
+}
+
+// Length of the digit run starting at i.
+size_t digits_at(std::u32string_view s, size_t i);
+
+// A number can start at i: no letter, digit, point, or comma after a digit is written right before it.
+bool free_before(std::u32string_view s, size_t i);
+
+// A match at a position: its length, and the words in its place (nullopt to keep it as written).
+struct Reading {
+  size_t length;
+  std::optional<std::u32string> words;
+};
+
+// One pass: replaces every reading left to right, like re.sub(). `read` returns the reading at a position, if any.
+template <typename Read>
+void substitute(text::Document& draft, Read read) {
+  std::u32string_view text = draft.text();
+  for (size_t i = 0; i < text.size();) {
+    auto reading = read(text, i);
+    if (!reading) {
+      i++;
+      continue;
+    }
+    if (reading->words) {
+      draft.replace({i, i + reading->length}, std::move(*reading->words));
+    }
+    i += reading->length;
+  }
+  draft.commit();
+}
+
+} // namespace cjk
 
 } // namespace verbalis::numbers

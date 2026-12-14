@@ -3,6 +3,7 @@
  * shared steps of the languages' readings: values of digits, digit-by-digit decisions, and the parts of codes.
  */
 import { stripped, wordsOf, type Context } from "../text/context.ts";
+import type { Document } from "../text/document.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, skipSpace, type Keys } from "../text/scan.ts";
 import { contains, str, textOf, toLower, type Text } from "../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper } from "../text/unicode.ts";
@@ -606,3 +607,72 @@ export function isDegreesAfter(text: Text, position: number): boolean {
   end = skipSpace(text, isDigitAfter(text, end, ".,") ? digitsEnd(text, end + 1) : end);
   return end < text.length && (text[end] === "°" || text[end] === "℃");
 }
+
+// A match at a position: its length, and the words in its place (undefined to keep it as written).
+export interface Reading {
+  length: number;
+  words: string | undefined;
+}
+
+/**
+ * The character helpers and the substitution pass of the languages that scan their text by hand, a character at a
+ * time (ja, zh, ko), as numbers::cjk in C++. A language may declare its own variant of one, which hides the shared one.
+ */
+export const cjk = {
+  // An ASCII or full-width digit.
+  isDigit(c: string | undefined): boolean {
+    return c !== undefined && ((c >= "0" && c <= "9") || (c >= "０" && c <= "９"));
+  },
+
+  // An ASCII letter.
+  isLetter(c: string | undefined): boolean {
+    return c !== undefined && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z"));
+  },
+
+  // The character at i, or "" past the end.
+  at(s: Text, i: number): string {
+    return i >= 0 && i < s.length ? s[i] : "";
+  },
+
+  // The nth character before i (the one right before it by default), or "" before the start or past the end.
+  before(s: Text, i: number, n = 1): string {
+    return i >= n && i - n < s.length ? s[i - n] : "";
+  },
+
+  // Whether c is one of the characters; never for an out-of-range read.
+  isOneOf(c: string, characters: string): boolean {
+    return contains(characters, c);
+  },
+
+  // Length of the digit run starting at i.
+  digitsAt(s: Text, i: number): number {
+    let j = i;
+    while (j < s.length && cjk.isDigit(s[j])) {
+      j++;
+    }
+    return j - i;
+  },
+
+  // A number can start at i: no letter, digit, point, or comma after a digit is written right before it.
+  freeBefore(s: Text, i: number): boolean {
+    const c = cjk.before(s, i);
+    return !cjk.isDigit(c) && !cjk.isLetter(c) && c !== "." && !(c === "," && cjk.isDigit(cjk.before(s, i, 2)));
+  },
+
+  // One pass: replaces every reading left to right, like re.sub(). `read` returns the reading at a position, if any.
+  substitute(draft: Document, read: (s: Text, i: number) => Reading | undefined): void {
+    const text = draft.text();
+    for (let i = 0; i < text.length;) {
+      const reading = read(text, i);
+      if (reading === undefined) {
+        i++;
+        continue;
+      }
+      if (reading.words !== undefined) {
+        draft.replace({ begin: i, end: i + reading.length }, reading.words);
+      }
+      i += reading.length;
+    }
+    draft.commit();
+  },
+};

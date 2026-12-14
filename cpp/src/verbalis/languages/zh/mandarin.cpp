@@ -16,49 +16,11 @@ namespace verbalis::languages::zh {
 
 namespace {
 using namespace text;
-
-bool is_digit(char32_t c) {
-  return (c >= U'0' && c <= U'9') || (c >= U'０' && c <= U'９');
-}
-
-bool is_letter(char32_t c) {
-  return (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z');
-}
+using namespace numbers::cjk;
+using numbers::cjk::Reading; // Not text::Reading
 
 int digit_value(char32_t c) {
   return c <= U'9' ? static_cast<int>(c - U'0') : static_cast<int>(c - U'０');
-}
-
-// The character at i, or 0 past the end.
-char32_t at(std::u32string_view s, size_t i) {
-  return i < s.size() ? s[i] : 0;
-}
-
-char32_t before(std::u32string_view s, size_t i) {
-  return i > 0 ? s[i - 1] : 0;
-}
-
-bool starts_with(std::u32string_view s, size_t i, std::u32string_view word) {
-  return i <= s.size() && s.substr(i).starts_with(word);
-}
-
-bool is_one_of(char32_t c, std::u32string_view characters) {
-  return c != 0 && characters.find(c) != std::u32string_view::npos;
-}
-
-// A number can start at i: no letter, digit, point, or comma after a digit is written right before it.
-bool free_before(std::u32string_view s, size_t i) {
-  char32_t c = before(s, i);
-  return !is_digit(c) && !is_letter(c) && c != U'.' && !(c == U',' && is_digit(before(s, i - 1)));
-}
-
-// Length of the digit run starting at i.
-size_t digits_at(std::u32string_view s, size_t i) {
-  size_t j = i;
-  while (j < s.size() && is_digit(s[j])) {
-    j++;
-  }
-  return j - i;
 }
 
 // Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0. Groups may be spaced
@@ -70,7 +32,7 @@ size_t number_at(std::u32string_view s, size_t i) {
     return 0;
   }
   size_t j = i + n;
-  bool spaced = at(s, j) == U' ' && !is_letter(before(s, i)) && !(before(s, i) == U' ' && is_letter(before(s, i - 1)));
+  bool spaced = at(s, j) == U' ' && !is_letter(before(s, i)) && !(before(s, i) == U' ' && is_letter(before(s, i, 2)));
   if (n <= 3 && (at(s, j) == U',' || spaced)) {
     for (char32_t separator = at(s, j); at(s, j) == separator && digits_at(s, j + 1) == 3;) {
       j += 4;
@@ -212,30 +174,6 @@ std::u32string to_digits(std::u32string_view number) {
   return words;
 }
 
-// A match at a position: its length, and the words in its place (nullopt to keep it as written).
-struct Reading {
-  size_t length;
-  std::optional<std::u32string> words;
-};
-
-// One pass: replaces every reading left to right, like re.sub(). `read` returns the reading at a position, if any.
-template <typename Read>
-void substitute(Document& draft, Read read) {
-  std::u32string_view text = draft.text();
-  for (size_t i = 0; i < text.size();) {
-    auto reading = read(text, i);
-    if (!reading) {
-      i++;
-      continue;
-    }
-    if (reading->words) {
-      draft.replace({i, i + reading->length}, std::move(*reading->words));
-    }
-    i += reading->length;
-  }
-  draft.commit();
-}
-
 // ----- Dates -----
 
 bool is_year(std::u32string_view digits, uint64_t from = 1000) {
@@ -375,7 +313,7 @@ std::optional<Reading> read_written_date(std::u32string_view s, size_t i) {
     // "Pro 2020整机"), and one ending a title ("《年鉴2019》")
     char32_t next = at(s, i + 4);
     bool count = next > 0x7F && (longest_at(s, i + 4, kTwoBefore, table) > 0 || is_one_of(next, U"元万萬亿億"));
-    bool cited = ((is_one_of(before(s, i), U"(〔[") || (before(s, i) == U' ' && is_letter(before(s, i - 1)))) &&
+    bool cited = ((is_one_of(before(s, i), U"(〔[") || (before(s, i) == U' ' && is_letter(before(s, i, 2)))) &&
                   !count && !is_one_of(next, U"-~/")) ||
                  next == U'”';
     if (cited || longest_at(s, i + 4, kYearWords, table) > 0) {
@@ -408,7 +346,7 @@ std::optional<Reading> read_written_date(std::u32string_view s, size_t i) {
 }
 
 std::optional<Reading> read_date(std::u32string_view s, size_t i) {
-  bool after_date = before(s, i) == U'-' && is_one_of(before(s, i - 1), kDateMarkers);
+  bool after_date = before(s, i) == U'-' && is_one_of(before(s, i, 2), kDateMarkers);
   if (!is_digit(at(s, i)) || !free_before(s, i) || (is_one_of(before(s, i), U"-/:") && !after_date)) {
     return std::nullopt;
   }
@@ -664,7 +602,7 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
   // "v1.2.3": a version after a v standing alone, read below
   bool versioned = is_one_of(before(s, i), U"vV") && free_before(s, i - 1) && at(s, i + digits_at(s, i)) == U'.';
   if (!is_digit(at(s, i)) || !(free_before(s, i) || versioned) || is_one_of(before(s, i), U"-/") ||
-      (before(s, i) == U':' && is_digit(before(s, i - 1)))) {
+      (before(s, i) == U':' && is_digit(before(s, i, 2)))) {
     return std::nullopt;
   }
   size_t n = digits_at(s, i);
@@ -704,7 +642,7 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
   }
   // A leading zero, "007", and a generation, "80后"
   bool generation = n == 2 && digit_value(at(s, i + 1)) == 0 && is_one_of(next, U"后後");
-  bool grouped = is_one_of(before(s, i), U" ,") && (is_digit(before(s, i - 1)) || before(s, i - 1) == U',');
+  bool grouped = is_one_of(before(s, i), U" ,") && (is_digit(before(s, i, 2)) || before(s, i, 2) == U',');
   if (n >= 2 && (digit_value(at(s, i)) == 0 || generation) && !grouped &&
       !(next == U',' && digits_at(s, i + n + 1) == 3)) {
     return Reading{n, to_digits(s.substr(i, n))};
@@ -1100,7 +1038,7 @@ std::optional<Reading> read_number(std::u32string_view s, size_t i) {
   }
   // A hyphen joins a name and its number: "米格-15", "COVID -19"
   char32_t c = before(s, i);
-  if ((c >= U'\u4e00' && c <= U'\u9fff' && !is_one_of(c, kBeforeSign)) || (c == U' ' && is_letter(before(s, i - 1)))) {
+  if ((c >= U'\u4e00' && c <= U'\u9fff' && !is_one_of(c, kBeforeSign)) || (c == U' ' && is_letter(before(s, i, 2)))) {
     sign = false;
   }
   size_t start = sign ? i + 1 : i;
