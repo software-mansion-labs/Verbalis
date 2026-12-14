@@ -173,4 +173,10 @@ REGISTER_TEST(numbers_en_exponent_test) {
   return true;
 }
 
+// An m after hours is minutes, but alone it stays meters
+REGISTER_TEST(numbers_en_duration_test) {
+  ASSERT_EQUALS(U"one hour five minutes ten seconds, five meters", verbalize("en-us", U"1h 5m 10s, 5m"));
+  return true;
+}
+
 } // namespace verbalis::test

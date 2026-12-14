@@ -32,6 +32,26 @@ import {
   value,
 } from "./scanning.ts";
 
+// Whether a number follows numbers with these one-letter units, nearest first: in 1h 5m 10s, the 10 follows "mh" (its s
+// is seconds then) and the 5 follows "h" (its m is minutes then)
+function followsUnits(text: Text, position: number, units: string): boolean {
+  let i = position;
+  for (const unit of units) {
+    if (i < 2 || text[i - 1] !== " " || text[i - 2] !== unit) {
+      return false;
+    }
+    i -= 2;
+    const end = i;
+    while (i > 0 && isDigit(text[i - 1])) {
+      i--;
+    }
+    if (i === end) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * A pattern of a numeric expression. It finds the structure of a match only; how to read it is a language's decision.
  */
@@ -241,7 +261,7 @@ export function phoneEnd(text: Text, position: number, afterPlus: boolean): numb
 }
 
 // 2024-05-12: an ISO date. Its numbers are ordered as day, month, year.
-class IsoDatePattern extends Pattern {
+export class IsoDatePattern extends Pattern {
   constructor() {
     super(Kind.DATE);
   }
@@ -1602,7 +1622,12 @@ export class UnitPattern extends Pattern {
           ) {
             continue;
           }
-          if (unit === "s" && !this.#notation.wholeSeconds && n.fraction === "") {
+          if (
+            unit === "s" &&
+            !this.#notation.wholeSeconds &&
+            n.fraction === "" &&
+            !followsUnits(text, position, "mh")
+          ) {
             continue;
           }
           // b: 35 h: 44: a letter before a colon and a number is a label; Lexus UX 250h: a letter glued to the number
@@ -1620,13 +1645,19 @@ export class UnitPattern extends Pattern {
               continue;
             }
           }
+          // 1h 5m 10s: an m after hours is minutes, read as the language's min
+          const minutes =
+            unit === "m" &&
+            this.#notation.units.includes("min") &&
+            followsUnits(text, position, "h") &&
+            (unitEnd === text.length || text[unitEnd] === " ");
           // A dot closing both the unit and the text stays with the text: 5 Min.
           if (unit.endsWith(".") && isSentenceEnd(text, unitEnd)) {
             unitEnd--;
           }
           return withPer(
             text,
-            match({ kind: Kind.UNIT, span: { begin: position, end: unitEnd }, numbers, unit }),
+            match({ kind: Kind.UNIT, span: { begin: position, end: unitEnd }, numbers, unit: minutes ? "min" : unit }),
             this.#per,
           );
         }

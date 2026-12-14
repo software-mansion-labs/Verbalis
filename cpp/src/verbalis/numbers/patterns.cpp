@@ -15,6 +15,27 @@ using namespace text;
 
 
 namespace {
+
+// Whether a number follows numbers with these one-letter units, nearest first: in 1h 5m 10s, the 10 follows "mh" (its s
+// is seconds then) and the 5 follows "h" (its m is minutes then)
+bool follows_units(std::u32string_view text, size_t position, std::u32string_view units) {
+  size_t i = position;
+  for (char32_t unit : units) {
+    if (i < 2 || text[i - 1] != U' ' || text[i - 2] != unit) {
+      return false;
+    }
+    i -= 2;
+    size_t end = i;
+    while (i > 0 && unicode::isdigit(text[i - 1])) {
+      i--;
+    }
+    if (i == end) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // What may not stand right before a number, besides letters and digits.
 constexpr std::u32string_view kNumberBoundaries = U".,";
 
@@ -843,7 +864,7 @@ std::optional<Match> UnitPattern::match(std::u32string_view text, size_t positio
             n.integer.ends_with(U'0') && (n.integer.size() == 4 || (n.integer.size() == 2 && apostrophe))) {
           continue;
         }
-        if (unit == U"s" && !notation_.whole_seconds && n.fraction.empty()) {
+        if (unit == U"s" && !notation_.whole_seconds && n.fraction.empty() && !follows_units(text, position, U"mh")) {
           continue;
         }
         // b: 35 h: 44: a letter before a colon and a number is a label; Lexus UX 250h: a letter glued to the number of
@@ -860,11 +881,18 @@ std::optional<Match> UnitPattern::match(std::u32string_view text, size_t positio
             continue;
           }
         }
+        // 1h 5m 10s: an m after hours is minutes, read as the language's min
+        bool minutes = unit == U"m" && std::ranges::find(notation_.units, U"min") != notation_.units.end() &&
+                       follows_units(text, position, U"h") && (unit_end == text.size() || text[unit_end] == U' ');
         // A dot closing both the unit and the text stays with the text: 5 Min.
         if (unit.ends_with(U'.') && is_sentence_end(text, unit_end)) {
           unit_end--;
         }
-        return with_per(text, {.kind = Kind::UNIT, .span = {position, unit_end}, .numbers = numbers, .unit = unit},
+        return with_per(text,
+                        {.kind = Kind::UNIT,
+                         .span = {position, unit_end},
+                         .numbers = numbers,
+                         .unit = minutes ? std::u32string_view(U"min") : unit},
                         per_);
       }
       return std::nullopt;
