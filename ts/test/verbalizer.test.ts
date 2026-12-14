@@ -31,6 +31,7 @@ describe("Verbalizer", () => {
       "fi",
       "fr",
       "hi",
+      "hu",
       "id",
       "is",
       "it",

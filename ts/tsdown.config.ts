@@ -11,6 +11,7 @@ const LANGUAGES = {
   fi: "finnish",
   fr: "french",
   hi: "hindi",
+  hu: "hungarian",
   id: "indonesian",
   is: "icelandic",
   it: "italian",
