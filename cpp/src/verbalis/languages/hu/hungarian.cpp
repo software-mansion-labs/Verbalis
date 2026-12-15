@@ -143,6 +143,10 @@ std::u32string attach(std::u32string words, std::u32string suffix, bool number =
       return is_vowel(words.back()) ? lengthened(words) + U"v" + tail : doubled_end(words) + tail;
     }
   }
+  // 40-50-el: -el and -al written for -vel and -val after a consonant, ötvennel
+  if (number && (suffix == U"el" || suffix == U"al") && !is_vowel(words.back())) {
+    return doubled_end(words) + suffix;
+  }
   if (suffix.starts_with(U"sz") && words.ends_with(U"kettő")) {
     words.replace(words.size() - 5, 5, U"két"); // kétszer, kétszeres; harmonized again, as két is not rounded
     return words + (number ? harmonized(words, suffix) : suffix);
@@ -167,8 +171,8 @@ std::u32string attach(std::u32string words, std::u32string suffix, bool number =
       }
     }
   } else if (!is_vowel(words.back()) && (suffix == U"t" || suffix == U"s") &&
-             (number || !strings::contains(std::u32string_view(U"rlnjszy"), words.back()))) {
-    // 3-t, 6-s: the link vowel the writer left out
+             (number || suffix == U"s" || !strings::contains(std::u32string_view(U"rlnjszy"), words.back()))) {
+    // 3-t, 6-s, km-s: the link vowel the writer left out; kilométert, but kilométeres
     bool back = is_back(words);
     char32_t link =
         !back ? (words.ends_with(U"öt") ? U'ö' : U'e') :

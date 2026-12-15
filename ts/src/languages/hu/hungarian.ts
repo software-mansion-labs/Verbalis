@@ -206,6 +206,10 @@ function attach(words: string, suffix: string, number = true): string {
       return isVowel(words[words.length - 1]) ? `${lengthened(words)}v${ending}` : doubledEnd(words) + ending;
     }
   }
+  // 40-50-el: -el and -al written for -vel and -val after a consonant, ötvennel
+  if (number && (suffix === "el" || suffix === "al") && !isVowel(words[words.length - 1])) {
+    return doubledEnd(words) + suffix;
+  }
   if (suffix.startsWith("sz") && words.endsWith("kettő")) {
     words = `${words.slice(0, -5)}két`; // kétszer, kétszeres; harmonized again, as két is not rounded
     return words + (number ? harmonized(words, suffix) : suffix);
@@ -232,9 +236,9 @@ function attach(words: string, suffix: string, number = true): string {
   } else if (
     !isVowel(words[words.length - 1]) &&
     (suffix === "t" || suffix === "s") &&
-    (number || !contains("rlnjszy", words[words.length - 1]))
+    (number || suffix === "s" || !contains("rlnjszy", words[words.length - 1]))
   ) {
-    // 3-t, 6-s: the link vowel the writer left out
+    // 3-t, 6-s, km-s: the link vowel the writer left out; kilométert, but kilométeres
     const back = isBack(words);
     const link = !back
       ? words.endsWith("öt")

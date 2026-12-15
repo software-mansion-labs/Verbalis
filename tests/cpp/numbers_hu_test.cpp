@@ -147,6 +147,9 @@ REGISTER_TEST(numbers_hu_test) {
                 verbalize("hu", U"1913. okt. 12-i és 14-i száma"));
   // The whole number of a mixed fraction counts the noun
   ASSERT_EQUALS(U"egy plusz két és fél szobás", verbalize("hu", U"1+2 1/2 szobás"));
+  // -el and -al for -vel and -val after a consonant; -s takes its link vowel after a unit too
+  ASSERT_EQUALS(U"negyven-ötvennel, hárommal, hétkilométeres szakasz, ötös",
+                verbalize("hu", U"40-50-el, 3-al, 7 km-s szakasz, 5-s"));
   return true;
 }
 
