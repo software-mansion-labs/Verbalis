@@ -1,4 +1,4 @@
-import { isDegreesAfter, isModelCode } from "../../numbers/scanning.ts";
+import { cjk, isDegreesAfter, isModelCode, type Reading } from "../../numbers/scanning.ts";
 import { Kind, match, numeral } from "../../numbers/match.ts";
 import { Context } from "../../text/context.ts";
 import { Document } from "../../text/document.ts";
@@ -82,36 +82,15 @@ import {
   YEAR,
 } from "./constants.ts";
 
-function isDigit(c: string | undefined): boolean {
-  return c !== undefined && ((c >= "0" && c <= "9") || (c >= "０" && c <= "９"));
-}
-
-function isLetter(c: string | undefined): boolean {
-  return c !== undefined && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z"));
-}
+const { at, before, digitsAt, freeBefore, isDigit, isLetter, substitute } = cjk;
 
 function digitValue(c: string): number {
   return c <= "9" ? c.codePointAt(0)! - 0x30 : c.codePointAt(0)! - 0xff10;
 }
 
-// The character at i, or "" past the end.
-function at(s: Text, i: number): string {
-  return i >= 0 && i < s.length ? s[i] : "";
-}
-
-function before(s: Text, i: number): string {
-  return i > 0 ? s[i - 1] : "";
-}
-
 // Whether a cue ends at i.
 function endsAt(s: Text, i: number, word: string): boolean {
   return i >= word.length && startsWith(s, i - word.length, word);
-}
-
-// A number can start at i: no letter, digit, point, or comma after a digit is written right before it.
-function freeBefore(s: Text, i: number): boolean {
-  const c = before(s, i);
-  return !isDigit(c) && !isLetter(c) && c !== "." && !(c === "," && isDigit(before(s, i - 1)));
 }
 
 // A minus sign: a dash not after a word, also after a space ("L -29", "APQ -120"), and not one a later dash closes:
@@ -121,7 +100,7 @@ function minusAt(s: Text, i: number): boolean {
     at(s, i) !== "-" ||
     isDigit(before(s, i)) ||
     isLetter(before(s, i)) ||
-    (before(s, i) === " " && isLetter(before(s, i - 1)) && !isDegreesAfter(s, i + 1)) // Oslo -7°C
+    (before(s, i) === " " && isLetter(before(s, i, 2)) && !isDegreesAfter(s, i + 1)) // Oslo -7°C
   ) {
     return false;
   }
@@ -131,15 +110,6 @@ function minusAt(s: Text, i: number): boolean {
     }
   }
   return true;
-}
-
-// Length of the digit run starting at i.
-function digitsAt(s: Text, i: number): number {
-  let j = i;
-  while (j < s.length && isDigit(s[j])) {
-    j++;
-  }
-  return j - i;
 }
 
 // Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0.
@@ -276,29 +246,6 @@ function toDigits(number: string): string {
   return words;
 }
 
-// A match at a position: its length, and the words in its place (undefined to keep it as written).
-interface Reading {
-  length: number;
-  words: string | undefined;
-}
-
-// One pass: replaces every reading left to right, like re.sub(). `read` returns the reading at a position, if any.
-function substitute(draft: Document, read: (s: Text, i: number) => Reading | undefined): void {
-  const text = draft.text();
-  for (let i = 0; i < text.length;) {
-    const reading = read(text, i);
-    if (reading === undefined) {
-      i++;
-      continue;
-    }
-    if (reading.words !== undefined) {
-      draft.replace({ begin: i, end: i + reading.length }, reading.words);
-    }
-    i += reading.length;
-  }
-  draft.commit();
-}
-
 // ----- Signs and written forms -----
 
 // A Roman numeral in the letters I, V, and X between non-letters: "III" -> [3, "3"], or [0, ""]
@@ -342,7 +289,7 @@ function readSign(s: Text, i: number): Reading | undefined {
     return c === "x" ? { length: 1, words: TIMES } : { length: 3, words: " " + TIMES + " " };
   }
   // A catalogue name of a star, digit by digit: "J1120+0641" -> "J一一二〇プラス〇六四一", "SGR 1935+2154"
-  const name = before(s, i) === " " ? before(s, i - 1) : before(s, i);
+  const name = before(s, i) === " " ? before(s, i, 2) : before(s, i);
   if (
     name >= "A" &&
     name <= "Z" &&
@@ -397,7 +344,7 @@ function readSign(s: Text, i: number): Reading | undefined {
     const model =
       n >= 2 &&
       before(s, i) === " " &&
-      (isDigit(before(s, i - 1)) || (isLetter(before(s, i - 1)) && isDigit(before(s, i - 2))));
+      (isDigit(before(s, i, 2)) || (isLetter(before(s, i, 2)) && isDigit(before(s, i, 3))));
     const cited = contains(",.", at(s, i + n)) && at(s, i + n + 1) === " " && isDigit(at(s, i + n + 2));
     // Not right after katakana, with an I or a V: "ブラックオプス III", "鉄(III)", "II.49", "Part II"; but
     // "ストリートファイターII", "XX社"
@@ -518,8 +465,8 @@ function readJoint(s: Text, i: number): Reading | undefined {
   const day = i >= 2 && startsWith(s, i - 2, "曜日") ? i - 2 : before(s, i) === "曜" ? i - 1 : i;
   if (
     contains(WEEKDAYS, before(s, day)) &&
-    !isDigit(before(s, day - 1)) &&
-    !contains(KANJI_NUMERALS, before(s, day - 1))
+    !isDigit(before(s, day, 2)) &&
+    !contains(KANJI_NUMERALS, before(s, day, 2))
   ) {
     const sign = contains("~〜", at(s, i)) ? 1 : day < i && startsWith(s, i, " - ") ? 3 : 0;
     if (sign > 0 && contains(WEEKDAYS, at(s, i + sign))) {
@@ -568,7 +515,7 @@ function readJoint(s: Text, i: number): Reading | undefined {
     return { length: 1, words: POINT };
   }
   // A dash after a date, before a number: "9月14日 - 18日", "1845年 -1879年"
-  if (contains("年月日", before(s, i)) && (isDigit(before(s, i - 1)) || contains(KANJI_NUMERALS, before(s, i - 1)))) {
+  if (contains("年月日", before(s, i)) && (isDigit(before(s, i, 2)) || contains(KANJI_NUMERALS, before(s, i, 2)))) {
     let j = at(s, i) === " " ? i + 1 : i;
     if (at(s, j) === "-") {
       j += at(s, j + 1) === " " ? 2 : 1;
@@ -614,7 +561,7 @@ function readJoint(s: Text, i: number): Reading | undefined {
 
 // A Latin word and a space are written right before i: "iPhone 8/8"
 function afterName(s: Text, i: number): boolean {
-  return before(s, i) === " " && isLetter(before(s, i - 1));
+  return before(s, i) === " " && isLetter(before(s, i, 2));
 }
 
 function isYear(digits: string, from = 1000n): boolean {
@@ -683,7 +630,7 @@ function readDate(s: Text, i: number): Reading | undefined {
     !isDigit(at(s, i)) ||
     !freeBefore(s, i) ||
     contains("-/", before(s, i)) ||
-    (before(s, i) === ":" && isDigit(before(s, i - 1)))
+    (before(s, i) === ":" && isDigit(before(s, i, 2)))
   ) {
     return undefined;
   }
@@ -908,8 +855,8 @@ function readPrimes(s: Text, i: number): Reading | undefined {
 // numbers that is no time is a ratio or a score: "2:0" -> "二対零".
 function readTime(s: Text, i: number): Reading | undefined {
   // Also after a letter, and after a colon not after a digit: "L.O.14:30", "LO22:00", "営業時間：7:00"
-  const lettered = isLetter(before(s, i)) || (before(s, i) === "." && isLetter(before(s, i - 1)));
-  if (!isDigit(at(s, i)) || !(freeBefore(s, i) || lettered) || (before(s, i) === ":" && isDigit(before(s, i - 1)))) {
+  const lettered = isLetter(before(s, i)) || (before(s, i) === "." && isLetter(before(s, i, 2)));
+  if (!isDigit(at(s, i)) || !(freeBefore(s, i) || lettered) || (before(s, i) === ":" && isDigit(before(s, i, 2)))) {
     return undefined;
   }
   const primes = readPrimes(s, i);
@@ -1048,7 +995,7 @@ function readCode(s: Text, i: number): Reading | undefined {
     !isDigit(at(s, i)) ||
     !(freeBefore(s, i) || versioned || cued) ||
     contains("-/", before(s, i)) ||
-    (before(s, i) === ":" && isDigit(before(s, i - 1)))
+    (before(s, i) === ":" && isDigit(before(s, i, 2)))
   ) {
     return undefined;
   }
@@ -1133,7 +1080,7 @@ function readCode(s: Text, i: number): Reading | undefined {
     }
   }
   // A leading zero: "007"; not the seconds of an angle: "54'00"
-  const grouped = contains(" ,'′", before(s, i)) && (isDigit(before(s, i - 1)) || before(s, i - 1) === ",");
+  const grouped = contains(" ,'′", before(s, i)) && (isDigit(before(s, i, 2)) || before(s, i, 2) === ",");
   if (n >= 2 && digitValue(at(s, i)) === 0 && !grouped && !(next === "," && digitsAt(s, i + n + 1) === 3)) {
     return { length: n, words: toDigits(str(s, i, i + n)) };
   }

@@ -23,6 +23,7 @@ interface WebWords {
   readonly numbers?: boolean; // Keep each run of digits whole, for the numbers step to read: hkc22 -> hkc 22
   readonly loneNumbers?: boolean; // With numbers, keep whole only a run of up to 4 digits no letter touches: festa-25, but 12df and 33479 digit by digit
   readonly domains?: ReadonlySet<string>; // More top-level domains that make a bare host an address: sme.sk
+  readonly scheme?: boolean; // Read the scheme, with colon and slash: https colon slash slash example dot com
 }
 
 // The terms of a language: written forms which are not said as written.
@@ -235,7 +236,9 @@ export class TermReader {
       host++;
     }
     // A known scheme only: in Councilhttps://, the word before isn't part of it
-    const scheme = startsWith(text, host, "://") && SCHEMES.has(toLower(str(text, position, host)));
+    const name = toLower(str(text, position, host));
+    const scheme = startsWith(text, host, "://") && SCHEMES.has(name);
+    const schemeWords = scheme && web.scheme ? `${name} ${web.colon} ${web.slash} ${web.slash} ` : "";
     host = scheme ? host + 3 : position;
 
     // 2. The user of an email: jan.kowalski@
@@ -283,7 +286,7 @@ export class TermReader {
     ) {
       return {
         span: { begin: position, end },
-        words: (www ? (web.www ?? "w w w") : dotted(labels[0], web)) + (web.cutBare ? "" : ` ${web.dot}`),
+        words: schemeWords + (www ? (web.www ?? "w w w") : dotted(labels[0], web)) + (web.cutBare ? "" : ` ${web.dot}`),
       };
     }
     // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
@@ -303,7 +306,7 @@ export class TermReader {
     }
 
     // 5. The words: jan at example dot com, w w w dot example dot com slash news
-    let words = user === "" ? "" : `${dotted(user, web)} ${web.at} `;
+    let words = schemeWords + (user === "" ? "" : `${dotted(user, web)} ${web.at} `);
     labels.forEach((label, i) => {
       const said = web.labels?.get(toLower(label));
       words += (i > 0 ? ` ${web.dot} ` : "") + (i === 0 && www ? (web.www ?? "w w w") : (said ?? dotted(label, web)));

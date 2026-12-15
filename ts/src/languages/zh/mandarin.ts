@@ -3,7 +3,7 @@ import { Context } from "../../text/context.ts";
 import { Document } from "../../text/document.ts";
 import { contains, startsWith, str, type Text } from "../../text/strings.ts";
 import { Language, type LanguageHandle } from "../language.ts";
-import { isModelCode, romanValue, toDigits as digitsOf } from "../../numbers/scanning.ts";
+import { cjk, isModelCode, romanValue, toDigits as digitsOf, type Reading } from "../../numbers/scanning.ts";
 import { phoneEnd } from "../../numbers/patterns.ts";
 import {
   AFTERNOON,
@@ -56,45 +56,15 @@ import {
   TERMS,
 } from "./constants.ts";
 
-function isDigit(c: string | undefined): boolean {
-  return c !== undefined && ((c >= "0" && c <= "9") || (c >= "０" && c <= "９"));
-}
-
-function isLetter(c: string | undefined): boolean {
-  return c !== undefined && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z"));
-}
+const { at, before, digitsAt, freeBefore, isDigit, isLetter, substitute } = cjk;
 
 function digitValue(c: string): number {
   return c <= "9" ? c.codePointAt(0)! - 0x30 : c.codePointAt(0)! - 0xff10;
 }
 
-// The character at i, or "" past the end.
-function at(s: Text, i: number): string {
-  return i >= 0 && i < s.length ? s[i] : "";
-}
-
-function before(s: Text, i: number): string {
-  return i > 0 ? s[i - 1] : "";
-}
-
 // Whether a cue ends at i.
 function endsAt(s: Text, i: number, word: string): boolean {
   return i >= word.length && startsWith(s, i - word.length, word);
-}
-
-// A number can start at i: no letter, digit, point, or comma after a digit is written right before it.
-function freeBefore(s: Text, i: number): boolean {
-  const c = before(s, i);
-  return !isDigit(c) && !isLetter(c) && c !== "." && !(c === "," && isDigit(before(s, i - 1)));
-}
-
-// Length of the digit run starting at i.
-function digitsAt(s: Text, i: number): number {
-  let j = i;
-  while (j < s.length && isDigit(s[j])) {
-    j++;
-  }
-  return j - i;
 }
 
 // Length of a number starting at i, with groups of thousands and decimals ("1,234.5"), or 0. Groups may be spaced
@@ -106,7 +76,7 @@ function numberAt(s: Text, i: number): number {
     return 0;
   }
   let j = i + n;
-  const spaced = at(s, j) === " " && !isLetter(before(s, i)) && !(before(s, i) === " " && isLetter(before(s, i - 1)));
+  const spaced = at(s, j) === " " && !isLetter(before(s, i)) && !(before(s, i) === " " && isLetter(before(s, i, 2)));
   if (n <= 3 && (at(s, j) === "," || spaced)) {
     for (const separator = at(s, j); at(s, j) === separator && digitsAt(s, j + 1) === 3;) {
       j += 4;
@@ -240,29 +210,6 @@ function toDigits(number: string): string {
     }
   }
   return words;
-}
-
-// A match at a position: its length, and the words in its place (undefined to keep it as written).
-interface Reading {
-  length: number;
-  words: string | undefined;
-}
-
-// One pass: replaces every reading left to right, like re.sub(). `read` returns the reading at a position, if any.
-function substitute(draft: Document, read: (s: Text, i: number) => Reading | undefined): void {
-  const text = draft.text();
-  for (let i = 0; i < text.length;) {
-    const reading = read(text, i);
-    if (reading === undefined) {
-      i++;
-      continue;
-    }
-    if (reading.words !== undefined) {
-      draft.replace({ begin: i, end: i + reading.length }, reading.words);
-    }
-    i += reading.length;
-  }
-  draft.commit();
 }
 
 // ----- Dates -----
@@ -432,7 +379,7 @@ function readWrittenDate(s: Text, i: number): Reading | undefined {
       next.codePointAt(0)! > 0x7f &&
       (longestAt(s, i + 4, TWO_BEFORE) > 0 || contains("元万萬亿億", next));
     const cited =
-      ((contains("(〔[", before(s, i)) || (before(s, i) === " " && isLetter(before(s, i - 1)))) &&
+      ((contains("(〔[", before(s, i)) || (before(s, i) === " " && isLetter(before(s, i, 2)))) &&
         !count &&
         !contains("-~/", next)) ||
       next === "”";
@@ -472,7 +419,7 @@ function readWrittenDate(s: Text, i: number): Reading | undefined {
 }
 
 function readDate(s: Text, i: number): Reading | undefined {
-  const afterDate = before(s, i) === "-" && contains(DATE_MARKERS, before(s, i - 1));
+  const afterDate = before(s, i) === "-" && contains(DATE_MARKERS, before(s, i, 2));
   if (!isDigit(at(s, i)) || !freeBefore(s, i) || (contains("-/:", before(s, i)) && !afterDate)) {
     return undefined;
   }
@@ -770,7 +717,7 @@ function readCode(s: Text, i: number): Reading | undefined {
     !isDigit(at(s, i)) ||
     !(freeBefore(s, i) || versioned) ||
     contains("-/", before(s, i)) ||
-    (before(s, i) === ":" && isDigit(before(s, i - 1)))
+    (before(s, i) === ":" && isDigit(before(s, i, 2)))
   ) {
     return undefined;
   }
@@ -812,7 +759,7 @@ function readCode(s: Text, i: number): Reading | undefined {
   }
   // A leading zero, "007", and a generation, "80后"
   const generation = n === 2 && digitValue(at(s, i + 1)) === 0 && contains("后後", next);
-  const grouped = contains(" ,", before(s, i)) && (isDigit(before(s, i - 1)) || before(s, i - 1) === ",");
+  const grouped = contains(" ,", before(s, i)) && (isDigit(before(s, i, 2)) || before(s, i, 2) === ",");
   if (
     n >= 2 &&
     (digitValue(at(s, i)) === 0 || generation) &&
@@ -1255,7 +1202,7 @@ function readNumber(s: Text, i: number): Reading | undefined {
   }
   // A hyphen joins a name and its number: "米格-15", "COVID -19"
   const c = before(s, i);
-  if ((c >= "\u4e00" && c <= "\u9fff" && !contains(BEFORE_SIGN, c)) || (c === " " && isLetter(before(s, i - 1)))) {
+  if ((c >= "\u4e00" && c <= "\u9fff" && !contains(BEFORE_SIGN, c)) || (c === " " && isLetter(before(s, i, 2)))) {
     sign = false;
   }
   const start = sign ? i + 1 : i;

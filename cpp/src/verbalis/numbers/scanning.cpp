@@ -531,4 +531,21 @@ bool is_degrees_after(std::u32string_view text, size_t position) {
   return end < text.size() && (text[end] == U'°' || text[end] == U'℃');
 }
 
+namespace cjk {
+
+size_t digits_at(std::u32string_view s, size_t i) {
+  size_t j = i;
+  while (j < s.size() && is_digit(s[j])) {
+    j++;
+  }
+  return j - i;
+}
+
+bool free_before(std::u32string_view s, size_t i) {
+  char32_t c = before(s, i);
+  return !is_digit(c) && !is_letter(c) && c != U'.' && !(c == U',' && is_digit(before(s, i, 2)));
+}
+
+} // namespace cjk
+
 } // namespace verbalis::numbers

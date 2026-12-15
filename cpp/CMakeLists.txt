@@ -16,10 +16,12 @@ add_library(verbalis STATIC
   src/verbalis/languages/fi/finnish.cpp
   src/verbalis/languages/fr/french.cpp
   src/verbalis/languages/hi/hindi.cpp
+  src/verbalis/languages/hu/hungarian.cpp
   src/verbalis/languages/id/indonesian.cpp
   src/verbalis/languages/is/icelandic.cpp
   src/verbalis/languages/it/italian.cpp
   src/verbalis/languages/ja/japanese.cpp
+  src/verbalis/languages/ko/korean.cpp
   src/verbalis/languages/language.cpp
   src/verbalis/languages/nb/norwegian.cpp
   src/verbalis/languages/nl/dutch.cpp

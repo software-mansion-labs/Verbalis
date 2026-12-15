@@ -188,8 +188,10 @@ std::optional<TermReader::Term> TermReader::read_address(std::u32string_view tex
   // A known scheme only: in Councilhttps://, the word before isn't part of it
   static const std::unordered_set<std::u32string> schemes = {U"http", U"https", U"ftp", U"sftp",
                                                              U"file", U"ws",    U"wss"};
-  bool scheme = text.substr(host).starts_with(U"://") &&
-                schemes.contains(strings::to_lower(text.substr(position, host - position)));
+  std::u32string name = strings::to_lower(text.substr(position, host - position));
+  bool scheme = text.substr(host).starts_with(U"://") && schemes.contains(name);
+  std::u32string scheme_words =
+      scheme && web.scheme ? name + U" " + web.colon + U" " + web.slash + U" " + web.slash + U" " : U"";
   host = scheme ? host + 3 : position;
 
   // 2. The user of an email: jan.kowalski@
@@ -227,8 +229,9 @@ std::optional<TermReader::Term> TermReader::read_address(std::u32string_view tex
   bool domain = !labels.empty() && is_domain(labels, web);
   // An address cut at its first dot, which ends the text: https://www. -> w w w dot.
   if (web.cut && labels.size() == 1 && (scheme || www) && user.empty() && end + 1 == text.size() && text[end] == U'.') {
-    return Term{.span = {position, end},
-                .words = (www ? web.www : dotted(labels[0], web)) + (web.cut_bare ? U"" : U" " + web.dot)};
+    return Term{
+        .span = {position, end},
+        .words = scheme_words + (www ? web.www : dotted(labels[0], web)) + (web.cut_bare ? U"" : U" " + web.dot)};
   }
   // A bare host needs a known top-level domain: example.com, but not file.txt or e.g
   if (labels.size() < 2 || !(scheme || www || domain || !user.empty())) {
@@ -247,7 +250,7 @@ std::optional<TermReader::Term> TermReader::read_address(std::u32string_view tex
   }
 
   // 5. The words: jan at example dot com, w w w dot example dot com slash news
-  std::u32string words = user.empty() ? U"" : dotted(user, web) + U" " + web.at + U" ";
+  std::u32string words = scheme_words + (user.empty() ? U"" : dotted(user, web) + U" " + web.at + U" ");
   for (size_t i = 0; i < labels.size(); ++i) {
     auto said = web.labels.find(strings::to_lower(labels[i]));
     words += (i > 0 ? U" " + web.dot + U" " : U"") + (i == 0 && www            ? web.www :

@@ -37,6 +37,7 @@ struct WebWords {
   bool lone_numbers =
       false; // With numbers, keep whole only a run of up to 4 digits no letter touches: festa-25, but 12df and 33479 digit by digit
   std::unordered_set<std::u32string> domains{}; // More top-level domains that make a bare host an address: sme.sk
+  bool scheme = false; // Read the scheme, with colon and slash: https colon slash slash example dot com
 };
 
 // The terms of a language: written forms which are not said as written.
