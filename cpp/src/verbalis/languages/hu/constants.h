@@ -116,7 +116,7 @@ inline const std::vector<std::u32string> kMonths = {
 
 // Currencies, said after the amount wherever the symbol stands: €500, ötszáz euró
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
-  {U"Ft", U"forint"},       {U"HUF", U"forint"},      {U"forint", U"forint"},   {U"€", U"euró"},
+  {U"Ft", U"forint"},       {U"ft", U"forint"},       {U"HUF", U"forint"},      {U"forint", U"forint"},   {U"€", U"euró"},
   {U"EUR", U"euró"},        {U"euró", U"euró"},       {U"euro", U"euró"},       {U"$", U"dollár"},
   {U"USD", U"dollár"},      {U"dollár", U"dollár"},   {U"£", U"font"},          {U"GBP", U"font"},
   {U"CHF", U"svájci frank"}, {U"¥", U"jen"},          {U"JPY", U"jen"},         {U"RON", U"lej"},
@@ -162,7 +162,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
   {U"hó", U"havonta"},  {U"év", U"évente"},  {U"kg", U"kilogrammonként"}, {U"fő", U"fejenként"},
   {U"nap", U"naponta"}, {U"db", U"darabonként"}, {U"m²", U"négyzetméterenként"}, {U"m2", U"négyzetméterenként"},
   {U"liter", U"literenként"}, {U"l", U"literenként"}, {U"óra", U"óránként"}, {U"ó", U"óránként"},
-  {U"hét", U"hetente"}
+  {U"hét", U"hetente"}, {U"m3", U"per köbméter"}, {U"m³", U"per köbméter"}, {U"fõ", U"fejenként"}
 };
 
 // Measures after which a decimal ,5 is said as a half: 2,5 óra, két és fél óra
@@ -347,6 +347,7 @@ inline const Terms kTerms = {
   .abbreviations = with_capitals({
     {U"kb.", {U"körülbelül"}},
     {U"Kb.", {U"Körülbelül"}},
+    {U"kb", {{U"körülbelül", before_number}}},
     {U"stb.", {U"és a többi"}},
     {U"ill.", {U"illetve"}},
     {U"pl.", {U"például"}},
@@ -367,6 +368,7 @@ inline const Terms kTerms = {
     {U"ford.", {U"fordította"}},
     {U"ifj.", {U"ifjabb"}},
     {U"id.", {{U"idősebb", before_name}}},
+    {U"gr.", {{U"gróf", before_name}}},
     {U"átl.", {U"átlag"}},
     {U"mln", {{U"millió", after_number}}},
     {U"özv.", {U"özvegy"}},

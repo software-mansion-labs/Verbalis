@@ -88,7 +88,7 @@ export const MONTHS = [
 
 // Currencies, said after the amount wherever the symbol stands: €500, ötszáz euró
 export const CURRENCIES: Readonly<Record<string, string>> = {
-  "Ft": "forint",       "HUF": "forint",      "forint": "forint",   "€": "euró",
+  "Ft": "forint",       "ft": "forint",       "HUF": "forint",      "forint": "forint",   "€": "euró",
   "EUR": "euró",        "euró": "euró",       "euro": "euró",       "$": "dollár",
   "USD": "dollár",      "dollár": "dollár",   "£": "font",          "GBP": "font",
   "CHF": "svájci frank", "¥": "jen",          "JPY": "jen",         "RON": "lej",
@@ -134,7 +134,7 @@ export const PER: Readonly<Record<string, string>> = {
   "hó": "havonta",  "év": "évente",  "kg": "kilogrammonként", "fő": "fejenként",
   "nap": "naponta", "db": "darabonként", "m²": "négyzetméterenként", "m2": "négyzetméterenként",
   "liter": "literenként", "l": "literenként", "óra": "óránként", "ó": "óránként",
-  "hét": "hetente",
+  "hét": "hetente", "m3": "per köbméter", "m³": "per köbméter", "fõ": "fejenként",
 };
 
 // Measures after which a decimal ,5 is said as a half: 2,5 óra, két és fél óra
@@ -313,6 +313,7 @@ export const TERMS: Terms = {
   abbreviations: withCapitals({
     "kb.": ["körülbelül"],
     "Kb.": ["Körülbelül"],
+    "kb": [{ words: "körülbelül", when: beforeNumber }],
     "stb.": ["és a többi"],
     "ill.": ["illetve"],
     "pl.": ["például"],
@@ -333,6 +334,7 @@ export const TERMS: Terms = {
     "ford.": ["fordította"],
     "ifj.": ["ifjabb"],
     "id.": [{ words: "idősebb", when: beforeName }],
+    "gr.": [{ words: "gróf", when: beforeName }],
     "átl.": ["átlag"],
     "mln": [{ words: "millió", when: afterNumber }],
     "özv.": ["özvegy"],

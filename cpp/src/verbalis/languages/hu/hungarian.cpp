@@ -881,7 +881,8 @@ protected:
       return half(number);
     }
     // 2-5 kg, 12-15 fő: the first number of a range of amounts counts as the last does
-    bool amount = match.kind == Kind::UNIT || match.kind == Kind::MONEY || match.kind == Kind::PERCENT;
+    bool amount = match.kind == Kind::UNIT || match.kind == Kind::MONEY || match.kind == Kind::PERCENT ||
+                  match.kind == Kind::FRACTION;
     bool counting = match.kind == Kind::NUMBER || match.kind == Kind::ORDINAL || match.kind == Kind::RANGE;
     return number_words(number, amount || (counting && counts_next(match)));
   }
@@ -945,6 +946,13 @@ protected:
     if (number.fraction.empty() && value(number) >= 1 && value(number) <= 31 &&
         (is_day_suffix(suffix) || (suffix == U"ig" && is_day_from(match.context.before())))) {
       return day_with(value(number), suffix); // 15-én: tizenötödikén
+    }
+    // okt. 12-i és 14-i: the second day after a day with -i, as the first was read
+    std::u32string day = match.context.before(2);
+    if (suffix == U"i" && number.fraction.empty() && value(number) >= 1 && value(number) <= 31 &&
+        (match.context.before() == U"és" || match.context.before() == U"vagy") &&
+        (day == U"elsejei" || day.ends_with(U"dikai") || day.ends_with(U"dikei"))) {
+      return day_with(value(number), suffix);
     }
     return attach(number_words(number, false), suffix);
   }
@@ -1097,6 +1105,12 @@ protected:
     if (std::u32string suffix = hyphen_suffix(match); !suffix.empty()) {
       return attach(ordinal(n), suffix);
     }
+    // 86 452 232.: the last group of a grouped number before the full stop, not an ordinal
+    std::u32string_view head = match.context.head();
+    if (match.suffix == U"." && match.numbers[0].integer.size() == 3 && head.size() > 1 && head.back() == U' ' &&
+        unicode::isdigit(head[head.size() - 2])) {
+      return std::nullopt;
+    }
     // július 10. és 12.: the second day of a date, as its possessive
     std::u32string day = match.context.before(2);
     if (n >= 1 && n <= 31 && (match.context.before() == U"és" || match.context.before() == U"vagy") &&
@@ -1116,6 +1130,14 @@ protected:
     }
     // 2024. március: a year before its month
     if (std::ranges::find(kMonths, next) != kMonths.end()) {
+      return cardinal(n);
+    }
+    // 2000. augusztusban, Budapest, 1970.,, 1862. Előadatott: a year before an inflected month, a comma, or a sentence
+    std::u32string_view tail = match.context.tail();
+    size_t word = tail.find_first_not_of(U" .");
+    bool month = std::ranges::any_of(kMonths, [&](std::u32string_view name) { return next.starts_with(name); });
+    if (match.suffix == U"." && is_year_value(n) &&
+        (month || tail.starts_with(U',') || (word != std::u32string_view::npos && unicode::isupper(tail[word])))) {
       return cardinal(n);
     }
     return ordinal(n);
@@ -1209,6 +1231,11 @@ protected:
   }
 
   std::optional<std::u32string> read_unit(const Number& number, const Match& match) const override {
+    // 1 A Mol: the article before a name, not amper
+    std::u32string after = match.context.after();
+    if (match.unit == U"A" && strings::contains(match.text, U' ') && !after.empty() && unicode::isupper(after[0])) {
+      return std::nullopt;
+    }
     // 2h 30m: két óra harminc perc
     std::u32string_view head = match.context.head();
     bool hours = head.size() > 2 && head.ends_with(U"h ") && unicode::isdigit(head[head.size() - 3]);

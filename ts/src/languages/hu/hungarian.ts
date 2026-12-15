@@ -982,7 +982,11 @@ class Hungarian extends PatternLanguage {
       return this.#half(number);
     }
     // 2-5 kg, 12-15 fő: the first number of a range of amounts counts as the last does
-    const amount = match.kind === Kind.UNIT || match.kind === Kind.MONEY || match.kind === Kind.PERCENT;
+    const amount =
+      match.kind === Kind.UNIT ||
+      match.kind === Kind.MONEY ||
+      match.kind === Kind.PERCENT ||
+      match.kind === Kind.FRACTION;
     const counting = match.kind === Kind.NUMBER || match.kind === Kind.ORDINAL || match.kind === Kind.RANGE;
     return this.#numberWords(number, amount || (counting && countsNext(match)));
   }
@@ -1053,6 +1057,19 @@ class Hungarian extends PatternLanguage {
       (isDaySuffix(suffix) || (suffix === "ig" && isDayFrom(match.context.before())))
     ) {
       return dayWith(n, suffix); // 15-én: tizenötödikén
+    }
+    // okt. 12-i és 14-i: the second day after a day with -i, as the first was read
+    const day = match.context.before(2);
+    const before = match.context.before();
+    if (
+      suffix === "i" &&
+      number.fraction === "" &&
+      n >= 1n &&
+      n <= 31n &&
+      (before === "és" || before === "vagy") &&
+      (day === "elsejei" || day.endsWith("dikai") || day.endsWith("dikei"))
+    ) {
+      return dayWith(n, suffix);
     }
     return attach(this.#numberWords(number, false), suffix);
   }
@@ -1216,6 +1233,17 @@ class Hungarian extends PatternLanguage {
     if (suffix !== "") {
       return attach(ordinal(n), suffix);
     }
+    // 86 452 232.: the last group of a grouped number before the full stop, not an ordinal
+    const head = match.context.head();
+    if (
+      match.suffix === "." &&
+      match.numbers[0].integer.length === 3 &&
+      head.length > 1 &&
+      head[head.length - 1] === " " &&
+      isDigit(head[head.length - 2])
+    ) {
+      return undefined;
+    }
     // július 10. és 12.: the second day of a date, as its possessive
     const day = match.context.before(2);
     const before = match.context.before();
@@ -1243,6 +1271,13 @@ class Hungarian extends PatternLanguage {
     }
     // 2024. március: a year before its month
     if ((MONTHS as readonly string[]).includes(next)) {
+      return cardinal(n);
+    }
+    // 2000. augusztusban, Budapest, 1970.,, 1862. Előadatott: a year before an inflected month, a comma, or a sentence
+    const tail = match.context.tail();
+    const word = tail.findIndex((c) => c !== " " && c !== ".");
+    const month = MONTHS.some((name) => next.startsWith(name));
+    if (match.suffix === "." && isYearValue(n) && (month || tail[0] === "," || (word >= 0 && isUpper(tail[word])))) {
       return cardinal(n);
     }
     return ordinal(n);
@@ -1353,6 +1388,11 @@ class Hungarian extends PatternLanguage {
   }
 
   protected override readUnit(number: Numeral, match: Match): string | undefined {
+    // 1 A Mol: the article before a name, not amper
+    const after = match.context.after();
+    if (match.unit === "A" && match.text.includes(" ") && after !== "" && isUpper([...after][0])) {
+      return undefined;
+    }
     // 2h 30m: két óra harminc perc
     const head = match.context.head();
     const hours = head.length > 2 && str(head, head.length - 2) === "h " && isDigit(head[head.length - 3]);

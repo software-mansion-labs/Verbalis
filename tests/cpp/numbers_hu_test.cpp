@@ -130,6 +130,23 @@ REGISTER_TEST(numbers_hu_test) {
       verbalize("hu", U"12345678901234567890,5 km"));
   // A month keeps the capital it was written with
   ASSERT_EQUALS(U"Május elsején zárva, március tizenötödike", verbalize("hu", U"Május 1-jén zárva, március 15."));
+  // The last group of a grouped number before a full stop stays a count
+  ASSERT_EQUALS(U"nyolcvanhatmillió-négyszázötvenkétezer-kétszázharminckettő.", verbalize("hu", U"86 452 232."));
+  // A year with a dot before an inflected month, a comma, or a new sentence
+  ASSERT_EQUALS(U"kétezer augusztusban, Budapest, ezerkilencszázhetven, ezernyolcszázhatvankettő. Előadatott",
+                verbalize("hu", U"2000. augusztusban, Budapest, 1970., 1862. Előadatott"));
+  // A as the article before a name, not amper
+  ASSERT_EQUALS(U"egy A Mol", verbalize("hu", U"1 A Mol"));
+  // ft, per m3, per fõ, kb before a number, gr. before a name
+  ASSERT_EQUALS(
+      U"három-öt gramm per köbméter, ezerötszáz forint fejenként, körülbelül másfél euróra, gróf Bethlen "
+      U"Józsefet",
+      verbalize("hu", U"3-5 g/m3, 1500 ft/fõ, kb 1,5 €-ra, gr. Bethlen Józsefet"));
+  // A second day with -i after és
+  ASSERT_EQUALS(U"ezerkilencszáztizenhárom október tizenkettedikei és tizennegyedikei száma",
+                verbalize("hu", U"1913. okt. 12-i és 14-i száma"));
+  // The whole number of a mixed fraction counts the noun
+  ASSERT_EQUALS(U"egy plusz két és fél szobás", verbalize("hu", U"1+2 1/2 szobás"));
   return true;
 }
 
