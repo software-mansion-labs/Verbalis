@@ -4,6 +4,11 @@ Verbalis rewrites text the way it's read aloud. It's the text front end of a tex
 dates, times, phone numbers, money, units, symbols, abbreviations, and web addresses become words before the text
 reaches the model. This package binds the Verbalis C++ core, for Python 3.10 and later, with no runtime dependencies.
 
+It reads 24 languages: Arabic (`ar`), Chinese (`zh`), Czech (`cs`), Danish (`da`), Dutch (`nl`), English (`en-us`,
+`en-gb`), Finnish (`fi`), French (`fr`), German (`de`), Hindi (`hi`), Hungarian (`hu`), Icelandic (`is`), Indonesian
+(`id`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`),
+Romanian (`ro`), Slovak (`sk`), Spanish (`es`), Swedish (`sv`), and Turkish (`tr`).
+
 | Language | Input | Output |
 |---|---|---|
 | `en-us` | On Jan 5, 2026 I paid $49.99 & left. | On January fifth, twenty twenty-six I paid forty-nine dollars and ninety-nine cents and left. |
