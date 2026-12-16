@@ -45,7 +45,11 @@ inline constexpr std::u32string_view kDashes = U"—–‒―";
  */
 class Normalizer {
 public:
-  explicit Normalizer(const Characters& characters = kDefaultCharacters);
+  /**
+   * @param signs keeps a hyphen right before a digit after a dash as a sign, not part of the dash: -5%–-2% ->
+   * -5% - -2%; off, the run of dashes is one dash (-5% - 2%).
+   */
+  explicit Normalizer(const Characters& characters = kDefaultCharacters, bool signs = false);
 
   void apply(Document& document) const;
   // Writes guillemets as their canonical form after the numbers: apply leaves them, so that the numbers tell a closing
@@ -63,6 +67,7 @@ private:
 
   std::unordered_set<char32_t> letters_;  // The characters of letter classes
   std::unordered_set<char32_t> doubtful_; // Those of them that are doubtful
+  bool signs_;                            // See the constructor
   /**
    * A dash at a position: "-" inside a word or a number (1990–2000), and " - " for a run of dashes with
    * the spaces around it elsewhere (a – b), except between numbers, which stay a range (2020 – 2022 -> 2020-2022).

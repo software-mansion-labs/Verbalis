@@ -11,6 +11,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/cs/czech.cpp
   src/verbalis/languages/da/danish.cpp
   src/verbalis/languages/de/german.cpp
+  src/verbalis/languages/el/greek.cpp
   src/verbalis/languages/en/english.cpp
   src/verbalis/languages/es/spanish.cpp
   src/verbalis/languages/fi/finnish.cpp

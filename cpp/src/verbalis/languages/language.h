@@ -35,6 +35,7 @@ public:
     const Readings* symbols = nullptr;      // Its symbol words, if any
     const text::Keys* units = nullptr;      // The units its numbers step reads, which terms leave to it
     const std::unordered_map<std::u32string, std::u32string>* per = nullptr; // And its per-units
+    bool signs = false; // A minus after a dash stays a sign: -5%–-2% (see steps::Normalizer)
   };
 
   virtual ~Language() = default;

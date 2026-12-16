@@ -267,7 +267,7 @@ std::optional<Document::Edit> read_entity(std::u32string_view text, size_t posit
 }
 } // namespace
 
-Normalizer::Normalizer(const Characters& characters) {
+Normalizer::Normalizer(const Characters& characters, bool signs) : signs_(signs) {
   for (const auto& [members, canonical, letter, doubtful] : characters) {
     for (char32_t c : members) {
       canonical_[c] = canonical;
@@ -437,7 +437,8 @@ std::optional<Document::Edit> Normalizer::read_dash(std::u32string_view text, si
     while (next < text.size() && unicode::isspace(text[next])) {
       next++;
     }
-    if (next == text.size() || !is_dash(text[next])) {
+    if (next == text.size() || !is_dash(text[next]) ||
+        (signs_ && text[next] == U'-' && next + 1 < text.size() && unicode::isdigit(text[next + 1]))) {
       break;
     }
     while (next < text.size() && is_dash(text[next])) {
