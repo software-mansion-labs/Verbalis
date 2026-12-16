@@ -73,11 +73,11 @@ Verbalis rewrites text the way it's read aloud. It's the text front end of a tex
 dates, times, phone numbers, money, units, symbols, abbreviations, and web addresses become words before the text
 reaches the model.
 
-- **24 languages:** Arabic, Chinese, Czech, Danish, Dutch, English (US and UK), Finnish, French, German, Hindi,
-  Hungarian, Icelandic, Indonesian, Italian, Japanese, Korean, Norwegian (Bokmål), Polish, Portuguese, Romanian,
-  Slovak, Spanish, Swedish, and Turkish.
+- **25 languages:** Arabic, Chinese, Czech, Danish, Dutch, English (US and UK), Finnish, French, German, Greek,
+  Hindi, Hungarian, Icelandic, Indonesian, Italian, Japanese, Korean, Norwegian (Bokmål), Polish, Portuguese,
+  Romanian, Slovak, Spanish, Swedish, and Turkish.
 - **One output, three packages:** a C++17 library, a Python package, and a TypeScript package that produce identical
-  text, checked on all 32,290 test sentences.
+  text, checked on all 33,289 test sentences.
 - **No runtime dependencies:** the TypeScript package runs in Node.js, browsers, and React Native (Hermes), and bundles
   only the languages you import.
 - **Traceable:** `process_with_changes` maps every replacement back to its place in the input.
@@ -153,7 +153,8 @@ const { changes } = english.processWithChanges("5 apples & pears");
 ```
 
 `"verbalis"` includes every language. To bundle only the languages you use, import the core and each language's entry
-point (`verbalis/de`, `en`, `es`, `fr`, `hi`, `it`, `pl`, `pt`, `zh`):
+point (`verbalis/ar`, `cs`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`,
+`nl`, `pl`, `pt`, `ro`, `sk`, `sv`, `tr`, `zh`):
 
 ```ts
 import { Verbalizer } from "verbalis/core";
