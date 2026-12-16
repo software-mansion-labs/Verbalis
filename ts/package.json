@@ -43,6 +43,10 @@
       "types": "./dist/de.d.ts",
       "default": "./dist/de.js"
     },
+    "./el": {
+      "types": "./dist/el.d.ts",
+      "default": "./dist/el.js"
+    },
     "./en": {
       "types": "./dist/en.d.ts",
       "default": "./dist/en.js"

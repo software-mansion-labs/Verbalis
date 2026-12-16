@@ -3,6 +3,7 @@ import { language as ar } from "./ar/arabic.ts";
 import { language as cs } from "./cs/czech.ts";
 import { language as da } from "./da/danish.ts";
 import { language as de } from "./de/german.ts";
+import { language as el } from "./el/greek.ts";
 import { language as en } from "./en/english.ts";
 import { language as es } from "./es/spanish.ts";
 import { language as fi } from "./fi/finnish.ts";
@@ -30,6 +31,7 @@ const LANGUAGES: ReadonlyArray<readonly [string, () => LanguageHandle]> = [
   ["cs", cs],
   ["da", da],
   ["de", de],
+  ["el", el],
   ["en", en],
   ["en-gb", en],
   ["en-us", en],

@@ -335,8 +335,14 @@ export class Normalizer {
   readonly #canonical = new Map<string, string>(); // Of each character of the classes: ’ -> '
   readonly #letters = new Set<string>(); // The characters of letter classes
   readonly #doubtful = new Set<string>(); // Those of them that are doubtful
+  readonly #signs: boolean; // See the constructor
 
-  constructor(characters: Characters = DEFAULT_CHARACTERS) {
+  /**
+   * @param signs keeps a hyphen right before a digit after a dash as a sign, not part of the dash: -5%–-2% ->
+   * -5% - -2%; off, the run of dashes is one dash (-5% - 2%).
+   */
+  constructor(characters: Characters = DEFAULT_CHARACTERS, signs = false) {
+    this.#signs = signs;
     for (const { characters: members, canonical, letter, doubtful } of characters) {
       for (const c of members) {
         this.#canonical.set(c, canonical);
@@ -373,7 +379,7 @@ export class Normalizer {
         readLost(text, i) ??
         readEllipsis(text, i) ??
         readRoundPrice(text, i) ??
-        readDash(text, i) ??
+        readDash(text, i, this.#signs) ??
         readSpacedRange(text, i) ??
         readSpacedSign(text, i) ??
         readSignedAmount(text, i) ??
@@ -457,7 +463,7 @@ export class Normalizer {
  * around it elsewhere (a – b), except between numbers, which stay a range (2020 – 2022 -> 2020-2022).
  * @returns its edit, or undefined if no dash starts there ("-" alone is a hyphen).
  */
-function readDash(text: Text, position: number): Edit | undefined {
+function readDash(text: Text, position: number, signs: boolean): Edit | undefined {
   let end = dashEnd(text, position);
   if (end === position) {
     return undefined;
@@ -486,7 +492,7 @@ function readDash(text: Text, position: number): Edit | undefined {
     while (next < text.length && isSpace(text[next])) {
       next++;
     }
-    if (next === text.length || !isDash(text[next])) {
+    if (next === text.length || !isDash(text[next]) || (signs && text[next] === "-" && isDigit(text[next + 1]))) {
       break;
     }
     while (next < text.length && isDash(text[next])) {
