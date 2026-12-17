@@ -130,6 +130,93 @@ REGISTER_TEST(numbers_el_test) {
       verbalize("el", U"έως 3,0 °C, 2,0 δισ. ευρώ, 5.00 km, (128-124)"));
   ASSERT_EQUALS(U"στη νούμερο δύο θέση, στο νούμερο ένα, με δώδεκα πόντους και πέντε στα πέντε εντός παιδιάς",
                 verbalize("el", U"στη Νο.2 θέση, στο no1, με 12 πόντους και 5/5 εντός παιδιάς"));
+  // Elided words stay as written; a list word or an article numbers a letter
+  ASSERT_EQUALS(U"Μ' αρέσει, θ' ανέβω, περίπτωση βήτα του νόμου, η Δεύτερη Εθνική",
+                verbalize("el", U"Μ' αρέσει, θ' ανέβω, περίπτωση β' του νόμου, η Β' Εθνική"));
+
+  // An ano teleia after a noun
+  ASSERT_EQUALS(U"Έμεινε τρεις μέρες· μετά", verbalize("el", U"Έμεινε 3 μέρες· μετά"));
+
+  // All-caps Greek
+  ASSERT_EQUALS(U"Είδε τρεις ΑΝΔΡΕΣ, δεκαπέντε ΜΑΡΤΙΟΥ δύο χιλιάδες είκοσι τέσσερα",
+                verbalize("el", U"Είδε 3 ΑΝΔΡΕΣ, 15 ΜΑΡΤΙΟΥ 2024"));
+  ASSERT_EQUALS(U"Είδε τρεις ΓΥΝΑΙΚΕΣ, τρεις ΜΕΡΕΣ, ΤΑ τρία ΠΑΙΔΙΑ",
+                verbalize("el", U"Είδε 3 ΓΥΝΑΙΚΕΣ, 3 ΜΕΡΕΣ, ΤΑ 3 ΠΑΙΔΙΑ"));
+
+  // Coordinated numerals agree with the one noun
+  ASSERT_EQUALS(U"κατηγορία τρίτη ή τέταρτη, Δεύτερης και Τρίτης Εθνικής",
+                verbalize("el", U"κατηγορία III ή IV, Β' και Γ' Εθνικής"));
+  ASSERT_EQUALS(U"η πρώτη και δεύτερη τάξη, Δεύτερης, Τρίτης και Τέταρτης Εθνικής",
+                verbalize("el", U"η Α' και Β' τάξη, Β', Γ' και Δ' Εθνικής"));
+  ASSERT_EQUALS(U"περίπτωση άλφα και βήτα", verbalize("el", U"περ. α' και β'"));
+
+  // εκ.: centimetres in a length or a dimension, millions otherwise
+  ASSERT_EQUALS(
+      U"Το μήκος είναι από σαράντα επτά έως πενήντα εννέα κόμμα επτά εκατοστά, διαστάσεις πενήντα δύο επί τριάντα ένα "
+      U"εκατοστά, πέντε εκατομμύρια ευρώ, πέντε εκατομμύρια κατοίκους",
+      verbalize("el", U"Το μήκος είναι από 47 έως 59,7 εκ., διαστάσεις 52×31 εκ., 5 εκ. ευρώ, 5 εκ. κατοίκους"));
+  ASSERT_EQUALS(U"πενήντα εκατοστά μήκος", verbalize("el", U"50 εκ. μήκος"));
+
+  // Genitive cues across signs, modifiers, and codes
+  ASSERT_EQUALS(
+      U"έναντι τριακοσίων πενήντα χιλιάδων ευρώ, μεταξύ συν δύο βαθμών Κελσίου και συν πέντε βαθμών Κελσίου, σε "
+      U"θερμοκρασία εκατό βαθμών Κελσίου, των Fiat A εβδομήντα τέσσερα R.C. τριάντα οκτώ οκτακοσίων σαράντα ίππων",
+      verbalize("el",
+                U"έναντι 350.000 ευρώ, μεταξύ +2°C και +5°C, σε θερμοκρασία 100 °C, των Fiat A.74 R.C.38 840 hp"));
+
+  // A polytonic apostrophe before a decade, and a prime after a clock time
+  ASSERT_EQUALS(U"στα ενενήντα, την μία και τριάντα πέντε, στις οκτώ",
+                verbalize("el", U"στα ᾽90s, την 1.35΄, στις 08:00΄"));
+
+  // Map scales and out-of-range times are not race times
+  ASSERT_EQUALS(
+      U"κλίμακα ένα προς πενήντα χιλιάδες, Χρόνος δύο εβδομήντα πέντε κόμμα τρία, στις ενενήντα εννέα ώρες δέκα λεπτά "
+      U"και δέκα δευτερόλεπτα",
+      verbalize("el", U"κλίμακα 1:50.000, Χρόνος 2:75.3, στις 99:10:10"));
+  ASSERT_EQUALS(U"μισό φλιτζάνι, μισή ώρα, τρεις και μισή ώρες, μισό κιλό",
+                verbalize("el", U"1/2 φλιτζάνι, 1/2 ώρα, 3 1/2 ώρες, ½ κιλό"));
+
+  // Halves agree with their noun
+  ASSERT_EQUALS(U"Έμεινε μιάμιση ώρα.", verbalize("el", U"Έμεινε 1 1/2 ώρα."));
+  ASSERT_EQUALS(U"Έμεινε ενάμιση χρόνο.", verbalize("el", U"Έμεινε 1 1/2 χρόνο."));
+
+  // One before a masculine accusative
+  ASSERT_EQUALS(U"Αγόρασα έναν καφέ, Είδα έναν φίλο, Πήρε έναν τόνο, Πήρε ένα κιλό",
+                verbalize("el", U"Αγόρασα 1 καφέ, Είδα 1 φίλο, Πήρε 1 τόνο, Πήρε 1 κιλό"));
+
+  // Abbreviations
+  ASSERT_EQUALS(
+      U"υπ' αριθμόν χίλια διακόσια τριάντα τέσσερα, κατά μέσο όρο δεκαπέντε, τόμος δώδεκα σελίδα πέντε, βλέπε σελίδες "
+      U"σαράντα πέντε έως σαράντα οκτώ, δύο κουταλιές της σούπας ζάχαρη, ταχυδρομικός κώδικας εκατόν έξι εβδομήντα "
+      U"εννέα, Εταιρεία Περιορισμένης Ευθύνης, ογδόντα πέντε ευρώ το βράδυ",
+      verbalize("el",
+                U"υπ' αριθμ. 1234, κατά μ.ό 15, τομ.12 σελ. 5, βλ. σελ. 45-48, 2 κ.σ. ζάχαρη, Τ.Κ. 106 79, Ε.Π.Ε., 85 "
+                U"€/βράδυ"));
+
+  // Dimensions with a Greek chi, and glued watts and volts
+  ASSERT_EQUALS(
+      U"σαράντα κόμμα πέντε επί τριάντα ενός κόμμα πέντε χιλιοστών, σαράντα επί τριάντα εκατοστά, με εκατόν πενήντα "
+      U"βατ, στα διακόσια είκοσι βολτ",
+      verbalize("el", U"40,5 Χ 31,5 χιλιοστών, 40 χ 30 εκ., με 150W, στα 220V"));
+
+  // An -άρι of three
+  ASSERT_EQUALS(U"τριάρι", verbalize("el", U"3άρι"));
+
+  // A glued C is Celsius only after a sign or in a text of temperatures
+  ASSERT_EQUALS(U"Class τρία C, μείον πέντε βαθμοί Κελσίου το πρωί", verbalize("el", U"Class 3C, -5C το πρωί"));
+  ASSERT_EQUALS(U"Οι θερμοκρασίες έφτασαν τριάντα πέντε βαθμοί Κελσίου.",
+                verbalize("el", U"Οι θερμοκρασίες έφτασαν 35C."));
+
+  // & is και, as the blind readers read it
+  ASSERT_EQUALS(U"Johnson και Johnson, μαγαζί και σπίτι", verbalize("el", U"Johnson & Johnson, μαγαζί & σπίτι"));
+
+  // Α.Ε. and Ο.Ε. after a company's name; a club stays as written
+  ASSERT_EQUALS(U"BriQ Properties Ανώνυμη Εταιρεία.", verbalize("el", U"BriQ Properties Α.Ε."));
+  ASSERT_EQUALS(U"Παπαδόπουλος Ομόρρυθμη Εταιρεία.", verbalize("el", U"Παπαδόπουλος Ο.Ε."));
+  ASSERT_EQUALS(U"της Α.Ε. Λάρισας", verbalize("el", U"της Α.Ε. Λάρισας"));
+
+  // A decade after the English "the", which Greek text quotes
+  ASSERT_EQUALS(U"Sounds of the εβδομήντα", verbalize("el", U"Sounds of the 70s"));
   return true;
 }
 

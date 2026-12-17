@@ -22,7 +22,7 @@ import {
   toDigits,
   value,
 } from "../../numbers/scanning.ts";
-import { wordsOf } from "../../text/context.ts";
+import { stripped, wordsOf } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -39,7 +39,26 @@ import { Case, Gender } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
   ANGLE,
+  APOSTROPHES,
   ARTICLES,
+  DECADE_MARKS,
+  GENITIVE_PREPOSITIONS,
+  MEASURE_NOUNS,
+  TEMPERATURE_WORDS,
+  CENTIMETRE,
+  DECADE_WORDS,
+  FEMININE_ARTICLES,
+  HALVES,
+  LENGTH_WORDS,
+  LIST_WORDS,
+  MODIFIER_WORDS,
+  ONE_AND_HALF,
+  RANGE_WORDS,
+  REGNAL_ARTICLES,
+  ROMAN_NUMBERED,
+  SHOT_WORDS,
+  SIGN_WORDS,
+  YEAR_WORDS,
   CENTS,
   COMBINING_ONES,
   COMBINING_TENS,
@@ -111,9 +130,14 @@ function slot(c: Case): number {
   return c === Case.GENITIVE ? 2 : c === Case.ACCUSATIVE ? 1 : 0;
 }
 
-// A word as the tables hold it: lowercase, with a final sigma (ΤΗΣ: της)
+// A word in a gender and case, from its forms by gender (masculine, feminine, neuter) and slot: μισή, την, μιάμιση
+function formOf(forms: readonly (readonly string[])[], f: Inflection): string {
+  return forms[f.gender][slot(f.grammaticalCase)];
+}
+
+// A word as the tables hold it: lowercase, with a final sigma (ΤΗΣ: της), without an ano teleia (μέρες·: μέρες)
 function normalized(word: string): string {
-  const out = toLower(word);
+  const out = toLower(word.replace(/[\u0387\u00B7]+$/u, ""));
   return out.endsWith("σ") ? `${out.slice(0, -1)}ς` : out;
 }
 
@@ -128,8 +152,39 @@ function isDayOf(day: bigint, month: bigint): boolean {
   return month >= 1n && month <= 12n && day >= 1n && day <= BigInt(DAYS[Number(month) - 1]);
 }
 
+// A Greek letter, accented or not; not the ano teleia (U+0387) inside the range
 function isGreek(c: string | undefined): boolean {
-  return c !== undefined && c.length === 1 && c >= "Ά" && c <= "ώ";
+  return c !== undefined && c.length === 1 && c >= "Ά" && c <= "ώ" && c !== "\u0387";
+}
+
+// A word without its accents, as all-caps Greek writes it: ΜΑΡΤΙΟΥ, μαρτιου for μαρτίου
+function unaccented(word: string): string {
+  const accented = "άέήίόύώΐΰϊϋ";
+  const plain = "αεηιουωιυιυ";
+  return [...word].map((c) => (accented.includes(c) ? plain[accented.indexOf(c)] : c)).join("");
+}
+
+// NOUNS and MONTH_WORDS by their unaccented words, which all-caps text matches: ΑΝΔΡΕΣ, ΜΑΡΤΙΟΥ
+const UNACCENTED_NOUNS: ReadonlyMap<string, Gender> = new Map(
+  [...NOUNS].map(([word, gender]) => [unaccented(word), gender] as const),
+);
+const UNACCENTED_MONTHS: ReadonlySet<string> = new Set([...MONTH_WORDS].map(unaccented));
+
+// A Greek numeral with its keraia or a Roman one, maybe in a list: Γ', ΙΕ΄, β',, IV; not the article ο
+function isNumeral(word: string): boolean {
+  const chars = [...word];
+  if (chars[chars.length - 1] === ",") {
+    chars.pop();
+  }
+  if (chars.length > 0 && KERAIAS.includes(chars[chars.length - 1])) {
+    chars.pop();
+    return chars.length > 0 && chars.length <= 3 && chars.every((c) => GREEK_NUMERALS.has(toUpper(c)));
+  }
+  return chars.length > 0 && chars.length <= 6 && chars.every((c) => "IVXLCDM".includes(c));
+}
+
+function isJoining(word: string): boolean {
+  return word === "και" || word === "ή";
 }
 
 function endsWithAny(word: string, endings: readonly string[]): boolean {
@@ -321,8 +376,8 @@ function compound(n: bigint, rest: string, stressed: boolean): string | undefine
   if (rest.startsWith("άρ")) {
     // πενηντάρι, δεκάρι: the stress is the rest's
     head = head.slice(0, -1);
-    if (n === 2n) {
-      head = "δυ";
+    if (n === 2n || n === 3n) {
+      head = n === 2n ? "δυ" : "τρι"; // δυάρι, τριάρι
     }
   }
   return head + rest;
@@ -333,11 +388,8 @@ function compound(n: bigint, rest: string, stressed: boolean): string | undefine
 // -------------------
 
 function isMonth(word: string): boolean {
-  let w = normalized(word);
-  if (w.endsWith(".")) {
-    w = w.slice(0, -1);
-  }
-  return MONTH_WORDS.has(w);
+  const w = normalized(word);
+  return MONTH_WORDS.has(w) || UNACCENTED_MONTHS.has(w);
 }
 
 function isNumberWord(word: string): boolean {
@@ -366,7 +418,7 @@ function isJoiner(word: string): boolean {
 // The gender of a word after a number, from the table or its ending; undefined if it doesn't look like a noun or an
 // adjective. One counts a singular (μία ώρα, ένας μήνας), the others a plural (ώρες, μήνες).
 function genderOf(word: string, singular: boolean): Gender | undefined {
-  const known = NOUNS.get(word);
+  const known = NOUNS.get(word) ?? UNACCENTED_NOUNS.get(word); // ΑΝΔΡΕΣ
   if (known !== undefined) {
     return known;
   }
@@ -397,7 +449,7 @@ function caseOf(word: string, gender: Gender, singular: boolean): Case | undefin
     return Case.GENITIVE;
   }
   if (gender === Gender.MASCULINE) {
-    if (endsWithAny(word, ["ους", "ούς"]) || (singular && endsWithAny(word, ["ο", "ό", "α", "ά", "η", "ή"]))) {
+    if (endsWithAny(word, ["ους", "ούς"]) || (singular && endsWithAny(word, ["ο", "ό", "α", "ά", "η", "ή", "έ"]))) {
       return Case.ACCUSATIVE;
     }
     if (endsWithAny(word, ["ου", "ού"])) {
@@ -416,20 +468,69 @@ function caseOf(word: string, gender: Gender, singular: boolean): Case | undefin
   return undefined;
 }
 
+// A word of a code or of a number already read, which stands between a number and its article: των Fiat A.74 840 hp
+function isCodeWord(word: string): boolean {
+  return (
+    [...word].some((c) => isDigit(c) || (c.codePointAt(0)! < 0x250 && isAlpha(c))) ||
+    (ONES as readonly string[]).includes(word) ||
+    (TENS as readonly string[]).includes(word)
+  );
+}
+
+// How far caseBefore looks back: over a modifier and a sign (σε περίπου +3), over the first number and its unit to the
+// μεταξύ of a pair (μεταξύ +2 °C και +5), and over a name and its codes (των Fiat A.74 R.C.38 840 hp)
+const MODIFIER_REACH = 3;
+const PAIR_REACH = 5;
+const CODE_REACH = 8;
+
+// The word before a number past modifiers and signs, and its distance: των περίπου τριών, έως και 3 °C, έως +12 °C,
+// μεταξύ +2°C; but σε ύψους +115μ. keeps the sign
+function cueBefore(match: Match): [string, number] {
+  let previous = normalized(match.context.before());
+  let k = 1;
+  for (; k <= MODIFIER_REACH; ++k) {
+    const second = normalized(match.context.before(k + 1));
+    const sign =
+      SIGN_WORDS.has(previous) &&
+      (ACCUSATIVE_WORDS.has(second) || GENITIVE_PREPOSITIONS.has(second) || isJoining(second));
+    if (!MODIFIER_WORDS.has(previous) && !sign && !(previous === "και" && second === "έως")) {
+      break;
+    }
+    previous = second;
+  }
+  return [previous, k];
+}
+
+// μεταξύ +2°C και +5°C: the second number of a μεταξύ is in its genitive too
+function afterBetween(match: Match, k: number): boolean {
+  for (let j = k + 1; j <= k + PAIR_REACH; ++j) {
+    const word = normalized(match.context.before(j));
+    if (word === "μεταξύ") {
+      return true;
+    }
+    if (word === "" || GENITIVE_WORDS.has(word) || GENITIVE_PREPOSITIONS.has(word) || ACCUSATIVE_WORDS.has(word)) {
+      return false;
+    }
+  }
+  return false;
+}
+
 // The case of a number by the word before it, where its noun doesn't tell
 function caseBefore(match: Match): Case {
-  let previous = normalized(match.context.before());
-  const second = normalized(match.context.before(2));
-  if (
-    previous === "περίπου" ||
-    previous === "σχεδόν" ||
-    previous === "τουλάχιστον" ||
-    ((previous === "+" || previous === "-" || previous === "μείον") && ACCUSATIVE_WORDS.has(second)) ||
-    (previous === "και" && second === "έως")
-  ) {
-    previous = second; // των περίπου τριών εκατομμυρίων, έως και 3 °C, έως +12 °C; but σε ύψους +115μ.
+  let [previous, k] = cueBefore(match);
+  if (previous === "και" && afterBetween(match, k)) {
+    return Case.GENITIVE;
   }
-  if (GENITIVE_WORDS.has(previous) || previous === "τού") {
+  // των Fiat A.74 R.C.38 840 hp: an amount after a name and its codes, in the case of their article
+  for (let j = k; match.kind === Kind.UNIT && isCodeWord(previous) && j < k + CODE_REACH;) {
+    previous = normalized(match.context.before(++j));
+  }
+  if (
+    GENITIVE_WORDS.has(previous) ||
+    GENITIVE_PREPOSITIONS.has(previous) ||
+    previous === "τού" ||
+    MEASURE_NOUNS.has(previous)
+  ) {
     return Case.GENITIVE;
   }
   return ACCUSATIVE_WORDS.has(previous) ? Case.ACCUSATIVE : Case.NOMINATIVE;
@@ -466,9 +567,7 @@ function cuesOf(match: Match, n: bigint): Inflection {
   if (isDay(match, n)) {
     return inflection(Gender.FEMININE);
   }
-  if (previous === "ώρα" || previous === "ώρες") {
-    return inflection(Gender.FEMININE);
-  }
+  const hours = previous === "ώρα" || previous === "ώρες"; // ώρα 3: τρεις, unless a noun after says otherwise
   // 1-10%, 1 έως δέκα τοις εκατό: a range of percentages, neuter
   for (let k = 1; k <= 6; ++k) {
     const word = match.context.after(k);
@@ -487,7 +586,13 @@ function cuesOf(match: Match, n: bigint): Inflection {
   for (let k = 1; k <= 4 && gender === undefined; ++k) {
     const word = match.context.after(k);
     const chars = [...word];
-    const name = chars.length > 1 && isUpper(chars[0]) && isUpper(chars[1]);
+    // ΠΑΟΚ, but not ΜΕΡΕΣ or ΜΑΡΤΙΟΥ: an all-caps word is a name unless it reads as a noun or a month
+    const name =
+      chars.length > 1 &&
+      isUpper(chars[0]) &&
+      isUpper(chars[1]) &&
+      genderOf(unaccented(normalized(word)), singular) === undefined &&
+      !isMonth(word);
     if (word === "" || !isAlpha(chars[0]) || name) {
       if (isJoiner(word) || (isNumberWord(word) && (!singular || joined))) {
         joined = true;
@@ -507,19 +612,12 @@ function cuesOf(match: Match, n: bigint): Inflection {
       break;
     }
   }
+  if (hours && gender === undefined) {
+    return inflection(Gender.FEMININE);
+  }
   const number = match.numbers[0];
   if (isYear(number) && match.kind === Kind.NUMBER) {
-    const year =
-      previous === "το" ||
-      previous === "του" ||
-      previous === "στο" ||
-      previous === "από" ||
-      previous === "μέχρι" ||
-      previous === "έως" ||
-      previous === "ως" ||
-      isMonth(previous) ||
-      gender === undefined ||
-      !NOUNS.has(noun);
+    const year = YEAR_WORDS.has(previous) || isMonth(previous) || gender === undefined || !NOUNS.has(noun);
     if (year) {
       return inflection();
     }
@@ -567,7 +665,13 @@ class GreekNumeralPattern extends Pattern {
     while (end < text.length && (isUpper(text[end]) || isLower(text[end])) && end - position < 3) {
       end++;
     }
-    if (end === position || end >= text.length || !contains(KERAIAS, text[end]) || !isClearAfter(text, end + 1)) {
+    if (
+      end === position ||
+      end >= text.length ||
+      !contains(KERAIAS, text[end]) ||
+      !isClearAfter(text, end + 1) ||
+      (end === position + 1 && contains(APOSTROPHES, text[end]) && GreekNumeralPattern.elided(text, position))
+    ) {
       return undefined;
     }
     const n = GreekNumeralPattern.numeralValue(str(text, position, end));
@@ -580,6 +684,39 @@ class GreekNumeralPattern extends Pattern {
       numbers: [numeral({ span: { begin: position, end }, integer: toDigits(n) })],
       suffix: "΄",
     });
+  }
+
+  // Μ' αρέσει, θ' ανέβω: a letter with an apostrophe is an elided word, unless a word before it numbers it: a
+  // lowercase one after a list word (περίπτωση β'), an uppercase one before anything but a lowercase word, or after an
+  // article, a numbered noun, or a name (η Β' εθνική, Κτίριο Β' του, Φίλιππος Β' ο Μακεδών)
+  // Β', Γ' και Δ', περίπτωση α' και β': a later item of a list of numerals takes the cue of the list
+  static elided(text: Text, position: number): boolean {
+    const words = wordsOf(text.slice(0, position)).map((word) => str(word));
+    let listed = false;
+    while (words.length > 0 && (isNumeral(words[words.length - 1]) || isJoining(words[words.length - 1]))) {
+      listed ||= isNumeral(words[words.length - 1]);
+      words.pop();
+    }
+    const word = words.length === 0 ? "" : words[words.length - 1];
+    const previous = normalized(word);
+    if (isLower(text[position])) {
+      return !LIST_WORDS.has(previous);
+    }
+    if (listed) {
+      return false;
+    }
+    const next = wordsOf(text.slice(position + 2, position + 6));
+    const joined = next.length > 0 && isJoining(str(next[0])); // Β' και Γ'
+    const lowercaseNext =
+      position + 3 < text.length && text[position + 2] === " " && isLower(text[position + 3]) && !joined;
+    return (
+      lowercaseNext &&
+      (word === "" || isLower([...word][0])) &&
+      !ARTICLES.has(previous) &&
+      !NUMBERED_THINGS.has(previous) &&
+      !GROUP_WORDS.has(previous) &&
+      !LIST_WORDS.has(previous)
+    );
   }
 
   // The value of the letters of a Greek numeral, largest first (ΚΓ΄ 23, ΣΤ΄ 6)
@@ -634,7 +771,7 @@ class CompoundWordPattern extends Pattern {
   }
 }
 
-// '80, ’90s: a decade, or a short year; read as the number (του ογδόντα)
+// '80, ’90s, ᾽90s: a decade, or a short year; read as the number (του ογδόντα)
 class DecadePattern extends Pattern {
   constructor() {
     super(Kind.DECADE);
@@ -643,7 +780,7 @@ class DecadePattern extends Pattern {
   match(text: Text, position: number): Match | undefined {
     if (
       position + 3 > text.length ||
-      !contains("'’‘", text[position]) ||
+      !contains(DECADE_MARKS, text[position]) ||
       !isClearBefore(text, position, "0123456789")
     ) {
       return undefined;
@@ -653,7 +790,7 @@ class DecadePattern extends Pattern {
       return undefined;
     }
     const stop = end < text.length && text[end] === "s" ? end + 1 : end;
-    if (!isClearAfter(text, stop, "'’")) {
+    if (!isClearAfter(text, stop, DECADE_MARKS)) {
       return undefined;
     }
     return makeMatch({
@@ -756,11 +893,10 @@ class GreekCodePattern extends Pattern {
   }
 }
 
-// R.C.38, P.V.3: Latin initials, each with its dot, and a number. Its kind is PHONE, a kind read before versions
-// (V.3) and units (R) take a part of it; readPhone tells it by its separator ".".
+// R.C.38, P.V.3: Latin initials, each with its dot, and a number, a code
 class InitialsCodePattern extends Pattern {
   constructor() {
-    super(Kind.PHONE);
+    super(Kind.CODE);
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -775,7 +911,7 @@ class InitialsCodePattern extends Pattern {
     if (end - position < 4 || digits === end || !isClearAfter(text, digits) || isDigitAfter(text, digits, ".,")) {
       return undefined;
     }
-    return makeMatch({ kind: this.kind, span: { begin: position, end: digits }, separator: "." });
+    return makeMatch({ kind: this.kind, span: { begin: position, end: digits } });
   }
 }
 
@@ -806,8 +942,8 @@ class RaceTimePattern extends Pattern {
     }
     for (let at = numbers[0].span.end; numbers.length < 3 && at < text.length && text[at] === ":";) {
       const next = decimalAt(text, at + 1);
-      if (next.integer.length !== 2) {
-        return undefined;
+      if (next.integer.length !== 2 || value(next) > 59n || next.fraction === "000") {
+        return undefined; // 2:75.3; 1:50.000, a thousands group
       }
       numbers.push(next);
       if (next.fraction !== "") {
@@ -820,16 +956,23 @@ class RaceTimePattern extends Pattern {
       numbers.length < 2 ||
       numbers[numbers.length - 1].fraction === "" ||
       !isClearAfter(text, end, ":") ||
-      isDigitAfter(text, end, ".,:")
+      isDigitAfter(text, end, ".,:") ||
+      (numbers.length === 2 && value(numbers[0]) > 59n)
     ) {
+      return undefined;
+    }
+    // κλίμακα 1:50.000: a map's scale, a ratio
+    const words = wordsOf(text.slice(0, position));
+    if (words.length > 0 && normalized(str(words[words.length - 1])).startsWith("κλίμακ")) {
       return undefined;
     }
     return makeMatch({ kind: this.kind, span: { begin: position, end }, numbers, separator: ":" });
   }
 }
 
-// 1.5e-3, 2,5e6, 1e-5: a number in scientific notation. Its kind is PHONE, a kind read before signs take the minus
-// of its exponent; readPhone tells it by its suffix "e".
+// 1.5e-3, 2,5e6, 1e-5: a number in scientific notation. Its kind is PHONE, the one kind before SIGN with a reading a
+// language can override: signs would take the minus of its exponent. readPhone tells it by its "e", which no phone
+// number has.
 class ScientificPattern extends Pattern {
   constructor() {
     super(Kind.PHONE);
@@ -845,8 +988,7 @@ class ScientificPattern extends Pattern {
       return undefined;
     }
     let digits = e + 1;
-    const minus = text[digits] === "-" || text[digits] === "−";
-    if (minus || text[digits] === "+") {
+    if (digits < text.length && contains("-−+", text[digits])) {
       digits++;
     }
     const exponent = digitsAt(text, digits);
@@ -857,15 +999,14 @@ class ScientificPattern extends Pattern {
       kind: this.kind,
       span: { begin: position, end: exponent.span.end },
       numbers: [mantissa, exponent],
-      suffix: minus ? "e-" : "e",
     });
   }
 }
 
-// ISBN 0-679-77663-X: the digits of a book number, read one by one; readPhone tells it by its separator "#"
+// ISBN 0-679-77663-X: the digits of a book number, a code read digit by digit (see readCode)
 class IsbnPattern extends Pattern {
   constructor() {
-    super(Kind.PHONE);
+    super(Kind.CODE);
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -883,7 +1024,7 @@ class IsbnPattern extends Pattern {
     if (!isClearAfter(text, end)) {
       return undefined;
     }
-    return makeMatch({ kind: this.kind, span: { begin: position, end }, separator: "#" });
+    return makeMatch({ kind: this.kind, span: { begin: position, end } });
   }
 }
 
@@ -918,8 +1059,9 @@ class TickerSignPattern extends Pattern {
   }
 }
 
-// 35C, -63,5C: degrees Celsius with the C glued to the number, which the unit pattern takes only after a space
-class GluedCelsiusPattern extends Pattern {
+// 35C, -63,5C, 150W, 220V: a unit of one letter glued to its number, which the unit pattern takes only after a space;
+// readUnit reads a C only as a temperature
+class GluedUnitPattern extends Pattern {
   constructor() {
     super(Kind.UNIT);
   }
@@ -930,12 +1072,52 @@ class GluedCelsiusPattern extends Pattern {
     if (
       !isClearBefore(text, position, ".,") ||
       number.integer === "" ||
-      text[end] !== "C" ||
+      end >= text.length ||
+      !contains("CWV", text[end]) ||
       !isClearAfter(text, end + 1)
     ) {
       return undefined;
     }
-    return makeMatch({ kind: this.kind, span: { begin: position, end: end + 1 }, numbers: [number], unit: "C" });
+    return makeMatch({ kind: this.kind, span: { begin: position, end: end + 1 }, numbers: [number], unit: text[end] });
+  }
+}
+
+// την 1.35΄, στις 08:00΄: a clock time marked with a prime after its minutes
+class PrimedClockPattern extends Pattern {
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    const hours = digitsAt(text, position);
+    const mark = hours.span.end;
+    if (
+      !isClearBefore(text, position, ".,:") ||
+      hours.integer === "" ||
+      hours.integer.length > 2 ||
+      mark + 3 >= text.length ||
+      (text[mark] !== "." && text[mark] !== ":")
+    ) {
+      return undefined;
+    }
+    const minutes = digitsAt(text, mark + 1);
+    const end = minutes.span.end;
+    if (
+      minutes.integer.length !== 2 ||
+      end >= text.length ||
+      (text[end] !== "΄" && text[end] !== "′") ||
+      !isClearAfter(text, end + 1) ||
+      value(hours) > 24n ||
+      value(minutes) > 59n
+    ) {
+      return undefined;
+    }
+    return makeMatch({
+      kind: this.kind,
+      span: { begin: position, end: end + 1 },
+      numbers: [hours, minutes],
+      separator: ":",
+    });
   }
 }
 
@@ -962,7 +1144,7 @@ class SpacedEndingPattern extends Pattern {
     }
     const words = wordsOf(text.slice(0, position - 1));
     const article = words.length === 0 ? "" : normalized(str(words[words.length - 1]));
-    if (!["η", "την", "τη", "στην", "στη"].includes(article)) {
+    if (!FEMININE_ARTICLES.has(article)) {
       return undefined;
     }
     return makeMatch({ kind: this.kind, span: { begin: position, end: end + 2 }, numbers: [number], suffix: "η" });
@@ -1074,22 +1256,6 @@ class QuantityRangePattern extends Pattern {
 // ----- Language -----
 // --------------------
 
-// Numbered nouns before a Roman numeral, with the gender of their ordinal: Άρθρο XXIX, κατηγορία III
-const NUMBERED: ReadonlyMap<string, Gender> = new Map([
-  ["άρθρο", Gender.NEUTER],
-  ["κεφάλαιο", Gender.NEUTER],
-  ["μέρος", Gender.NEUTER],
-  ["κατηγορία", Gender.FEMININE],
-  ["τόμος", Gender.MASCULINE],
-  ["παράρτημα", Gender.NEUTER],
-]);
-
-const ARTICLE_FORMS = [
-  ["ο", "τον", "του"],
-  ["η", "την", "της"],
-  ["το", "το", "του"],
-] as const;
-
 class Greek extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS, signs: true }, NOTATION, JOINERS);
@@ -1100,7 +1266,8 @@ class Greek extends PatternLanguage {
     this.addPattern(new IsbnPattern());
     this.addPattern(new QuantityRangePattern(NOTATION));
     this.addPattern(new RaceTimePattern());
-    this.addPattern(new GluedCelsiusPattern());
+    this.addPattern(new PrimedClockPattern());
+    this.addPattern(new GluedUnitPattern());
     this.addPattern(new TickerSignPattern());
     this.addPattern(new SecondsPattern());
     for (const format of PHONE_FORMATS) {
@@ -1148,8 +1315,8 @@ class Greek extends PatternLanguage {
     const ranged =
       number.integer.length === 2 &&
       number.integer[0] === "0" &&
-      (["από", "έως", "μέχρι"].includes(normalized(match.context.before())) ||
-        ["από", "έως", "μέχρι"].includes(normalized(match.context.after())) ||
+      (RANGE_WORDS.has(normalized(match.context.before())) ||
+        RANGE_WORDS.has(normalized(match.context.after())) ||
         (tail.length > 0 && "-–".includes(tail[0]) && isDigitAfter(tail, 1)));
     if (n === undefined || (isSpokenDigits(number, 6) && !(amount && number.integer[0] !== "0") && !ranged)) {
       return digits(number.integer);
@@ -1196,23 +1363,29 @@ class Greek extends PatternLanguage {
     return numbers.length < 3 ? words : `${words} ${cardinal(value(numbers[2]))}`;
   }
 
-  protected override readPhone(match: Match): string | undefined {
+  protected override readCode(match: Match): string {
     // ISBN 0-679-77663-X: μηδέν έξι επτά … X
-    if (match.separator === "#") {
+    if (str(match.context.head()).endsWith("ISBN ")) {
       return join([...match.text].filter((c) => c !== "-").map((c) => (isDigit(c) ? ONES[c.charCodeAt(0) - 48] : c)));
     }
-    // R.C.38: R.C. τριάντα οκτώ
-    if (match.separator === ".") {
-      const at = match.text.search(/[0-9]/);
+    // R.C.38: R.C. τριάντα οκτώ, the initials with their dots
+    const at = match.text.search(/[0-9]/);
+    if (at >= 4 && match.text[at - 1] === "." && isUpper(match.text[0])) {
       return `${match.text.slice(0, at)} ${this.readCodeDigits(match.text.slice(at))}`;
     }
+    return super.readCode(match);
+  }
+
+  protected override readPhone(match: Match): string | undefined {
     // 1.5e-3: ένα κόμμα πέντε επί δέκα στην μείον τρίτη
-    if (match.suffix.startsWith("e")) {
+    const e = match.text.search(/[eE]/);
+    if (e >= 0) {
       const power = ordinal(value(match.numbers[1]), "η");
       if (power === undefined) {
         return undefined;
       }
-      return `${this.readNumber(match.numbers[0], match)} επί δέκα στην ${match.suffix === "e-" ? "μείον " : ""}${power}`;
+      const minus = "-−".includes(match.text[e + 1]);
+      return `${this.readNumber(match.numbers[0], match)} επί δέκα στην ${minus ? "μείον " : ""}${power}`;
     }
     return digits(match.numbers.map((group) => group.integer).join(""));
   }
@@ -1221,10 +1394,7 @@ class Greek extends PatternLanguage {
     const [a, b] = fractionOf(match);
     const total = match.numbers.length;
     const second = match.numbers[total - 1];
-    let previous = normalized(match.context.before());
-    if (previous.endsWith(".")) {
-      previous = previous.slice(0, -1);
-    }
+    const previous = normalized(match.context.before());
     // ν. 4412/2016: the law and its year, read with "του"
     if (total === 2 && isYear(second) && LAW_WORDS.has(previous)) {
       return `${cardinal(a)} του ${cardinal(b)}`;
@@ -1241,12 +1411,7 @@ class Greek extends PatternLanguage {
       return `${cardinal(a)} του ${cardinal(b)}`;
     }
     // 5/5 εντός παιδιάς, 7/24 εύστοχα σουτ: shots made of shots taken, read with "στα"
-    if (
-      total === 2 &&
-      a <= b &&
-      b < 100n &&
-      mentions(match.context, ["πόντ", "σουτ", "δίποντ", "τρίποντ", "βολ", "εύστοχ", "αήττητ"])
-    ) {
+    if (total === 2 && a <= b && b < 100n && mentions(match.context, SHOT_WORDS)) {
       return `${cardinal(a)} στα ${cardinal(b)}`;
     }
     // (2/12), την Πέμπτη 2/12, από τις 15/06: a day and its month
@@ -1270,11 +1435,32 @@ class Greek extends PatternLanguage {
     if (total === 3 && a >= b) {
       return undefined;
     }
-    // 1/2 ένα δεύτερο, 2/3 δύο τρίτα: the numerator neuter, the denominator a neuter ordinal
+    // 1/2 φλιτζάνι: μισό, agreeing with its noun (μισή ώρα)
+    if (total === 2 && a === 1n && b === 2n) {
+      return half(cuesOf(match, 1n));
+    }
+    // 1/3 ένα τρίτο, 2/3 δύο τρίτα: the numerator neuter, the denominator a neuter ordinal
     if (a < b && b < 2000n) {
       return `${cardinal(a)} ${ordinal(b, a === 1n ? "ο" : "α")!}`;
     }
     return undefined;
+  }
+
+  protected override readMixedFraction(match: Match): string | undefined {
+    // 1 1/2 ώρα: μιάμιση ώρα, ενάμιση χρόνο; 3 1/2 ώρες: τρεις και μισή
+    if (match.numbers.length !== 3) {
+      return super.readMixedFraction(match);
+    }
+    const [a, b] = fractionOf(match);
+    if (a === 1n && b === 2n && !match.text.startsWith("-")) {
+      const whole = value(match.numbers[0]);
+      const f = cuesOf(match, whole);
+      if (whole === 1n) {
+        return formOf(ONE_AND_HALF, f);
+      }
+      return `${cardinal(whole, f)} και ${half(inflection(f.gender, Case.NOMINATIVE))}`;
+    }
+    return super.readMixedFraction(match);
   }
 
   protected override readTime(match: Match): string | undefined {
@@ -1295,8 +1481,8 @@ class Greek extends PatternLanguage {
       if (m > 59n || s > 59n) {
         return undefined;
       }
-      if (HOUR_WORDS.has(previous)) {
-        return hour(h, m) + (s ? ` και ${cardinal(s)}` : "");
+      if (HOUR_WORDS.has(previous) && h <= 24n) {
+        return hour(h, m) + (s ? ` και ${cardinal(s)}` : ""); // στις 99:10:10: a duration
       }
       const parts: string[] = [];
       if (h) {
@@ -1330,8 +1516,17 @@ class Greek extends PatternLanguage {
   protected override readRoman(match: Match): string | undefined {
     const n = value(match.numbers[0]);
     const previous = normalized(match.context.before());
-    const next = match.context.after();
+    const next = nounAfter(match);
     const nextFirst = next === "" ? undefined : String.fromCodePoint(next.codePointAt(0)!);
+    // κατηγορία III ή IV: the second numeral of a pair numbers the noun before the first, read or not
+    let owner = previous;
+    for (let k = 2; (previous === "και" || previous === "ή") && k <= 4; ++k) {
+      const word = normalized(match.context.before(k));
+      if (ROMAN_NUMBERED.has(word) || NUMBERED_THINGS.has(word)) {
+        owner = word;
+        break;
+      }
+    }
     const keraia = match.suffix === "΄";
     // παρ. β΄: a lowercase letter numbers an item of a list, read by its name
     if (keraia && isLower(match.text[0])) {
@@ -1345,7 +1540,7 @@ class Greek extends PatternLanguage {
       if (words === undefined) {
         return undefined;
       }
-      return `${ARTICLE_FORMS[f.gender][slot(f.grammaticalCase)]} ${capitalized(words)}`;
+      return `${formOf(REGNAL_ARTICLES, f)} ${capitalized(words)}`;
     }
     if (ARTICLES.has(previous) || previous === "τού" || previous === "των") {
       // ο Β΄ Παγκόσμιος Πόλεμος, της Γ΄ Λυκείου, το Α΄ εξάμηνο: an ordinal agreeing with the article and noun
@@ -1360,20 +1555,20 @@ class Greek extends PatternLanguage {
       // before an initial (I. J. Good)
       const tail = match.context.tail();
       const part = tail[0] === "." && (tail.length === 1 || (tail[1] === " " && isUpper(tail[2]) && tail[3] !== "."));
-      if (part && [...previous].every((c) => !isAlpha(c) || isGreek(c))) {
+      if (part && owner === previous && [...previous].every((c) => !isAlpha(c) || isGreek(c))) {
         return ordinal(n, "ο");
       }
       // Άρθρο XXIX, κατηγορία III: a Roman numeral after a noun it numbers
-      const gender = NUMBERED.get(previous);
+      const gender = ROMAN_NUMBERED.get(owner);
       if (gender !== undefined) {
         return ordinal(n, endingOf(inflection(gender)));
       }
-      const words = numbered(match, n);
+      const words = numbered(match, n, owner);
       if (words !== undefined) {
         return words;
       }
       if (normalized(next).startsWith("αιών")) {
-        // ΧΧ αιώνας
+        // XX αιώνας
         const c = caseOf(normalized(next), Gender.MASCULINE, true) ?? Case.NOMINATIVE;
         return ordinal(n, endingOf(inflection(Gender.MASCULINE, c)));
       }
@@ -1381,7 +1576,7 @@ class Greek extends PatternLanguage {
     }
     // Β΄ Παγκόσμιος, Α΄ εξάμηνο: by the noun after it; Κτίριο Β΄: by the noun before it; ΠΑΟΚ Β΄ stays a letter
     if (!isAlpha(nextFirst)) {
-      return numbered(match, n);
+      return numbered(match, n, owner);
     }
     const words = ordinal(n, endingOf(agreement(match)));
     return words !== undefined && isUpper(nextFirst) ? capitalized(words) : words;
@@ -1412,10 +1607,7 @@ class Greek extends PatternLanguage {
     const cents = amount.fraction.length === 2 && cent !== undefined;
     // 1,47 ευρώ, with the word written: ένα κόμμα σαράντα επτά ευρώ; 1,47€: ένα ευρώ και σαράντα επτά λεπτά
     const written = isAlpha(match.unit[0]);
-    if (n === undefined || (amount.fraction !== "" && (!cents || written) && amount.fraction !== "000")) {
-      return `${this.readNumber(number, match)} ${currency.many[slot(c)]}`;
-    }
-    if (amount.fraction === "000") {
+    if (n === undefined || amount.fraction === "000" || (amount.fraction !== "" && (!cents || written))) {
       return `${this.readNumber(number, match)} ${currency.many[slot(c)]}`;
     }
     const hundredths = parseValue(amount.fraction) ?? 0n;
@@ -1427,6 +1619,18 @@ class Greek extends PatternLanguage {
   }
 
   protected override readScale(number: Numeral, match: Match): string | undefined {
+    // μήκος 59,7 εκ., 52×31 εκ., 50 εκ. μήκος: centimetres before a length word, or in a text of lengths or after a
+    // dimension; else millions, as with 5 εκ. ευρώ, 5 εκ. κατοίκους, or Με 1,21 εκ., where the readers read millions
+    const next = normalized(match.context.after());
+    const lengthAfter = LENGTH_WORDS.some((stem) => next.startsWith(stem));
+    if (
+      (match.scale === "εκ." || match.scale === "εκ") &&
+      (lengthAfter ||
+        ((normalized(match.context.before()) === "επί" || mentions(match.context, LENGTH_WORDS)) &&
+          genderOf(next, false) === undefined))
+    ) {
+      return this.#counted(number, match, CENTIMETRE);
+    }
     return this.#scaled(number, match);
   }
 
@@ -1443,25 +1647,26 @@ class Greek extends PatternLanguage {
     if (match.unit === "K" && !match.text.includes(" ")) {
       return undefined; // 4K: a resolution; 273 K is Kelvin
     }
-    // τα 70s, στα ᾽90s: a decade, τα εβδομήντα; σε 30s: seconds
+    // τα 70s: a decade, τα εβδομήντα; σε 30s: seconds; στα ᾽90s is DecadePattern's, with its apostrophe
     const tens = value(number);
+    const glued = !match.text.includes(" ");
     const head = match.context.head();
-    const decade =
-      ["τα", "στα", "των", "the", "και"].includes(normalized(match.context.before())) ||
-      (head.length > 0 && "᾽'’".includes(head[head.length - 1]));
-    if (
-      match.unit === "s" &&
-      !match.text.includes(" ") &&
-      number.fraction === "" &&
-      tens >= 10n &&
-      tens < 100n &&
-      tens % 10n === 0n &&
-      decade
-    ) {
-      return cardinal(tens);
+    if (match.unit === "s" && glued && number.fraction === "" && tens >= 10n && tens < 100n && tens % 10n === 0n) {
+      if (head.length > 0 && DECADE_MARKS.includes(head[head.length - 1])) {
+        return undefined;
+      }
+      if (DECADE_WORDS.has(normalized(match.context.before()))) {
+        return cardinal(tens);
+      }
     }
-    if (match.unit === "C" && match.text.includes(" ")) {
-      return undefined; // 35C is Celsius; 3 C is a letter
+    // -5C, στους 35C, θερμοκρασίες 35C: Celsius after a sign or the degrees' στους, or in a text of temperatures;
+    // Class 3C is a code, 3 C a letter
+    const previous = normalized(match.context.before());
+    if (
+      match.unit === "C" &&
+      (!glued || !(SIGN_WORDS.has(previous) || previous === "στους" || mentions(match.context, TEMPERATURE_WORDS)))
+    ) {
+      return undefined;
     }
     // στις 6μ., στις 12μ.: μετά μεσημβρίας, το μεσημέρι
     if (match.unit === "μ." && TIME_WORDS.has(normalized(match.context.before()))) {
@@ -1475,11 +1680,19 @@ class Greek extends PatternLanguage {
       }
       // 125°, 360°: an angle, unless a temperature (40° Κελσίου, η θερμοκρασία 30°)
       const next = normalized(match.context.after());
-      if (!next.startsWith("κελσ") && !next.startsWith("φαρεν") && !mentions(match.context, ["θερμοκρασ", "θερμ"])) {
+      if (!next.startsWith("κελσ") && !next.startsWith("φαρεν") && !mentions(match.context, TEMPERATURE_WORDS)) {
         noun = ANGLE;
       }
     }
     return this.#counted(number, match, noun);
+  }
+
+  protected override readJoiner(match: Match): string | undefined {
+    // κλίμακα 1:50.000: ένα προς πενήντα χιλιάδες, a map's scale
+    if (match.kind === Kind.SCORE && normalized(match.context.before(2)).startsWith("κλίμακ")) {
+      return " προς ";
+    }
+    return super.readJoiner(match);
   }
 
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
@@ -1616,20 +1829,11 @@ function regnal(match: Match): Inflection {
   return inflection(gender, Case.NOMINATIVE);
 }
 
-// The inflection of an ordinal by the article before it and the word after it: του Β΄ Παγκοσμίου, η Γ΄ Λυκείου
-// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος ΙΙ: an ordinal after the Greek noun it numbers, agreeing with it; not
-// after a noun of a group (Όμιλος Β΄), a name, or an acronym (ΠΑΟΚ Β΄)
-function numbered(match: Match, n: bigint): string | undefined {
+// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος II: an ordinal after the Greek noun it numbers (its word), agreeing with
+// it; not after a noun of a group (Όμιλος Β΄), a name, or an acronym (ΠΑΟΚ Β΄)
+function numbered(match: Match, n: bigint, word: string): string | undefined {
   const head = match.context.head();
-  if (head.length === 0 || head[head.length - 1] !== " ") {
-    return undefined;
-  }
-  const words = wordsOf(head);
-  if (words.length === 0) {
-    return undefined;
-  }
-  const word = normalized(str(words[words.length - 1]));
-  if (!NUMBERED_THINGS.has(word)) {
+  if (head.length === 0 || head[head.length - 1] !== " " || !NUMBERED_THINGS.has(word)) {
     return undefined;
   }
   const gender = genderOf(word, true);
@@ -1639,9 +1843,10 @@ function numbered(match: Match, n: bigint): string | undefined {
   return ordinal(n, endingOf(inflection(gender, caseOf(word, gender, true) ?? Case.NOMINATIVE)));
 }
 
+// The inflection of an ordinal by the article before it and the word after it: του Β΄ Παγκοσμίου, η Γ΄ Λυκείου
 function agreement(match: Match): Inflection {
   const previous = normalized(match.context.before());
-  const next = normalized(match.context.after());
+  const next = normalized(nounAfter(match));
   const article = ARTICLES.get(previous);
   let gender = genderOf(next, true);
   if (article !== undefined && previous !== "του") {
@@ -1661,6 +1866,25 @@ function agreement(match: Match): Inflection {
     return inflection(g, Case.ACCUSATIVE); // τον Α΄, την Β΄, στο Α΄
   }
   return inflection(g, article !== undefined ? Case.NOMINATIVE : (caseOf(next, g, true) ?? Case.NOMINATIVE));
+}
+
+// Β' και Γ' Εθνικής, Β', Γ' και Δ' Εθνικής: the noun after a list of numerals, which all agree with it
+function nounAfter(match: Match): string {
+  let listed = false;
+  for (const word of wordsOf(match.context.tail())) {
+    const w = str(word);
+    if (isNumeral(w)) {
+      listed = true;
+    } else if (!isJoining(w) && stripped(word).length > 0) {
+      return listed ? str(stripped(word)) : match.context.after();
+    }
+  }
+  return match.context.after();
+}
+
+// μισός, μισή, μισό in a gender and case
+function half(f: Inflection): string {
+  return formOf(HALVES, f);
 }
 
 function capitalized(words: string): string {

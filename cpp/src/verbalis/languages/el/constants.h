@@ -286,7 +286,8 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
   {U"λίτρο", U"το λίτρο"},      {U"km", U"ανά χιλιόμετρο"},    {U"m²", U"ανά τετραγωνικό μέτρο"},
   {U"τ.μ.", U"ανά τετραγωνικό μέτρο"}, {U"τμ", U"ανά τετραγωνικό μέτρο"}, {U"MWh", U"ανά μεγαβατώρα"},
   {U"kWh", U"ανά κιλοβατώρα"}, {U"μετοχή", U"ανά μετοχή"},    {U"άτομο", U"ανά άτομο"}, {U"μήνα", U"τον μήνα"},
-  {U"έτος", U"ανά έτος"},      {U"ημέρα", U"την ημέρα"},      {U"s", U"ανά δευτερόλεπτο"}
+  {U"έτος", U"ανά έτος"},      {U"ημέρα", U"την ημέρα"},      {U"s", U"ανά δευτερόλεπτο"},
+  {U"βράδυ", U"το βράδυ"},      {U"διανυκτέρευση", U"ανά διανυκτέρευση"}
 };
 
 // The gender of words that follow numbers, where their endings don't tell it (see gender_of)
@@ -301,6 +302,14 @@ inline const std::unordered_map<std::u32string, Gender> kNouns = {
   {U"γείτονες", Gender::MASCULINE},  {U"χειμώνες", Gender::MASCULINE}, {U"σεισμούς", Gender::MASCULINE},
   {U"πόντους", Gender::MASCULINE},   {U"γύρους", Gender::MASCULINE},   {U"συμμετέχοντες", Gender::MASCULINE},
   {U"ερωτηθέντες", Gender::MASCULINE}, {U"επιζώντες", Gender::MASCULINE}, {U"διαγωνιζόμενους", Gender::MASCULINE},
+  // Masculine nouns in the accusative singular, which end like neuters (-ο) or not like a noun (-έ): έναν φίλο
+  {U"φίλο", Gender::MASCULINE},      {U"καφέ", Gender::MASCULINE},     {U"τόνο", Gender::MASCULINE},
+  {U"χρόνο", Gender::MASCULINE},     {U"λόγο", Gender::MASCULINE},     {U"δρόμο", Gender::MASCULINE},
+  {U"άνθρωπο", Gender::MASCULINE},   {U"γιο", Gender::MASCULINE},      {U"αδελφό", Gender::MASCULINE},
+  {U"αδερφό", Gender::MASCULINE},    {U"σκύλο", Gender::MASCULINE},    {U"στόχο", Gender::MASCULINE},
+  {U"ρόλο", Gender::MASCULINE},      {U"τίτλο", Gender::MASCULINE},    {U"κύκλο", Gender::MASCULINE},
+  {U"πόντο", Gender::MASCULINE},     {U"βαθμό", Gender::MASCULINE},    {U"μισθό", Gender::MASCULINE},
+  {U"θάνατο", Gender::MASCULINE},    {U"νεκρό", Gender::MASCULINE},    {U"καναπέ", Gender::MASCULINE},
   // Feminine nouns ending in -ος, -οι
   {U"ψήφος", Gender::FEMININE},      {U"ψήφοι", Gender::FEMININE},     {U"ψήφους", Gender::FEMININE},
   {U"κατηγορίας", Gender::FEMININE}, {U"ασίστ", Gender::FEMININE},      {U"ασσίστ", Gender::FEMININE},
@@ -316,7 +325,7 @@ inline const std::unordered_map<std::u32string, Gender> kNouns = {
   {U"κατοικιών", Gender::FEMININE},  {U"σελίδων", Gender::FEMININE},   {U"φορών", Gender::FEMININE},
   {U"μοιρών", Gender::FEMININE},     {U"λιρών", Gender::FEMININE},     {U"δραχμών", Gender::FEMININE},
   {U"κιλοβατωρών", Gender::FEMININE},    {U"νικών", Gender::FEMININE},
-  {U"ήττες", Gender::FEMININE},
+  {U"ήττες", Gender::FEMININE},      {U"εθνική", Gender::FEMININE},    {U"εθνικής", Gender::FEMININE},
   // Neuter nouns ending in -ος, -ες, -η
   {U"έτος", Gender::NEUTER},         {U"μέρος", Gender::NEUTER},       {U"μέγεθος", Gender::NEUTER},
   {U"βάρος", Gender::NEUTER},        {U"ύψος", Gender::NEUTER},        {U"μήκος", Gender::NEUTER},
@@ -363,8 +372,11 @@ inline const std::unordered_set<std::u32string> kGenitiveWords = {
   U"των",       U"του",      U"της",       U"αξίας",     U"ύψους",     U"ηλικίας",   U"κόστους",   U"ποσού",
   U"βάρους",    U"μήκους",   U"πλάτους",   U"εμβαδού",   U"διάρκειας", U"συνόλου",   U"ισχύος",
   U"χωρητικότητας", U"δυναμικότητας", U"προϋπολογισμού", U"έκτασης", U"απόστασης", U"βάθους",  U"τζίρου",
-  U"περισσότερων", U"λιγότερων", U"κεφαλαίου", U"τιμής",  U"μεταξύ",   U"εντός",  U"ποινής",    U"προστίμου", U"δανείου",   U"στρεμμάτων"
+  U"περισσότερων", U"λιγότερων", U"κεφαλαίου", U"τιμής",  U"εντός",  U"ποινής",    U"προστίμου", U"δανείου",   U"στρεμμάτων"
 };
+
+// Prepositions that put a number in the genitive, even past its sign: μεταξύ +2°C, έναντι 350.000 ευρώ
+inline const std::unordered_set<std::u32string> kGenitivePrepositions = {U"μεταξύ", U"έναντι"};
 
 // Words before a number that put it in the accusative: σε τρεις τόνους, για έναν μήνα
 inline const std::unordered_set<std::u32string> kAccusativeWords = {
@@ -407,20 +419,20 @@ inline const std::unordered_set<std::u32string> kNumberedNouns = {
 // Words before a slash and a year that make it a law or a decision: ν. 4412/2016, νόμου τέσσερις χιλιάδες ... του
 inline const std::unordered_set<std::u32string> kLawWords = {
   U"ν",     U"νόμος",   U"νόμου",   U"νόμο",   U"νόμων",  U"απόφαση", U"απόφασης", U"αποφάσεως", U"κυα",
-  U"πδ",    U"π.δ",     U"εγκύκλιο", U"εγκύκλιος", U"ΦΕΚ", U"φεκ",     U"ν.δ",      U"διάταγμα",  U"αριθμ",
-  U"υα",    U"ΚΥΑ",     U"αρ",      U"πράξη",  U"πράξης", U"οδηγία",  U"οδηγίας",  U"κανονισμός", U"κανονισμού"
+  U"πδ",    U"π.δ",     U"εγκύκλιο", U"εγκύκλιος", U"φεκ",     U"ν.δ",      U"διάταγμα",  U"αριθμ",
+  U"υα",    U"αρ",      U"πράξη",  U"πράξης", U"οδηγία",  U"οδηγίας",  U"κανονισμός", U"κανονισμού"
 };
 
 // Words before a pair of numbers that make it a score: με 2-1, το 3-0, ισόπαλη 0-0
 inline const std::unordered_set<std::u32string> kScoreWords = {
-  U"σκορ", U"νίκη", U"ήττα", U"στο", U"με", U"το", U"ισόπαλη", U"ισοπαλία", U"τελικό", U"σκορ:"
+  U"σκορ", U"νίκη", U"ήττα", U"στο", U"με", U"το", U"ισόπαλη", U"ισοπαλία", U"τελικό"
 };
 
 // The school a grade belongs to, which makes its numeral a feminine τάξη: η Γ΄ Λυκείου, Τρίτη Δημοτικού
 inline const std::unordered_set<std::u32string> kSchools = {U"λυκείου", U"γυμνασίου", U"δημοτικού", U"νηπιαγωγείου"};
 
 // Common nouns a numeral after them numbers, read as an ordinal agreeing with them, never as a ruler's name:
-// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος ΙΙ
+// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος II
 inline const std::unordered_set<std::u32string> kNumberedThings = {
   U"πόλεμος", U"πολέμου", U"πόλεμο", U"κτίριο", U"κτιρίου", U"όροφος", U"ορόφου", U"όροφο", U"τόμος", U"τόμου",
   U"τόμο", U"κεφάλαιο", U"κεφαλαίου", U"μέρος", U"μέρους", U"βιβλίο", U"βιβλίου", U"πράξη", U"πράξης", U"σκηνή",
@@ -441,6 +453,54 @@ inline const std::unordered_set<std::u32string> kGroupWords = {
   U"τύπου", U"λυκείου", U"γυμνασίου", U"δημοτικού"
 };
 
+// Nouns a Roman numeral after them numbers, with their gender: Άρθρο XXIX, κατηγορία III
+inline const std::unordered_map<std::u32string, Gender> kRomanNumbered = {
+  {U"άρθρο", Gender::NEUTER},       {U"κεφάλαιο", Gender::NEUTER}, {U"μέρος", Gender::NEUTER},
+  {U"κατηγορία", Gender::FEMININE}, {U"τόμος", Gender::MASCULINE}, {U"παράρτημα", Gender::NEUTER}
+};
+
+// The article of a regnal ordinal, by gender and case: Κάρολος ο Τρίτος, του Καρόλου του Τρίτου
+inline constexpr std::array<std::array<std::u32string_view, 3>, 3> kRegnalArticles = {
+  {{U"ο", U"τον", U"του"}, {U"η", U"την", U"της"}, {U"το", U"το", U"του"}}
+};
+
+// Half, and one and a half, by gender and case: μισός, μισή, μισό; ενάμισης, μιάμιση, ενάμισι
+inline constexpr std::array<std::array<std::u32string_view, 3>, 3> kHalves = {
+  {{U"μισός", U"μισό", U"μισού"}, {U"μισή", U"μισή", U"μισής"}, {U"μισό", U"μισό", U"μισού"}}
+};
+inline constexpr std::array<std::array<std::u32string_view, 3>, 3> kOneAndHalf = {
+  {{U"ενάμισης", U"ενάμιση", U"ενάμιση"}, {U"μιάμιση", U"μιάμιση", U"μιάμισης"}, {U"ενάμισι", U"ενάμισι", U"ενάμισι"}}
+};
+
+// Words before a padded number that make it an end of a range, read without its zero: από 07 έως 17
+inline const std::unordered_set<std::u32string> kRangeWords = {U"από", U"έως", U"μέχρι"};
+
+// Words before a number with an s that make it a decade: τα 70s, the 80s
+inline const std::unordered_set<std::u32string> kDecadeWords = {U"τα", U"στα", U"των", U"the", U"και"};
+
+// Words before a four-digit number that make it a year rather than a count: το 2024, από 1821
+inline const std::unordered_set<std::u32string> kYearWords = {
+  U"το", U"του", U"στο", U"από", U"μέχρι", U"έως", U"ως"
+};
+
+// Words between a number and the word that gives it its case: των περίπου τριών
+inline const std::unordered_set<std::u32string> kModifierWords = {U"περίπου", U"σχεδόν", U"τουλάχιστον"};
+
+// Words of a length, which make εκ. centimetres: μήκος 30 εκ., διαστάσεις 52×31 εκ.
+inline const Keys kLengthWords = {U"μήκ", U"ύψ", U"πλάτ", U"φάρδ", U"βάθ", U"διάστασ", U"διαστάσ", U"ανάστημ", U"περίμετρ"};
+
+// Nouns whose measure after them is in the genitive: σε θερμοκρασία 100 °C, εκατό βαθμών
+inline const std::unordered_set<std::u32string> kMeasureNouns = {U"θερμοκρασία"};
+
+// Starts of words of temperature, which make a glued C Celsius and a ° a degree, not an angle: θερμοκρασίες 35C
+inline const Keys kTemperatureWords = {U"θερμ", U"βαθμ", U"κρύο", U"ζέστ", U"καύσων"};
+
+// A sign before a number, as written or already read: έως +12 °C, μεταξύ +2°C
+inline const std::unordered_set<std::u32string> kSignWords = {U"+", U"-", U"μείον", U"συν"};
+
+// Starts of words of shots, which make a fraction the shots made of those taken: 7/24 εύστοχα σουτ
+inline const Keys kShotWords = {U"πόντ", U"σουτ", U"δίποντ", U"τρίποντ", U"βολ", U"εύστοχ", U"αήττητ"};
+
 // Starts of words of sport, which make a range of goals a score: νίκη με 2-1
 inline const Keys kSportWords = {
   U"νίκ",     U"ήττ",     U"ισοπαλ",  U"σκορ",    U"γκολ",    U"αγών",    U"αγωνι",   U"ματς",    U"πρωτάθλ",
@@ -455,13 +515,14 @@ inline const std::unordered_set<std::u32string> kWeekdays = {
   U"δευτέρας", U"τρίτης", U"τετάρτης", U"πέμπτης", U"παρασκευής", U"σαββάτου", U"κυριακής"
 };
 
-// Names of rulers and popes, whose numeral is their regnal number: Κάρολος Γ΄, του Λουδοβίκου ΙΔ΄; feminine ones first
+// Names of queens and empresses, which make a regnal numeral feminine: Ελισάβετ Β΄, η Δευτέρα
 inline const std::unordered_set<std::u32string> kFeminineNames = {
   U"ελισάβετ", U"αικατερίνη", U"αικατερίνης", U"μαρία", U"μαρίας", U"ειρήνη", U"ειρήνης", U"βικτωρία", U"βικτωρίας",
   U"θεοδώρα",  U"θεοδώρας",   U"άννα",        U"άννας"
 };
 
-// Nouns that count with the article of a regnal name: πάπας, βασιλιάς
+// Names of rulers and popes, and the title πάπας, whose numeral is their regnal number: Κάρολος Γ΄, του Λουδοβίκου
+// ΙΔ΄, πάπας Πίος ΙΒ΄
 inline const std::unordered_set<std::u32string> kRegnalNames = {
   U"κάρολος",    U"καρόλου",     U"κάρολο",      U"κωνσταντίνος", U"κωνσταντίνου", U"κωνσταντίνο", U"γεώργιος",
   U"γεωργίου",   U"γεώργιο",     U"παύλος",      U"παύλου",       U"παύλο",        U"λουδοβίκος",  U"λουδοβίκου",
@@ -495,6 +556,16 @@ inline const std::unordered_map<char32_t, uint64_t> kGreekNumerals = {
 
 // The marks of a Greek numeral: the keraia, the tonos and the apostrophes written in its place
 inline constexpr std::u32string_view kKeraias = U"΄ʹ'’´";
+// The apostrophes among them, which also mark an elided vowel: μ' αρέσει, θ' ανέβω
+inline constexpr std::u32string_view kApostrophes = U"'’";
+// The apostrophes before a short year or a decade: '80, ’90s, ᾽90s
+inline constexpr std::u32string_view kDecadeMarks = U"'’‘᾽";
+
+// Words before a lowercase letter with an apostrophe that make it an item of a list: περίπτωση β'
+inline const std::unordered_set<std::u32string> kListWords = {
+  U"περίπτωση", U"περίπτωσης", U"περιπτώσεις", U"υποπερίπτωση", U"παράγραφος", U"παραγράφου", U"εδάφιο", U"εδαφίου",
+  U"στοιχείο",  U"στοιχείου"
+};
 
 // The names of the letters, which number the items of a list: παρ. β΄, περίπτωση βήτα
 inline const std::unordered_map<char32_t, std::u32string_view> kLetterNames = {
@@ -522,7 +593,7 @@ inline const std::vector<PhoneFormat> kPhoneFormats = {
 inline const Notation kNotation = {
   .group_separators = U". ", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .short_seasons = true, .per = kPer
+  .short_seasons = true, .per = kPer, .dimension_signs = U"x×Χχ"
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -560,7 +631,7 @@ inline const Readings kSymbols = {
   {U"&", {U"και"}},      {U"€", {U"ευρώ"}},          {U"$", {U"δολάρια"}},     {U"£", {U"λίρες"}},
   {U"+", {U"συν"}},      {U"=", {U"ίσον"}},          {U"@", {U"παπάκι"}},      {U"%", {U"τοις εκατό"}},
   {U"‰", {U"τοις χιλίοις"}}, {U"°", {U"βαθμοί"}},    {U"±", {U"συν πλην"}},    {U"+/-", {U"συν πλην"}},
-  {U"§", {U"παράγραφος"}}, {U"§§", {U"παράγραφοι"}}, {U"№", {U"νούμερο"}},     {U"½", {U"ένα δεύτερο"}},
+  {U"§", {U"παράγραφος"}}, {U"§§", {U"παράγραφοι"}}, {U"№", {U"νούμερο"}},     {U"½", {U"μισό"}},
   {U"×", {U"επί"}},      {U"²", {U"στο τετράγωνο"}},
   {U"≥", {U"μεγαλύτερο ή ίσο από"}},
   {U"≤", {U"μικρότερο ή ίσο από"}},
@@ -622,6 +693,36 @@ inline bool before_list_letter(const Context& context) {
   return i > letters && i < tail.size() && kKeraias.find(tail[i]) != std::u32string_view::npos;
 }
 
+// υπ' αριθμ. 1234: after υπ', αριθμόν
+inline bool after_ypo(const Context& context) {
+  return context.before().starts_with(U"υπ");
+}
+
+// σελ. 45-48: before a range of pages
+inline bool before_page_range(const Context& context) {
+  namespace unicode = ::verbalis::text::unicode;
+  std::u32string_view tail = context.tail();
+  size_t i = tail.starts_with(U' ') ? 1 : 0, digits = i;
+  while (i < tail.size() && unicode::isdigit(tail[i])) {
+    i++;
+  }
+  return i > digits && i + 1 < tail.size() && (tail[i] == U'-' || tail[i] == U'–') && unicode::isdigit(tail[i + 1]);
+}
+
+// 1 κ.σ., ένα κ.σ.: one spoonful, κουτάλι; μία κ.σ.: κουταλιά
+inline bool after_one(const Context& context) {
+  return context.before() == U"1" || context.before() == U"ένα";
+}
+inline bool after_feminine_one(const Context& context) {
+  return context.before() == U"μία" || context.before() == U"μια";
+}
+
+// BriQ Properties Α.Ε.: after the name of a company, not after an article (της Α.Ε. Λάρισας, a club)
+inline bool after_company_name(const Context& context) {
+  auto words = ::verbalis::text::words_of(context.head()); // before() is lowercase: the capital is in the head
+  return !words.empty() && ::verbalis::text::unicode::isupper(words.back().front());
+}
+
 // The end of a text cut after an abbreviation, which can then only be read in full: του ν.
 inline bool ends_text(const Context& context) {
   return context.after().empty();
@@ -649,15 +750,18 @@ inline const Terms kTerms = {
     {U"Άγ.", {{U"Αγίου", after_genitive}, {U"Αγίας", after_feminine_genitive}, {U"Αγία", after_feminine},
               {U"Άγιο", after_accusative}, {U"Άγιος", before_name}}},
     // Before a number
-    {U"αρ.", {{U"αριθμός", before_number}}},
+    {U"αρ.", {{U"αριθμό", after_accusative}, {U"αριθμός", before_number}, {U"αριθμός", ends_text}}},
+    {U"αριθμ.", {{U"αριθμόν", after_ypo}, {U"αριθμό", after_accusative}, {U"αριθμός", before_number}}},
     {U"Αρ.", {{U"Αριθμός", before_number}}},
     {U"αριθ.", {{U"αριθμός", before_number}}},
     {U"τηλ.", {U"τηλέφωνο"}},
     {U"Τηλ.", {U"Τηλέφωνο"}},
     {U"τηλ", {U"τηλέφωνο"}},
     {U"Τηλ", {U"Τηλέφωνο"}},
-    {U"σελ.", {U"σελίδα"}},
-    {U"Σελ.", {U"Σελίδα"}},
+    {U"σελ.", {{U"σελίδες", before_page_range}, {U"σελίδα", nullptr}}},
+    {U"Σελ.", {{U"Σελίδες", before_page_range}, {U"Σελίδα", nullptr}}},
+    {U"τομ.", {{U"τόμος", before_number}}},
+    {U"Τομ.", {{U"Τόμος", before_number}}},
     {U"σ.", {{U"σελίδα", before_number}}},
     {U"κεφ.", {{U"κεφάλαιο", before_number}, {U"κεφάλαιο", ends_text}}},
     {U"παρ.", {{U"παράγραφος", before_number}}},
@@ -693,6 +797,16 @@ inline const Terms kTerms = {
     {U"λεωφ.", {U"λεωφόρος"}},
     {U"Λεωφ.", {U"Λεωφόρος"}},
     {U"μ.ο.", {{U"μέσο όρο", after_accusative}, {U"μέσος όρος", nullptr}}},
+    {U"μ.ο", {{U"μέσο όρο", after_accusative}, {U"μέσος όρος", nullptr}}},
+    {U"μ.ό.", {{U"μέσο όρο", after_accusative}, {U"μέσος όρος", nullptr}}},
+    {U"μ.ό", {{U"μέσο όρο", after_accusative}, {U"μέσος όρος", nullptr}}},
+    {U"κ.σ.", {{U"κουτάλι της σούπας", after_one}, {U"κουταλιά της σούπας", after_feminine_one},
+               {U"κουταλιές της σούπας", nullptr}}},
+    {U"Τ.Κ.", {U"ταχυδρομικός κώδικας"}},
+    {U"τ.κ.", {U"ταχυδρομικός κώδικας"}},
+    {U"Α.Ε.", {{U"Ανώνυμη Εταιρεία", after_company_name}}},
+    {U"Ε.Π.Ε.", {U"Εταιρεία Περιορισμένης Ευθύνης"}},
+    {U"Ο.Ε.", {{U"Ομόρρυθμη Εταιρεία", after_company_name}}},
     {U"Δ/νση", {U"Διεύθυνση"}},
     {U"δ/νση", {U"διεύθυνση"}},
     {U"Δ/ντής", {U"Διευθυντής"}},

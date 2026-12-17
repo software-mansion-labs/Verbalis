@@ -1,9 +1,9 @@
 import { dateFormat, keysOf, notation, phoneFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import type { Context } from "../../text/context.ts";
+import { wordsOf, type Context } from "../../text/context.ts";
 import { afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
-import { isAlpha, isDigit, isLower } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
 import { Gender, type Joiners } from "../grammar.ts";
 
 type Forms = readonly [string, string, string];
@@ -195,7 +195,7 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 
 const KILOMETRE = noun(Gender.NEUTER, ["χιλιόμετρο", "χιλιόμετρο", "χιλιομέτρου"], ["χιλιόμετρα", "χιλιόμετρα", "χιλιομέτρων"]);
 const METRE = noun(Gender.NEUTER, ["μέτρο", "μέτρο", "μέτρου"], ["μέτρα", "μέτρα", "μέτρων"]);
-const CENTIMETRE = noun(Gender.NEUTER, ["εκατοστό", "εκατοστό", "εκατοστού"], ["εκατοστά", "εκατοστά", "εκατοστών"]);
+export const CENTIMETRE = noun(Gender.NEUTER, ["εκατοστό", "εκατοστό", "εκατοστού"], ["εκατοστά", "εκατοστά", "εκατοστών"]);
 const MILLIMETRE = noun(Gender.NEUTER, ["χιλιοστό", "χιλιοστό", "χιλιοστού"], ["χιλιοστά", "χιλιοστά", "χιλιοστών"]);
 const KILO = noun(Gender.NEUTER, ["κιλό", "κιλό", "κιλού"], ["κιλά", "κιλά", "κιλών"]);
 const GRAM = noun(Gender.NEUTER, ["γραμμάριο", "γραμμάριο", "γραμμαρίου"], ["γραμμάρια", "γραμμάρια", "γραμμαρίων"]);
@@ -279,6 +279,7 @@ export const PER: Readonly<Record<string, string>> = {
   "τ.μ.": "ανά τετραγωνικό μέτρο", "τμ": "ανά τετραγωνικό μέτρο", "MWh": "ανά μεγαβατώρα",
   "kWh": "ανά κιλοβατώρα", "μετοχή": "ανά μετοχή",    "άτομο": "ανά άτομο", "μήνα": "τον μήνα",
   "έτος": "ανά έτος",      "ημέρα": "την ημέρα",      "s": "ανά δευτερόλεπτο",
+  "βράδυ": "το βράδυ",    "διανυκτέρευση": "ανά διανυκτέρευση",
 };
 
 // The gender of words that follow numbers, where their endings don't tell it (see genderOf)
@@ -291,7 +292,15 @@ export const NOUNS: ReadonlyMap<string, Gender> = new Map([
   ["νικητές", Gender.MASCULINE], ["παππούδες", Gender.MASCULINE], ["γείτονες", Gender.MASCULINE],
   ["χειμώνες", Gender.MASCULINE], ["σεισμούς", Gender.MASCULINE], ["πόντους", Gender.MASCULINE],
   ["γύρους", Gender.MASCULINE], ["συμμετέχοντες", Gender.MASCULINE], ["ερωτηθέντες", Gender.MASCULINE],
-  ["επιζώντες", Gender.MASCULINE], ["διαγωνιζόμενους", Gender.MASCULINE], ["ψήφος", Gender.FEMININE],
+  ["επιζώντες", Gender.MASCULINE], ["διαγωνιζόμενους", Gender.MASCULINE],
+  // Masculine nouns in the accusative singular, which end like neuters (-ο) or not like a noun (-έ): έναν φίλο
+  ["φίλο", Gender.MASCULINE], ["καφέ", Gender.MASCULINE], ["τόνο", Gender.MASCULINE], ["χρόνο", Gender.MASCULINE],
+  ["λόγο", Gender.MASCULINE], ["δρόμο", Gender.MASCULINE], ["άνθρωπο", Gender.MASCULINE], ["γιο", Gender.MASCULINE],
+  ["αδελφό", Gender.MASCULINE], ["αδερφό", Gender.MASCULINE], ["σκύλο", Gender.MASCULINE], ["στόχο", Gender.MASCULINE],
+  ["ρόλο", Gender.MASCULINE], ["τίτλο", Gender.MASCULINE], ["κύκλο", Gender.MASCULINE], ["πόντο", Gender.MASCULINE],
+  ["βαθμό", Gender.MASCULINE], ["μισθό", Gender.MASCULINE], ["θάνατο", Gender.MASCULINE], ["νεκρό", Gender.MASCULINE],
+  ["καναπέ", Gender.MASCULINE],
+  ["ψήφος", Gender.FEMININE],
   ["ψήφοι", Gender.FEMININE], ["ψήφους", Gender.FEMININE], ["ψήφων", Gender.FEMININE], ["κατηγορίας", Gender.FEMININE], ["ασίστ", Gender.FEMININE], ["ασσίστ", Gender.FEMININE], ["οδός", Gender.FEMININE],
   ["οδοί", Gender.FEMININE], ["μέθοδος", Gender.FEMININE], ["μέθοδοι", Gender.FEMININE],
   ["περίοδος", Gender.FEMININE], ["περίοδοι", Gender.FEMININE], ["είσοδος", Gender.FEMININE],
@@ -303,7 +312,8 @@ export const NOUNS: ReadonlyMap<string, Gender> = new Map([
   ["περιπτώσεων", Gender.FEMININE], ["δόσεων", Gender.FEMININE], ["πόλεων", Gender.FEMININE],
   ["επιχειρήσεων", Gender.FEMININE], ["κατοικιών", Gender.FEMININE], ["σελίδων", Gender.FEMININE],
   ["φορών", Gender.FEMININE], ["μοιρών", Gender.FEMININE], ["λιρών", Gender.FEMININE], ["δραχμών", Gender.FEMININE],
-  ["κιλοβατωρών", Gender.FEMININE], ["νικών", Gender.FEMININE], ["ήττες", Gender.FEMININE], ["έτος", Gender.NEUTER],
+  ["κιλοβατωρών", Gender.FEMININE], ["νικών", Gender.FEMININE], ["ήττες", Gender.FEMININE],
+  ["εθνική", Gender.FEMININE], ["εθνικής", Gender.FEMININE], ["έτος", Gender.NEUTER],
   ["μέρος", Gender.NEUTER], ["μέγεθος", Gender.NEUTER], ["βάρος", Gender.NEUTER], ["ύψος", Gender.NEUTER],
   ["μήκος", Gender.NEUTER], ["πλάτος", Gender.NEUTER], ["κόστος", Gender.NEUTER], ["έτη", Gender.NEUTER],
   ["μέλη", Gender.NEUTER], ["κράτη", Gender.NEUTER], ["λάθη", Gender.NEUTER], ["είδη", Gender.NEUTER],
@@ -342,9 +352,12 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
 export const GENITIVE_WORDS: ReadonlySet<string> = new Set([
   "των", "του", "της", "αξίας", "ύψους", "ηλικίας", "κόστους", "ποσού", "βάρους", "μήκους", "πλάτους", "εμβαδού",
   "διάρκειας", "συνόλου", "ισχύος", "χωρητικότητας", "δυναμικότητας", "προϋπολογισμού", "έκτασης", "απόστασης",
-  "βάθους", "τζίρου", "περισσότερων", "λιγότερων", "κεφαλαίου", "τιμής", "μεταξύ", "εντός", "ποινής", "προστίμου",
+  "βάθους", "τζίρου", "περισσότερων", "λιγότερων", "κεφαλαίου", "τιμής", "εντός", "ποινής", "προστίμου",
   "δανείου", "στρεμμάτων",
 ]);
+
+// Prepositions that put a number in the genitive, even past its sign: μεταξύ +2°C, έναντι 350.000 ευρώ
+export const GENITIVE_PREPOSITIONS: ReadonlySet<string> = new Set(["μεταξύ", "έναντι"]);
 
 // Words before a number that put it in the accusative: σε τρεις τόνους, για έναν μήνα
 export const ACCUSATIVE_WORDS: ReadonlySet<string> = new Set([
@@ -385,13 +398,13 @@ export const NUMBERED_NOUNS: ReadonlySet<string> = new Set([
 // Words before a slash and a year that make it a law or a decision: ν. 4412/2016, νόμου τέσσερις χιλιάδες ... του
 export const LAW_WORDS: ReadonlySet<string> = new Set([
   "ν", "νόμος", "νόμου", "νόμο", "νόμων", "απόφαση", "απόφασης", "αποφάσεως", "κυα", "πδ", "π.δ", "εγκύκλιο",
-  "εγκύκλιος", "ΦΕΚ", "φεκ", "ν.δ", "διάταγμα", "αριθμ", "υα", "ΚΥΑ", "αρ", "πράξη", "πράξης", "οδηγία", "οδηγίας",
+  "εγκύκλιος", "φεκ", "ν.δ", "διάταγμα", "αριθμ", "υα", "αρ", "πράξη", "πράξης", "οδηγία", "οδηγίας",
   "κανονισμός", "κανονισμού",
 ]);
 
 // Words before a pair of numbers that make it a score: με 2-1, το 3-0, ισόπαλη 0-0
 export const SCORE_WORDS: ReadonlySet<string> = new Set([
-  "σκορ", "νίκη", "ήττα", "στο", "με", "το", "ισόπαλη", "ισοπαλία", "τελικό", "σκορ:",
+  "σκορ", "νίκη", "ήττα", "στο", "με", "το", "ισόπαλη", "ισοπαλία", "τελικό",
 ]);
 
 // The school a grade belongs to, which makes its numeral a feminine τάξη: η Γ΄ Λυκείου, Τρίτη Δημοτικού
@@ -400,7 +413,7 @@ export const SCHOOLS: ReadonlySet<string> = new Set([
 ]);
 
 // Common nouns a numeral after them numbers, read as an ordinal agreeing with them, never as a ruler's name:
-// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος ΙΙ
+// Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος II
 export const NUMBERED_THINGS: ReadonlySet<string> = new Set([
   "πόλεμος", "πολέμου", "πόλεμο", "κτίριο", "κτιρίου", "όροφος", "ορόφου", "όροφο", "τόμος", "τόμου", "τόμο",
   "κεφάλαιο", "κεφαλαίου", "μέρος", "μέρους", "βιβλίο", "βιβλίου", "πράξη", "πράξης", "σκηνή", "σκηνής", "πρόγραμμα",
@@ -420,6 +433,48 @@ export const GROUP_WORDS: ReadonlySet<string> = new Set([
   "δημοτικού",
 ]);
 
+// Nouns a Roman numeral after them numbers, with their gender: Άρθρο XXIX, κατηγορία III
+export const ROMAN_NUMBERED: ReadonlyMap<string, Gender> = new Map([
+  ["άρθρο", Gender.NEUTER], ["κεφάλαιο", Gender.NEUTER], ["μέρος", Gender.NEUTER], ["κατηγορία", Gender.FEMININE],
+  ["τόμος", Gender.MASCULINE], ["παράρτημα", Gender.NEUTER],
+]);
+
+// The article of a regnal ordinal, by gender and case: Κάρολος ο Τρίτος, του Καρόλου του Τρίτου
+export const REGNAL_ARTICLES = [["ο", "τον", "του"], ["η", "την", "της"], ["το", "το", "του"]] as const;
+
+// Half, and one and a half, by gender and case: μισός, μισή, μισό; ενάμισης, μιάμιση, ενάμισι
+export const HALVES = [["μισός", "μισό", "μισού"], ["μισή", "μισή", "μισής"], ["μισό", "μισό", "μισού"]] as const;
+export const ONE_AND_HALF = [
+  ["ενάμισης", "ενάμιση", "ενάμιση"], ["μιάμιση", "μιάμιση", "μιάμισης"], ["ενάμισι", "ενάμισι", "ενάμισι"],
+] as const;
+
+// Words before a padded number that make it an end of a range, read without its zero: από 07 έως 17
+export const RANGE_WORDS: ReadonlySet<string> = new Set(["από", "έως", "μέχρι"]);
+
+// Words before a number with an s that make it a decade: τα 70s, the 80s
+export const DECADE_WORDS: ReadonlySet<string> = new Set(["τα", "στα", "των", "the", "και"]);
+
+// Words before a four-digit number that make it a year rather than a count: το 2024, από 1821
+export const YEAR_WORDS: ReadonlySet<string> = new Set(["το", "του", "στο", "από", "μέχρι", "έως", "ως"]);
+
+// Words between a number and the word that gives it its case: των περίπου τριών
+export const MODIFIER_WORDS: ReadonlySet<string> = new Set(["περίπου", "σχεδόν", "τουλάχιστον"]);
+
+// Words of a length, which make εκ. centimetres: μήκος 30 εκ., διαστάσεις 52×31 εκ.
+export const LENGTH_WORDS: Keys = ["μήκ", "ύψ", "πλάτ", "φάρδ", "βάθ", "διάστασ", "διαστάσ", "ανάστημ", "περίμετρ"];
+
+// Nouns whose measure after them is in the genitive: σε θερμοκρασία 100 °C, εκατό βαθμών
+export const MEASURE_NOUNS: ReadonlySet<string> = new Set(["θερμοκρασία"]);
+
+// Starts of words of temperature, which make a glued C Celsius and a ° a degree, not an angle: θερμοκρασίες 35C
+export const TEMPERATURE_WORDS: Keys = ["θερμ", "βαθμ", "κρύο", "ζέστ", "καύσων"];
+
+// A sign before a number, as written or already read: έως +12 °C, μεταξύ +2°C
+export const SIGN_WORDS: ReadonlySet<string> = new Set(["+", "-", "μείον", "συν"]);
+
+// Starts of words of shots, which make a fraction the shots made of those taken: 7/24 εύστοχα σουτ
+export const SHOT_WORDS: Keys = ["πόντ", "σουτ", "δίποντ", "τρίποντ", "βολ", "εύστοχ", "αήττητ"];
+
 // Starts of words of sport, which make a range of goals a score: νίκη με 2-1
 export const SPORT_WORDS: Keys = [
   "νίκ", "ήττ", "ισοπαλ", "σκορ", "γκολ", "αγών", "αγωνι", "ματς", "πρωτάθλ", "ποδοσφ", "μπάσκετ", "βόλεϊ", "τένις",
@@ -433,13 +488,14 @@ export const WEEKDAYS: ReadonlySet<string> = new Set([
   "πέμπτης", "παρασκευής", "σαββάτου", "κυριακής",
 ]);
 
-// Names of rulers and popes, whose numeral is their regnal number: Κάρολος Γ΄, του Λουδοβίκου ΙΔ΄; feminine ones first
+// Names of queens and empresses, which make a regnal numeral feminine: Ελισάβετ Β΄, η Δευτέρα
 export const FEMININE_NAMES: ReadonlySet<string> = new Set([
   "ελισάβετ", "αικατερίνη", "αικατερίνης", "μαρία", "μαρίας", "ειρήνη", "ειρήνης", "βικτωρία", "βικτωρίας",
   "θεοδώρα", "θεοδώρας", "άννα", "άννας",
 ]);
 
-// Nouns that count with the article of a regnal name: πάπας, βασιλιάς
+// Names of rulers and popes, and the title πάπας, whose numeral is their regnal number: Κάρολος Γ΄, του Λουδοβίκου
+// ΙΔ΄, πάπας Πίος ΙΒ΄
 export const REGNAL_NAMES: ReadonlySet<string> = new Set([
   "κάρολος", "καρόλου", "κάρολο", "κωνσταντίνος", "κωνσταντίνου", "κωνσταντίνο", "γεώργιος", "γεωργίου", "γεώργιο",
   "παύλος", "παύλου", "παύλο", "λουδοβίκος", "λουδοβίκου", "λουδοβίκο", "ερρίκος", "ερρίκου", "ερρίκο", "φίλιππος",
@@ -468,6 +524,16 @@ export const GREEK_NUMERALS: ReadonlyMap<string, bigint> = new Map([
 
 // The marks of a Greek numeral: the keraia, the tonos and the apostrophes written in its place
 export const KERAIAS = "΄ʹ'’´";
+// The apostrophes among them, which also mark an elided vowel: μ' αρέσει, θ' ανέβω
+export const APOSTROPHES = "'’";
+// The apostrophes before a short year or a decade: '80, ’90s, ᾽90s
+export const DECADE_MARKS = "'’‘᾽";
+
+// Words before a lowercase letter with an apostrophe that make it an item of a list: περίπτωση β'
+export const LIST_WORDS: ReadonlySet<string> = new Set([
+  "περίπτωση", "περίπτωσης", "περιπτώσεις", "υποπερίπτωση", "παράγραφος", "παραγράφου", "εδάφιο", "εδαφίου",
+  "στοιχείο", "στοιχείου",
+]);
 
 // The names of the letters, which number the items of a list: παρ. β΄, περίπτωση βήτα
 export const LETTER_NAMES: ReadonlyMap<string, string> = new Map([
@@ -495,7 +561,7 @@ export const PHONE_FORMATS = [
 export const NOTATION = notation({
   groupSeparators: ". ", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
-  shortSeasons: true, per: PER,
+  shortSeasons: true, per: PER, dimensionSigns: "x×Χχ",
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -524,7 +590,7 @@ export const SYMBOLS: Readings = {
   "&": ["και"],      "€": ["ευρώ"],          "$": ["δολάρια"],     "£": ["λίρες"],
   "+": ["συν"],      "=": ["ίσον"],          "@": ["παπάκι"],      "%": ["τοις εκατό"],
   "‰": ["τοις χιλίοις"], "°": ["βαθμοί"],    "±": ["συν πλην"],    "+/-": ["συν πλην"],
-  "§": ["παράγραφος"], "§§": ["παράγραφοι"], "№": ["νούμερο"],     "½": ["ένα δεύτερο"],
+  "§": ["παράγραφος"], "§§": ["παράγραφοι"], "№": ["νούμερο"],     "½": ["μισό"],
   "×": ["επί"],      "²": ["στο τετράγωνο"],
   "≥": ["μεγαλύτερο ή ίσο από"],
   "≤": ["μικρότερο ή ίσο από"],
@@ -548,7 +614,7 @@ const GENITIVE_ARTICLES: ReadonlySet<string> = new Set(["του", "των", "σ�
 const ACCUSATIVE_ARTICLES: ReadonlySet<string> = new Set([
   "τον", "στον", "με", "από", "για", "σε", "προς", "κατά", "τους", "στους", "το", "στο",
 ]);
-const FEMININE_ARTICLES: ReadonlySet<string> = new Set(["η", "την", "τη", "στην", "στη", "της"]);
+export const FEMININE_ARTICLES: ReadonlySet<string> = new Set(["η", "την", "τη", "στην", "στη", "της"]);
 
 function afterGenitive(context: Context): boolean {
   return GENITIVE_ARTICLES.has(context.before()) || context.before() === "τού";
@@ -587,6 +653,36 @@ function beforeListLetter(context: Context): boolean {
   return i > letters && i < tail.length && KERAIAS.includes(tail[i]);
 }
 
+// υπ' αριθμ. 1234: after υπ', αριθμόν
+function afterYpo(context: Context): boolean {
+  return context.before().startsWith("υπ");
+}
+
+// σελ. 45-48: before a range of pages
+function beforePageRange(context: Context): boolean {
+  const tail = context.tail();
+  let i = tail[0] === " " ? 1 : 0;
+  const digits = i;
+  while (i < tail.length && isDigit(tail[i])) {
+    i++;
+  }
+  return i > digits && i + 1 < tail.length && (tail[i] === "-" || tail[i] === "–") && isDigit(tail[i + 1]);
+}
+
+// 1 κ.σ., ένα κ.σ.: one spoonful, κουτάλι; μία κ.σ.: κουταλιά
+function afterOne(context: Context): boolean {
+  return context.before() === "1" || context.before() === "ένα";
+}
+function afterFeminineOne(context: Context): boolean {
+  return context.before() === "μία" || context.before() === "μια";
+}
+
+// BriQ Properties Α.Ε.: after the name of a company, not after an article (της Α.Ε. Λάρισας, a club)
+function afterCompanyName(context: Context): boolean {
+  const words = wordsOf(context.head()); // before() is lowercase: the capital is in the head
+  return words.length > 0 && isUpper(words[words.length - 1][0]);
+}
+
 // The end of a text cut after an abbreviation, which can then only be read in full: του ν.
 function endsText(context: Context): boolean {
   return context.after() === "";
@@ -623,15 +719,24 @@ export const TERMS: Terms = {
       { words: "Άγιος", when: beforeName },
     ],
     // Before a number
-    "αρ.": [{ words: "αριθμός", when: beforeNumber }],
+    "αρ.": [
+      { words: "αριθμό", when: afterAccusative }, { words: "αριθμός", when: beforeNumber },
+      { words: "αριθμός", when: endsText },
+    ],
+    "αριθμ.": [
+      { words: "αριθμόν", when: afterYpo }, { words: "αριθμό", when: afterAccusative },
+      { words: "αριθμός", when: beforeNumber },
+    ],
     "Αρ.": [{ words: "Αριθμός", when: beforeNumber }],
     "αριθ.": [{ words: "αριθμός", when: beforeNumber }],
     "τηλ.": ["τηλέφωνο"],
     "Τηλ.": ["Τηλέφωνο"],
     "τηλ": ["τηλέφωνο"],
     "Τηλ": ["Τηλέφωνο"],
-    "σελ.": ["σελίδα"],
-    "Σελ.": ["Σελίδα"],
+    "σελ.": [{ words: "σελίδες", when: beforePageRange }, "σελίδα"],
+    "Σελ.": [{ words: "Σελίδες", when: beforePageRange }, "Σελίδα"],
+    "τομ.": [{ words: "τόμος", when: beforeNumber }],
+    "Τομ.": [{ words: "Τόμος", when: beforeNumber }],
     "σ.": [{ words: "σελίδα", when: beforeNumber }],
     "κεφ.": [{ words: "κεφάλαιο", when: beforeNumber }, { words: "κεφάλαιο", when: endsText }],
     "παρ.": [{ words: "παράγραφος", when: beforeNumber }],
@@ -671,6 +776,18 @@ export const TERMS: Terms = {
     "λεωφ.": ["λεωφόρος"],
     "Λεωφ.": ["Λεωφόρος"],
     "μ.ο.": [{ words: "μέσο όρο", when: afterAccusative }, "μέσος όρος"],
+    "μ.ο": [{ words: "μέσο όρο", when: afterAccusative }, "μέσος όρος"],
+    "μ.ό.": [{ words: "μέσο όρο", when: afterAccusative }, "μέσος όρος"],
+    "μ.ό": [{ words: "μέσο όρο", when: afterAccusative }, "μέσος όρος"],
+    "κ.σ.": [
+      { words: "κουτάλι της σούπας", when: afterOne }, { words: "κουταλιά της σούπας", when: afterFeminineOne },
+      "κουταλιές της σούπας",
+    ],
+    "Τ.Κ.": ["ταχυδρομικός κώδικας"],
+    "τ.κ.": ["ταχυδρομικός κώδικας"],
+    "Α.Ε.": [{ words: "Ανώνυμη Εταιρεία", when: afterCompanyName }],
+    "Ε.Π.Ε.": ["Εταιρεία Περιορισμένης Ευθύνης"],
+    "Ο.Ε.": [{ words: "Ομόρρυθμη Εταιρεία", when: afterCompanyName }],
     "Δ/νση": ["Διεύθυνση"],
     "δ/νση": ["διεύθυνση"],
     "Δ/ντής": ["Διευθυντής"],

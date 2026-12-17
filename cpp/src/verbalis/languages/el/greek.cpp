@@ -29,8 +29,16 @@ size_t slot(Case c) {
   return c == Case::GENITIVE ? 2 : c == Case::ACCUSATIVE ? 1 : 0;
 }
 
-// A word as the tables hold it: lowercase, with a final sigma (ΤΗΣ: της)
+// A word in a gender and case, from its forms by gender (masculine, feminine, neuter) and slot: μισή, την, μιάμιση
+std::u32string form_of(const std::array<std::array<std::u32string_view, 3>, 3>& forms, Inflection f) {
+  return std::u32string(forms[static_cast<size_t>(f.gender)][slot(f.grammatical_case)]);
+}
+
+// A word as the tables hold it: lowercase, with a final sigma (ΤΗΣ: της), without an ano teleia (μέρες·: μέρες)
 std::u32string normalized(std::u32string_view word) {
+  while (!word.empty() && (word.back() == U'\u0387' || word.back() == U'\u00B7')) {
+    word.remove_suffix(1);
+  }
   std::u32string out = strings::to_lower(word);
   if (!out.empty() && out.back() == U'σ') {
     out.back() = U'ς';
@@ -48,8 +56,61 @@ bool is_day_of(uint64_t day, uint64_t month) {
   return month >= 1 && month <= 12 && day >= 1 && day <= kDays[month - 1];
 }
 
+// A Greek letter, accented or not; not the ano teleia (U+0387) inside the range
 bool is_greek(char32_t c) {
-  return (c >= U'Ά' && c <= U'ώ') || c == U'ϊ' || c == U'ϋ';
+  return c >= U'Ά' && c <= U'ώ' && c != U'\u0387';
+}
+
+// A word without its accents, as all-caps Greek writes it: ΜΑΡΤΙΟΥ, μαρτιου for μαρτίου
+std::u32string unaccented(std::u32string_view word) {
+  static constexpr std::u32string_view kAccented = U"άέήίόύώΐΰϊϋ", kPlain = U"αεηιουωιυιυ";
+  std::u32string out(word);
+  for (char32_t& c : out) {
+    if (size_t i = kAccented.find(c); i != std::u32string_view::npos) {
+      c = kPlain[i];
+    }
+  }
+  return out;
+}
+
+// A Greek numeral with its keraia or a Roman one, maybe in a list: Γ', ΙΕ΄, β',, IV; not the article ο
+bool is_numeral(std::u32string_view word) {
+  if (word.ends_with(U',')) {
+    word.remove_suffix(1);
+  }
+  if (!word.empty() && strings::contains(kKeraias, word.back())) {
+    word.remove_suffix(1);
+    return !word.empty() && word.size() <= 3 &&
+           std::ranges::all_of(word, [](char32_t c) { return kGreekNumerals.contains(unicode::toupper(c)); });
+  }
+  return !word.empty() && word.size() <= 6 &&
+         std::ranges::all_of(word, [](char32_t c) { return strings::contains(U"IVXLCDM", c); });
+}
+
+bool is_joining(std::u32string_view word) {
+  return word == U"και" || word == U"ή";
+}
+
+// A table of words keyed by the words without their accents, which all-caps text matches: ΑΝΔΡΕΣ, ΜΑΡΤΙΟΥ
+template <typename Table>
+Table unaccented_keys(const Table& table) {
+  Table out;
+  for (const auto& entry : table) {
+    if constexpr (requires { entry.first; }) {
+      out.emplace(unaccented(entry.first), entry.second);
+    } else {
+      out.insert(unaccented(entry));
+    }
+  }
+  return out;
+}
+const auto& unaccented_nouns() {
+  static const auto table = unaccented_keys(kNouns);
+  return table;
+}
+const auto& unaccented_months() {
+  static const auto table = unaccented_keys(kMonthWords);
+  return table;
 }
 
 // ------------------------
@@ -238,8 +299,8 @@ std::optional<std::u32string> compound(uint64_t n, std::u32string_view rest, boo
   }
   if (rest.starts_with(U"άρ")) { // πενηντάρι, δεκάρι: the stress is the rest's
     head.pop_back();
-    if (n == 2) {
-      head = U"δυ";
+    if (n == 2 || n == 3) {
+      head = n == 2 ? U"δυ" : U"τρι"; // δυάρι, τριάρι
     }
   }
   return head + std::u32string(rest);
@@ -251,10 +312,7 @@ std::optional<std::u32string> compound(uint64_t n, std::u32string_view rest, boo
 
 bool is_month(std::u32string_view word) {
   std::u32string w = normalized(word);
-  if (w.ends_with(U'.')) {
-    w.pop_back();
-  }
-  return kMonthWords.contains(w);
+  return kMonthWords.contains(w) || unaccented_months().contains(w);
 }
 
 bool is_number_word(std::u32string_view word) {
@@ -273,6 +331,9 @@ bool is_joiner(std::u32string_view word) {
 std::optional<Gender> gender_of(const std::u32string& word, bool singular) {
   if (auto it = kNouns.find(word); it != kNouns.end()) {
     return it->second;
+  }
+  if (auto it = unaccented_nouns().find(word); it != unaccented_nouns().end()) {
+    return it->second; // ΑΝΔΡΕΣ
   }
   if (word.size() < 2 || kStopWords.contains(word) || !std::ranges::all_of(word, is_greek)) {
     return std::nullopt;
@@ -307,7 +368,7 @@ std::optional<Case> case_of(const std::u32string& word, Gender gender, bool sing
     return Case::GENITIVE;
   }
   if (gender == Gender::MASCULINE) {
-    if (ends({U"ους", U"ούς"}) || (singular && ends({U"ο", U"ό", U"α", U"ά", U"η", U"ή"}))) {
+    if (ends({U"ους", U"ούς"}) || (singular && ends({U"ο", U"ό", U"α", U"ά", U"η", U"ή", U"έ"}))) {
       return Case::ACCUSATIVE;
     }
     if (ends({U"ου", U"ού"})) {
@@ -326,16 +387,61 @@ std::optional<Case> case_of(const std::u32string& word, Gender gender, bool sing
   return std::nullopt;
 }
 
+// A word of a code or of a number already read, which stands between a number and its article: των Fiat A.74 840 hp
+bool is_code_word(std::u32string_view word) {
+  return std::ranges::any_of(word,
+                             [](char32_t c) { return unicode::isdigit(c) || (c < 0x250 && unicode::isalpha(c)); }) ||
+         std::ranges::find(kOnes, word) != kOnes.end() || std::ranges::find(kTens, word) != kTens.end();
+}
+
+// How far case_before looks back: over a modifier and a sign (σε περίπου +3), over the first number and its unit to the
+// μεταξύ of a pair (μεταξύ +2 °C και +5), and over a name and its codes (των Fiat A.74 R.C.38 840 hp)
+constexpr size_t kModifierReach = 3, kPairReach = 5, kCodeReach = 8;
+
+// The word before a number past modifiers and signs, and its distance: των περίπου τριών, έως και 3 °C, έως +12 °C,
+// μεταξύ +2°C; but σε ύψους +115μ. keeps the sign
+std::pair<std::u32string, size_t> cue_before(const Match& match) {
+  std::u32string previous = normalized(match.context.before());
+  size_t k = 1;
+  for (; k <= kModifierReach; ++k) {
+    std::u32string second = normalized(match.context.before(k + 1));
+    bool sign = kSignWords.contains(previous) &&
+                (kAccusativeWords.contains(second) || kGenitivePrepositions.contains(second) || is_joining(second));
+    if (!kModifierWords.contains(previous) && !sign && !(previous == U"και" && second == U"έως")) {
+      break;
+    }
+    previous = second;
+  }
+  return {previous, k};
+}
+
+// μεταξύ +2°C και +5°C: the second number of a μεταξύ is in its genitive too
+bool after_between(const Match& match, size_t k) {
+  for (size_t j = k + 1; j <= k + kPairReach; ++j) {
+    std::u32string word = normalized(match.context.before(j));
+    if (word == U"μεταξύ") {
+      return true;
+    }
+    if (word.empty() || kGenitiveWords.contains(word) || kGenitivePrepositions.contains(word) ||
+        kAccusativeWords.contains(word)) {
+      return false;
+    }
+  }
+  return false;
+}
+
 // The case of a number by the word before it, where its noun doesn't tell
 Case case_before(const Match& match) {
-  std::u32string previous = normalized(match.context.before());
-  std::u32string second = normalized(match.context.before(2));
-  if (previous == U"περίπου" || previous == U"σχεδόν" || previous == U"τουλάχιστον" ||
-      ((previous == U"+" || previous == U"-" || previous == U"μείον") && kAccusativeWords.contains(second)) ||
-      (previous == U"και" && second == U"έως")) {
-    previous = second; // των περίπου τριών εκατομμυρίων, έως και 3 °C, έως +12 °C; but σε ύψους +115μ.
+  auto [previous, k] = cue_before(match);
+  if (previous == U"και" && after_between(match, k)) {
+    return Case::GENITIVE;
   }
-  if (kGenitiveWords.contains(previous) || previous == U"τού") {
+  // των Fiat A.74 R.C.38 840 hp: an amount after a name and its codes, in the case of their article
+  for (size_t j = k; match.kind == Kind::UNIT && is_code_word(previous) && j < k + kCodeReach;) {
+    previous = normalized(match.context.before(++j));
+  }
+  if (kGenitiveWords.contains(previous) || kGenitivePrepositions.contains(previous) || previous == U"τού" ||
+      kMeasureNouns.contains(previous)) {
     return Case::GENITIVE;
   }
   return kAccusativeWords.contains(previous) ? Case::ACCUSATIVE : Case::NOMINATIVE;
@@ -371,9 +477,7 @@ Inflection cues_of(const Match& match, uint64_t n) {
   if (is_day(match, n)) {
     return {Gender::FEMININE};
   }
-  if (previous == U"ώρα" || previous == U"ώρες") {
-    return {Gender::FEMININE};
-  }
+  bool hours = previous == U"ώρα" || previous == U"ώρες"; // ώρα 3: τρεις, unless a noun after says otherwise
   // 1-10%, 1 έως δέκα τοις εκατό: a range of percentages, neuter
   for (size_t k = 1; k <= 6; ++k) {
     std::u32string word = match.context.after(k);
@@ -390,7 +494,9 @@ Inflection cues_of(const Match& match, uint64_t n) {
   std::u32string noun;
   for (size_t k = 1; k <= 4 && !gender; ++k) {
     std::u32string word = match.context.after(k);
-    bool name = word.size() > 1 && unicode::isupper(word[0]) && unicode::isupper(word[1]);
+    // ΠΑΟΚ, but not ΜΕΡΕΣ or ΜΑΡΤΙΟΥ: an all-caps word is a name unless it reads as a noun or a month
+    bool name = word.size() > 1 && unicode::isupper(word[0]) && unicode::isupper(word[1]) &&
+                !gender_of(unaccented(normalized(word)), singular) && !is_month(word);
     if (word.empty() || !unicode::isalpha(word[0]) || name) {
       if (is_joiner(word) || (is_number_word(word) && (!singular || joined))) {
         joined = true;
@@ -410,11 +516,12 @@ Inflection cues_of(const Match& match, uint64_t n) {
       break;
     }
   }
+  if (hours && !gender) {
+    return {Gender::FEMININE};
+  }
   const Number& number = match.numbers[0];
   if (is_year(number) && match.kind == Kind::NUMBER) {
-    bool year = previous == U"το" || previous == U"του" || previous == U"στο" || previous == U"από" ||
-                previous == U"μέχρι" || previous == U"έως" || previous == U"ως" || is_month(previous) || !gender ||
-                !kNouns.contains(noun);
+    bool year = kYearWords.contains(previous) || is_month(previous) || !gender || !kNouns.contains(noun);
     if (year) {
       return {};
     }
@@ -463,7 +570,8 @@ public:
       end++;
     }
     if (end == position || end >= text.size() || !strings::contains(kKeraias, text[end]) ||
-        !is_clear_after(text, end + 1)) {
+        !is_clear_after(text, end + 1) ||
+        (end == position + 1 && strings::contains(kApostrophes, text[end]) && elided(text, position))) {
       return std::nullopt;
     }
     std::u32string_view letters = text.substr(position, end - position);
@@ -475,6 +583,33 @@ public:
                  .span = {position, end + 1},
                  .numbers = {{.span = {position, end}, .integer = to_digits(*n)}},
                  .suffix = U"΄"};
+  }
+
+  // Μ' αρέσει, θ' ανέβω: a letter with an apostrophe is an elided word, unless a word before it numbers it: a
+  // lowercase one after a list word (περίπτωση β'), an uppercase one before anything but a lowercase word, or after an
+  // article, a numbered noun, or a name (η Β' εθνική, Κτίριο Β' του, Φίλιππος Β' ο Μακεδών)
+  // Β', Γ' και Δ', περίπτωση α' και β': a later item of a list of numerals takes the cue of the list
+  static bool elided(std::u32string_view text, size_t position) {
+    auto words = words_of(text.substr(0, position));
+    bool listed = false;
+    while (!words.empty() && (is_numeral(words.back()) || is_joining(words.back()))) {
+      listed = listed || is_numeral(words.back());
+      words.pop_back();
+    }
+    std::u32string_view word = words.empty() ? U"" : words.back();
+    std::u32string previous = normalized(word);
+    if (unicode::islower(text[position])) {
+      return !kListWords.contains(previous);
+    }
+    if (listed) {
+      return false;
+    }
+    auto next = words_of(text.substr(position + 2, 4));
+    bool joined = !next.empty() && is_joining(next[0]); // Β' και Γ'
+    bool lowercase_next =
+        position + 3 < text.size() && text[position + 2] == U' ' && unicode::islower(text[position + 3]) && !joined;
+    return lowercase_next && (word.empty() || unicode::islower(word[0])) && !kArticles.contains(previous) &&
+           !kNumberedThings.contains(previous) && !kGroupWords.contains(previous) && !kListWords.contains(previous);
   }
 
   // The value of the letters of a Greek numeral, largest first (ΚΓ΄ 23, ΣΤ΄ 6); a lowercase letter alone is an item
@@ -526,13 +661,13 @@ public:
   }
 };
 
-// '80, ’90s: a decade, or a short year; read as the number (του ογδόντα)
+// '80, ’90s, ᾽90s: a decade, or a short year; read as the number (του ογδόντα)
 class DecadePattern final : public Pattern {
 public:
   DecadePattern() : Pattern(Kind::DECADE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
-    if (position + 3 > text.size() || !strings::contains(std::u32string_view(U"'’‘"), text[position]) ||
+    if (position + 3 > text.size() || !strings::contains(kDecadeMarks, text[position]) ||
         !is_clear_before(text, position, U"0123456789")) {
       return std::nullopt;
     }
@@ -541,7 +676,7 @@ public:
       return std::nullopt;
     }
     size_t stop = end < text.size() && text[end] == U's' ? end + 1 : end;
-    if (!is_clear_after(text, stop, U"'’")) {
+    if (!is_clear_after(text, stop, kDecadeMarks)) {
       return std::nullopt;
     }
     return Match{.kind = kind(), .span = {position, stop}, .numbers = {digits_at(text, position + 1)}};
@@ -625,11 +760,10 @@ public:
   }
 };
 
-// R.C.38, P.V.3: Latin initials, each with its dot, and a number. Its kind is PHONE, a kind read before versions
-// (V.3) and units (R) take a part of it; read_phone tells it by its separator ".".
+// R.C.38, P.V.3: Latin initials, each with its dot, and a number, a code
 class InitialsCodePattern final : public Pattern {
 public:
-  InitialsCodePattern() : Pattern(Kind::PHONE) {}
+  InitialsCodePattern() : Pattern(Kind::CODE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
     if (!is_clear_before(text, position, U".")) {
@@ -643,7 +777,7 @@ public:
     if (end - position < 4 || digits == end || !is_clear_after(text, digits) || is_digit_after(text, digits, U".,")) {
       return std::nullopt;
     }
-    return Match{.kind = kind(), .span = {position, digits}, .separator = U'.'};
+    return Match{.kind = kind(), .span = {position, digits}};
   }
 };
 
@@ -674,8 +808,8 @@ public:
     }
     for (size_t at = numbers[0].span.end; numbers.size() < 3 && at < text.size() && text[at] == U':';) {
       Number next = decimal_at(text, at + 1);
-      if (next.integer.size() != 2) {
-        return std::nullopt;
+      if (next.integer.size() != 2 || value(next) > 59 || next.fraction == U"000") {
+        return std::nullopt; // 2:75.3; 1:50.000, a thousands group
       }
       numbers.push_back(next);
       if (!next.fraction.empty()) {
@@ -685,15 +819,21 @@ public:
     }
     size_t end = numbers.back().span.end;
     if (numbers.size() < 2 || numbers.back().fraction.empty() || !is_clear_after(text, end, U":") ||
-        is_digit_after(text, end, U".,:")) {
+        is_digit_after(text, end, U".,:") || (numbers.size() == 2 && value(numbers[0]) > 59)) {
+      return std::nullopt;
+    }
+    // κλίμακα 1:50.000: a map's scale, a ratio
+    auto words = words_of(text.substr(0, position));
+    if (!words.empty() && normalized(words.back()).starts_with(U"κλίμακ")) {
       return std::nullopt;
     }
     return Match{.kind = kind(), .span = {position, end}, .numbers = numbers, .separator = U':'};
   }
 };
 
-// 1.5e-3, 2,5e6, 1e-5: a number in scientific notation. Its kind is PHONE, a kind read before signs take the minus
-// of its exponent; read_phone tells it by its suffix "e".
+// 1.5e-3, 2,5e6, 1e-5: a number in scientific notation. Its kind is PHONE, the one kind before SIGN with a reading a
+// language can override: signs would take the minus of its exponent. read_phone tells it by its "e", which no phone
+// number has.
 class ScientificPattern final : public Pattern {
 public:
   ScientificPattern() : Pattern(Kind::PHONE) {}
@@ -708,25 +848,21 @@ public:
       return std::nullopt;
     }
     size_t digits = e + 1;
-    bool minus = digits < text.size() && (text[digits] == U'-' || text[digits] == U'−');
-    if (minus || (digits < text.size() && text[digits] == U'+')) {
+    if (digits < text.size() && strings::contains(U"-−+", text[digits])) {
       digits++;
     }
     Number exponent = digits_at(text, digits);
     if (exponent.integer.empty() || exponent.integer.size() > 3 || !is_clear_after(text, exponent.span.end)) {
       return std::nullopt;
     }
-    return Match{.kind = kind(),
-                 .span = {position, exponent.span.end},
-                 .numbers = {mantissa, exponent},
-                 .suffix = minus ? U"e-" : U"e"};
+    return Match{.kind = kind(), .span = {position, exponent.span.end}, .numbers = {mantissa, exponent}};
   }
 };
 
-// ISBN 0-679-77663-X: the digits of a book number, read one by one; read_phone tells it by its separator "#"
+// ISBN 0-679-77663-X: the digits of a book number, a code read digit by digit (see read_code)
 class IsbnPattern final : public Pattern {
 public:
-  IsbnPattern() : Pattern(Kind::PHONE) {}
+  IsbnPattern() : Pattern(Kind::CODE) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
     if (position < 5 || text.substr(position - 5, 5) != U"ISBN " || !unicode::isdigit(text[position])) {
@@ -742,11 +878,10 @@ public:
     if (!is_clear_after(text, end)) {
       return std::nullopt;
     }
-    return Match{.kind = kind(), .span = {position, end}, .separator = U'#'};
+    return Match{.kind = kind(), .span = {position, end}};
   }
 };
 
-// 35C, -63,5C: degrees Celsius with the C glued to the number, which the unit pattern takes only after a space
 // ΜΠΕΛΑ -6,34%, ΟΠΑΠ-0,31%: a stock's change after its ticker, a minus; SignPattern takes a capital word before a
 // hyphen for a code (ABC -6)
 class TickerSignPattern final : public Pattern {
@@ -772,18 +907,42 @@ public:
   }
 };
 
-class GluedCelsiusPattern final : public Pattern {
+// 35C, -63,5C, 150W, 220V: a unit of one letter glued to its number, which the unit pattern takes only after a space;
+// read_unit reads a C only as a temperature
+class GluedUnitPattern final : public Pattern {
 public:
-  GluedCelsiusPattern() : Pattern(Kind::UNIT) {}
+  GluedUnitPattern() : Pattern(Kind::UNIT) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
     Number number = decimal_at(text, position);
     size_t end = number.span.end;
-    if (!is_clear_before(text, position, U".,") || number.integer.empty() || end >= text.size() || text[end] != U'C' ||
-        !is_clear_after(text, end + 1)) {
+    if (!is_clear_before(text, position, U".,") || number.integer.empty() || end >= text.size() ||
+        !strings::contains(U"CWV", text[end]) || !is_clear_after(text, end + 1)) {
       return std::nullopt;
     }
-    return Match{.kind = kind(), .span = {position, end + 1}, .numbers = {number}, .unit = U"C"};
+    return Match{.kind = kind(), .span = {position, end + 1}, .numbers = {number}, .unit = text.substr(end, 1)};
+  }
+};
+
+// την 1.35΄, στις 08:00΄: a clock time marked with a prime after its minutes
+class PrimedClockPattern final : public Pattern {
+public:
+  PrimedClockPattern() : Pattern(Kind::TIME) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override {
+    Number hours = digits_at(text, position);
+    size_t mark = hours.span.end;
+    if (!is_clear_before(text, position, U".,:") || hours.integer.empty() || hours.integer.size() > 2 ||
+        mark + 3 >= text.size() || (text[mark] != U'.' && text[mark] != U':')) {
+      return std::nullopt;
+    }
+    Number minutes = digits_at(text, mark + 1);
+    size_t end = minutes.span.end;
+    if (minutes.integer.size() != 2 || end >= text.size() || (text[end] != U'΄' && text[end] != U'′') ||
+        !is_clear_after(text, end + 1) || value(hours) > 24 || value(minutes) > 59) {
+      return std::nullopt;
+    }
+    return Match{.kind = kind(), .span = {position, end + 1}, .numbers = {hours, minutes}, .separator = U':'};
   }
 };
 
@@ -802,7 +961,7 @@ public:
     }
     auto words = words_of(text.substr(0, position - 1));
     std::u32string article = words.empty() ? U"" : normalized(words.back());
-    if (article != U"η" && article != U"την" && article != U"τη" && article != U"στην" && article != U"στη") {
+    if (!kFeminineArticles.contains(article)) {
       return std::nullopt;
     }
     return Match{.kind = kind(), .span = {position, end + 2}, .numbers = {number}, .suffix = U"η"};
@@ -913,7 +1072,8 @@ public:
     add_pattern(std::make_unique<IsbnPattern>());
     add_pattern(std::make_unique<QuantityRangePattern>(kNotation));
     add_pattern(std::make_unique<RaceTimePattern>());
-    add_pattern(std::make_unique<GluedCelsiusPattern>());
+    add_pattern(std::make_unique<PrimedClockPattern>());
+    add_pattern(std::make_unique<GluedUnitPattern>());
     add_pattern(std::make_unique<TickerSignPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
     for (const auto& format : kPhoneFormats) {
@@ -953,7 +1113,6 @@ protected:
     bool amount = match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::PERCENT ||
                   match.kind == Kind::SCALE;
     // από 07 έως 17, 09.00-18.00: a padded end of a range, read without its zero
-    static const std::unordered_set<std::u32string> kRangeWords = {U"από", U"έως", U"μέχρι"};
     std::u32string_view tail = match.context.tail();
     bool ranged = number.integer.size() == 2 && number.integer[0] == U'0' &&
                   (kRangeWords.contains(normalized(match.context.before())) ||
@@ -968,6 +1127,25 @@ protected:
   std::u32string read_code_digits(std::u32string_view text) const override {
     auto n = code_value(text, 4);
     return n ? cardinal(*n) : digits(text);
+  }
+
+  std::u32string read_code(const Match& match) const override {
+    // ISBN 0-679-77663-X: μηδέν έξι επτά … X
+    if (match.context.head().ends_with(U"ISBN ")) {
+      std::vector<std::u32string> words;
+      for (char32_t c : match.text) {
+        if (c != U'-') {
+          words.push_back(unicode::isdigit(c) ? std::u32string(kOnes[c - U'0']) : std::u32string(1, c));
+        }
+      }
+      return join(words);
+    }
+    // R.C.38: R.C. τριάντα οκτώ, the initials with their dots
+    size_t digits = match.text.find_first_of(U"0123456789");
+    if (digits >= 4 && match.text[digits - 1] == U'.' && unicode::isupper(match.text[0])) {
+      return std::u32string(match.text.substr(0, digits)) + U" " + read_code_digits(match.text.substr(digits));
+    }
+    return PatternLanguage::read_code(match);
   }
 
   std::optional<std::u32string> read_plain(const Match& match) const override {
@@ -1002,29 +1180,14 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // ISBN 0-679-77663-X: μηδέν έξι επτά … X
-    if (match.separator == U'#') {
-      std::vector<std::u32string> words;
-      for (char32_t c : match.text) {
-        if (c != U'-') {
-          words.push_back(unicode::isdigit(c) ? std::u32string(kOnes[c - U'0']) : std::u32string(1, c));
-        }
-      }
-      return join(words);
-    }
-    // R.C.38: R.C. τριάντα οκτώ
-    if (match.separator == U'.') {
-      size_t digits = match.text.find_first_of(U"0123456789");
-      return std::u32string(match.text.substr(0, digits)) + U" " + read_code_digits(match.text.substr(digits));
-    }
     // 1.5e-3: ένα κόμμα πέντε επί δέκα στην μείον τρίτη
-    if (match.suffix.starts_with(U'e')) {
+    if (size_t e = match.text.find_first_of(U"eE"); e != std::u32string_view::npos) {
       auto power = ordinal(value(match.numbers[1]), U"η");
       if (!power) {
         return std::nullopt;
       }
-      return read_number(match.numbers[0], match) + U" επί δέκα στην " + (match.suffix == U"e-" ? U"μείον " : U"") +
-             *power;
+      bool minus = strings::contains(U"-−", match.text[e + 1]);
+      return read_number(match.numbers[0], match) + U" επί δέκα στην " + (minus ? U"μείον " : U"") + *power;
     }
     std::u32string all;
     for (const auto& group : match.numbers) {
@@ -1038,9 +1201,6 @@ protected:
     size_t size = match.numbers.size();
     const Number& second = match.numbers[size - 1];
     std::u32string previous = normalized(match.context.before());
-    if (previous.ends_with(U'.')) {
-      previous.pop_back();
-    }
     // ν. 4412/2016: the law and its year, read with "του"
     bool law = kLawWords.contains(previous);
     if (size == 2 && is_year(second) && law) {
@@ -1057,7 +1217,6 @@ protected:
       return cardinal(a) + U" του " + cardinal(b);
     }
     // 5/5 εντός παιδιάς, 7/24 εύστοχα σουτ: shots made of shots taken, read with "στα"
-    static const Keys kShotWords = {U"πόντ", U"σουτ", U"δίποντ", U"τρίποντ", U"βολ", U"εύστοχ", U"αήττητ"};
     if (size == 2 && a <= b && b < 100 && mentions(match.context, kShotWords)) {
       return cardinal(a) + U" στα " + cardinal(b);
     }
@@ -1075,11 +1234,29 @@ protected:
     if (size == 3 && a >= b) {
       return std::nullopt;
     }
-    // 1/2 ένα δεύτερο, 2/3 δύο τρίτα: the numerator neuter, the denominator a neuter ordinal
+    // 1/2 φλιτζάνι: μισό, agreeing with its noun (μισή ώρα)
+    if (size == 2 && a == 1 && b == 2) {
+      return half(cues_of(match, 1));
+    }
+    // 1/3 ένα τρίτο, 2/3 δύο τρίτα: the numerator neuter, the denominator a neuter ordinal
     if (a < b && b < 2000) {
       return cardinal(a) + U" " + *ordinal(b, a == 1 ? U"ο" : U"α");
     }
     return std::nullopt;
+  }
+
+  std::optional<std::u32string> read_mixed_fraction(const Match& match) const override {
+    // 1 1/2 ώρα: μιάμιση ώρα, ενάμιση χρόνο; 3 1/2 ώρες: τρεις και μισή
+    if (match.numbers.size() == 3 && fraction_of(match) == std::pair<uint64_t, uint64_t>{1, 2} &&
+        !match.text.starts_with(U'-')) {
+      uint64_t whole = value(match.numbers[0]);
+      Inflection f = cues_of(match, whole);
+      if (whole == 1) {
+        return form_of(kOneAndHalf, f);
+      }
+      return cardinal(whole, f) + U" και " + half({f.gender, Case::NOMINATIVE});
+    }
+    return PatternLanguage::read_mixed_fraction(match);
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
@@ -1100,8 +1277,8 @@ protected:
       if (m > 59 || s > 59) {
         return std::nullopt;
       }
-      if (kHourWords.contains(previous)) {
-        return hour(h, m) + (s ? U" και " + cardinal(s) : U"");
+      if (kHourWords.contains(previous) && h <= 24) {
+        return hour(h, m) + (s ? U" και " + cardinal(s) : U""); // στις 99:10:10: a duration
       }
       std::vector<std::u32string> parts;
       if (h) {
@@ -1135,7 +1312,16 @@ protected:
   std::optional<std::u32string> read_roman(const Match& match) const override {
     uint64_t n = value(match.numbers[0]);
     std::u32string previous = normalized(match.context.before());
-    std::u32string next = match.context.after();
+    std::u32string next = noun_after(match);
+    // κατηγορία III ή IV: the second numeral of a pair numbers the noun before the first, read or not
+    std::u32string owner = previous;
+    for (size_t k = 2; (previous == U"και" || previous == U"ή") && k <= 4; ++k) {
+      std::u32string word = normalized(match.context.before(k));
+      if (kRomanNumbered.contains(word) || kNumberedThings.contains(word)) {
+        owner = word;
+        break;
+      }
+    }
     bool keraia = match.suffix == U"΄";
     // παρ. β΄: a lowercase letter numbers an item of a list, read by its name
     if (keraia && unicode::islower(match.text[0])) {
@@ -1146,14 +1332,11 @@ protected:
     // Κάρολος Γ΄: Κάρολος ο Τρίτος; του Καρόλου Γ΄: του Καρόλου του Τρίτου; Αλβέρτος II: Αλβέρτος ο Δεύτερος
     if (kRegnalNames.contains(previous) || after_name(match)) {
       Inflection f = regnal(match);
-      static const std::array<std::array<std::u32string_view, 3>, 3> kArticleForms = {
-          {{U"ο", U"τον", U"του"}, {U"η", U"την", U"της"}, {U"το", U"το", U"του"}}};
       auto words = ordinal(n, ending_of(f));
       if (!words) {
         return std::nullopt;
       }
-      return std::u32string(kArticleForms[static_cast<size_t>(f.gender)][slot(f.grammatical_case)]) + U" " +
-             capitalized(*words);
+      return form_of(kRegnalArticles, f) + U" " + capitalized(*words);
     }
     if (kArticles.contains(previous) || previous == U"τού" || previous == U"των") {
       // ο Β΄ Παγκόσμιος Πόλεμος, της Γ΄ Λυκείου, το Α΄ εξάμηνο: an ordinal agreeing with the article and noun
@@ -1171,21 +1354,19 @@ protected:
       bool part = tail.starts_with(U'.') &&
                   (tail.size() == 1 || (tail.size() > 2 && tail[1] == U' ' && unicode::isupper(tail[2]) &&
                                         (tail.size() == 3 || tail[3] != U'.')));
-      if (part && (previous.empty() ||
-                   std::ranges::all_of(previous, [](char32_t c) { return !unicode::isalpha(c) || is_greek(c); }))) {
+      if (part && owner == previous && (previous.empty() || std::ranges::all_of(previous, [](char32_t c) {
+                                          return !unicode::isalpha(c) || is_greek(c);
+                                        }))) {
         return ordinal(n, U"ο");
       }
       // Άρθρο XXIX, κατηγορία III: a Roman numeral after a noun it numbers
-      static const std::unordered_map<std::u32string, Gender> kNumbered = {
-          {U"άρθρο", Gender::NEUTER},       {U"κεφάλαιο", Gender::NEUTER}, {U"μέρος", Gender::NEUTER},
-          {U"κατηγορία", Gender::FEMININE}, {U"τόμος", Gender::MASCULINE}, {U"παράρτημα", Gender::NEUTER}};
-      if (auto it = kNumbered.find(previous); it != kNumbered.end()) {
+      if (auto it = kRomanNumbered.find(owner); it != kRomanNumbered.end()) {
         return ordinal(n, ending_of({it->second}));
       }
-      if (auto words = numbered(match, n)) {
+      if (auto words = numbered(match, n, owner)) {
         return words;
       }
-      if (normalized(next).starts_with(U"αιών")) { // ΧΧ αιώνας
+      if (normalized(next).starts_with(U"αιών")) { // XX αιώνας
         return ordinal(n, ending_of({Gender::MASCULINE,
                                      case_of(normalized(next), Gender::MASCULINE, true).value_or(Case::NOMINATIVE)}));
       }
@@ -1193,7 +1374,7 @@ protected:
     }
     // Β΄ Παγκόσμιος, Α΄ εξάμηνο: by the noun after it; Κτίριο Β΄: by the noun before it; ΠΑΟΚ Β΄ stays a letter
     if (next.empty() || !unicode::isalpha(next[0])) {
-      return numbered(match, n);
+      return numbered(match, n, owner);
     }
     Inflection f = agreement(match);
     auto words = ordinal(n, ending_of(f));
@@ -1228,10 +1409,7 @@ protected:
     bool cents = amount.fraction.size() == 2 && cent != kCents.end();
     // 1,47 ευρώ, with the word written: ένα κόμμα σαράντα επτά ευρώ; 1,47€: ένα ευρώ και σαράντα επτά λεπτά
     bool written = unicode::isalpha(match.unit[0]);
-    if (!n || (!amount.fraction.empty() && (!cents || written) && amount.fraction != U"000")) {
-      return read_number(number, match) + U" " + std::u32string(currency.many[slot(c)]);
-    }
-    if (amount.fraction == U"000") {
+    if (!n || amount.fraction == U"000" || (!amount.fraction.empty() && (!cents || written))) {
       return read_number(number, match) + U" " + std::u32string(currency.many[slot(c)]);
     }
     uint64_t hundredths = parse_value(amount.fraction).value_or(0);
@@ -1243,6 +1421,15 @@ protected:
   }
 
   std::optional<std::u32string> read_scale(const Number& number, const Match& match) const override {
+    // μήκος 59,7 εκ., 52×31 εκ., 50 εκ. μήκος: centimetres before a length word, or in a text of lengths or after a
+    // dimension; else millions, as with 5 εκ. ευρώ, 5 εκ. κατοίκους, or Με 1,21 εκ., where the readers read millions
+    std::u32string next = normalized(match.context.after());
+    bool length_after = std::ranges::any_of(kLengthWords, [&](auto stem) { return next.starts_with(stem); });
+    if ((match.scale == U"εκ." || match.scale == U"εκ") &&
+        (length_after || ((normalized(match.context.before()) == U"επί" || mentions(match.context, kLengthWords)) &&
+                          !gender_of(next, false)))) {
+      return counted(number, match, kCentimetre);
+    }
     return scaled(number, match);
   }
 
@@ -1259,18 +1446,24 @@ protected:
     if (match.unit == U"K" && match.text.find(U' ') == std::u32string_view::npos) {
       return std::nullopt; // 4K: a resolution; 273 K is Kelvin
     }
-    // τα 70s, στα ᾽90s: a decade, τα εβδομήντα; σε 30s: seconds
+    // τα 70s: a decade, τα εβδομήντα; σε 30s: seconds; στα ᾽90s is DecadePattern's, with its apostrophe
     uint64_t tens = value(number);
-    static const std::unordered_set<std::u32string> kDecadeWords = {U"τα", U"στα", U"των", U"the", U"και"};
+    bool glued = match.text.find(U' ') == std::u32string_view::npos;
     std::u32string_view head = match.context.head();
-    bool decade = kDecadeWords.contains(normalized(match.context.before())) ||
-                  (!head.empty() && strings::contains(U"᾽'’", head.back()));
-    if (match.unit == U"s" && match.text.find(U' ') == std::u32string_view::npos && number.fraction.empty() &&
-        tens >= 10 && tens < 100 && tens % 10 == 0 && decade) {
-      return cardinal(tens);
+    if (match.unit == U"s" && glued && number.fraction.empty() && tens >= 10 && tens < 100 && tens % 10 == 0) {
+      if (!head.empty() && strings::contains(kDecadeMarks, head.back())) {
+        return std::nullopt;
+      }
+      if (kDecadeWords.contains(normalized(match.context.before()))) {
+        return cardinal(tens);
+      }
     }
-    if (match.unit == U"C" && match.text.find(U' ') != std::u32string_view::npos) {
-      return std::nullopt; // 35C is Celsius; 3 C is a letter
+    // -5C, στους 35C, θερμοκρασίες 35C: Celsius after a sign or the degrees' στους, or in a text of temperatures;
+    // Class 3C is a code, 3 C a letter
+    std::u32string previous = normalized(match.context.before());
+    if (match.unit == U"C" && (!glued || !(kSignWords.contains(previous) || previous == U"στους" ||
+                                           mentions(match.context, kTemperatureWords)))) {
+      return std::nullopt;
     }
     // στις 6μ., στις 12μ.: μετά μεσημβρίας, το μεσημέρι
     if (match.unit == U"μ." && kTimeWords.contains(normalized(match.context.before()))) {
@@ -1284,12 +1477,19 @@ protected:
       }
       // 125°, 360°: an angle, unless a temperature (40° Κελσίου, η θερμοκρασία 30°)
       std::u32string next = normalized(match.context.after());
-      if (!next.starts_with(U"κελσ") && !next.starts_with(U"φαρεν") &&
-          !mentions(match.context, {U"θερμοκρασ", U"θερμ"})) {
+      if (!next.starts_with(U"κελσ") && !next.starts_with(U"φαρεν") && !mentions(match.context, kTemperatureWords)) {
         noun = &kAngle;
       }
     }
     return counted(number, match, *noun);
+  }
+
+  std::optional<std::u32string> read_joiner(const Match& match) const override {
+    // κλίμακα 1:50.000: ένα προς πενήντα χιλιάδες, a map's scale
+    if (match.kind == Kind::SCORE && normalized(match.context.before(2)).starts_with(U"κλίμακ")) {
+      return U" προς ";
+    }
+    return PatternLanguage::read_joiner(match);
   }
 
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
@@ -1377,19 +1577,11 @@ private:
            !kArticles.contains(lower) && !kStopWords.contains(lower);
   }
 
-  // Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος ΙΙ: an ordinal after the Greek noun it numbers, agreeing with it; not
-  // after a noun of a group (Όμιλος Β΄), a name, or an acronym (ΠΑΟΚ Β΄)
-  static std::optional<std::u32string> numbered(const Match& match, uint64_t n) {
+  // Κτίριο Β΄, Παγκόσμιος Πόλεμος II, όροφος II: an ordinal after the Greek noun it numbers (its word), agreeing with
+  // it; not after a noun of a group (Όμιλος Β΄), a name, or an acronym (ΠΑΟΚ Β΄)
+  static std::optional<std::u32string> numbered(const Match& match, uint64_t n, const std::u32string& word) {
     std::u32string_view head = match.context.head();
-    if (head.empty() || head.back() != U' ') {
-      return std::nullopt;
-    }
-    auto words = words_of(head);
-    if (words.empty()) {
-      return std::nullopt;
-    }
-    std::u32string word = normalized(words.back());
-    if (!kNumberedThings.contains(word)) {
+    if (head.empty() || head.back() != U' ' || !kNumberedThings.contains(word)) {
       return std::nullopt;
     }
     auto gender = gender_of(word, true);
@@ -1437,7 +1629,7 @@ private:
   // The inflection of an ordinal by the article before it and the word after it: του Β΄ Παγκοσμίου, η Γ΄ Λυκείου
   static Inflection agreement(const Match& match) {
     std::u32string previous = normalized(match.context.before());
-    std::u32string next = normalized(match.context.after());
+    std::u32string next = normalized(noun_after(match));
     auto it = kArticles.find(previous);
     std::optional<Gender> gender = gender_of(next, true);
     if (it != kArticles.end() && previous != U"του") {
@@ -1458,6 +1650,22 @@ private:
     }
     return {g, it != kArticles.end() ? Case::NOMINATIVE : case_of(next, g, true).value_or(Case::NOMINATIVE)};
   }
+
+  // Β' και Γ' Εθνικής, Β', Γ' και Δ' Εθνικής: the noun after a list of numerals, which all agree with it
+  static std::u32string noun_after(const Match& match) {
+    bool listed = false;
+    for (auto word : words_of(match.context.tail())) {
+      if (is_numeral(word)) {
+        listed = true;
+      } else if (!is_joining(word) && !stripped(word).empty()) {
+        return listed ? std::u32string(stripped(word)) : match.context.after();
+      }
+    }
+    return match.context.after();
+  }
+
+  // μισός, μισή, μισό in a gender and case
+  static std::u32string half(Inflection f) { return form_of(kHalves, f); }
 
   static std::u32string capitalized(std::u32string words) {
     bool start = true;

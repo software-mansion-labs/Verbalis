@@ -427,7 +427,7 @@ std::optional<Match> GroupedRangePattern::match(std::u32string_view text, size_t
 }
 
 DimensionPattern::DimensionPattern(const Notation& notation)
-    : Pattern(Kind::DIMENSION), units_(single_letters(notation.units, false)) {}
+    : Pattern(Kind::DIMENSION), units_(single_letters(notation.units, false)), signs_(notation.dimension_signs) {}
 
 std::optional<Match> DimensionPattern::match(std::u32string_view text, size_t position) const {
   // A number on the left, possibly followed by a unit: 3x4, 3 m x 4
@@ -457,7 +457,7 @@ std::optional<Match> DimensionPattern::match(std::u32string_view text, size_t po
   }
 
   size_t x = skip_space(text, position);
-  if (x >= text.size() || (text[x] != U'x' && text[x] != U'×')) {
+  if (x >= text.size() || !strings::contains(signs_, text[x])) {
     return std::nullopt;
   }
   size_t end = skip_space(text, x + 1);

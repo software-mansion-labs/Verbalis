@@ -597,10 +597,12 @@ export class GroupedRangePattern extends Pattern {
 // The "x" of 1920x1080, or of 3 m x 4 m (the units are left to UnitPattern).
 class DimensionPattern extends Pattern {
   readonly #units: Keys;
+  readonly #signs: string;
 
   constructor(notation: Notation) {
     super(Kind.DIMENSION);
     this.#units = singleLetters(notation.units, false);
+    this.#signs = notation.dimensionSigns;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -631,7 +633,7 @@ class DimensionPattern extends Pattern {
     }
 
     const x = skipSpace(text, position);
-    if (x >= text.length || (text[x] !== "x" && text[x] !== "×")) {
+    if (x >= text.length || !contains(this.#signs, text[x])) {
       return undefined;
     }
     const end = skipSpace(text, x + 1);
