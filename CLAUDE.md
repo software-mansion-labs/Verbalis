@@ -1,8 +1,8 @@
 # Verbalis
 
 Verbalis rewrites text the way it is read aloud: numbers, dates, times, money, units, symbols, abbreviations, and web
-addresses become words, in ar, cs, da, de, en, es, fi, fr, hi, hu, id, is, it, ja, ko, nb, nl, pl, pt, ro, sk, sv, tr,
-and zh. It's the front end a TTS model needs, as a small
+addresses become words, in ar, cs, da, de, el, en, es, fi, fr, hi, hu, id, is, it, ja, ko, nb, nl, pl, pt, ro, sk, sv,
+tr, and zh. It's the front end a TTS model needs, as a small
 add-on library. The C++ core is the reference implementation; Python wraps it, and TypeScript is a pure port. All
 three expose the same API: `Verbalizer(language, options)` with `process(text)` and `process_with_changes(text)`.
 
@@ -28,8 +28,8 @@ three expose the same API: `Verbalizer(language, options)` with `process(text)` 
   `verbalis._verbalis`; its stub `verbalis/_verbalis.pyi` is committed and checked by `test_stub.py`); `verbalis/` is the package; `CMakeLists.txt` builds it
   from `cpp/`. `pyproject.toml` (repository root, scikit-build-core) also sets what the sdist ships: the C++ sources,
   the bindings, and licences, never `tests/`.
-- `tests/python/`: pytest: the API (`test_verbalizer.py`), the corpus and gold ratchet (`test_lang.py`), and the
-  committed stub (`test_stub.py`). `tools/unicode-table.py` writes the TypeScript Unicode table from the C++ one.
+- `tests/python/`: pytest: the API (`test_verbalizer.py`), the corpus and gold ratchet (`test_lang.py`), the
+  committed stub (`test_stub.py`), and the version (`test_version.py`). `tools/unicode-table.py` writes the TypeScript Unicode table from the C++ one.
 - `ts/`: the TypeScript package, a pure port of the C++ (`src/` mirrors `cpp/src/verbalis/`). If you
   have `knowledge/`, read `knowledge/ts-port.md` before porting or changing it.
 - `ts/test/`: vitest: the API (`verbalizer.test.ts`) and the parity contract (`parity.test.ts`).

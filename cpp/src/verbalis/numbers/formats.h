@@ -109,6 +109,7 @@ struct Notation {
   // Whether an s after a whole number is seconds (40s, 40 s); where it is a plural or a decade (the 80s, 500s), only
   // a decimal takes it (11.08 s)
   bool whole_seconds = true;
+  std::u32string dimension_signs = U"x×"; // The signs between dimensions: 1920x1080, and in Greek 40 Χ 30
 };
 
 // The keys of a table, for a Notation built out of a language's constants.

@@ -41,6 +41,11 @@ REGISTER_TEST(normalize_dashes_test) {
   // Between numbers, a range: 2020 – 2022
   ASSERT_EQUALS(U"2020-2022, but 5 - 3", verbalize("en-us", U"2020 – 2022, but 5 - 3", only(&Options::normalize)));
 
+  // With signs (Greek), a hyphen right before a digit after a dash stays a sign; without, the dashes are one. A minus
+  // (U+2212) is a sign either way
+  ASSERT_EQUALS(U"-5% - -2%, 3 - −1, 4 - -6", verbalize("el", U"-5%–-2%, 3 –−1, 4 -- -6", only(&Options::normalize)));
+  ASSERT_EQUALS(U"-5% - 2%, 3 - −1, 4-6", verbalize("en-us", U"-5%–-2%, 3 –−1, 4 -- -6", only(&Options::normalize)));
+
   return true;
 }
 

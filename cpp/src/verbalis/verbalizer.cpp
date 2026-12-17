@@ -50,7 +50,8 @@ public:
   Impl(const languages::Language& language, const Options& options)
       : language_(language),
         options_(options),
-        normalize_(language.tables().characters ? *language.tables().characters : steps::kDefaultCharacters) {
+        normalize_(language.tables().characters ? *language.tables().characters : steps::kDefaultCharacters,
+                   language.tables().signs) {
     const auto& tables = language.tables();
     Readings abbreviations = readings_of(options.abbreviations);
     if (options.terms && (tables.terms || !abbreviations.empty())) {

@@ -5,10 +5,10 @@ dates, times, phone numbers, money, units, symbols, abbreviations, and web addre
 reaches the model. This package is a pure TypeScript port with no dependencies, for Node.js, browsers, and React
 Native (Hermes). It ships ES modules and type definitions.
 
-It reads 24 languages: Arabic (`ar`), Chinese (`zh`), Czech (`cs`), Danish (`da`), Dutch (`nl`), English (`en-us`,
-`en-gb`), Finnish (`fi`), French (`fr`), German (`de`), Hindi (`hi`), Hungarian (`hu`), Icelandic (`is`), Indonesian
-(`id`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Norwegian Bokmål (`nb`), Polish (`pl`), Portuguese (`pt`),
-Romanian (`ro`), Slovak (`sk`), Spanish (`es`), Swedish (`sv`), and Turkish (`tr`).
+It reads 25 languages: Arabic (`ar`), Chinese (`zh`), Czech (`cs`), Danish (`da`), Dutch (`nl`), English (`en-us`,
+`en-gb`), Finnish (`fi`), French (`fr`), German (`de`), Greek (`el`), Hindi (`hi`), Hungarian (`hu`), Icelandic
+(`is`), Indonesian (`id`), Italian (`it`), Japanese (`ja`), Korean (`ko`), Norwegian Bokmål (`nb`), Polish (`pl`),
+Portuguese (`pt`), Romanian (`ro`), Slovak (`sk`), Spanish (`es`), Swedish (`sv`), and Turkish (`tr`).
 
 | Language | Input | Output |
 |---|---|---|
@@ -45,8 +45,8 @@ const { changes } = english.processWithChanges("5 apples & pears");
 ```
 
 `"verbalis"` includes every language. To bundle only the languages you use, import the core and each language's entry
-point (`verbalis/ar`, `cs`, `da`, `de`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`,
-`pl`, `pt`, `ro`, `sk`, `sv`, `tr`, `zh`):
+point (`verbalis/ar`, `cs`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`,
+`nl`, `pl`, `pt`, `ro`, `sk`, `sv`, `tr`, `zh`):
 
 ```ts
 import { Verbalizer } from "verbalis/core";

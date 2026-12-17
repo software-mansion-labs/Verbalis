@@ -1,6 +1,6 @@
 {
   "name": "verbalis",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Rewrites text the way it is read aloud: numbers, dates, symbols, abbreviations, and web addresses as words.",
   "license": "MIT",
   "author": "Software Mansion",
@@ -42,6 +42,10 @@
     "./de": {
       "types": "./dist/de.d.ts",
       "default": "./dist/de.js"
+    },
+    "./el": {
+      "types": "./dist/el.d.ts",
+      "default": "./dist/el.js"
     },
     "./en": {
       "types": "./dist/en.d.ts",
