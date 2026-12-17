@@ -26,7 +26,7 @@ import {
   mentions,
   joinsClockTimes,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsOf } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
 import {
   digitsEnd,
@@ -351,21 +351,9 @@ function counted(word: string): boolean {
   );
 }
 
-/**
- * The words before a number within its clause (lowercased), and the first word after it, skipping a range
- * or coordination it belongs to (20-30, 3 a 368) and the złote of an amount of grosze (39 532 złotych 20 groszy).
- */
-function surroundings(context: Context): [string[], string] {
-  const head = context.head();
-  let clause = head.length < 2 ? 0 : head.length - 1;
-  while (clause > 0 && !(contains(",;:.!?", head[clause - 1]) && isSpace(head[clause]))) {
-    clause--;
-  }
-
-  const before: string[] = [];
-  for (const word of wordsOf(head.slice(clause))) {
-    before.push(toLower(str(stripped(word))));
-  }
+// Drops what a number belongs to from the end of the words before it: a range or coordination it ends, its sign, a
+// particle after its preposition, and the złote of an amount of grosze.
+function dropOwn(before: string[]): void {
   const rangeStart = (word: string) => {
     const w = [...word];
     return w.length > 1 && isDigit(w[0]) && w.at(-1) === "-" && madeOf(str(w, 0, w.length - 1), "0123456789,. ");
@@ -397,25 +385,48 @@ function surroundings(context: Context): [string[], string] {
       before.pop();
     }
   }
+}
+
+/**
+ * The words before a number within its clause (lowercased), and the first word after it, skipping a range
+ * or coordination it belongs to (20-30, 3 a 368) and the złote of an amount of grosze (39 532 złotych 20 groszy).
+ */
+function surroundings(context: Context): [string[], string] {
+  const head = context.head();
+  let before: string[] = [];
+  // The window is long enough once a punctuation mark before a space opens the clause in it, or three words other
+  // than punctuation stay past what dropOwn drops
+  wordsUntil(
+    head,
+    (window) => {
+      const closes = (i: number): boolean =>
+        contains(",;:.!?", window[i][window[i].length - 1]) &&
+        (i + 1 < window.length || isSpace(head[head.length - 1]));
+      let clause = window.length;
+      while (clause > 0 && !closes(clause - 1)) {
+        clause--;
+      }
+      before = window.slice(clause).map((word) => toLower(str(stripped(word))));
+      dropOwn(before);
+      return clause > 0 || before.filter((w) => w.length > 0).length >= 3;
+    },
+    true,
+  );
 
   // The first word after, beyond the end of a range (-30)
   let next = "";
   const tail = context.tail();
   if (tail.length === 0 || !contains(PUNCTUATION, tail[0])) {
-    // Twice the words until one passes the test within them, or the tail ends
-    let after: Text[];
-    let i = 0;
-    let count = 4;
-    do {
-      after = firstWords(tail, (count *= 2));
-      for (i = 0; i < after.length; ++i) {
-        const w = stripped(after[i]);
+    wordsUntil(tail, (window) => {
+      for (const word of window) {
+        const w = stripped(word);
         if (!(w.length > 1 && w[0] === "-" && madeOf(str(w, 1), "0123456789,."))) {
           next = toLower(str(w));
-          break;
+          return true;
         }
       }
-    } while (after.length === count && i === count);
+      return false;
+    });
   }
   return [before, next];
 }
@@ -606,20 +617,19 @@ function inflectionOf(
   // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
   const yearWord = (w: string) => size(w) === 4 && madeOf(w, DIGITS);
   if (isYear(n) && noun !== "roku") {
-    // Twice the words until the six past the list are within them, or the tail ends
-    let after: Text[];
     let i = 0;
-    let count = 4;
-    do {
-      after = firstWords(context.tail(), (count *= 2));
+    const after = wordsUntil(context.tail(), (window) => {
       i = 0;
       while (
-        i < after.length &&
-        (yearWord(str(stripped(after[i]))) || stripped(after[i]).length === 0 || LIST_CONJUNCTIONS.has(str(after[i])))
+        i < window.length &&
+        (yearWord(str(stripped(window[i]))) ||
+          stripped(window[i]).length === 0 ||
+          LIST_CONJUNCTIONS.has(str(window[i])))
       ) {
         i++;
       }
-    } while (after.length === count && i + 6 > count);
+      return i + 6 <= window.length;
+    });
     // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
     const readYear = (k: number): boolean => {
       for (let j = k; j < after.length && j < k + 6; ++j) {
@@ -1901,12 +1911,7 @@ class Polish extends PatternLanguage {
     }
     const previous = match.context.before(k);
     const bare = (w: Text): boolean => stripped(w).length > 0;
-    // Twice the words until one passes the test within them, or the tail ends
-    let afterWords: Text[];
-    let count = 4;
-    do {
-      afterWords = firstWords(match.context.tail(), (count *= 2));
-    } while (afterWords.length === count && !afterWords.some(bare));
+    const afterWords = wordsUntil(match.context.tail(), (window) => window.some(bare));
     const word = afterWords.find(bare);
     const several = range || k > 1 || (word !== undefined && romanValue(str(stripped(word))) !== undefined);
 

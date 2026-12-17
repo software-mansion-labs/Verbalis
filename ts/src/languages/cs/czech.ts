@@ -29,7 +29,7 @@ import {
   spacedSuffix,
   value,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, firstWords, lastWords } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -444,21 +444,18 @@ function nextWord(context: Context, written = false): string {
   if (tail.length > 0 && contains(PUNCTUATION, tail[0])) {
     return "";
   }
-  // Twice the words until the pairs end within them, or the tail does
-  let words: Text[];
   let i = 0;
-  let count = 4;
-  do {
-    words = firstWords(tail, (count *= 2));
+  const words = wordsUntil(tail, (window) => {
     i = 0;
     while (
-      i + 1 < words.length &&
-      (COORDINATORS.has(lower(words[i])) || lower(words[i]) === "do") &&
-      isNumeral(str(stripped(words[i + 1])))
+      i + 1 < window.length &&
+      (COORDINATORS.has(lower(window[i])) || lower(window[i]) === "do") &&
+      isNumeral(str(stripped(window[i + 1])))
     ) {
       i += 2;
     }
-  } while (words.length === count && i + 1 >= words.length);
+    return i + 1 < window.length;
+  });
   if (i >= words.length || isNumeral(str(stripped(words[i])))) {
     return "";
   }

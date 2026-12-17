@@ -29,7 +29,7 @@ import {
   isYearValue,
   mentions,
 } from "../../numbers/scanning.ts";
-import { PUNCTUATION, stripped, firstWords, lastWords, type Context } from "../../text/context.ts";
+import { PUNCTUATION, stripped, firstWords, lastWords, wordsUntil, type Context } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -301,28 +301,33 @@ function labelled(context: Context): boolean {
 // The ending of an ordinal from the words before it, and the noun it qualifies.
 function resolveEnding(context: Context, noun: string, cues: Cues): void {
   const joining = ["und", "oder", "bis", "sowie"];
-  // Twice the words until three are left past the joined numbers, or the head ends
-  let before: string[];
-  let words: Text[];
-  let count = 4;
-  do {
-    words = lastWords(context.head(), (count *= 2));
-    // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
-    before = words
-      .filter((word) => str(word) !== "(")
-      .map((word) => {
-        const glued = word.length > 2 && str(word).endsWith("Am") && isLower(word[word.length - 3]);
-        return glued ? "am" : toLower(str(stripped(word)));
-      });
+  let before: string[] = [];
+  wordsUntil(
+    context.head(),
+    (window) => {
+      // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
+      before = window
+        .filter((word) => str(word) !== "(")
+        .map((word) => {
+          const glued = word.length > 2 && str(word).endsWith("Am") && isLower(word[word.length - 3]);
+          return glued ? "am" : toLower(str(stripped(word)));
+        });
 
-    // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
-    while (before.length >= 2 && joining.includes(before[before.length - 1]) && allDigits(before[before.length - 2])) {
-      before.length -= 2;
-      while (before.length > 0 && allDigits(before[before.length - 1])) {
-        before.pop();
+      // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
+      while (
+        before.length >= 2 &&
+        joining.includes(before[before.length - 1]) &&
+        allDigits(before[before.length - 2])
+      ) {
+        before.length -= 2;
+        while (before.length > 0 && allDigits(before[before.length - 1])) {
+          before.pop();
+        }
       }
-    }
-  } while (words.length === count && before.length < 3);
+      return before.length >= 3;
+    },
+    true,
+  );
   const w1 = before.length === 0 ? "" : before[before.length - 1];
   const w2 = before.length < 2 ? "" : before[before.length - 2];
   // am Mittwoch (23. September), am kommenden Freitag, 3.5.: the ending of "am"
@@ -356,12 +361,7 @@ function cuesOf(match: Match): Cues {
 
     case Kind.ORDINAL: {
       // The noun is the first capitalized word after it: der 3. Platz
-      // Twice the words until one passes the test within them, or the tail ends
-      let words: Text[];
-      let count = 4;
-      do {
-        words = firstWords(context.tail(), (count *= 2));
-      } while (words.length === count && !words.some((word) => capitalized(str(word))));
+      const words = wordsUntil(context.tail(), (window) => window.some((word) => capitalized(str(word))));
       let noun = "";
       const word = words.find((w) => capitalized(str(w)));
       if (word !== undefined) {

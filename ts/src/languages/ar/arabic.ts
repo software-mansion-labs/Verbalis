@@ -33,7 +33,7 @@ import {
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, split, str, type Text } from "../../text/strings.ts";
-import { Context, firstWords, lastWords } from "../../text/context.ts";
+import { Context, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isUpper } from "../../text/unicode.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -294,9 +294,7 @@ function listMark(n: bigint, context: Context): string | undefined {
 function countsPlaces(text: Text): boolean {
   let head = str(text).replace(/[ (]+$/, "");
   head = head.slice(Math.max(head.lastIndexOf("."), head.lastIndexOf("؛"), head.lastIndexOf(":")) + 1);
-  const words = lastWords([...head], 12).map((word) => str(word));
-  for (let i = words.length - 1, seen = 0; i >= 0 && seen < 12; i--, seen++) {
-    const word = words[i];
+  for (const word of lastWords([...head], 12).map((w) => str(w))) {
     if (FEMININE_PLACES.has(word) || (word.startsWith("وال") && FEMININE_PLACES.has(word.slice(1)))) {
       return true;
     }
@@ -1413,22 +1411,25 @@ class Arabic extends PatternLanguage {
   // والرابعة عشرة
   static #listed(context: Context): boolean {
     const isNumber = (word: string): boolean => /^و?[0-9]+$/.test(word);
-    // Twice the words until one before the numbers is within them, or the head ends
-    let words: string[];
+    let words: string[] = [];
     let i = 0;
     let numbers = 0;
-    let count = 4;
-    do {
-      words = lastWords(context.head(), (count *= 2)).map((word) => str(word));
-      i = words.length;
-      numbers = 0;
-      if (i > 0 && words[i - 1] === "و") {
-        i--; // و5: the و written onto it
-      }
-      for (; i > 0 && isNumber(words[i - 1]); i--) {
-        numbers++;
-      }
-    } while (words.length === count && i === 0);
+    wordsUntil(
+      context.head(),
+      (window) => {
+        words = window.map((word) => str(word));
+        i = words.length;
+        numbers = 0;
+        if (i > 0 && words[i - 1] === "و") {
+          i--; // و5: the و written onto it
+        }
+        for (; i > 0 && isNumber(words[i - 1]); i--) {
+          numbers++;
+        }
+        return i > 0;
+      },
+      true,
+    );
     // The numbers after it are read first, so the next one may be its ordinal already: 4 والخامسة
     const after = context.after();
     const more =

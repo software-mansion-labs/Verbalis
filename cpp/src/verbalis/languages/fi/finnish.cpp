@@ -1142,9 +1142,9 @@ private:
    */
   static bool is_short_year(const Match& match) {
     std::u32string_view head = match.context.head(), tail = match.context.tail();
-    if (head.empty() || head.back() != U' ' || last_words(head, 1).empty() ||
-        !std::ranges::all_of(last_words(head, 1).back(), unicode::isalpha) || digits_end(tail, 0) != 2 ||
-        tail.size() < 4) {
+    auto words = last_words(head, 1);
+    if (head.empty() || head.back() != U' ' || words.empty() || !std::ranges::all_of(words.back(), unicode::isalpha) ||
+        digits_end(tail, 0) != 2 || tail.size() < 4) {
       return false;
     }
     // Not a temperature: -5:n ja -15:n asteen
@@ -1153,7 +1153,7 @@ private:
     bool club = tail.substr(3).starts_with(U"rekisteröi");
     return (after == U':' && !noun_case(strings::to_lower(match.context.after(2)))) || after == U'-' ||
            (after == U' ' && (unicode::isupper(tail[3]) || tail[3] == U'-' || club)) ||
-           last_words(head, 1).back().starts_with(U"vuo");
+           words.back().starts_with(U"vuo");
   }
 
   /**

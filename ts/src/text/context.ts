@@ -136,6 +136,17 @@ export function lastWords(text: Text, n: number): Text[] {
   return words;
 }
 
+// The first words of a text, or the last with fromEnd, in a window that doubles from 8 words until done accepts it
+// or it holds them all. done sees every window, the returned one last, so it may keep what it finds there.
+export function wordsUntil(text: Text, done: (words: Text[]) => boolean, fromEnd = false): Text[] {
+  for (let count = 8; ; count *= 2) {
+    const words = fromEnd ? lastWords(text, count) : firstWords(text, count);
+    if (done(words) || words.length < count) {
+      return words;
+    }
+  }
+}
+
 // A word without the punctuation around it.
 export function stripped(word: Text): Text {
   let begin = 0;
