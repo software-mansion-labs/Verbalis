@@ -313,7 +313,7 @@ using ::verbalis::steps::Terms;
 
 // XXe s., Ve s.: the century after a Roman ordinal (not after Le, De, Ce, Me)
 inline bool after_roman_ordinal(const ::verbalis::text::Context& context) {
-  auto words = ::verbalis::text::words_of(context.head());
+  auto words = ::verbalis::text::last_words(context.head(), 1);
   std::u32string_view word = words.empty() ? U"" : ::verbalis::text::stripped(words.back());
   bool numeral = word.size() > 2 || word == U"Ie" || word == U"Ve" || word == U"Xe";
   return numeral && word.back() == U'e' && word.find_first_not_of(U"IVXLCDM") == word.size() - 1;

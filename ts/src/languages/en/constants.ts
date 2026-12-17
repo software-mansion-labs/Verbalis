@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
-import { Context, wordsOf } from "../../text/context.ts";
+import { Context, lastWords } from "../../text/context.ts";
 import { beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { contains, startsWith, str } from "../../text/strings.ts";
 import { isDigit, isUpper, isWord } from "../../text/unicode.ts";
@@ -321,7 +321,7 @@ function beforeApproximately(context: Context): boolean {
 // After the name of a street: 1428 Elm St., on 5th St.; on Main St. unless a name follows (Ascension St. Joseph),
 // and not at the start of a sentence (Visit St. Louis)
 function afterStreet(context: Context): boolean {
-  const words = wordsOf(context.head());
+  const words = lastWords(context.head(), 2);
   if (words.length < 2) {
     return false;
   }
@@ -454,7 +454,7 @@ const AP_STATES: ReadonlyArray<readonly [string, string]> = [
 // After a town and a comma: Talent, Ore.
 function afterPlace(context: Context): boolean {
   const head = context.head();
-  return head.length > 2 && head[head.length - 2] === "," && head[head.length - 1] === " " && isUpper(wordsOf(head).at(-1)![0]);
+  return head.length > 2 && head[head.length - 2] === "," && head[head.length - 1] === " " && isUpper(lastWords(head, 1).at(-1)![0]);
 }
 
 // After the name of a company, not before a hyphen: Wells Fargo & Co, Eli Lilly And Co; not Co-Ordinator
@@ -464,7 +464,7 @@ function afterCompany(context: Context): boolean {
   if (tail[0] === "-" || head[head.length - 1] !== " " || head[head.length - 2] === ",") {
     return false;
   }
-  const words = wordsOf(head);
+  const words = lastWords(head, 1);
   const last = words.length > 0 ? str(words[words.length - 1]) : "";
   return last === "&" || last === "and" || (last !== "" && isUpper(last[0]));
 }

@@ -240,11 +240,10 @@ bool counted(std::u32string_view word) {
  */
 std::pair<std::vector<std::u32string>, std::u32string> surroundings(const Context& context) {
   std::u32string_view head = context.head();
-  size_t clause = 0;
-  for (size_t i = 0; i + 1 < head.size(); ++i) {
-    if (strings::contains(std::u32string_view(U",;:.!?"), head[i]) && unicode::isspace(head[i + 1])) {
-      clause = i + 1;
-    }
+  size_t clause = head.size() < 2 ? 0 : head.size() - 1;
+  while (clause > 0 &&
+         !(strings::contains(std::u32string_view(U",;:.!?"), head[clause - 1]) && unicode::isspace(head[clause]))) {
+    clause--;
   }
 
   std::vector<std::u32string> before;
@@ -281,14 +280,19 @@ std::pair<std::vector<std::u32string>, std::u32string> surroundings(const Contex
   std::u32string next;
   std::u32string_view tail = context.tail();
   if (tail.empty() || !strings::contains(text::kPunctuation, tail[0])) {
-    auto after = words_of(tail);
-    for (size_t i = 0; i < after.size(); ++i) {
-      std::u32string_view w = stripped(after[i]);
-      if (!(w.size() > 1 && w[0] == U'-' && made_of(w.substr(1), U"0123456789,."))) {
-        next = strings::to_lower(w);
-        break;
+    // Twice the words until one passes the test within them, or the tail ends
+    std::vector<std::u32string_view> after;
+    size_t i = 0, count = 4;
+    do {
+      after = first_words(tail, count *= 2);
+      for (i = 0; i < after.size(); ++i) {
+        std::u32string_view w = stripped(after[i]);
+        if (!(w.size() > 1 && w[0] == U'-' && made_of(w.substr(1), U"0123456789,."))) {
+          next = strings::to_lower(w);
+          break;
+        }
       }
-    }
+    } while (after.size() == count && i == count);
   }
   return {before, next};
 }
@@ -318,7 +322,7 @@ std::optional<Context> enumerated(const Context& context) {
       i++;
     }
   }
-  if (!number || words_of(text.substr(number->end)).size() > 4) {
+  if (!number || first_words(text.substr(number->end), 5).size() > 4) {
     return std::nullopt;
   }
   // A score or a range, which reads "6 do 0" by now, ends in the genitive of its "do", which the next one doesn't
@@ -461,12 +465,17 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
   auto year_word = [](std::u32string_view w) { return w.size() == 4 && made_of(w, kDigits); };
   if (is_year(n) && noun != U"roku") {
-    auto after = words_of(context.tail());
-    size_t i = 0;
-    while (i < after.size() && (year_word(stripped(after[i])) || stripped(after[i]).empty() ||
-                                kListConjunctions.contains(std::u32string(after[i])))) {
-      i++;
-    }
+    // Twice the words until the six past the list are within them, or the tail ends
+    std::vector<std::u32string_view> after;
+    size_t i = 0, count = 4;
+    do {
+      after = first_words(context.tail(), count *= 2);
+      i = 0;
+      while (i < after.size() && (year_word(stripped(after[i])) || stripped(after[i]).empty() ||
+                                  kListConjunctions.contains(std::u32string(after[i])))) {
+        i++;
+      }
+    } while (after.size() == count && i + 6 > count);
     // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
     auto read_year = [&](size_t k) {
       for (size_t j = k; j < after.size() && j < k + 6; ++j) {
@@ -540,7 +549,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   }
   // od pierwszego do piątego lipca: the first day of a range, before "do" and a day of a month
   // 23 i 24 sierpnia, 14, 15 września, z 17 na 18 sierpnia: the first of two days, too
-  auto after = words_of(context.tail());
+  auto after = first_words(context.tail(), 3);
   std::u32string joiner = after.empty() ? U"" : strings::to_lower(stripped(after[0]));
   bool joined = joiner == U"do" || joiner == U"na" || kListConjunctions.contains(joiner) ||
                 (joiner.empty() && context.tail().starts_with(U','));
@@ -561,7 +570,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     return {Form::ORDINAL, Case::GENITIVE};
   }
   // października 18, 2017: a day after its month, and the year after them
-  auto written = words_of(context.head());
+  auto written = last_words(context.head(), 2);
   auto month_at = [&](size_t back) {
     return written.size() >= back &&
            std::ranges::find(kMonthsGenitive, strings::to_lower(stripped(written[written.size() - back]))) !=
@@ -599,7 +608,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   // art. 296 (artykuł dwieście dziewięćdziesiąty szósty), od równoleżnika 40° (czterdziestego stopnia): any number
   // names them; but a citation which goes on stays cardinal: art. 66 ust. 1, and so does a road chainage: w km 407
   std::u32string_view cited_tail = context.tail();
-  auto cited_words = words_of(cited_tail.starts_with(U", ") ? cited_tail.substr(1) : cited_tail);
+  auto cited_words = first_words(cited_tail.starts_with(U", ") ? cited_tail.substr(1) : cited_tail, 1);
   bool cited = (!cited_tail.empty() && !strings::contains(std::u32string_view(U" ),.;:"), cited_tail[0])) ||
                cited_tail.starts_with(U" §") ||
                (!cited_words.empty() && kCitationWords.contains(strings::to_lower(stripped(cited_words[0]))));
@@ -662,7 +671,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     }
   } else if ((w1 == U"w" || w1 == U"we") && result.grammatical_case == Case::ACCUSATIVE && tail.starts_with(U" do ")) {
     // The end may be read already: w 80-95% (do dziewięćdziesięciu pięciu procent)
-    auto tail_words = words_of(tail.substr(4));
+    auto tail_words = first_words(tail.substr(4), 4);
     auto percent = std::ranges::find_if(tail_words, [](auto w) { return stripped(w) == U"procent"; });
     if (percent != tail_words.end() && percent - tail_words.begin() < 4 &&
         std::all_of(tail_words.begin(), percent,
@@ -716,7 +725,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
 // The word governing a dot ordinal: the one before it, or before the first ordinal of "lat 50. i 60."
 std::u32string ordinal_cue(const Context& context) {
   std::u32string w1 = context.before();
-  auto head = words_of(context.head());
+  auto head = last_words(context.head(), 2);
   if (kListConjunctions.contains(w1) && head.size() > 1) {
     std::u32string_view previous = head[head.size() - 2];
     if (previous.ends_with(U'.') && made_of(previous.substr(0, previous.size() - 1), kDigits)) {
@@ -820,7 +829,7 @@ Cues cues_of(const Match& match) {
         cues.grammatical_case = noun_form(w1, context.before(2)).grammatical_case; // Punkt 3., w punkcie 5.
       } else {
         // 21. najbardziej zakorkowanym: the word after an adverb of degree
-        auto words = words_of(context.tail());
+        auto words = first_words(context.tail(), 3);
         size_t i = !words.empty() && kDegreeAdverbs.contains(strings::to_lower(stripped(words[0]))) ? 1 : 0;
         // 50. i 56. pozycję: the noun of the ordinal after
         if (words.size() > 2 && kListConjunctions.contains(strings::to_lower(words[0])) && words[1].ends_with(U'.') &&
@@ -1350,7 +1359,7 @@ std::u32string number_words(const Number& number, const Match& match) {
   auto n = parse_value(number.integer);
   // km 409+013: the metres of a road chainage drop their leading zeros (trzynaście), but 0+000 reads zero zero zero.
   // Earlier steps have written its words already: kilometra 409 plus 013
-  auto written = words_of(match.context.head());
+  auto written = last_words(match.context.head(), 3);
   size_t count = written.size();
   bool chainage = count > 2 && written[count - 1] == U"plus" && made_of(written[count - 2], kDigits) &&
                   written[count - 3].starts_with(U"kilometr");
@@ -1538,8 +1547,14 @@ private:
       k++;
     }
     std::u32string previous = match.context.before(k);
-    auto after = words_of(match.context.tail());
-    auto word = std::ranges::find_if(after, [](auto w) { return !stripped(w).empty(); });
+    auto bare = [](auto w) { return !stripped(w).empty(); };
+    // Twice the words until one passes the test within them, or the tail ends
+    std::vector<std::u32string_view> after;
+    size_t count = 4;
+    do {
+      after = first_words(match.context.tail(), count *= 2);
+    } while (after.size() == count && std::ranges::none_of(after, bare));
+    auto word = std::ranges::find_if(after, bare);
     bool several = range || k > 1 || (word != after.end() && roman_value(stripped(*word)));
 
     // XIX w.: dziewiętnastego wieku, w dziewiętnastym wieku; opening its sentence or clause, osiemnasty wiek
@@ -1630,7 +1645,7 @@ public:
   std::optional<std::u32string> read_ordinal(const Match& match) const override {
     // An ordinal agrees with the noun after it: "29. sesji", but "Punkt 3. Dalej" ends a sentence
     std::u32string w1 = ordinal_cue(match.context);
-    auto words = words_of(match.context.tail());
+    auto words = first_words(match.context.tail(), 1);
     std::u32string_view next = words.empty() ? U"" : stripped(words[0]);
     bool heading = starts_with_any(w1, kHeadings) && value(match.numbers[0]) < 100;
     // lat 70.: a decade; but "do lat 3." counts years (do lat trzech)
@@ -1906,7 +1921,7 @@ public:
       return U"-";
     }
     auto year = [](const Number& n) { return n.integer.size() == 4 && is_year_value(value(n)); };
-    auto after = words_of(match.context.tail());
+    auto after = first_words(match.context.tail(), 2);
     std::u32string noun =
         after.size() >= 2 && made_of(stripped(after[0]), U"0123456789,.") && after[0] == stripped(after[0]) ?
             std::u32string(stripped(after[1])) :

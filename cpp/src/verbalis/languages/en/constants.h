@@ -349,7 +349,7 @@ inline bool before_approximately(const ::verbalis::text::Context& context) {
 // and not at the start of a sentence (Visit St. Louis)
 inline bool after_street(const ::verbalis::text::Context& context) {
   namespace unicode = ::verbalis::text::unicode;
-  auto words = ::verbalis::text::words_of(context.head());
+  auto words = ::verbalis::text::last_words(context.head(), 2);
   if (words.size() < 2) {
     return false;
   }
@@ -455,7 +455,7 @@ inline const std::vector<std::pair<std::u32string, std::u32string>> kApStates = 
 // After a town and a comma: Talent, Ore.
 inline bool after_place(const ::verbalis::text::Context& context) {
   std::u32string_view head = context.head();
-  return head.size() > 2 && head.ends_with(U", ") && ::verbalis::text::unicode::isupper(::verbalis::text::words_of(head).back()[0]);
+  return head.size() > 2 && head.ends_with(U", ") && ::verbalis::text::unicode::isupper(::verbalis::text::last_words(head, 1).back()[0]);
 }
 
 // After the name of a company, not before a hyphen: Wells Fargo & Co, Eli Lilly And Co; not Co-Ordinator
@@ -464,7 +464,7 @@ inline bool after_company(const ::verbalis::text::Context& context) {
   if (tail.starts_with(U'-') || !head.ends_with(U' ') || head.ends_with(U", ")) {
     return false;
   }
-  auto words = ::verbalis::text::words_of(head);
+  auto words = ::verbalis::text::last_words(head, 1);
   return !words.empty() && (words.back() == U"&" || words.back() == U"and" || ::verbalis::text::unicode::isupper(words.back()[0]));
 }
 

@@ -25,7 +25,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords, lastWords, wordsOf } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, join, skipSpace } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
 import { isDigit, isLower, isSpace, isUpper, isWord, toUpper } from "../../text/unicode.ts";
@@ -184,8 +184,8 @@ class Dutch extends PatternLanguage {
       const fraction = number.fraction;
       const whole = fraction.length <= 2 && fraction[0] !== "0";
       // x.0 next to a name in capitals is a version: Polo GTI 2.0, de 2.0 VTEC; but 4.0 liter
-      const headWords = wordsOf(match.context.head()),
-        tailWords = wordsOf(match.context.tail());
+      const headWords = lastWords(match.context.head(), 1),
+        tailWords = firstWords(match.context.tail(), 1);
       const named =
         (headWords.length > 0 && headWords[headWords.length - 1].some((c) => isUpper(c))) ||
         (tailWords.length > 0 && tailWords[0].some((c) => isUpper(c)));
@@ -199,7 +199,7 @@ class Dutch extends PatternLanguage {
       match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.PERCENT || match.kind === Kind.SCALE;
     // Five digits after a word in lower case, or opening the sentence before one, are a count: zijn 16695 exemplaren,
     // pagina 32197, 16695 exemplaren; not HD 26965
-    const headWords = wordsOf(match.context.head());
+    const headWords = lastWords(match.context.head(), 1);
     const next = match.context.after();
     const counted =
       number.integer.length === 5 &&
@@ -313,7 +313,7 @@ class Dutch extends PatternLanguage {
 
   protected override readOrdinal(match: Match): string | undefined {
     // S 580e, a model after a code in capitals: S vijfhonderdtachtig e
-    const head = wordsOf(match.context.head());
+    const head = lastWords(match.context.head(), 1);
     const code = head.length > 0 && head[head.length - 1].every((c) => isUpper(c));
     if (code && match.suffix === "e") {
       return `${said(value(match.numbers[0]))} e`;
@@ -451,7 +451,7 @@ class Dutch extends PatternLanguage {
 
 // 9.30 tot 10.00 uur, 19.00-21.00 uur: a clock time followed by a range to a time in hours
 function rangeToTime(match: Match): boolean {
-  const words = wordsOf(match.context.tail());
+  const words = firstWords(match.context.tail(), 3);
   const i = words.length > 0 && str(words[0]) === "tot" ? 1 : 0;
   if (i + 1 >= words.length) {
     return false;

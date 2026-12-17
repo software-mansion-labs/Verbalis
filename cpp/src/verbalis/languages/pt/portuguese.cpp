@@ -212,7 +212,7 @@ bool reference(const Number& number, const Match& match) {
   }
   std::u32string_view run = after.substr(0, letters);
   // Android 16.2X, but not Gastou 2.5M
-  auto words = words_of(head);
+  auto words = last_words(head, 2);
   std::u32string_view name = words.empty() ? U"" : stripped(words.back());
   bool named = words.size() > 1 && !name.empty() && unicode::isupper(name[0]);
   bool capitals = letters > 0 && std::ranges::all_of(run, unicode::isupper) && (letters > 1 || named) &&

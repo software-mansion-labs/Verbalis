@@ -269,7 +269,7 @@ protected:
       size_t space = tail.find(U' ');
       if (tail.starts_with(U'-') && space > 1 && space != std::u32string_view::npos &&
           std::ranges::all_of(tail.substr(1, space - 1), unicode::isdigit)) {
-        auto words = words_of(tail.substr(space));
+        auto words = first_words(tail.substr(space), 1);
         std::u32string noun(words.empty() ? U"" : stripped(words[0]));
         return is_noun(noun) && noun.ends_with(U'e') ? U"una" : U"uno";
       }

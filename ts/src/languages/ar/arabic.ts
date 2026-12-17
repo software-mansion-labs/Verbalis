@@ -33,7 +33,7 @@ import {
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, split, str, type Text } from "../../text/strings.ts";
-import { Context, wordsOf } from "../../text/context.ts";
+import { Context, firstWords, lastWords } from "../../text/context.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isUpper } from "../../text/unicode.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -294,7 +294,7 @@ function listMark(n: bigint, context: Context): string | undefined {
 function countsPlaces(text: Text): boolean {
   let head = str(text).replace(/[ (]+$/, "");
   head = head.slice(Math.max(head.lastIndexOf("."), head.lastIndexOf("؛"), head.lastIndexOf(":")) + 1);
-  const words = wordsOf([...head]).map((word) => str(word));
+  const words = lastWords([...head], 12).map((word) => str(word));
   for (let i = words.length - 1, seen = 0; i >= 0 && seen < 12; i--, seen++) {
     const word = words[i];
     if (FEMININE_PLACES.has(word) || (word.startsWith("وال") && FEMININE_PLACES.has(word.slice(1)))) {
@@ -314,7 +314,7 @@ function isMonth(word: string): boolean {
 // Whether a day before its month stays a cardinal, as the corpus and its blind readers have it when the year follows
 // سنة or the month's other name follows a spaced slash: 29 يونيو سنة 1944, 20 تشرين الثاني / نوفمبر
 function cardinalDay(context: Context): boolean {
-  const words = wordsOf(context.tail()).map((word) => str(word));
+  const words = firstWords(context.tail(), 3).map((word) => str(word));
   const next = words.length > 1 && (words[1] === "الأول" || words[1] === "الثاني") ? 2 : 1;
   return next < words.length && (words[next] === "/" || words[next] === "سنة");
 }
@@ -595,7 +595,7 @@ function measuredAfter(tail: Text): boolean {
   if (mark < tail.length && (tail[mark] === "°" || tail[mark] === "%")) {
     return true;
   }
-  const words = wordsOf(tail.slice(end)).map((word) => str(word));
+  const words = firstWords(tail.slice(end), 1).map((word) => str(word));
   return (
     words.length > 0 && (words[0] === "بالمائة" || words[0] === "بالمئة" || words[0] === "درجة" || words[0] === "درجات")
   );
@@ -1224,7 +1224,7 @@ class Arabic extends PatternLanguage {
       return `ما بين ${genitive(this.readNumber(from, match))} و${genitive(this.readNumber(to, match))}`;
     }
     let words = `من ${genitive(this.readNumber(from, match))}${this.joiners().range}`;
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 2);
     if (match.span.end === to.span.end && to.integer.length > 2) {
       words += genitive(this.readNumber(to, match)); // 1 000-2 000 (GroupedRangePattern)
     } else if (match.span.end === to.span.end) {
@@ -1413,15 +1413,22 @@ class Arabic extends PatternLanguage {
   // والرابعة عشرة
   static #listed(context: Context): boolean {
     const isNumber = (word: string): boolean => /^و?[0-9]+$/.test(word);
-    const words = wordsOf(context.head()).map((word) => str(word));
-    let i = words.length;
+    // Twice the words until one before the numbers is within them, or the head ends
+    let words: string[];
+    let i = 0;
     let numbers = 0;
-    if (i > 0 && words[i - 1] === "و") {
-      i--; // و5: the و written onto it
-    }
-    for (; i > 0 && isNumber(words[i - 1]); i--) {
-      numbers++;
-    }
+    let count = 4;
+    do {
+      words = lastWords(context.head(), (count *= 2)).map((word) => str(word));
+      i = words.length;
+      numbers = 0;
+      if (i > 0 && words[i - 1] === "و") {
+        i--; // و5: the و written onto it
+      }
+      for (; i > 0 && isNumber(words[i - 1]); i--) {
+        numbers++;
+      }
+    } while (words.length === count && i === 0);
     // The numbers after it are read first, so the next one may be its ordinal already: 4 والخامسة
     const after = context.after();
     const more =

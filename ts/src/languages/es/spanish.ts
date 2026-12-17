@@ -1,4 +1,4 @@
-import { Context, wordsOf } from "../../text/context.ts";
+import { Context, lastWords } from "../../text/context.ts";
 import {
   SecondsPattern,
   GroupedOrdinalPattern,
@@ -741,7 +741,7 @@ class Spanish extends PatternLanguage {
       return undefined;
     }
     const head = match.context.head();
-    const before = wordsOf(head);
+    const before = lastWords(head, 1);
     if (
       slash &&
       match.numbers.length === 2 &&
@@ -990,7 +990,7 @@ class Spanish extends PatternLanguage {
     // a number; but not after a capitalized article or other stop word: La CD (a committee) stays as written, and so
     // does Washington DC
     const head = match.context.head();
-    const words = wordsOf(head);
+    const words = lastWords(head, 1);
     if (
       role === undefined &&
       match.text.length >= 2 &&
@@ -1075,7 +1075,7 @@ class Spanish extends PatternLanguage {
     if (n % 10n || n === 0n) {
       const words = this.readNumber(match.numbers[0], match);
       const head = match.context.head();
-      const name = wordsOf(head);
+      const name = lastWords(head, 1);
       const last = name.length > 0 ? name[name.length - 1] : [];
       if (head[head.length - 1] === " " && last.some((c) => isUpper(c)) && !STOP_WORDS.has(toLower(str(last)))) {
         return `${words} ese`;

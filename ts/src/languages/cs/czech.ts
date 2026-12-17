@@ -29,7 +29,7 @@ import {
   spacedSuffix,
   value,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -414,8 +414,10 @@ function skipped(word: string): boolean {
 // with (mezi 13 a 9, od 5 do 10, v 17., 18. a 19. patře, v 17 letech a 37 dnech)
 function governor(context: Context): string {
   // A word opening a parenthesis ends the phrase: generace Z (18 až 29 let)
-  const raw = wordsOf(context.head());
-  const opens = (k: number): boolean => k > 0 && k <= raw.length && raw[raw.length - k][0] === "(";
+  const opens = (k: number): boolean => {
+    const raw = lastWords(context.head(), k);
+    return k > 0 && raw.length === k && raw[0][0] === "(";
+  };
   let k = 1;
   while (skipped(context.before(k)) && !opens(k)) {
     k++;
@@ -442,15 +444,21 @@ function nextWord(context: Context, written = false): string {
   if (tail.length > 0 && contains(PUNCTUATION, tail[0])) {
     return "";
   }
-  const words = wordsOf(tail);
+  // Twice the words until the pairs end within them, or the tail does
+  let words: Text[];
   let i = 0;
-  while (
-    i + 1 < words.length &&
-    (COORDINATORS.has(lower(words[i])) || lower(words[i]) === "do") &&
-    isNumeral(str(stripped(words[i + 1])))
-  ) {
-    i += 2;
-  }
+  let count = 4;
+  do {
+    words = firstWords(tail, (count *= 2));
+    i = 0;
+    while (
+      i + 1 < words.length &&
+      (COORDINATORS.has(lower(words[i])) || lower(words[i]) === "do") &&
+      isNumeral(str(stripped(words[i + 1])))
+    ) {
+      i += 2;
+    }
+  } while (words.length === count && i + 1 >= words.length);
   if (i >= words.length || isNumeral(str(stripped(words[i])))) {
     return "";
   }
@@ -472,7 +480,7 @@ const RANGE_UNITS: ReadonlyMap<string, Gender> = (() => {
 })();
 
 function rangeUnit(context: Context): Gender | undefined {
-  const words = wordsOf(context.tail());
+  const words = firstWords(context.tail(), 6);
   if (words.length === 0 || !COORDINATORS.has(lower(words[0]))) {
     return undefined;
   }
@@ -550,7 +558,7 @@ function isYear(number: Numeral, context: Context, noun: string): boolean {
 // Whether a number is listed with a later one, right after it or after its noun: mezi 13 a 9, mezi 9 hodinami a 14
 // (the later one may be read already: mezi 13 až devíti stupni)
 function listedAfter(context: Context): boolean {
-  return wordsOf(context.tail())
+  return firstWords(context.tail(), 2)
     .slice(0, 2)
     .some((word) => COORDINATORS.has(lower(word)));
 }
@@ -836,7 +844,7 @@ function agreementOf(context: Context): Agreement {
   // 11. samostatné gardové brigády, ve 4. cenové: an adjective in -é is no feminine nominative or accusative
   let softE = false;
   const oblique = agreement(pick(likely, [Case.GENITIVE, Case.LOCATIVE, Case.DATIVE]), Gender.FEMININE);
-  const words = wordsOf(context.tail());
+  const words = firstWords(context.tail(), 3);
   for (let k = 0; k < Math.min(words.length, 3); ++k) {
     const written = stripped(words[k]);
     const word = toLower(str(written));
@@ -1232,7 +1240,7 @@ class Czech extends PatternLanguage {
         previous.startsWith("verz");
       // 8,5 a 5,5 roku: past the later number, read already (osm a půl a pět a půl roku)
       let noun = nextWord(context);
-      const after = wordsOf(context.tail());
+      const after = firstWords(context.tail(), 6);
       if (after.length > 0 && COORDINATORS.has(lower(after[0]))) {
         const found = after.slice(0, 6).find((word) => HALVES.has(lower(word)));
         noun = found !== undefined ? lower(found) : noun;
@@ -1501,7 +1509,7 @@ class Czech extends PatternLanguage {
     const last = head === "" ? "" : [...head].at(-1)!;
     const glued = last !== "" && (isAlnum(last) || last === "-" || last === ".");
     // D 1/2: a single capital letter inside a sentence marks a code too
-    const letter = size(word) === 1 && isUpper(word) && wordsOf(match.context.head()).length > 1;
+    const letter = size(word) === 1 && isUpper(word) && lastWords(match.context.head(), 2).length > 1;
     const code = count === 2 && (glued || letter || [...word].filter((c) => isUpper(c)).length >= 2);
     // se 6/7 in a text of sport: a score out of the games played, šest ze sedmi
     const by = governor(match.context);
@@ -1628,7 +1636,7 @@ class Czech extends PatternLanguage {
     for (let next = coordinated(context); next; next = coordinated(context)) {
       context = next;
     }
-    const words = wordsOf(context.tail());
+    const words = firstWords(context.tail(), 1);
     const next = words.length === 0 ? [] : stripped(words[0]);
     const n = value(match.numbers[0]);
     // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation; but a year or an amount
@@ -1737,9 +1745,13 @@ class Czech extends PatternLanguage {
       return ordinal(n, found.grammaticalCase, found.gender, found.plural);
     }
     // I. Úvod: a heading's number at the start of a line, before a capital (but V. and X. may be initials)
+    let last = head.length;
+    while (last > 0 && head[last - 1] === " ") {
+      last--;
+    }
     if (
       dotted &&
-      head.slice(head.lastIndexOf("\n") + 1).every((c) => c === " ") &&
+      (last === 0 || head[last - 1] === "\n") &&
       written !== "" &&
       isUpper(String.fromCodePoint(written.codePointAt(0)!)) &&
       numeral !== "V" &&
@@ -1818,7 +1830,7 @@ class Czech extends PatternLanguage {
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
     // 3-1 in a text of sport is a score (tři jedna), any other a range (deset až patnáct), as is one of an amount
     const small = from.integer.length <= 2 && to.integer.length <= 2;
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 2);
     const unit = after.length > 1 ? str(stripped(after[1])) : "";
     const amount =
       match.kind !== Kind.RANGE || Object.hasOwn(UNITS, unit) || Object.hasOwn(CURRENCIES, unit) || unit === "%";

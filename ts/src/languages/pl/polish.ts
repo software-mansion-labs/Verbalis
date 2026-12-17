@@ -26,7 +26,7 @@ import {
   mentions,
   joinsClockTimes,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
 import {
   digitsEnd,
@@ -357,11 +357,9 @@ function counted(word: string): boolean {
  */
 function surroundings(context: Context): [string[], string] {
   const head = context.head();
-  let clause = 0;
-  for (let i = 0; i + 1 < head.length; ++i) {
-    if (contains(",;:.!?", head[i]) && isSpace(head[i + 1])) {
-      clause = i + 1;
-    }
+  let clause = head.length < 2 ? 0 : head.length - 1;
+  while (clause > 0 && !(contains(",;:.!?", head[clause - 1]) && isSpace(head[clause]))) {
+    clause--;
   }
 
   const before: string[] = [];
@@ -404,13 +402,20 @@ function surroundings(context: Context): [string[], string] {
   let next = "";
   const tail = context.tail();
   if (tail.length === 0 || !contains(PUNCTUATION, tail[0])) {
-    for (const word of wordsOf(tail)) {
-      const w = stripped(word);
-      if (!(w.length > 1 && w[0] === "-" && madeOf(str(w, 1), "0123456789,."))) {
-        next = toLower(str(w));
-        break;
+    // Twice the words until one passes the test within them, or the tail ends
+    let after: Text[];
+    let i = 0;
+    let count = 4;
+    do {
+      after = firstWords(tail, (count *= 2));
+      for (i = 0; i < after.length; ++i) {
+        const w = stripped(after[i]);
+        if (!(w.length > 1 && w[0] === "-" && madeOf(str(w, 1), "0123456789,."))) {
+          next = toLower(str(w));
+          break;
+        }
       }
-    }
+    } while (after.length === count && i === count);
   }
   return [before, next];
 }
@@ -444,7 +449,7 @@ function enumerated(context: Context): Context | undefined {
       i++;
     }
   }
-  if (!number || wordsOf(text.slice(number.end)).length > 4) {
+  if (!number || firstWords(text.slice(number.end), 5).length > 4) {
     return undefined;
   }
   // A score or a range, which reads "6 do 0" by now, ends in the genitive of its "do", which the next one doesn't
@@ -601,14 +606,20 @@ function inflectionOf(
   // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
   const yearWord = (w: string) => size(w) === 4 && madeOf(w, DIGITS);
   if (isYear(n) && noun !== "roku") {
-    const after = wordsOf(context.tail());
+    // Twice the words until the six past the list are within them, or the tail ends
+    let after: Text[];
     let i = 0;
-    while (
-      i < after.length &&
-      (yearWord(str(stripped(after[i]))) || stripped(after[i]).length === 0 || LIST_CONJUNCTIONS.has(str(after[i])))
-    ) {
-      i++;
-    }
+    let count = 4;
+    do {
+      after = firstWords(context.tail(), (count *= 2));
+      i = 0;
+      while (
+        i < after.length &&
+        (yearWord(str(stripped(after[i]))) || stripped(after[i]).length === 0 || LIST_CONJUNCTIONS.has(str(after[i])))
+      ) {
+        i++;
+      }
+    } while (after.length === count && i + 6 > count);
     // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
     const readYear = (k: number): boolean => {
       for (let j = k; j < after.length && j < k + 6; ++j) {
@@ -692,7 +703,7 @@ function inflectionOf(
   }
   // od pierwszego do piątego lipca: the first day of a range, before "do" and a day of a month
   // 23 i 24 sierpnia, 14, 15 września, z 17 na 18 sierpnia: the first of two days, too
-  const after = wordsOf(context.tail());
+  const after = firstWords(context.tail(), 3);
   const joiner = after.length === 0 ? "" : toLower(str(stripped(after[0])));
   const joined =
     joiner === "do" || joiner === "na" || LIST_CONJUNCTIONS.has(joiner) || (joiner === "" && context.tail()[0] === ",");
@@ -719,7 +730,7 @@ function inflectionOf(
   }
   // października 18, 2017: a day after its month, and the year after them
   const head = context.head();
-  const written = wordsOf(head);
+  const written = lastWords(head, 2);
   const monthAt = (back: number) =>
     written.length >= back &&
     (MONTHS_GENITIVE as readonly string[]).includes(toLower(str(stripped(written[written.length - back]))));
@@ -769,7 +780,7 @@ function inflectionOf(
   // art. 296 (artykuł dwieście dziewięćdziesiąty szósty), od równoleżnika 40° (czterdziestego stopnia): any number
   // names them; but a citation which goes on stays cardinal: art. 66 ust. 1, and so does a road chainage: w km 407
   const citedTail = str(context.tail());
-  const citedWords = wordsOf(context.tail().slice(citedTail.startsWith(", ") ? 1 : 0));
+  const citedWords = firstWords(context.tail().slice(citedTail.startsWith(", ") ? 1 : 0), 1);
   const cited =
     (citedTail !== "" && !" ),.;:".includes(context.tail()[0])) ||
     citedTail.startsWith(" §") ||
@@ -842,7 +853,7 @@ function inflectionOf(
     }
   } else if ((w1 === "w" || w1 === "we") && result.grammaticalCase === Case.ACCUSATIVE && str(tail, 0, 4) === " do ") {
     // The end may be read already: w 80-95% (do dziewięćdziesięciu pięciu procent)
-    const words = wordsOf(tail.slice(4));
+    const words = firstWords(tail.slice(4), 4);
     const percent = words.findIndex((w) => str(stripped(w)) === "procent");
     if (
       percent >= 0 &&
@@ -929,7 +940,7 @@ function fractionWords(a: bigint, b: bigint, c: Case): string {
 
 function ordinalCue(context: Context): string {
   const w1 = context.before();
-  const head = wordsOf(context.head());
+  const head = lastWords(context.head(), 2);
   if (LIST_CONJUNCTIONS.has(w1) && head.length > 1) {
     const previous = head[head.length - 2];
     if (previous.at(-1) === "." && madeOf(str(previous, 0, previous.length - 1), DIGITS)) {
@@ -1037,7 +1048,7 @@ function cuesOf(match: Match): Cues {
         cues.grammaticalCase = nounForm(w1, context.before(2)).grammaticalCase; // Punkt 3., w punkcie 5.
       } else {
         // 21. najbardziej zakorkowanym: the word after an adverb of degree
-        const words = wordsOf(context.tail());
+        const words = firstWords(context.tail(), 3);
         let i = words.length > 0 && DEGREE_ADVERBS.has(toLower(str(stripped(words[0])))) ? 1 : 0;
         // 50. i 56. pozycję: the noun of the ordinal after
         if (
@@ -1674,7 +1685,7 @@ function numberWords(number: Numeral, match: Match): string {
   const n = parseValue(number.integer);
   // km 409+013: the metres of a road chainage drop their leading zeros (trzynaście), but 0+000 reads zero zero zero.
   // Earlier steps have written its words already: kilometra 409 plus 013
-  const written = wordsOf(match.context.head());
+  const written = lastWords(match.context.head(), 3);
   const count = written.length;
   const chainage =
     count > 2 &&
@@ -1889,8 +1900,14 @@ class Polish extends PatternLanguage {
       k++;
     }
     const previous = match.context.before(k);
-    const afterWords = wordsOf(match.context.tail());
-    const word = afterWords.find((w) => stripped(w).length > 0);
+    const bare = (w: Text): boolean => stripped(w).length > 0;
+    // Twice the words until one passes the test within them, or the tail ends
+    let afterWords: Text[];
+    let count = 4;
+    do {
+      afterWords = firstWords(match.context.tail(), (count *= 2));
+    } while (afterWords.length === count && !afterWords.some(bare));
+    const word = afterWords.find(bare);
     const several = range || k > 1 || (word !== undefined && romanValue(str(stripped(word))) !== undefined);
 
     // XIX w.: dziewiętnastego wieku, w dziewiętnastym wieku; opening its sentence or clause, osiemnasty wiek
@@ -1968,7 +1985,7 @@ class Polish extends PatternLanguage {
   protected override readOrdinal(match: Match): string | undefined {
     // An ordinal agrees with the noun after it: "29. sesji", but "Punkt 3. Dalej" ends a sentence
     const w1 = ordinalCue(match.context);
-    const words = wordsOf(match.context.tail());
+    const words = firstWords(match.context.tail(), 1);
     const next = words.length === 0 ? [] : stripped(words[0]);
     const heading = startsWithAny(w1, HEADINGS) && value(match.numbers[0]) < 100n;
     // lat 70.: a decade; but "do lat 3." counts years (do lat trzech)
@@ -2211,7 +2228,7 @@ class Polish extends PatternLanguage {
       return "-";
     }
     const year = (n: Numeral): boolean => n.integer.length === 4 && isYearValue(value(n));
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 2);
     const noun =
       after.length >= 2 && madeOf(str(stripped(after[0])), "0123456789,.") && str(after[0]) === str(stripped(after[0]))
         ? str(stripped(after[1]))

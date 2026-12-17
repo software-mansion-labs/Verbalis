@@ -29,7 +29,7 @@ import {
   isYearValue,
   mentions,
 } from "../../numbers/scanning.ts";
-import { PUNCTUATION, stripped, wordsOf, type Context } from "../../text/context.ts";
+import { PUNCTUATION, stripped, firstWords, lastWords, type Context } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -290,7 +290,7 @@ function allDigits(word: string): boolean {
 
 // A number right after a capitalized noun is its label: Seite 1, Platz 1
 function labelled(context: Context): boolean {
-  const head = wordsOf(context.head());
+  const head = lastWords(context.head(), 2);
   return (
     head.length > 0 &&
     capitalized(str(head[head.length - 1])) &&
@@ -300,22 +300,29 @@ function labelled(context: Context): boolean {
 
 // The ending of an ordinal from the words before it, and the noun it qualifies.
 function resolveEnding(context: Context, noun: string, cues: Cues): void {
-  // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
-  const before = wordsOf(context.head())
-    .filter((word) => str(word) !== "(")
-    .map((word) => {
-      const glued = word.length > 2 && str(word).endsWith("Am") && isLower(word[word.length - 3]);
-      return glued ? "am" : toLower(str(stripped(word)));
-    });
-
-  // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
   const joining = ["und", "oder", "bis", "sowie"];
-  while (before.length >= 2 && joining.includes(before[before.length - 1]) && allDigits(before[before.length - 2])) {
-    before.length -= 2;
-    while (before.length > 0 && allDigits(before[before.length - 1])) {
-      before.pop();
+  // Twice the words until three are left past the joined numbers, or the head ends
+  let before: string[];
+  let words: Text[];
+  let count = 4;
+  do {
+    words = lastWords(context.head(), (count *= 2));
+    // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
+    before = words
+      .filter((word) => str(word) !== "(")
+      .map((word) => {
+        const glued = word.length > 2 && str(word).endsWith("Am") && isLower(word[word.length - 3]);
+        return glued ? "am" : toLower(str(stripped(word)));
+      });
+
+    // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
+    while (before.length >= 2 && joining.includes(before[before.length - 1]) && allDigits(before[before.length - 2])) {
+      before.length -= 2;
+      while (before.length > 0 && allDigits(before[before.length - 1])) {
+        before.pop();
+      }
     }
-  }
+  } while (words.length === count && before.length < 3);
   const w1 = before.length === 0 ? "" : before[before.length - 1];
   const w2 = before.length < 2 ? "" : before[before.length - 2];
   // am Mittwoch (23. September), am kommenden Freitag, 3.5.: the ending of "am"
@@ -349,16 +356,20 @@ function cuesOf(match: Match): Cues {
 
     case Kind.ORDINAL: {
       // The noun is the first capitalized word after it: der 3. Platz
+      // Twice the words until one passes the test within them, or the tail ends
+      let words: Text[];
+      let count = 4;
+      do {
+        words = firstWords(context.tail(), (count *= 2));
+      } while (words.length === count && !words.some((word) => capitalized(str(word))));
       let noun = "";
-      for (const word of wordsOf(context.tail())) {
-        if (capitalized(str(word))) {
-          let end = word.length;
-          while (end > 0 && contains(".,;:!?)]", word[end - 1])) {
-            end--;
-          }
-          noun = str(word, 0, end);
-          break;
+      const word = words.find((w) => capitalized(str(w)));
+      if (word !== undefined) {
+        let end = word.length;
+        while (end > 0 && contains(".,;:!?)]", word[end - 1])) {
+          end--;
         }
+        noun = str(word, 0, end);
       }
       resolveEnding(context, noun, result);
       return result;
@@ -393,7 +404,7 @@ function cuesOf(match: Match): Cues {
   result.gender = genderOf(noun);
 
   // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro
-  const head = wordsOf(context.head());
+  const head = lastWords(context.head(), 1);
   const last = head.length === 0 ? "" : str(stripped(head[head.length - 1]));
   const amount = match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.FRACTION;
   const lowercaseWord = last !== "" && [...last].every((c) => isLower(c));
@@ -705,7 +716,7 @@ class German extends PatternLanguage {
     }
 
     // "Platz 3. Danach", "Platz 1. 2 Tore": a sentence end, not an ordinal
-    const words = wordsOf(match.context.tail());
+    const words = firstWords(match.context.tail(), 1);
     const next = words.length === 0 ? "" : str(words[0]);
     // 14. Juni, (a month before a comma)
     const month = (MONTHS as readonly string[]).includes(words.length === 0 ? "" : str(stripped(words[0])));

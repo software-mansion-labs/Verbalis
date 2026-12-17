@@ -30,7 +30,7 @@ import {
   toDigits,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearBefore, isSentenceEnd, join, skipSpace } from "../../text/scan.ts";
 import { contains, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLower, isUpper, toUpper } from "../../text/unicode.ts";
@@ -462,7 +462,7 @@ function isUntil(text: Text): boolean {
   if (end > 0) {
     return startsWith(text, end, "-ig") || startsWith(text, end, " óráig");
   }
-  const words = wordsOf(text);
+  const words = firstWords(text, 4);
   for (let i = 1; i < Math.min(words.length, 4); ++i) {
     if (str(stripped(words[i - 1])) === "óra" && str(stripped(words[i])).endsWith("ig")) {
       return true;
@@ -1186,7 +1186,7 @@ class Hungarian extends PatternLanguage {
     if (startsWith(tail, 0, " és ")) {
       const other = clockAt(tail.slice(4));
       const rest = tail.slice(4 + other);
-      const next = wordsOf(tail.slice(4));
+      const next = firstWords(tail.slice(4), 2);
       const between =
         startsWith(rest, 0, " között") && quarter(match.numbers[1].integer) && quarter(str(tail, 2 + other, 4 + other));
       paired =
@@ -1321,7 +1321,7 @@ class Hungarian extends PatternLanguage {
       start < rest.length &&
       isAlpha(rest[start]);
     // Kovács V. Péter, but és V. Károly: the word before, as written, capitalized
-    const heads = wordsOf(match.context.head());
+    const heads = lastWords(match.context.head(), 2);
     const previous = heads.length > 0 ? stripped(heads[heads.length - 1]) : [];
     const word = str(previous);
     // a surname: not the first word (unless a known surname), not a regnal name or Szent, and no mark between them
@@ -1353,7 +1353,7 @@ class Hungarian extends PatternLanguage {
       return ordinal(n) + (isAlpha(tail[0]) ? " " : "");
     }
     // Diablo IV, Baldur's Gate III: a title's number
-    const before = wordsOf(match.context.head());
+    const before = lastWords(match.context.head(), 1);
     const last = before.length > 0 ? stripped(before[before.length - 1]) : [];
     const titled =
       before.length > 0 && isUpper(last.length === 0 ? " " : last[0]) && letters && !dot && /^[IVX]*$/.test(match.text);
