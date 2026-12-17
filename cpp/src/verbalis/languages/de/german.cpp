@@ -210,29 +210,29 @@ bool labelled(const Context& context) {
 void resolve_ending(const Context& context, std::u32string_view noun, Cues& cues) {
   static const std::array<std::u32string_view, 4> joining = {U"und", U"oder", U"bis", U"sowie"};
   std::vector<std::u32string> before;
-  // Twice the words until three are left past the joined numbers, or the head ends
-  std::vector<std::u32string_view> words;
-  size_t count = 4;
-  do {
-    words = last_words(context.head(), count *= 2);
-    before.clear();
-    for (auto word : words) {
-      // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
-      bool glued = word.size() > 2 && word.ends_with(U"Am") && unicode::islower(word[word.size() - 3]);
-      if (word != U"(") {
-        before.push_back(glued ? U"am" : strings::to_lower(stripped(word)));
-      }
-    }
+  words_until(
+      context.head(),
+      [&](const auto& window) {
+        before.clear();
+        for (auto word : window) {
+          // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
+          bool glued = word.size() > 2 && word.ends_with(U"Am") && unicode::islower(word[word.size() - 3]);
+          if (word != U"(") {
+            before.push_back(glued ? U"am" : strings::to_lower(stripped(word)));
+          }
+        }
 
-    // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
-    while (before.size() >= 2 && std::ranges::find(joining, before.back()) != joining.end() &&
-           all_digits(before[before.size() - 2])) {
-      before.resize(before.size() - 2);
-      while (!before.empty() && all_digits(before.back())) {
-        before.pop_back();
-      }
-    }
-  } while (words.size() == count && before.size() < 3);
+        // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
+        while (before.size() >= 2 && std::ranges::find(joining, before.back()) != joining.end() &&
+               all_digits(before[before.size() - 2])) {
+          before.resize(before.size() - 2);
+          while (!before.empty() && all_digits(before.back())) {
+            before.pop_back();
+          }
+        }
+        return before.size() >= 3;
+      },
+      true);
   std::u32string w1 = before.empty() ? U"" : before.back();
   std::u32string w2 = before.size() < 2 ? U"" : before[before.size() - 2];
   // am Mittwoch (23. September), am kommenden Freitag, 3.5.: the ending of "am"
@@ -265,12 +265,8 @@ Cues cues_of(const Match& match) {
 
     case Kind::ORDINAL: {
       // The noun is the first capitalized word after it: der 3. Platz
-      // Twice the words until one passes the test within them, or the tail ends
-      std::vector<std::u32string_view> words;
-      size_t count = 4;
-      do {
-        words = first_words(context.tail(), count *= 2);
-      } while (words.size() == count && std::ranges::none_of(words, capitalized));
+      auto words =
+          words_until(context.tail(), [](const auto& window) { return std::ranges::any_of(window, capitalized); });
       std::u32string_view noun;
       if (auto word = std::ranges::find_if(words, capitalized); word != words.end()) {
         size_t end = word->find_last_not_of(U".,;:!?)]");

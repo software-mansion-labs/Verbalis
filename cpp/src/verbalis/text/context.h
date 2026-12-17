@@ -53,6 +53,18 @@ std::vector<std::u32string_view> first_words(std::u32string_view text, size_t n)
 // The last n words of words_of(text), in order, scanning back from the end no further than the n-th.
 std::vector<std::u32string_view> last_words(std::u32string_view text, size_t n);
 
+// The first words of a text, or the last with from_end, in a window that doubles from 8 words until done accepts it
+// or it holds them all. done sees every window, the returned one last, so it may keep what it finds there.
+template <typename Done>
+std::vector<std::u32string_view> words_until(std::u32string_view text, Done done, bool from_end = false) {
+  for (size_t count = 8;; count *= 2) {
+    auto words = from_end ? last_words(text, count) : first_words(text, count);
+    if (done(words) || words.size() < count) {
+      return words;
+    }
+  }
+}
+
 // A word without the punctuation around it.
 std::u32string_view stripped(std::u32string_view word);
 

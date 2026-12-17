@@ -202,9 +202,8 @@ bool counts_feminine(std::u32string_view written) {
 bool counts_places(std::u32string_view head) {
   head = head.substr(0, head.find_last_not_of(U" (") + 1);
   head = head.substr(head.find_last_of(U".؛:") + 1);
-  auto words = last_words(head, 12);
-  for (size_t i = words.size(), seen = 0; i-- > 0 && seen < 12; seen++) {
-    std::u32string word(words[i]);
+  for (auto view : last_words(head, 12)) {
+    std::u32string word(view);
     if (kFemininePlaces.contains(word) || (word.starts_with(U"وال") && kFemininePlaces.contains(word.substr(1)))) {
       return true;
     }
@@ -1207,20 +1206,21 @@ private:
       word.remove_prefix(word.starts_with(U'و'));
       return !word.empty() && word.find_first_not_of(U"0123456789") == std::u32string_view::npos;
     };
-    // Twice the words until one before the numbers is within them, or the head ends
-    std::vector<std::u32string_view> words;
-    size_t i = 0, numbers = 0, count = 4;
-    do {
-      words = last_words(context.head(), count *= 2);
-      i = words.size();
-      numbers = 0;
-      if (i > 0 && words[i - 1] == U"و") { // و5: the و written onto it
-        i--;
-      }
-      for (; i > 0 && is_number(words[i - 1]); i--) {
-        numbers++;
-      }
-    } while (words.size() == count && i == 0);
+    size_t i = 0, numbers = 0;
+    auto words = words_until(
+        context.head(),
+        [&](const auto& window) {
+          i = window.size();
+          numbers = 0;
+          if (i > 0 && window[i - 1] == U"و") { // و5: the و written onto it
+            i--;
+          }
+          for (; i > 0 && is_number(window[i - 1]); i--) {
+            numbers++;
+          }
+          return i > 0;
+        },
+        true);
     std::u32string after = context.after();
     // The numbers after it are read first, so the next one may be its ordinal already: 4 والخامسة
     bool more = after.size() > 1 && after.starts_with(U'و') &&

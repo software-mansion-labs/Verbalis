@@ -234,22 +234,9 @@ bool counted(std::u32string_view word) {
          word.ends_with(U"ich");
 }
 
-/**
- * The words before a number within its clause (lowercased), and the first word after it, skipping a range
- * or coordination it belongs to (20-30, 3 a 368) and the złote of an amount of grosze (39 532 złotych 20 groszy).
- */
-std::pair<std::vector<std::u32string>, std::u32string> surroundings(const Context& context) {
-  std::u32string_view head = context.head();
-  size_t clause = head.size() < 2 ? 0 : head.size() - 1;
-  while (clause > 0 &&
-         !(strings::contains(std::u32string_view(U",;:.!?"), head[clause - 1]) && unicode::isspace(head[clause]))) {
-    clause--;
-  }
-
-  std::vector<std::u32string> before;
-  for (auto word : words_of(head.substr(clause))) {
-    before.push_back(strings::to_lower(stripped(word)));
-  }
+// Drops what a number belongs to from the end of the words before it: a range or coordination it ends, its sign, a
+// particle after its preposition, and the złote of an amount of grosze.
+void drop_own(std::vector<std::u32string>& before) {
   auto range_start = [](std::u32string_view w) {
     return w.size() > 1 && unicode::isdigit(w[0]) && w.back() == U'-' &&
            made_of(w.substr(0, w.size() - 1), U"0123456789,. ");
@@ -275,24 +262,51 @@ std::pair<std::vector<std::u32string>, std::u32string> surroundings(const Contex
       before.pop_back();
     }
   }
+}
+
+/**
+ * The words before a number within its clause (lowercased), and the first word after it, skipping a range
+ * or coordination it belongs to (20-30, 3 a 368) and the złote of an amount of grosze (39 532 złotych 20 groszy).
+ */
+std::pair<std::vector<std::u32string>, std::u32string> surroundings(const Context& context) {
+  std::u32string_view head = context.head();
+  std::vector<std::u32string> before;
+  // The window is long enough once a punctuation mark before a space opens the clause in it, or three words other
+  // than punctuation stay past what drop_own drops
+  words_until(
+      head,
+      [&](const auto& window) {
+        auto closes = [&](size_t i) {
+          return strings::contains(std::u32string_view(U",;:.!?"), window[i].back()) &&
+                 (i + 1 < window.size() || unicode::isspace(head.back()));
+        };
+        size_t clause = window.size();
+        while (clause > 0 && !closes(clause - 1)) {
+          clause--;
+        }
+        before.clear();
+        for (size_t i = clause; i < window.size(); ++i) {
+          before.push_back(strings::to_lower(stripped(window[i])));
+        }
+        drop_own(before);
+        return clause > 0 || std::ranges::count_if(before, [](const auto& w) { return !w.empty(); }) >= 3;
+      },
+      true);
 
   // The first word after, beyond the end of a range (-30)
   std::u32string next;
   std::u32string_view tail = context.tail();
   if (tail.empty() || !strings::contains(text::kPunctuation, tail[0])) {
-    // Twice the words until one passes the test within them, or the tail ends
-    std::vector<std::u32string_view> after;
-    size_t i = 0, count = 4;
-    do {
-      after = first_words(tail, count *= 2);
-      for (i = 0; i < after.size(); ++i) {
-        std::u32string_view w = stripped(after[i]);
+    words_until(tail, [&](const auto& window) {
+      for (auto word : window) {
+        std::u32string_view w = stripped(word);
         if (!(w.size() > 1 && w[0] == U'-' && made_of(w.substr(1), U"0123456789,."))) {
           next = strings::to_lower(w);
-          break;
+          return true;
         }
       }
-    } while (after.size() == count && i == count);
+      return false;
+    });
   }
   return {before, next};
 }
@@ -465,17 +479,15 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   // z 1831, 1848 i 1863 r.: each year of a list before "r." or "roku" is a year
   auto year_word = [](std::u32string_view w) { return w.size() == 4 && made_of(w, kDigits); };
   if (is_year(n) && noun != U"roku") {
-    // Twice the words until the six past the list are within them, or the tail ends
-    std::vector<std::u32string_view> after;
-    size_t i = 0, count = 4;
-    do {
-      after = first_words(context.tail(), count *= 2);
+    size_t i = 0;
+    auto after = words_until(context.tail(), [&](const auto& window) {
       i = 0;
-      while (i < after.size() && (year_word(stripped(after[i])) || stripped(after[i]).empty() ||
-                                  kListConjunctions.contains(std::u32string(after[i])))) {
+      while (i < window.size() && (year_word(stripped(window[i])) || stripped(window[i]).empty() ||
+                                   kListConjunctions.contains(std::u32string(window[i])))) {
         i++;
       }
-    } while (after.size() == count && i + 6 > count);
+      return i + 6 <= window.size();
+    });
     // The last year may be read already: 1863 r. (tysiąc osiemset sześćdziesiątego trzeciego roku)
     auto read_year = [&](size_t k) {
       for (size_t j = k; j < after.size() && j < k + 6; ++j) {
@@ -1548,12 +1560,8 @@ private:
     }
     std::u32string previous = match.context.before(k);
     auto bare = [](auto w) { return !stripped(w).empty(); };
-    // Twice the words until one passes the test within them, or the tail ends
-    std::vector<std::u32string_view> after;
-    size_t count = 4;
-    do {
-      after = first_words(match.context.tail(), count *= 2);
-    } while (after.size() == count && std::ranges::none_of(after, bare));
+    auto after =
+        words_until(match.context.tail(), [&](const auto& window) { return std::ranges::any_of(window, bare); });
     auto word = std::ranges::find_if(after, bare);
     bool several = range || k > 1 || (word != after.end() && roman_value(stripped(*word)));
 

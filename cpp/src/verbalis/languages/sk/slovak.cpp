@@ -302,17 +302,15 @@ std::u32string next_word(const Context& context, bool written = false) {
   if (!tail.empty() && strings::contains(text::kPunctuation, tail[0])) {
     return U"";
   }
-  // Twice the words until the pairs end within them, or the tail does
-  std::vector<std::u32string_view> words;
-  size_t i = 0, count = 4;
-  do {
-    words = first_words(tail, count *= 2);
+  size_t i = 0;
+  auto words = words_until(tail, [&](const auto& window) {
     i = 0;
-    while (i + 1 < words.size() && (kCoordinators.contains(lower(words[i])) || lower(words[i]) == U"do") &&
-           is_numeral(stripped(words[i + 1]))) {
+    while (i + 1 < window.size() && (kCoordinators.contains(lower(window[i])) || lower(window[i]) == U"do") &&
+           is_numeral(stripped(window[i + 1]))) {
       i += 2;
     }
-  } while (words.size() == count && i + 1 >= words.size());
+    return i + 1 < window.size();
+  });
   if (i >= words.size() || is_numeral(stripped(words[i]))) {
     return U"";
   }
