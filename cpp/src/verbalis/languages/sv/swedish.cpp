@@ -337,7 +337,7 @@ protected:
     }
     // 1 hund, 1 procent: en; 1 år: ett. Not after a name or a noun which it numbers (Polestar 1, division 1)
     std::u32string next = context.after();
-    auto head = words_of(context.head());
+    auto head = last_words(context.head(), 1);
     auto previous = head.empty() ? std::u32string_view() : head.back();
     bool counts = previous.empty() || (unicode::isspace(context.head().back()) && unicode::islower(previous[0]) &&
                                        !kNumbered.contains(std::u32string(previous)));
@@ -364,7 +364,7 @@ protected:
   std::optional<std::u32string> read_joiner(const Match& match) const override {
     const Context& context = match.context;
     // covid -19, våren -23, Cheva -37: a year or a model, not a negative number
-    auto words = words_of(context.head());
+    auto words = last_words(context.head(), 1);
     auto name = words.empty() ? std::u32string_view() : stripped(words.back());
     bool named = !name.empty() && unicode::isupper(name[0]) && context.after().size() == 2;
     // but a temperature is below zero: I januari -15 grader, Stockholm -10 °C
@@ -440,7 +440,7 @@ protected:
     }
 
     // DN 28/3, den 13/9, (25/1): a day and its month; but LT 8/8 reads as written, and so does Karl XII, 2/3
-    auto head = words_of(match.context.head());
+    auto head = last_words(match.context.head(), 2);
     auto previous = head.empty() ? std::u32string_view() : stripped(head.back());
     bool paper = previous.size() >= 2 && std::ranges::all_of(previous, unicode::isupper) && !roman_value(previous);
     // A date in parentheses after a name or a title: "Så mycket bättre" (21/10), but radio (6/4) reads as written
@@ -568,7 +568,7 @@ protected:
     auto role = roman_role(match, kRomanCues);
     if (!role) {
       // ÖSS II, SC Freiburg II, Helldivers II: a second team or a sequel after its name
-      auto words = words_of(match.context.head());
+      auto words = last_words(match.context.head(), 1);
       auto previous = words.empty() ? std::u32string_view() : stripped(words.back());
       if ((match.text == U"II" || match.text == U"III") && !previous.empty() && unicode::isupper(previous[0])) {
         return cardinal(n);

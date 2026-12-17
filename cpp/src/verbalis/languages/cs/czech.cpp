@@ -295,8 +295,10 @@ bool skipped(const std::u32string& word) {
 // with (mezi 13 a 9, od 5 do 10, v 17., 18. a 19. patře, v 17 letech a 37 dnech)
 std::u32string governor(const Context& context) {
   // A word opening a parenthesis ends the phrase: generace Z (18 až 29 let)
-  auto raw = words_of(context.head());
-  auto opens = [&](size_t k) { return k > 0 && k <= raw.size() && raw[raw.size() - k].starts_with(U'('); };
+  auto opens = [&](size_t k) {
+    auto raw = last_words(context.head(), k);
+    return k > 0 && raw.size() == k && raw[0].starts_with(U'(');
+  };
   size_t k = 1;
   while (skipped(context.before(k)) && !opens(k)) {
     k++;
@@ -324,12 +326,17 @@ std::u32string next_word(const Context& context, bool written = false) {
   if (!tail.empty() && strings::contains(text::kPunctuation, tail[0])) {
     return U"";
   }
-  auto words = words_of(tail);
-  size_t i = 0;
-  while (i + 1 < words.size() && (kCoordinators.contains(lower(words[i])) || lower(words[i]) == U"do") &&
-         is_numeral(stripped(words[i + 1]))) {
-    i += 2;
-  }
+  // Twice the words until the pairs end within them, or the tail does
+  std::vector<std::u32string_view> words;
+  size_t i = 0, count = 4;
+  do {
+    words = first_words(tail, count *= 2);
+    i = 0;
+    while (i + 1 < words.size() && (kCoordinators.contains(lower(words[i])) || lower(words[i]) == U"do") &&
+           is_numeral(stripped(words[i + 1]))) {
+      i += 2;
+    }
+  } while (words.size() == count && i + 1 >= words.size());
   if (i >= words.size() || is_numeral(stripped(words[i]))) {
     return U"";
   }
@@ -349,7 +356,7 @@ std::optional<Gender> range_unit(const Context& context) {
     }
     return forms;
   }();
-  auto words = words_of(context.tail());
+  auto words = first_words(context.tail(), 6);
   if (words.empty() || !kCoordinators.contains(lower(words[0]))) {
     return std::nullopt;
   }
@@ -425,7 +432,7 @@ bool is_year(const Number& number, const Context& context, std::u32string_view n
 // Whether a number is listed with a later one, right after it or after its noun: mezi 13 a 9, mezi 9 hodinami a 14
 // (the later one may be read already: mezi 13 až devíti stupni)
 bool listed_after(const Context& context) {
-  auto words = words_of(context.tail());
+  auto words = first_words(context.tail(), 2);
   return std::ranges::any_of(words | std::views::take(2),
                              [](auto word) { return kCoordinators.contains(lower(word)); });
 }
@@ -681,7 +688,7 @@ Agreement agreement_of(const Context& context) {
   // 11. samostatné gardové brigády, ve 4. cenové: an adjective in -é is no feminine nominative or accusative
   bool soft_e = false;
   Agreement oblique{pick(likely, {GENITIVE, LOCATIVE, DATIVE}), Gender::FEMININE};
-  auto words = words_of(context.tail());
+  auto words = first_words(context.tail(), 3);
   for (size_t k = 0; k < std::min<size_t>(words.size(), 3); ++k) {
     std::u32string_view written = stripped(words[k]);
     std::u32string word = lower(written);
@@ -723,7 +730,7 @@ Agreement agreement_of(const Context& context) {
 std::optional<Context> coordinated(const Context& context) {
   std::u32string_view head = context.head(), tail = context.tail();
   std::u32string_view text(head.data(), head.size() + context.text().size() + tail.size());
-  auto words = words_of(tail);
+  auto words = first_words(tail, 5);
   static const std::unordered_set<std::u32string> joins = {U",", U"a", U"až", U"do", U"nebo", U"či", U"i", U"-", U"–"};
   // 3. útočné a 25. samostatné brigády: an adjective before the join
   size_t i = !words.empty() && words[0].size() > 3 && (words[0].ends_with(U'é') || words[0].ends_with(U'í')) ? 1 : 0;
@@ -1009,7 +1016,7 @@ protected:
                      previous.starts_with(U"verz");
       // 8,5 a 5,5 roku: past the later number, read already (osm a půl a pět a půl roku)
       std::u32string noun = next_word(context);
-      auto words = words_of(context.tail());
+      auto words = first_words(context.tail(), 6);
       if (!words.empty() && kCoordinators.contains(lower(words[0]))) {
         for (auto word : words | std::views::take(6)) {
           if (kHalves.contains(lower(stripped(word)))) {
@@ -1244,7 +1251,7 @@ protected:
     word = word.substr(word.find_last_of(U' ') + 1);
     bool glued = !head.empty() && (unicode::isalnum(head.back()) || head.back() == U'-' || head.back() == U'.');
     // D 1/2: a single capital letter inside a sentence marks a code too
-    bool letter = word.size() == 1 && unicode::isupper(word[0]) && words_of(head).size() > 1;
+    bool letter = word.size() == 1 && unicode::isupper(word[0]) && last_words(head, 2).size() > 1;
     bool code = count == 2 && (glued || letter || std::ranges::count_if(word, unicode::isupper) >= 2);
     // se 6/7 in a text of sport: a score out of the games played, šest ze sedmi
     std::u32string by = governor(match.context);
@@ -1367,7 +1374,7 @@ protected:
     while (auto next = coordinated(context)) {
       context = *next;
     }
-    auto words = words_of(context.tail());
+    auto words = first_words(context.tail(), 1);
     std::u32string_view next = words.empty() ? U"" : stripped(words[0]);
     uint64_t n = value(match.numbers[0]);
     // 1. FC Slovácko, fotoklub 1. ČKFA: an ordinal naming a club, before its abbreviation; but a year or an amount
@@ -1475,8 +1482,8 @@ protected:
       return ordinal(n, agreement.grammatical_case, agreement.gender, agreement.plural);
     }
     // I. Úvod: a heading's number at the start of a line, before a capital (but V. and X. may be initials)
-    std::u32string_view line = head.substr(head.find_last_of(U'\n') + 1);
-    if (dotted && line.find_first_not_of(U' ') == std::u32string_view::npos && !written.empty() &&
+    size_t last = head.find_last_not_of(U' ');
+    if (dotted && (last == std::u32string_view::npos || head[last] == U'\n') && !written.empty() &&
         unicode::isupper(written[0]) && numeral != U"V" && numeral != U"X") {
       std::u32string words = ordinal(n);
       words[0] = unicode::toupper(words[0]);
@@ -1550,7 +1557,7 @@ protected:
   std::u32string read_range(const Number& from, const Number& to, const Match& match) const override {
     // 3-1 in a text of sport is a score (tři jedna), any other a range (deset až patnáct), as is one of an amount
     bool small = from.integer.size() <= 2 && to.integer.size() <= 2;
-    auto after = words_of(match.context.tail());
+    auto after = first_words(match.context.tail(), 2);
     std::u32string unit = after.size() > 1 ? std::u32string(stripped(after[1])) : U"";
     bool amount = match.kind != Kind::RANGE || kUnits.contains(unit) || kCurrencies.contains(unit) || unit == U"%";
     bool score = !amount && (is_score(match, kSportWords) || (small && mentions(match.context, kSportWords)));

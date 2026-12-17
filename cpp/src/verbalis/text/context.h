@@ -47,6 +47,12 @@ private:
 // Whitespace-separated words of a text, like Python's str.split().
 std::vector<std::u32string_view> words_of(std::u32string_view text);
 
+// The first n words of words_of(text), scanning no further than the n-th.
+std::vector<std::u32string_view> first_words(std::u32string_view text, size_t n);
+
+// The last n words of words_of(text), in order, scanning back from the end no further than the n-th.
+std::vector<std::u32string_view> last_words(std::u32string_view text, size_t n);
+
 // A word without the punctuation around it.
 std::u32string_view stripped(std::u32string_view word);
 

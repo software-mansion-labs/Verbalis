@@ -201,31 +201,38 @@ bool all_digits(std::u32string_view word) {
 
 // A number right after a capitalized noun is its label: Seite 1, Platz 1
 bool labelled(const Context& context) {
-  auto head = words_of(context.head());
+  auto head = last_words(context.head(), 2);
   return !head.empty() && capitalized(head.back()) &&
          !(head.size() == 1 || strings::contains(std::u32string_view(U".!?"), head[head.size() - 2].back()));
 }
 
 // The ending of an ordinal from the words before it, and the noun it qualifies.
 void resolve_ending(const Context& context, std::u32string_view noun, Cues& cues) {
-  std::vector<std::u32string> before;
-  for (auto word : words_of(context.head())) {
-    // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
-    bool glued = word.size() > 2 && word.ends_with(U"Am") && unicode::islower(word[word.size() - 3]);
-    if (word != U"(") {
-      before.push_back(glued ? U"am" : strings::to_lower(stripped(word)));
-    }
-  }
-
-  // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
   static const std::array<std::u32string_view, 4> joining = {U"und", U"oder", U"bis", U"sowie"};
-  while (before.size() >= 2 && std::ranges::find(joining, before.back()) != joining.end() &&
-         all_digits(before[before.size() - 2])) {
-    before.resize(before.size() - 2);
-    while (!before.empty() && all_digits(before.back())) {
-      before.pop_back();
+  std::vector<std::u32string> before;
+  // Twice the words until three are left past the joined numbers, or the head ends
+  std::vector<std::u32string_view> words;
+  size_t count = 4;
+  do {
+    words = last_words(context.head(), count *= 2);
+    before.clear();
+    for (auto word : words) {
+      // am Mittwoch (23. September); "höherAm 19. August", a sentence glued to the one before
+      bool glued = word.size() > 2 && word.ends_with(U"Am") && unicode::islower(word[word.size() - 3]);
+      if (word != U"(") {
+        before.push_back(glued ? U"am" : strings::to_lower(stripped(word)));
+      }
     }
-  }
+
+    // "in 2. und 3. Lesung", "vom 1. 5. bis 3. 5.": both take the ending of the first
+    while (before.size() >= 2 && std::ranges::find(joining, before.back()) != joining.end() &&
+           all_digits(before[before.size() - 2])) {
+      before.resize(before.size() - 2);
+      while (!before.empty() && all_digits(before.back())) {
+        before.pop_back();
+      }
+    }
+  } while (words.size() == count && before.size() < 3);
   std::u32string w1 = before.empty() ? U"" : before.back();
   std::u32string w2 = before.size() < 2 ? U"" : before[before.size() - 2];
   // am Mittwoch (23. September), am kommenden Freitag, 3.5.: the ending of "am"
@@ -258,13 +265,16 @@ Cues cues_of(const Match& match) {
 
     case Kind::ORDINAL: {
       // The noun is the first capitalized word after it: der 3. Platz
+      // Twice the words until one passes the test within them, or the tail ends
+      std::vector<std::u32string_view> words;
+      size_t count = 4;
+      do {
+        words = first_words(context.tail(), count *= 2);
+      } while (words.size() == count && std::ranges::none_of(words, capitalized));
       std::u32string_view noun;
-      for (auto word : words_of(context.tail())) {
-        if (capitalized(word)) {
-          size_t end = word.find_last_not_of(U".,;:!?)]");
-          noun = word.substr(0, end == std::u32string_view::npos ? 0 : end + 1);
-          break;
-        }
+      if (auto word = std::ranges::find_if(words, capitalized); word != words.end()) {
+        size_t end = word->find_last_not_of(U".,;:!?)]");
+        noun = word->substr(0, end == std::u32string_view::npos ? 0 : end + 1);
       }
       resolve_ending(context, noun, cues);
       return cues;
@@ -299,7 +309,7 @@ Cues cues_of(const Match& match) {
   cues.gender = gender_of(noun);
 
   // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro
-  auto head = words_of(context.head());
+  auto head = last_words(context.head(), 1);
   std::u32string_view last = head.empty() ? U"" : stripped(head.back());
   bool amount = match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::FRACTION;
   bool lowercase_word = !last.empty() && std::ranges::all_of(last, unicode::islower);
@@ -600,7 +610,7 @@ protected:
       }
       return words;
     }();
-    auto words = words_of(match.context.tail());
+    auto words = first_words(match.context.tail(), 1);
     std::u32string_view next = words.empty() ? U"" : words[0];
     // 14. Juni, (a month before a comma)
     bool month = std::ranges::find(kMonths, stripped(next)) != kMonths.end();

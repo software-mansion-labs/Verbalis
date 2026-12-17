@@ -180,7 +180,7 @@ std::u32string_view letters_of(std::u32string_view text) {
 // starts the sentence (Men VI er) nor is written in capitals (GÅR VI) nor ends a full name (Robert Griffin III)
 bool after_title(const Match& match) {
   std::u32string_view numeral = letters_of(match.text);
-  auto words = words_of(match.context.head());
+  auto words = last_words(match.context.head(), 2);
   if (numeral.size() < 2 || numeral.find_first_not_of(U"IVX") != std::u32string_view::npos || words.size() < 2) {
     return false;
   }
@@ -256,10 +256,10 @@ public:
     if (!date) {
       return std::nullopt;
     }
-    auto words = words_of(text.substr(0, position));
+    auto words = last_words(text.substr(0, position), 1);
     bool after_den = !words.empty() && strings::to_lower(words.back()) == U"den";
     bool zero = std::ranges::any_of(date->numbers, [&](const Number& n) { return text[n.span.begin] == U'0'; });
-    auto next = words_of(text.substr(date->span.end));
+    auto next = first_words(text.substr(date->span.end), 1);
     bool amount = !next.empty() && is_amount_word(strings::to_lower(stripped(next[0]))); // den 2.5 meter
     if (date->numbers.size() == 2 ? !after_den || amount : !zero) {
       return std::nullopt;
@@ -288,7 +288,7 @@ public:
     }
     uint64_t from = parse_value(text.substr(position, 4)).value_or(0);
     uint64_t to = parse_value(text.substr(space + 1, 2)).value_or(0);
-    auto next = words_of(text.substr(end));
+    auto next = first_words(text.substr(end), 1);
     if (from < 1000 || from > 2099 || to <= from % 100 || !is_clear_after(text, end) ||
         (end < text.size() && text[end] == U'.') ||
         (!next.empty() && is_amount_word(strings::to_lower(stripped(next[0]))))) {
@@ -368,7 +368,7 @@ protected:
     // A long number is a code, unless it is an amount: 18880 kr.
     auto n = parse_value(number.integer);
     // 2007-08: the end of a range of years, after the range's joiner
-    auto before = words_of(match.context.head());
+    auto before = last_words(match.context.head(), 2);
     bool year_end = number.integer.size() == 2 && before.size() >= 2 && before.back() == U"til" &&
                     before[before.size() - 2].size() == 4 && digits_end(before[before.size() - 2], 0) == 4;
     // klokken 00, kl. 07: an hour
@@ -453,7 +453,7 @@ protected:
     }
     // 11-18. april: the start of a range of days is an ordinal too, before the range's joiner and the ordinal
     // (but "1. januar 2014 til 31. december" ends a date with a year, which is no day)
-    auto after = words_of(match.context.tail());
+    auto after = first_words(match.context.tail(), 3);
     const Number& first = match.numbers[0];
     bool day = first.fraction.empty() && first.integer.size() <= 2 && value(first) >= 1 && value(first) <= 31;
     if (day && after.size() >= 3 && after[0] == U"til" && !unicode::isdigit(after[1][0]) &&
@@ -584,7 +584,7 @@ protected:
 
     // 3. plads, 17. maj, 26. Juli-bevægelsen; but "i 2023. Han" ends a sentence; "fredag den 5." closes one with
     // an ordinal; Christian 8.: Christian den ottende
-    auto words = words_of(tail);
+    auto words = first_words(tail, 1);
     std::u32string_view next = words.empty() ? U"" : stripped(words[0]);
     bool word = !next.empty() &&
                 (unicode::islower(next[0]) || kOrdinalNouns.contains(strings::to_lower(next)) || is_month(next));
@@ -741,7 +741,7 @@ protected:
     bool glued = start > 0 && strings::contains(U".,:", head[start - 1]); // 0,1-0,2 and 16.30-18 are no scores
     std::u32string_view tail = match.context.tail();
     std::u32string_view compound = tail.substr(std::min(to.integer.size(), tail.size()));
-    auto words = compound.starts_with(U'-') ? words_of(compound.substr(1)) : std::vector<std::u32string_view>{};
+    auto words = compound.starts_with(U'-') ? first_words(compound.substr(1), 1) : std::vector<std::u32string_view>{};
     std::u32string noun = words.empty() ? U"" : bare_word(words[0]);
     bool sport =
         std::ranges::any_of(kSportWords, [&](const auto& stem) { return !noun.empty() && noun.starts_with(stem); });

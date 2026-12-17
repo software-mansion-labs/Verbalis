@@ -31,7 +31,7 @@ import {
   unpaddedDay,
   isYearValue,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf, type Context } from "../../text/context.ts";
+import { stripped, lastWords, wordsOf, type Context } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, size, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -243,7 +243,7 @@ function isCode(number: Numeral, match: Match): boolean {
   const joined =
     (head.length > 0 && contains("-/", head[head.length - 1])) || (tail.length > 0 && contains("-/", tail[0]));
   // Montvalen (81630): the name before an opening parenthesis
-  const words = wordsOf(head);
+  const words = lastWords(head, 2);
   if (words.length > 1 && str(words[words.length - 1]) === "(") {
     words.pop();
   }

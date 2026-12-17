@@ -624,7 +624,7 @@ protected:
     if (slash && match.numbers.size() == 2 && match.context.head().empty() && match.context.tail().empty()) {
       return std::nullopt;
     }
-    auto before = words_of(match.context.head());
+    auto before = last_words(match.context.head(), 1);
     if (slash && match.numbers.size() == 2 && !before.empty() && std::ranges::all_of(before.back(), unicode::isdigit) &&
         match.context.head().ends_with(U' ')) {
       return std::nullopt;
@@ -843,7 +843,7 @@ protected:
     // Resident Evil VIII, Garita III: after another capitalized word, a numeral of two letters or more of I, V and X is
     // a number; but not after a capitalized article or other stop word: La CD (a committee) stays as written, and so
     // does Washington DC
-    auto words = words_of(match.context.head());
+    auto words = last_words(match.context.head(), 1);
     if (!role && match.text.size() >= 2 && n < 1000 &&
         match.text.find_first_not_of(U"IVX") == std::u32string_view::npos && match.context.head().ends_with(U' ') &&
         !words.empty()) {
@@ -920,7 +920,7 @@ protected:
     if (n % 10 || n == 0) {
       std::u32string words = read_number(match.numbers[0], match);
       std::u32string_view head = match.context.head();
-      auto name = words_of(head);
+      auto name = last_words(head, 1);
       if (!name.empty() && head.ends_with(U' ') && std::ranges::any_of(name.back(), unicode::isupper) &&
           !kStopWords.contains(strings::to_lower(name.back()))) {
         return words + U" ese";

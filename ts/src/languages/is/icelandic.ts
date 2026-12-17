@@ -26,7 +26,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, join, skipSpace } from "../../text/scan.ts";
 import { contains, startsWith, str, textOf, toLower, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
@@ -421,7 +421,7 @@ function cuesOf(match: Match): Cues {
 
   // What follows a unit: a measure alone after er is nominative (er 3 m (10 fet)), one before a word accusative (er 7 km
   // suður, 28 km langur)
-  const rest = wordsOf(context.tail());
+  const rest = firstWords(context.tail(), 2);
   let afterUnit = rest.length === 0 ? "" : toLower(str(rest[0]));
   if (afterUnit !== "" && contains(PUNCTUATION, rest[0][0])) {
     afterUnit = rest[0][0];
@@ -534,7 +534,7 @@ function currencyAfter(match: Match): boolean {
 
 // 14 þús. Beinir, 3 ma. kr.: the dot of an abbreviation also closes a sentence, or the text
 function closing(match: Match): string {
-  const tail = wordsOf(match.context.tail());
+  const tail = firstWords(match.context.tail(), 1);
   return match.text.endsWith(".") && (tail.length === 0 || capitalized(tail[0])) ? "." : "";
 }
 
@@ -1050,7 +1050,7 @@ class Icelandic extends PatternLanguage {
     }
     // A dot left to the sentence it closes is not part of the match: 9. Nóvember.
     const rest = match.context.tail();
-    const tail = wordsOf(rest[0] === "." ? rest.slice(1) : rest);
+    const tail = firstWords(rest[0] === "." ? rest.slice(1) : rest, 2);
     const next: Text = tail.length > 0 ? tail[0] : [];
     const month = (MONTHS as readonly string[]).includes(toLower(str(stripped(next))));
 
@@ -1061,7 +1061,7 @@ class Icelandic extends PatternLanguage {
     }
     // After a capitalized word and a space (not UTF-8.): a name, which a small number is the regnal number of
     const before = match.context.head();
-    const head = wordsOf(before);
+    const head = lastWords(before, 1);
     // but a heading's number: Kafli 2. (kafli tvö)
     const name =
       head.length > 0 &&
@@ -1095,7 +1095,7 @@ class Icelandic extends PatternLanguage {
     const n = value(match.numbers[0]);
     // '50: nítján hundruð og fimmtíu; but a name keeps its number (Þýskaland '83)
     if (match.suffix === "") {
-      const head = wordsOf(match.context.head());
+      const head = lastWords(match.context.head(), 1);
       return head.length > 0 && capitalized(head[head.length - 1]) ? undefined : year(n < 30n ? 2000n + n : 1900n + n);
     }
     // 1980s, '80s: níunda áratugarins, í kringum níunda áratuginn; only the tens of the 1900s
@@ -1131,7 +1131,7 @@ class Icelandic extends PatternLanguage {
     const role = romanRole(match, ROMAN_CUES);
     if (role === undefined) {
       // Boyz II Men, Apple II: after a capitalized word which is no known name, a title's number
-      const headWords = wordsOf(match.context.head());
+      const headWords = lastWords(match.context.head(), 1);
       const last = headWords.length > 0 ? headWords[headWords.length - 1] : [];
       const title =
         last.length > 0 &&

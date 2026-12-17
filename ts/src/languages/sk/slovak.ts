@@ -29,7 +29,7 @@ import {
   spacedSuffix,
   value,
 } from "../../numbers/scanning.ts";
-import { Context, PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
+import { Context, PUNCTUATION, stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearBefore, isSentenceEnd, join } from "../../text/scan.ts";
 import { contains, size, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLower, isSpace, isUpper, toUpper } from "../../text/unicode.ts";
@@ -391,8 +391,10 @@ function skipped(word: string): boolean {
 // with (medzi 13 a 9, od 5 do 10, v 17., 18. a 19. kole, v 17 rokoch a 37 dňoch)
 function governor(context: Context): string {
   // A word opening a parenthesis ends the phrase: generácia Z (18 až 29 rokov)
-  const raw = wordsOf(context.head());
-  const opens = (k: number): boolean => k > 0 && k <= raw.length && raw[raw.length - k][0] === "(";
+  const opens = (k: number): boolean => {
+    const raw = lastWords(context.head(), k);
+    return k > 0 && raw.length === k && raw[0][0] === "(";
+  };
   let k = 1;
   while (skipped(context.before(k)) && !opens(k)) {
     k++;
@@ -414,15 +416,21 @@ function nextWord(context: Context, written = false): string {
   if (tail.length > 0 && contains(PUNCTUATION, tail[0])) {
     return "";
   }
-  const words = wordsOf(tail);
+  // Twice the words until the pairs end within them, or the tail does
+  let words: Text[];
   let i = 0;
-  while (
-    i + 1 < words.length &&
-    (COORDINATORS.has(lower(words[i])) || lower(words[i]) === "do") &&
-    isNumeral(str(stripped(words[i + 1])))
-  ) {
-    i += 2;
-  }
+  let count = 4;
+  do {
+    words = firstWords(tail, (count *= 2));
+    i = 0;
+    while (
+      i + 1 < words.length &&
+      (COORDINATORS.has(lower(words[i])) || lower(words[i]) === "do") &&
+      isNumeral(str(stripped(words[i + 1])))
+    ) {
+      i += 2;
+    }
+  } while (words.length === count && i + 1 >= words.length);
   if (i >= words.length || isNumeral(str(stripped(words[i])))) {
     return "";
   }
@@ -444,7 +452,7 @@ const RANGE_UNITS: ReadonlyMap<string, Gender> = (() => {
 })();
 
 function rangeUnit(context: Context): Gender | undefined {
-  const words = wordsOf(context.tail());
+  const words = firstWords(context.tail(), 6);
   if (words.length === 0 || !COORDINATORS.has(lower(words[0]))) {
     return undefined;
   }
@@ -521,7 +529,7 @@ function isYear(number: Numeral, context: Context, noun: string): boolean {
 
 // Whether a number is listed with a later one, right after it or after its noun: medzi 13 a 9, medzi 9 hodinami a 14
 function listedAfter(context: Context): boolean {
-  return wordsOf(context.tail())
+  return firstWords(context.tail(), 2)
     .slice(0, 2)
     .some((word) => COORDINATORS.has(lower(word)));
 }
@@ -784,7 +792,7 @@ function agreementOf(context: Context): Agreement {
   // The noun after it, past adjectives (na 22. ústrednej tankovej základni), of which one with a telling ending gives
   // the case (2. slovenského kola)
   let adjective: Agreement | undefined;
-  const words = wordsOf(context.tail());
+  const words = firstWords(context.tail(), 3);
   for (let k = 0; k < Math.min(words.length, 3); ++k) {
     const written = stripped(words[k]);
     const word = toLower(str(written));
@@ -955,7 +963,7 @@ class NominativeMonthPattern extends Pattern {
     ) {
       return undefined;
     }
-    const previous = wordsOf(text.slice(0, position));
+    const previous = lastWords(text.slice(0, position), 1);
     if (previous.length > 0 && PREPOSITION_CASES.has(lower(stripped(previous[previous.length - 1])))) {
       return undefined;
     }
@@ -999,7 +1007,7 @@ class DottedSecondsPattern extends Pattern {
       numbers.push(digitsAt(text, end));
       end += length;
     }
-    const words = wordsOf(text.slice(end));
+    const words = firstWords(text.slice(end), 1);
     if (
       value(numbers[0]) > 23n ||
       value(numbers[1]) > 59n ||
@@ -1076,7 +1084,7 @@ class SpacedRangePattern extends Pattern {
     ) {
       return undefined;
     }
-    const previous = wordsOf(text.slice(0, start));
+    const previous = lastWords(text.slice(0, start), 1);
     if (previous.length > 0 && lower(stripped(previous[previous.length - 1])) === "roku") {
       return undefined;
     }
@@ -1143,7 +1151,7 @@ class Slovak extends PatternLanguage {
     const space = head.lastIndexOf(" ");
     const chain = head.slice(space + 1);
     if (chain.every((c) => isDigit(c) || c === "-")) {
-      const words = wordsOf(head.slice(0, Math.max(space, 0)));
+      const words = lastWords(head.slice(0, Math.max(space, 0)), 1);
       if (words.length > 0 && lower(words[words.length - 1]) === "isbn") {
         return digits(number.integer);
       }
@@ -1413,7 +1421,7 @@ class Slovak extends PatternLanguage {
     const hours = value(numbers[0]);
     const whole = numbers.length === 1 || (numbers.length === 2 && value(numbers[1]) === 0n);
     // od 8.00 do 16.00: the start of a range of times
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 2);
     const ranged =
       after.length > 1 &&
       (COORDINATORS.has(lower(after[0])) || lower(after[0]) === "do") &&
@@ -1503,7 +1511,7 @@ class Slovak extends PatternLanguage {
     for (let next = coordinated(context); next; next = coordinated(context)) {
       context = next;
     }
-    const words = wordsOf(context.tail());
+    const words = firstWords(context.tail(), 1);
     const next = words.length === 0 ? [] : stripped(words[0]);
     const n = value(match.numbers[0]);
     // s. 8. ALF: a page number is a cardinal, its dot ending the sentence
@@ -1543,7 +1551,7 @@ class Slovak extends PatternLanguage {
     const span = match.numbers[0].span;
     const letter = span.end - span.begin === 1;
     // Matej I. Huňady, Štefan I. pravdepodobne: I. after a regnal name is no initial, unlike Ján V.
-    const before = wordsOf(match.context.head());
+    const before = lastWords(match.context.head(), 1);
     const king = before.length === 0 ? [] : stripped(before[before.length - 1]);
     const first = n === 1n && king.length > 0 && isUpper(king[0]) && NAMES.has(match.context.before());
     if (first || (role === RomanRole.NAME && !(letter && COMMON_NAMES.has(match.context.before())))) {
@@ -1736,7 +1744,7 @@ class Slovak extends PatternLanguage {
   protected override readRange(from: Numeral, to: Numeral, match: Match): string {
     // 3-1 in a text of sport is a score (tri jeden), any other a range (desať až pätnásť), as is one of an amount
     const small = from.integer.length <= 2 && to.integer.length <= 2;
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 2);
     const unit = after.length > 1 ? str(stripped(after[1])) : "";
     const amount =
       match.kind !== Kind.RANGE ||
@@ -1746,7 +1754,7 @@ class Slovak extends PatternLanguage {
     const score = !amount && (isScore(match, SPORT_WORDS) || (small && mentions(match.context, SPORT_WORDS)));
     // Boeing 737-800, VDM 9-12176: after a name (a capitalized word, no preposition), a model's code, its hyphen kept
     // (a space would join 737 800 into one number)
-    const before = wordsOf(match.context.head()); // ... Boeing 737, the range's joiner after its first number
+    const before = lastWords(match.context.head(), 2); // ... Boeing 737, the range's joiner after its first number
     const name: Text = before.length < 2 || !isDigit(before[before.length - 1][0]) ? [] : before[before.length - 2];
     const tail = match.context.tail();
     // Sezóna 1930-1931: but two years, the second later, are a range after a name too

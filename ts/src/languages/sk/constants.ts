@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { type Context, wordsOf } from "../../text/context.ts";
+import { type Context, lastWords } from "../../text/context.ts";
 import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, str, toLower } from "../../text/strings.ts";
@@ -867,7 +867,7 @@ function century(context: Context): string {
     return "";
   }
   const k = context.before(2) === "a" || context.before(2) === "až" ? 4 : 2;
-  const words = wordsOf(context.head());
+  const words = lastWords(context.head(), k);
   if (words.length < k || words[words.length + 1 - k][0] === "(") {
     return CENTURY_FORMS[0];
   }

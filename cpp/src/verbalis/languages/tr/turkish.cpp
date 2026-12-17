@@ -460,7 +460,7 @@ protected:
     if (!role && (kRomanCues.after.contains(bare) || bare.starts_with(U"yüzyıl"))) {
       role = RomanRole::AFTER;
     }
-    auto before = words_of(match.context.head());
+    auto before = last_words(match.context.head(), 1);
     const Span& numeral = match.numbers[0].span;
     // (of I, V and X only: Washington DC, Size XL are letters)
     bool titled = !before.empty() && unicode::isupper(before.back()[0]) && numeral.end - numeral.begin > 1 &&

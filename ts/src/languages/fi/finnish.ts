@@ -35,7 +35,7 @@ import {
   value,
   isModelCode,
 } from "../../numbers/scanning.ts";
-import { Context, wordsOf } from "../../text/context.ts";
+import { Context, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { contains, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
@@ -469,7 +469,7 @@ function caseOf(match: Match): Case {
 function englishDecade(match: Match): string | undefined {
   const number = match.numbers[0];
   const n = Number(value(number));
-  const words = wordsOf(match.context.head());
+  const words = lastWords(match.context.head(), 2);
   // A name, not the first word of a sentence: Juoksi 40s.
   const k = words.length;
   const name = k >= 2 && isUpper(words[k - 1][0]) && !contains(".!?:", words[k - 2].at(-1)!);
@@ -626,7 +626,7 @@ class WholeRangePattern extends Pattern {
     }
     // 13. heinäkuuta 1935 – 2. toukokuuta 2009: the dot of the day, which its ordinal says, goes with it
     if (end + 1 < text.length && text[end] === "." && text[end + 1] === " ") {
-      const after = wordsOf(text.slice(end + 1));
+      const after = firstWords(text.slice(end + 1), 1);
       if (after.length > 0 && str(after[0]).endsWith("kuuta")) {
         end++;
       }
@@ -1091,7 +1091,7 @@ class Finnish extends PatternLanguage {
     if (role === undefined) {
       // A title's number after a name is a count: Guitar Hero II, Pentium III, kaksi, kolme; Meridian I:ssä, yhdessä;
       // not III-divisioona nor Norjassa XXXVI vuoristoarmeijakunnaksi
-      const words = wordsOf(match.context.head());
+      const words = lastWords(match.context.head(), 1);
       const tail = match.context.tail();
       const colon = match.text.indexOf(":");
       const letters = colon < 0 ? match.text : match.text.slice(0, colon);
@@ -1127,7 +1127,7 @@ class Finnish extends PatternLanguage {
   protected override readPlain(match: Match): string | undefined {
     // 24:s: kahdeskymmenesneljäs; 50:nneksi: viidenneksikymmenenneksi
     // A place: sijoittui takaa-ajossa 43:ksi, neljänneksikymmenenneksikolmanneksi
-    const words = wordsOf(match.context.head());
+    const words = lastWords(match.context.head(), 3);
     const placed = words
       .slice(-3)
       .some((w) => ["sijoitt", "nous", "kiri", "putos", "pudo"].some((stem) => str(w).startsWith(stem)));
@@ -1277,7 +1277,7 @@ class Finnish extends PatternLanguage {
     const from = match.numbers[0],
       to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
-    const next = wordsOf(match.context.tail());
+    const next = firstWords(match.context.tail(), 2);
     if (
       (next.length >= 2 && str(next[0]) === "." && str(next[1]).endsWith("kuuta")) ||
       (match.text.endsWith(".") && next.length > 0 && str(next[0]).endsWith("kuuta"))
@@ -1342,7 +1342,7 @@ function isDayRange(match: Match): boolean {
 function isShortYear(match: Match): boolean {
   const head = match.context.head(),
     tail = match.context.tail();
-  const words = wordsOf(head);
+  const words = lastWords(head, 1);
   if (
     head.length === 0 ||
     head[head.length - 1] !== " " ||
@@ -1424,7 +1424,7 @@ function spoken(number: Numeral, c: Case, match: Match): string {
     const fraction = number.fraction;
     const whole = fraction === "0" || (fraction.length <= 2 && fraction[0] !== "0");
     // A version is said with piste: työnimellä 2.0, DOS 3.31; but 2.8 mg/l
-    const words = wordsOf(match.context.head());
+    const words = lastWords(match.context.head(), 1);
     const caps =
       words.length > 0 &&
       words[words.length - 1].some((ch) => isUpper(ch)) &&
@@ -1438,7 +1438,7 @@ function spoken(number: Numeral, c: Case, match: Match): string {
   const isAmount = isSymbolic(match) || match.kind === Kind.SCALE;
   // Five digits after or before a word in lower case are a count: äänioikeutettuja 16695, 68010 ei; but not after an
   // area code (0800 90022 tai)
-  const headWords = wordsOf(match.context.head());
+  const headWords = lastWords(match.context.head(), 1);
   const next = match.context.after();
   const afterWord = headWords.length > 0 && headWords[headWords.length - 1].every((c) => isLower(c));
   const beforeWord = isLower(next[0]) && (headWords.length === 0 || headWords[headWords.length - 1][0] !== "0");

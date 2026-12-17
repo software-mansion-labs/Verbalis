@@ -915,7 +915,7 @@ inline std::u32string century(const Context& context) {
     return U"";
   }
   size_t k = context.before(2) == U"a" || context.before(2) == U"až" ? 4 : 2;
-  auto words = ::verbalis::text::words_of(context.head());
+  auto words = ::verbalis::text::last_words(context.head(), k);
   if (words.size() < k || words[words.size() + 1 - k].starts_with(U'(')) {
     return std::u32string(forms[0]);
   }
