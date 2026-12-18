@@ -95,8 +95,13 @@ export class Context {
 
 // Whitespace-separated words of a text, like Python's str.split().
 export function wordsOf(text: Text): Text[] {
+  return firstWords(text, text.length);
+}
+
+// The first n words of wordsOf(text), scanning no further than the n-th.
+export function firstWords(text: Text, n: number): Text[] {
   const words: Text[] = [];
-  for (let i = 0; i < text.length;) {
+  for (let i = 0; i < text.length && words.length < n;) {
     if (isSpace(text[i])) {
       i++;
       continue;
@@ -109,6 +114,37 @@ export function wordsOf(text: Text): Text[] {
     i = end;
   }
   return words;
+}
+
+// The last n words of wordsOf(text), in order, scanning back from the end no further than the n-th.
+export function lastWords(text: Text, n: number): Text[] {
+  const words: Text[] = [];
+  for (let end = text.length; words.length < n;) {
+    while (end > 0 && isSpace(text[end - 1])) {
+      end--;
+    }
+    if (end === 0) {
+      break;
+    }
+    let begin = end;
+    while (begin > 0 && !isSpace(text[begin - 1])) {
+      begin--;
+    }
+    words.unshift(text.slice(begin, end));
+    end = begin;
+  }
+  return words;
+}
+
+// The first words of a text, or the last with fromEnd, in a window that doubles from 8 words until done accepts it
+// or it holds them all. done sees every window, the returned one last, so it may keep what it finds there.
+export function wordsUntil(text: Text, done: (words: Text[]) => boolean, fromEnd = false): Text[] {
+  for (let count = 8; ; count *= 2) {
+    const words = fromEnd ? lastWords(text, count) : firstWords(text, count);
+    if (done(words) || words.length < count) {
+      return words;
+    }
+  }
 }
 
 // A word without the punctuation around it.

@@ -30,7 +30,7 @@ import {
 } from "../../numbers/scanning.ts";
 import { isClearAfter, isClearBefore, join } from "../../text/scan.ts";
 import { contains, size, split, str, toLower, type Text } from "../../text/strings.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords } from "../../text/context.ts";
 import { isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
@@ -376,7 +376,7 @@ class Italian extends PatternLanguage {
       const tail = match.context.tail();
       const space = tail.indexOf(" ");
       if (tail[0] === "-" && space > 1 && tail.slice(1, space).every((c) => isDigit(c))) {
-        const words = wordsOf(tail.slice(space));
+        const words = firstWords(tail.slice(space), 1);
         const noun = words.length === 0 ? "" : stripped(words[0]).join("");
         return isNoun(noun) && noun.endsWith("e") ? "una" : "uno";
       }

@@ -29,7 +29,7 @@ import {
   isInchMark as isInchMarkAt,
   isYearValue,
 } from "../../numbers/scanning.ts";
-import { PUNCTUATION, stripped, wordsOf } from "../../text/context.ts";
+import { PUNCTUATION, stripped, firstWords, lastWords } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -224,7 +224,7 @@ function cuesOf(match: Match): Cues {
   const pluralNoun = isPluralNoun(nextLower);
   // March 3, august 23, but "it may 3 times", "in May, 24 people": a month right before the number, capitalized
   // if it is also a common word
-  const words = wordsOf(match.context.head());
+  const words = lastWords(match.context.head(), 2);
   const written = words.length > 0 ? words[words.length - 1] : [];
   const common = previous === "may" || previous === "march" || previous === "mar";
   // July 5 to 12, November 21-25, April 16 and 19: the end of a range or pair of days is an ordinal too; but not
@@ -244,7 +244,7 @@ function cuesOf(match: Match): Cues {
 
   // 25 July, 26th May 2012, but Top 10 March Madness picks, Quarter 1 (Jan
   const tail = match.context.tail();
-  const after = wordsOf(tail);
+  const after = firstWords(tail, 1);
   const closed = after.length > 0 && contains(PUNCTUATION, after[0][after[0].length - 1]); // May, Jan: no word follows
   const following = match.context.after(2);
   // A lowercase month counts too, unless it is a common word (may, march) without a year after it: 17 may 2010
@@ -651,22 +651,25 @@ class MarkedRangePattern extends Pattern {
     } else if (text[position] !== "-") {
       return undefined;
     }
-    const head = toLower(str(text, 0, span.begin));
+    const head = span.begin;
     const tail = text.slice(span.end);
 
-    // The end before it: a percentage or a time with am or pm; or any amount before a currency
+    // The end before it: a percentage or a time with am or pm; or any amount before a currency. A letter counts by its
+    // lowercase form, which only the suffix needs
     let mark = head;
-    while (mark !== "" && (mark.endsWith(".") || isAlpha(mark[mark.length - 1]))) {
-      mark = mark.slice(0, -1);
+    while (mark > 0 && (text[mark - 1] === "." || isAlpha(toLower(text[mark - 1])))) {
+      mark--;
     }
-    const suffix = head.slice(mark.length);
-    mark = mark.replace(/ +$/, "");
+    const suffix = toLower(str(text, mark, head));
+    while (mark > 0 && text[mark - 1] === " ") {
+      mark--;
+    }
     const time =
       (suffix === "am" || suffix === "pm" || suffix === "a.m." || suffix === "p.m.") &&
-      mark !== "" &&
-      isDigit(mark[mark.length - 1]);
-    const percent = head.length > 1 && head.endsWith("%") && isDigit(head[head.length - 2]);
-    const amount = head !== "" && isDigit(head[head.length - 1]);
+      mark > 0 &&
+      isDigit(text[mark - 1]);
+    const percent = head > 1 && text[head - 1] === "%" && isDigit(text[head - 2]);
+    const amount = head > 0 && isDigit(text[head - 1]);
 
     // The end after it: a number, or an amount after its currency
     const currency = keysAt(tail, 0, CURRENCY_KEYS).some(
@@ -1156,7 +1159,7 @@ class English extends PatternLanguage {
       return cardinal(n);
     }
     // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number
-    const words = wordsOf(match.context.head());
+    const words = lastWords(match.context.head(), 1);
     const last = words.length > 0 ? stripped(words[words.length - 1]) : [];
     const titled =
       /^[IVX]{2,}$/.test(match.text) &&

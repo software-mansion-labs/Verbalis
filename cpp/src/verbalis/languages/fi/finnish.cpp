@@ -357,7 +357,7 @@ Case case_of(const Match& match) {
 std::optional<std::u32string> english_decade(const Match& match) {
   const Number& number = match.numbers[0];
   uint64_t n = value(number);
-  auto words = words_of(match.context.head());
+  auto words = last_words(match.context.head(), 2);
   // A name, not the first word of a sentence: Juoksi 40s.
   size_t k = words.size();
   bool name = k >= 2 && unicode::isupper(words[k - 1][0]) && !strings::contains(U".!?:", words[k - 2].back());
@@ -503,7 +503,7 @@ public:
     }
     // 13. heinäkuuta 1935 – 2. toukokuuta 2009: the dot of the day, which its ordinal says, goes with it
     if (end + 1 < text.size() && text[end] == U'.' && text[end + 1] == U' ') {
-      auto after = words_of(text.substr(end + 1));
+      auto after = first_words(text.substr(end + 1), 1);
       if (!after.empty() && after[0].ends_with(U"kuuta")) {
         end++;
       }
@@ -903,7 +903,7 @@ protected:
     if (!role) {
       // A title's number after a name is a count: Guitar Hero II, Pentium III, kaksi, kolme; Meridian I:ssä, yhdessä;
       // not III-divisioona nor Norjassa XXXVI vuoristoarmeijakunnaksi
-      auto words = words_of(match.context.head());
+      auto words = last_words(match.context.head(), 1);
       std::u32string_view tail = match.context.tail(), letters = match.text.substr(0, match.text.find(U':'));
       // A valence in a chemical's name: rauta(III)oksidi, rauta(kolme)oksidi
       if (match.context.head().ends_with(U'(') && tail.starts_with(U')')) {
@@ -933,7 +933,7 @@ protected:
   std::optional<std::u32string> read_plain(const Match& match) const override {
     // 24:s: kahdeskymmenesneljäs; 50:nneksi: viidenneksikymmenenneksi
     // A place: sijoittui takaa-ajossa 43:ksi, neljänneksikymmenenneksikolmanneksi
-    auto words = words_of(match.context.head());
+    auto words = last_words(match.context.head(), 3);
     auto placing = [](std::u32string_view w) {
       return w.starts_with(U"sijoitt") || w.starts_with(U"nous") || w.starts_with(U"kiri") || w.starts_with(U"putos") ||
              w.starts_with(U"pudo");
@@ -1076,7 +1076,7 @@ protected:
     }
     const Number &from = match.numbers[0], &to = match.numbers[1];
     // From a date to a date: 13. heinäkuuta 1935 – 2. toukokuuta 2009, a year, then a day
-    auto next = words_of(match.context.tail());
+    auto next = first_words(match.context.tail(), 2);
     if ((next.size() >= 2 && next[0] == U"." && next[1].ends_with(U"kuuta")) ||
         (match.text.ends_with(U'.') && !next.empty() && next[0].ends_with(U"kuuta"))) {
       return cardinal(value(from), Case::NOMINATIVE) + U" – " + ordinal(value(to), Case::NOMINATIVE);
@@ -1142,8 +1142,9 @@ private:
    */
   static bool is_short_year(const Match& match) {
     std::u32string_view head = match.context.head(), tail = match.context.tail();
-    if (head.empty() || head.back() != U' ' || words_of(head).empty() ||
-        !std::ranges::all_of(words_of(head).back(), unicode::isalpha) || digits_end(tail, 0) != 2 || tail.size() < 4) {
+    auto words = last_words(head, 1);
+    if (head.empty() || head.back() != U' ' || words.empty() || !std::ranges::all_of(words.back(), unicode::isalpha) ||
+        digits_end(tail, 0) != 2 || tail.size() < 4) {
       return false;
     }
     // Not a temperature: -5:n ja -15:n asteen
@@ -1152,7 +1153,7 @@ private:
     bool club = tail.substr(3).starts_with(U"rekisteröi");
     return (after == U':' && !noun_case(strings::to_lower(match.context.after(2)))) || after == U'-' ||
            (after == U' ' && (unicode::isupper(tail[3]) || tail[3] == U'-' || club)) ||
-           words_of(head).back().starts_with(U"vuo");
+           words.back().starts_with(U"vuo");
   }
 
   /**
@@ -1187,7 +1188,7 @@ private:
       const auto& fraction = number.fraction;
       bool whole = fraction == U"0" || (fraction.size() <= 2 && fraction[0] != U'0');
       // A version is said with piste: työnimellä 2.0, DOS 3.31; but 2.8 mg/l
-      auto words = words_of(match.context.head());
+      auto words = last_words(match.context.head(), 1);
       bool caps = !words.empty() && std::ranges::any_of(words.back(), unicode::isupper) &&
                   std::ranges::none_of(words.back(), unicode::islower);
       bool version = number.decimal_mark == U'.' && match.kind == Kind::NUMBER && (fraction == U"0" || caps);
@@ -1198,7 +1199,7 @@ private:
     bool amount = is_symbolic(match) || match.kind == Kind::SCALE;
     // Five digits after or before a word in lower case are a count: äänioikeutettuja 16695, 68010 ei; but not after an
     // area code (0800 90022 tai)
-    auto head_words = words_of(match.context.head());
+    auto head_words = last_words(match.context.head(), 1);
     std::u32string next = match.context.after();
     bool after_word = !head_words.empty() && std::ranges::all_of(head_words.back(), unicode::islower);
     bool before_word =

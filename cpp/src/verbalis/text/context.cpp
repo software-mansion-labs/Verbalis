@@ -71,9 +71,13 @@ std::u32string_view Context::text() const {
 }
 
 std::vector<std::u32string_view> words_of(std::u32string_view text) {
+  return first_words(text, text.size());
+}
+
+std::vector<std::u32string_view> first_words(std::u32string_view text, size_t n) {
   std::vector<std::u32string_view> words;
 
-  for (size_t i = 0; i < text.size();) {
+  for (size_t i = 0; i < text.size() && words.size() < n;) {
     if (unicode::isspace(text[i])) {
       i++;
       continue;
@@ -84,6 +88,27 @@ std::vector<std::u32string_view> words_of(std::u32string_view text) {
     }
     words.push_back(text.substr(i, end - i));
     i = end;
+  }
+
+  return words;
+}
+
+std::vector<std::u32string_view> last_words(std::u32string_view text, size_t n) {
+  std::vector<std::u32string_view> words;
+
+  for (size_t end = text.size(); words.size() < n;) {
+    while (end > 0 && unicode::isspace(text[end - 1])) {
+      end--;
+    }
+    if (end == 0) {
+      break;
+    }
+    size_t begin = end;
+    while (begin > 0 && !unicode::isspace(text[begin - 1])) {
+      begin--;
+    }
+    words.insert(words.begin(), text.substr(begin, end - begin));
+    end = begin;
   }
 
   return words;

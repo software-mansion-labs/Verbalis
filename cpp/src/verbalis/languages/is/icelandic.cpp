@@ -357,7 +357,7 @@ Cues cues_of(const Match& match) {
 
   // What follows a unit: a measure alone after er is nominative (er 3 m (10 fet)), one before a word accusative (er 7 km
   // suður, 28 km langur)
-  auto rest = words_of(context.tail());
+  auto rest = first_words(context.tail(), 2);
   std::u32string after_unit = rest.empty() ? U"" : strings::to_lower(rest[0]);
   if (!after_unit.empty() && strings::contains(kPunctuation, after_unit[0])) {
     after_unit.resize(1);
@@ -475,7 +475,7 @@ bool currency_after(const Match& match) {
 
 // 14 þús. Beinir, 3 ma. kr.: the dot of an abbreviation also closes a sentence, or the text
 std::u32string closing(const Match& match) {
-  auto tail = words_of(match.context.tail());
+  auto tail = first_words(match.context.tail(), 1);
   return match.text.ends_with(U'.') && (tail.empty() || capitalized(tail[0])) ? U"." : U"";
 }
 
@@ -935,7 +935,7 @@ protected:
     }
     // A dot left to the sentence it closes is not part of the match: 9. Nóvember.
     std::u32string_view rest = match.context.tail();
-    auto tail = words_of(rest.starts_with(U'.') ? rest.substr(1) : rest);
+    auto tail = first_words(rest.starts_with(U'.') ? rest.substr(1) : rest, 2);
     std::u32string_view next = tail.empty() ? U"" : tail[0];
     bool month = std::ranges::find(kMonths, strings::to_lower(stripped(next))) != kMonths.end();
 
@@ -946,7 +946,7 @@ protected:
     }
     // After a capitalized word and a space (not UTF-8.): a name, which a small number is the regnal number of
     std::u32string_view before = match.context.head();
-    auto head = words_of(before);
+    auto head = last_words(before, 1);
     // but a heading's number: Kafli 2. (kafli tvö)
     bool name = !head.empty() && capitalized(head.back()) && before.ends_with(U' ') && n < 30 &&
                 !kRomanCues.before.contains(strings::to_lower(stripped(head.back())));
@@ -976,7 +976,7 @@ protected:
     uint64_t n = value(match.numbers[0]);
     // '50: nítján hundruð og fimmtíu; but a name keeps its number (Þýskaland '83)
     if (match.suffix.empty()) {
-      auto head = words_of(match.context.head());
+      auto head = last_words(match.context.head(), 1);
       return !head.empty() && capitalized(head.back()) ? std::nullopt :
                                                          std::optional(year(n < 30 ? 2000 + n : 1900 + n));
     }
@@ -1010,7 +1010,7 @@ protected:
     auto role = roman_role(match, kRomanCues);
     if (!role) {
       // Boyz II Men, Apple II: after a capitalized word which is no known name, a title's number
-      auto head_words = words_of(head);
+      auto head_words = last_words(head, 1);
       bool title = !head_words.empty() && head.ends_with(U' ') && capitalized(head_words.back()) &&
                    unicode::isalpha(head_words.back().back()) &&
                    match.numbers[0].span.end - match.numbers[0].span.begin > 1 && !tail.starts_with(U'.') &&

@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { stripped, wordsOf, type Context } from "../../text/context.ts";
+import { stripped, lastWords, type Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
 import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { size } from "../../text/strings.ts";
@@ -275,7 +275,7 @@ const DAYS: readonly string[] = [
 
 // XXe s., Ve s.: the century after a Roman ordinal (not after Le, De, Ce, Me)
 function afterRomanOrdinal(context: Context): boolean {
-  const words = wordsOf(context.head());
+  const words = lastWords(context.head(), 1);
   const word = words.length === 0 ? "" : stripped(words[words.length - 1]).join("");
   return /^([IVX]|[IVXLCDM]{2,})e$/.test(word);
 }

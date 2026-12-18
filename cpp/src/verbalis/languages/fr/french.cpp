@@ -180,7 +180,7 @@ bool is_code(const Number& number, const Match& match) {
   bool joined = (!head.empty() && strings::contains(std::u32string_view(U"-/"), head.back())) ||
                 (!tail.empty() && strings::contains(std::u32string_view(U"-/"), tail.front()));
   // Montvalen (81630): the name before an opening parenthesis
-  auto words = words_of(head);
+  auto words = last_words(head, 2);
   if (words.size() > 1 && words.back() == U"(") {
     words.pop_back();
   }

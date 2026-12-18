@@ -104,7 +104,7 @@ std::u32string clock(uint64_t hours, uint64_t minutes) {
 
 // Words with the dot ending a match (26.02., 50 kr.) again when it also closes a sentence: before a capital or the end
 std::u32string closed(std::u32string words, const Match& match) {
-  auto next = words_of(match.context.tail());
+  auto next = first_words(match.context.tail(), 1);
   return match.text.ends_with(U'.') && (next.empty() || unicode::isupper(next[0][0])) ? words + U"." : words;
 }
 
@@ -208,7 +208,7 @@ protected:
     // A long number is a code (kontonummer 12345678, Vinter-OL 20185), unless it is an amount; but five digits after
     // a word in lowercase count: 13300 mennesker
     // and so do five digits before one, even after a capitalized first word: Over 13300 mennesker
-    auto preceding = words_of(head);
+    auto preceding = last_words(head, 1);
     bool named = !preceding.empty() && std::ranges::any_of(preceding.back(), unicode::isupper);
     std::u32string next = match.context.after();
     bool counting = size == 5 && !next.empty() && unicode::islower(next[0]);
@@ -404,7 +404,7 @@ protected:
     }
     // "i 2019. Det", "klokka 15. Bussen": a sentence end, not an ordinal; "17. mai", "3. plass", "den 165. Rørosmartnan"
     // are
-    auto words = words_of(tail);
+    auto words = first_words(tail, 1);
     std::u32string_view next = words.empty() ? U"" : words[0];
     bool article = kArticles.contains(match.context.before());
     if (next.empty() || !unicode::isalpha(next[0]) || (!unicode::islower(next[0]) && !article) ||
@@ -456,7 +456,7 @@ protected:
     auto role = roman_role(match, kRomanCues);
     if (!role) {
       // Bastø VI, DNB Norge IV: a name's number, said as a cardinal; not a word in capitals (NÅ VI)
-      auto head = words_of(match.context.head());
+      auto head = last_words(match.context.head(), 1);
       bool name = match.text.size() >= 2 && !head.empty() && unicode::isupper(head.back()[0]) &&
                   !std::ranges::all_of(head.back(), unicode::isupper) &&
                   match.text.find_first_not_of(U"IVX") == std::u32string_view::npos; // not DC, XL, CV
@@ -474,7 +474,7 @@ protected:
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {
     // $1,8 til $2 millioner: the end's scale and currency count for the start, én komma åtte til to millioner dollar
-    auto next = words_of(match.context.tail());
+    auto next = first_words(match.context.tail(), 3);
     if (match.scale.empty() && next.size() >= 3 && next[0] == U"til" &&
         std::ranges::any_of(next[1], unicode::isdigit) && kScales.contains(std::u32string(stripped(next[2])))) {
       return read_number(number, match);
@@ -523,7 +523,7 @@ protected:
     tail = tail.substr(std::min(to.integer.size(), tail.size())); // From read_amount, the span covers both numbers
     bool noun = tail.starts_with(U'-') && !keys_at(tail, 1, kScoreNouns).empty();
     bool falls = value(to) <= value(from);
-    auto after = words_of(tail);
+    auto after = first_words(tail, 1);
     bool counted = !after.empty() && kRangeNouns.contains(std::u32string(stripped(after[0]))); // 2-3 uker.
     bool sport = !counted && mentions(match.context, kSportWords);
     // (Manchester United - Atlético Madrid 0-1): two teams before it in parentheses

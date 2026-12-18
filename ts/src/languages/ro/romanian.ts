@@ -27,7 +27,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { wordsOf } from "../../text/context.ts";
+import { lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, join } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
 import { isDigit, isLower } from "../../text/unicode.ts";
@@ -291,7 +291,7 @@ class DecadePattern extends Pattern {
     if (end !== position + 3 || text[end - 1] !== "0" || !isClearAfter(text, end)) {
       return undefined;
     }
-    const words = wordsOf(text.slice(0, position));
+    const words = lastWords(text.slice(0, position), 1);
     if (words.length === 0 || !DECADE_WORDS.has(toLower(str(words[words.length - 1])))) {
       return undefined;
     }

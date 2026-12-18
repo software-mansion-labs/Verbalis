@@ -259,7 +259,7 @@ public:
     if (end != position + 3 || text[end - 1] != U'0' || !is_clear_after(text, end)) {
       return std::nullopt;
     }
-    auto words = words_of(text.substr(0, position));
+    auto words = last_words(text.substr(0, position), 1);
     if (words.empty() || !kDecadeWords.contains(strings::to_lower(words.back()))) {
       return std::nullopt;
     }
