@@ -783,11 +783,14 @@ class Danish extends PatternLanguage {
 
   protected override readCode(match: Match): string {
     const text = textOf(match.text);
+    // ISBN 87-00-35610-7: otte syv nul nul ..., but not a code with letters (ISBN 4-6Halvlegy)
     if (match.context.before() === "isbn") {
-      // ISBN 87-00-35610-7: otte syv nul nul ...
       const written = text.filter((c) => c !== "-").join("");
       const ten = written.endsWith("X");
-      return digits(ten ? written.slice(0, -1) : written) + (ten ? " X" : "");
+      const body = ten ? written.slice(0, -1) : written;
+      if ([...body].every(isDigit)) {
+        return digits(body) + (ten ? " X" : "");
+      }
     }
     // 1-0-sejr, 2-1-sejren: a score before the noun it describes, with et for 1
     const first = digitsEnd(text, 0);

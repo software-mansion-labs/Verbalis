@@ -35,6 +35,8 @@ REGISTER_TEST(numbers_da_review_test) {
   ASSERT_EQUALS(U"\"Christian den Fjerde\" og \"CV\"", verbalize("da", U"\"Christian IV\" og \"CV\""));
   ASSERT_EQUALS(U"Det tog fem sekunder. Han gik.", verbalize("da", U"Det tog 5 sek. Han gik."));
   ASSERT_EQUALS(U"otteoghalvfjerds grader et minut et sekund", verbalize("da", U"78° 1′ 1″"));
+  // A code with letters after ISBN is not an ISBN: it read past the digit table
+  ASSERT_EQUALS(U"ISBN fire seks Halvlegy \"tabteu\"", verbalize("da", U"ISBN 4-6Halvlegy \"tabteu\""));
   return true;
 }
 

@@ -477,11 +477,15 @@ protected:
 
   std::u32string read_code(const Match& match) const override {
     std::u32string_view text = match.text;
-    if (match.context.before() == U"isbn") { // ISBN 87-00-35610-7: otte syv nul nul ...
+    // ISBN 87-00-35610-7: otte syv nul nul ..., but not a code with letters (ISBN 4-6Halvlegy)
+    if (match.context.before() == U"isbn") {
       std::u32string written(text);
       std::erase(written, U'-');
       bool ten = written.ends_with(U'X');
-      return digits(std::u32string_view(written).substr(0, written.size() - (ten ? 1 : 0))) + (ten ? U" X" : U"");
+      std::u32string_view body = std::u32string_view(written).substr(0, written.size() - (ten ? 1 : 0));
+      if (std::ranges::all_of(body, unicode::isdigit)) {
+        return digits(body) + (ten ? U" X" : U"");
+      }
     }
     // 1-0-sejr, 2-1-sejren: a score before the noun it describes, with et for 1
     size_t first = digits_end(text, 0);
