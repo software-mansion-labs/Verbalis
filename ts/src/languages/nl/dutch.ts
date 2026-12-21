@@ -25,7 +25,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, firstWords, lastWords, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, join, skipSpace } from "../../text/scan.ts";
 import { str, toLower, type Text } from "../../text/strings.ts";
 import { isDigit, isLower, isSpace, isUpper, isWord, toUpper } from "../../text/unicode.ts";
@@ -149,6 +149,8 @@ class ShortYearPattern extends Pattern {
 // --------------------
 // ----- Language -----
 // --------------------
+
+const COMPOUND = Symbol("compound"); // The key of the test of a word of sport after a hyphen
 
 // voor de 3-0, met 2-1: after de or met, a score, unless a rising pair counts a plural noun: met 2-3 personen, de
 // 10-15 deelnemers
@@ -426,13 +428,11 @@ class Dutch extends PatternLanguage {
     // The word before the range is before(2): before(1) is its first number
     const previous = match.context.before(2);
     // 2-2-gelijkspel, 3-1-overwinning: a word of sport after a hyphen
-    const compound = (text: Text): boolean =>
-      wordsOf(text).some((word) => {
-        const hyphen = word.lastIndexOf("-");
-        const rest = hyphen === -1 ? "" : toLower(str(word.slice(hyphen + 1)));
-        return rest !== "" && SPORT_WORDS.some((stem) => rest.startsWith(stem));
-      });
-    const sportNoun = compound(match.context.head()) || compound(match.context.tail());
+    const sportNoun = match.context.anyWord(COMPOUND, (word) => {
+      const hyphen = word.lastIndexOf("-");
+      const rest = hyphen === -1 ? "" : toLower(str(word.slice(hyphen + 1)));
+      return rest !== "" && SPORT_WORDS.some((stem) => rest.startsWith(stem));
+    });
     // 10-20 jaar, 10-18 februari, jaren 80-90: a span of time, even in a text of sport
     const unit = toLower(match.context.after(2));
     const time = previous === "jaren" || TIME_NOUNS.has(unit) || (MONTHS as readonly string[]).includes(unit);

@@ -31,7 +31,7 @@ import {
   unpaddedDay,
   isYearValue,
 } from "../../numbers/scanning.ts";
-import { stripped, lastWords, wordsOf, type Context } from "../../text/context.ts";
+import { stripped, lastWords, type Context } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { contains, size, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -656,7 +656,7 @@ class French extends PatternLanguage {
     // record : 9:08:57, with hundredths
     const tail = match.context.tail();
     const cue = (word: Text): boolean => PRIME_CUES.has(bareWord(word));
-    const race = wordsOf(match.context.head()).some(cue) || wordsOf(tail).some(cue);
+    const race = match.context.anyWord(PRIME_CUES, cue);
     if (match.separator === ":" && race && (tail.length === 0 || !isAlpha(tail[0]))) {
       const seconds = match.numbers[1];
       const hundredths = match.numbers.length === 3 ? ` ${cardinal(value(match.numbers[2]), true)}` : "";

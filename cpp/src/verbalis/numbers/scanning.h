@@ -72,7 +72,8 @@ bool is_model_code(const Match& range);
 // second; a dotted one (8.00-16.30) too if separators has the dot. Both times fit a clock and have two-digit minutes.
 bool joins_clock_times(const Match& range, std::u32string_view separators = U":");
 
-// Whether a word of the text around a match starts with one of the stems.
+// Whether a word of the text around a match starts with one of the stems: a lasting table, whose address keys the
+// words the context's index finds.
 bool mentions(const text::Context& context, const text::Keys& stems);
 
 // A word as cues are matched: lowercase, without punctuation, and after an elision: "D'avance," -> "avance".

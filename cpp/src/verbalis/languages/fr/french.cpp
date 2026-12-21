@@ -523,7 +523,7 @@ protected:
     // record : 9:08:57, with hundredths
     std::u32string_view tail = match.context.tail();
     auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
-    bool race = std::ranges::any_of(words_of(match.context.head()), cue) || std::ranges::any_of(words_of(tail), cue);
+    bool race = match.context.any_word(&kPrimeCues, cue);
     if (match.separator == U':' && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
       const Number& seconds = match.numbers[1];
       std::u32string hundredths = match.numbers.size() == 3 ? U" " + cardinal(value(match.numbers[2]), true) : U"";

@@ -17,6 +17,7 @@ using text::is_clear_before;
 using text::join;
 using text::keys_at;
 using text::skip_space;
+using text::WordIndex;
 namespace strings = text::strings;
 using numbers::code_parts;
 namespace unicode = text::unicode;
@@ -54,6 +55,7 @@ void PatternLanguage::read_numbers(Document& document) const {
 
   for (const auto& [pattern, generic] : patterns_) {
     std::u32string_view text = draft.text();
+    WordIndex index(text);
 
     for (size_t position = 0; position < text.size();) {
       auto match = pattern->match(text, position);
@@ -62,7 +64,7 @@ void PatternLanguage::read_numbers(Document& document) const {
         continue;
       }
       match->text = text.substr(match->span.begin, match->span.end - match->span.begin);
-      match->context = Context(text, match->span);
+      match->context = Context(text, match->span, &index);
 
       if (auto words = read_match(*match); words && *words != match->text) {
         draft.replace(match->span, std::move(*words));
@@ -329,7 +331,7 @@ std::optional<std::u32string> PatternLanguage::read_joiner(const Match& match) c
         Match range = match;
         range.span = {match.span.begin, match.span.begin + 1};
         range.text = text.substr(range.span.begin, 1);
-        range.context = Context(text, range.span);
+        range.context = match.context.at(range.span);
         uint64_t year = numbers::value(from), full = year - year % 100 + numbers::value(to) % 100;
         range.numbers[1].integer = numbers::to_digits(full <= year ? full + 100 : full);
         return read_range(from, range.numbers[1], range) + read_number(to, match);

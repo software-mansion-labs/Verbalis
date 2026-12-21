@@ -376,15 +376,13 @@ protected:
     // The word before the range is before(2): before(1) is its first number
     std::u32string previous = match.context.before(2);
     // 2-2-gelijkspel, 3-1-overwinning: a word of sport after a hyphen
-    auto compound = [&](std::u32string_view text) {
-      return std::ranges::any_of(words_of(text), [&](std::u32string_view word) {
-        size_t hyphen = word.rfind(U'-');
-        std::u32string rest = hyphen == std::u32string_view::npos ? U"" : strings::to_lower(word.substr(hyphen + 1));
-        return !rest.empty() &&
-               std::ranges::any_of(kSportWords, [&](const auto& stem) { return rest.starts_with(stem); });
-      });
-    };
-    bool sport_noun = compound(match.context.head()) || compound(match.context.tail());
+    static const char compound = 0; // The key of the test of a word of sport after a hyphen
+    bool sport_noun = match.context.any_word(&compound, [](std::u32string_view word) {
+      size_t hyphen = word.rfind(U'-');
+      std::u32string rest = hyphen == std::u32string_view::npos ? U"" : strings::to_lower(word.substr(hyphen + 1));
+      return !rest.empty() &&
+             std::ranges::any_of(kSportWords, [&](const auto& stem) { return rest.starts_with(stem); });
+    });
     // 10-20 jaar, 10-18 februari, jaren 80-90: a span of time, even in a text of sport
     std::u32string unit = strings::to_lower(match.context.after(2));
     bool time = previous == U"jaren" || kTimeNouns.contains(unit) || std::ranges::find(kMonths, unit) != kMonths.end();

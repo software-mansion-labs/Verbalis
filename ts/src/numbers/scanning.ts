@@ -2,7 +2,7 @@
  * Scanning numbers: written numbers at a position of a text, on top of the shared scanning in text/scan.ts, and the
  * shared steps of the languages' readings: values of digits, digit-by-digit decisions, and the parts of codes.
  */
-import { stripped, wordsOf, type Context } from "../text/context.ts";
+import { stripped, type Context } from "../text/context.ts";
 import type { Document } from "../text/document.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, skipSpace, type Keys } from "../text/scan.ts";
 import { contains, str, textOf, toLower, type Text } from "../text/strings.ts";
@@ -246,14 +246,16 @@ export function isModelCode(range: Match): boolean {
   return word && name >= 2 && isUpper(head[start]) && tail[digitsEnd(tail, 0)] !== "/";
 }
 
-// Whether a word of the text around a match starts with one of the stems.
+// Whether a word of the text around a match starts with one of the stems: a lasting table, which keys the words the
+// context's index finds.
 export function mentions(context: Context, stems: Keys): boolean {
-  const any = (text: Text): boolean =>
-    wordsOf(text).some((word) => {
-      const bare = bareWord(word); // dell'Atalanta, (Sabato)
-      return stems.some((stem) => bare.startsWith(stem));
-    });
-  return any(context.head()) || any(context.tail());
+  if (stems.length === 0) {
+    return false;
+  }
+  return context.anyWord(stems, (word) => {
+    const bare = bareWord(word); // dell'Atalanta, (Sabato)
+    return stems.some((stem) => bare.startsWith(stem));
+  });
 }
 
 /** A word as cues are matched: lowercase, without punctuation, and after an elision: "D'avance," -> "avance". */

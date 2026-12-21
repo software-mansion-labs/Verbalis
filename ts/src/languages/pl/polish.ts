@@ -449,15 +449,16 @@ function enumerated(context: Context): Context | undefined {
     return undefined;
   }
 
-  // The last number before the comma, at most four words before it
+  // The last number before the comma, at most four words before it: one behind six whole words has too many after it
   const text: Text = head.slice(0, end);
   let number: Span | undefined;
-  for (let i = 0; i < text.length;) {
-    if (isDigit(text[i]) && isClearBefore(text, i, ".,")) {
-      number = { begin: i, end: digitsEnd(text, i) };
-      i = number.end;
-    } else {
-      i++;
+  for (let i = text.length, words = 0; i > 0 && words < 6; i--) {
+    if (isDigit(text[i - 1]) && isClearBefore(text, i - 1, ".,")) {
+      number = { begin: i - 1, end: digitsEnd(text, i - 1) };
+      break;
+    }
+    if (isSpace(text[i - 1]) && i < text.length && !isSpace(text[i])) {
+      words++;
     }
   }
   if (!number || firstWords(text.slice(number.end), 5).length > 4) {

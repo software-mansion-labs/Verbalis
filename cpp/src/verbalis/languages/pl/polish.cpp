@@ -325,15 +325,16 @@ std::optional<Context> enumerated(const Context& context) {
     return std::nullopt;
   }
 
-  // The last number before the comma, at most four words before it
+  // The last number before the comma, at most four words before it: one behind six whole words has too many after it
   std::u32string_view text = head.substr(0, end);
   std::optional<Span> number;
-  for (size_t i = 0; i < text.size();) {
-    if (unicode::isdigit(text[i]) && is_clear_before(text, i, U".,")) {
-      number = Span{i, digits_end(text, i)};
-      i = number->end;
-    } else {
-      i++;
+  for (size_t i = text.size(), words = 0; i > 0 && words < 6; i--) {
+    if (unicode::isdigit(text[i - 1]) && is_clear_before(text, i - 1, U".,")) {
+      number = Span{i - 1, digits_end(text, i - 1)};
+      break;
+    }
+    if (unicode::isspace(text[i - 1]) && i < text.size() && !unicode::isspace(text[i])) {
+      words++;
     }
   }
   if (!number || first_words(text.substr(number->end), 5).size() > 4) {
