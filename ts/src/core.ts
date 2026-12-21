@@ -71,7 +71,7 @@ export class Verbalizer {
       numbers: options.numbers ?? true,
     };
     const tables = language.tables;
-    this.#normalizer = new Normalizer(tables.characters ?? DEFAULT_CHARACTERS);
+    this.#normalizer = new Normalizer(tables.characters ?? DEFAULT_CHARACTERS, tables.signs ?? false);
 
     // The caller's readings replace the language's own with the same key
     const abbreviations = readingsOf(options.abbreviations);

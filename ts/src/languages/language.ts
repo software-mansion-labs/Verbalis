@@ -19,6 +19,7 @@ export interface Tables {
   readonly symbols?: Readings; // Its symbol words, if any
   readonly units?: Keys; // The units its numbers step reads, which terms leave to it
   readonly per?: Readonly<Record<string, string>>; // And its per-units
+  readonly signs?: boolean; // A minus after a dash stays a sign: -5%–-2% (see steps/normalize.ts)
 }
 
 declare const opaque: unique symbol;

@@ -6,6 +6,7 @@ const LANGUAGES = {
   cs: "czech",
   da: "danish",
   de: "german",
+  el: "greek",
   en: "english",
   es: "spanish",
   fi: "finnish",

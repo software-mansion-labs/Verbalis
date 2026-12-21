@@ -151,6 +151,7 @@ public:
 
 private:
   Keys units_;
+  std::u32string signs_;
 };
 
 // 3/4, and 3 1/2: its numbers are then the whole number, the numerator, and the denominator.

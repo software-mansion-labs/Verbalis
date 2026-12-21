@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 # The version of every package (Python reads it from here; ts/package.json must match, see tests/python/test_version.py)
-project(verbalis VERSION 0.2.1 LANGUAGES CXX)
+project(verbalis VERSION 0.2.3 LANGUAGES CXX)
 
 option(VERBALIS_BUILD_TESTS "Build the C++ tests and the parity check" OFF)
 include(GNUInstallDirs)
@@ -11,6 +11,7 @@ add_library(verbalis STATIC
   src/verbalis/languages/cs/czech.cpp
   src/verbalis/languages/da/danish.cpp
   src/verbalis/languages/de/german.cpp
+  src/verbalis/languages/el/greek.cpp
   src/verbalis/languages/en/english.cpp
   src/verbalis/languages/es/spanish.cpp
   src/verbalis/languages/fi/finnish.cpp
