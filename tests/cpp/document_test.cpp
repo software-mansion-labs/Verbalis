@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include <verbalis/text/context.h>
 #include <verbalis/text/document.h>
 
 #include <stdexcept>
@@ -89,6 +90,62 @@ REGISTER_TEST(document_widened_edit_test) {
   ASSERT_EQUALS(2, changes[0].span.end);
   ASSERT_EQUALS(U"Ten", changes[0].text);
 
+  return true;
+}
+
+namespace {
+// The words joined by "|", to compare them as one string
+std::u32string joined(const std::vector<std::u32string_view>& words) {
+  std::u32string text;
+  for (auto word : words) {
+    text += (text.empty() ? U"" : U"|") + std::u32string(word);
+  }
+  return text;
+}
+} // namespace
+
+REGISTER_TEST(context_first_last_words_test) {
+  std::u32string_view text = U"  one two  three ";
+  ASSERT_EQUALS(U"one|two", joined(first_words(text, 2)));
+  ASSERT_EQUALS(U"two|three", joined(last_words(text, 2)));
+  ASSERT_EQUALS(U"one|two|three", joined(first_words(text, 9)));
+  ASSERT_EQUALS(U"one|two|three", joined(last_words(text, 9)));
+  ASSERT_EQUALS(size_t{0}, first_words(text, 0).size());
+  ASSERT_EQUALS(size_t{0}, last_words(text, 0).size());
+  ASSERT_EQUALS(size_t{0}, last_words(U"   ", 3).size());
+  ASSERT_EQUALS(joined(words_of(text)), joined(last_words(text, 3)));
+  return true;
+}
+
+REGISTER_TEST(context_words_until_test) {
+  std::u32string text;
+  for (int i = 0; i < 100; ++i) {
+    text += U"w ";
+  }
+  text += U"stop";
+  auto has_stop = [](const auto& window) { return std::ranges::find(window, U"stop") != window.end(); };
+  ASSERT_EQUALS(size_t{8}, words_until(text, has_stop, true).size()); // found in the first window
+  ASSERT_EQUALS(size_t{64}, words_until(text, has_stop).size());      // past 64 words: capped
+  ASSERT_EQUALS(size_t{3}, words_until(U"a b c", [](const auto&) { return false; }).size());
+  return true;
+}
+
+REGISTER_TEST(context_any_word_test) {
+  // Whether a word starting with "goal" is before or after the span of the number, with and without the index
+  auto goal = [](std::u32string_view word) { return word.starts_with(U"goal"); };
+  auto check = [&](std::u32string_view text, std::u32string_view number) {
+    size_t at = text.find(number);
+    Span span{at, at + number.size()};
+    WordIndex index(text);
+    bool indexed = Context(text, span, &index).any_word(&goal, goal);
+    bool scanned = Context(text, span).any_word(&goal, goal);
+    return indexed == scanned ? std::optional<bool>(indexed) : std::nullopt;
+  };
+  ASSERT_EQUALS(true, check(U"a goal and 3-1", U"3-1").value_or(false));  // before
+  ASSERT_EQUALS(true, check(U"3-1 then goals", U"3-1").value_or(false));  // after
+  ASSERT_EQUALS(true, check(U"x goal3-1 y", U"3-1").value_or(false));     // cut by the span: "goal" stays in the head
+  ASSERT_EQUALS(false, check(U"x 3-1goal y", U"3-1goal").value_or(true)); // only inside the span
+  ASSERT_EQUALS(false, check(U"no cue 3-1 here", U"3-1").value_or(true));
   return true;
 }
 

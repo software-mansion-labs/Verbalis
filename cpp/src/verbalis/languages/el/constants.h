@@ -719,7 +719,7 @@ inline bool after_feminine_one(const Context& context) {
 
 // BriQ Properties Α.Ε.: after the name of a company, not after an article (της Α.Ε. Λάρισας, a club)
 inline bool after_company_name(const Context& context) {
-  auto words = ::verbalis::text::words_of(context.head()); // before() is lowercase: the capital is in the head
+  auto words = ::verbalis::text::last_words(context.head(), 1); // before() is lowercase: the capital is in the head
   return !words.empty() && ::verbalis::text::unicode::isupper(words.back().front());
 }
 
