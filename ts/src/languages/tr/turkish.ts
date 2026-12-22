@@ -36,7 +36,7 @@ import {
   unpaddedDay,
   value,
 } from "../../numbers/scanning.ts";
-import { wordsOf } from "../../text/context.ts";
+import { lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isSentenceEnd, join, skipSpace } from "../../text/scan.ts";
 import { contains, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper, toUpper } from "../../text/unicode.ts";
@@ -552,7 +552,7 @@ class Turkish extends PatternLanguage {
     if (role === undefined && (ROMAN_CUES.after.has(bare) || bare.startsWith("yüzyıl"))) {
       role = RomanRole.AFTER;
     }
-    const before = wordsOf(match.context.head());
+    const before = lastWords(match.context.head(), 1);
     const numeral = match.numbers[0].span;
     // (of I, V and X only: Washington DC, Size XL are letters)
     const titled =

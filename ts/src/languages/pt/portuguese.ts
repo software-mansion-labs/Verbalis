@@ -1,4 +1,4 @@
-import { stripped, wordsOf, type Context } from "../../text/context.ts";
+import { stripped, lastWords, type Context } from "../../text/context.ts";
 import {
   SecondsPattern,
   DatePattern,
@@ -288,7 +288,7 @@ function isReference(number: Numeral, match: Match): boolean {
   }
   const run = chars.slice(0, letters);
   // Android 16.2X, but not Gastou 2.5M
-  const words = wordsOf(match.context.head());
+  const words = lastWords(match.context.head(), 2);
   const name = words.length === 0 ? [] : stripped(words[words.length - 1]);
   const named = words.length > 1 && name.length > 0 && isUpper(name[0]);
   const capitals =

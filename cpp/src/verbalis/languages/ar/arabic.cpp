@@ -202,9 +202,8 @@ bool counts_feminine(std::u32string_view written) {
 bool counts_places(std::u32string_view head) {
   head = head.substr(0, head.find_last_not_of(U" (") + 1);
   head = head.substr(head.find_last_of(U".؛:") + 1);
-  auto words = words_of(head);
-  for (size_t i = words.size(), seen = 0; i-- > 0 && seen < 12; seen++) {
-    std::u32string word(words[i]);
+  for (auto view : last_words(head, 12)) {
+    std::u32string word(view);
     if (kFemininePlaces.contains(word) || (word.starts_with(U"وال") && kFemininePlaces.contains(word.substr(1)))) {
       return true;
     }
@@ -221,7 +220,7 @@ bool is_month(std::u32string_view word) {
 // Whether a day before its month stays a cardinal, as the corpus and its blind readers have it when the year follows
 // سنة or the month's other name follows a spaced slash: 29 يونيو سنة 1944, 20 تشرين الثاني / نوفمبر
 bool cardinal_day(const Context& context) {
-  auto words = words_of(context.tail());
+  auto words = first_words(context.tail(), 3);
   size_t next = words.size() > 1 && (words[1] == U"الأول" || words[1] == U"الثاني") ? 2 : 1;
   return next < words.size() && (words[next] == U"/" || words[next] == U"سنة");
 }
@@ -474,7 +473,7 @@ bool measured_after(std::u32string_view tail) {
   if (mark < tail.size() && (tail[mark] == U'°' || tail[mark] == U'%')) {
     return true;
   }
-  auto words = words_of(tail.substr(end));
+  auto words = first_words(tail.substr(end), 1);
   return !words.empty() &&
          (words[0] == U"بالمائة" || words[0] == U"بالمئة" || words[0] == U"درجة" || words[0] == U"درجات");
 }
@@ -1050,7 +1049,7 @@ private:
       return U"ما بين " + genitive(read_number(from, match)) + U" و" + genitive(read_number(to, match));
     }
     std::u32string words = U"من " + genitive(read_number(from, match)) + joiners().range;
-    auto after = words_of(match.context.tail());
+    auto after = first_words(match.context.tail(), 2);
     if (match.span.end == to.span.end && to.integer.size() > 2) {
       words += genitive(read_number(to, match)); // 1 000-2 000 (GroupedRangePattern)
     } else if (match.span.end == to.span.end) {
@@ -1207,14 +1206,21 @@ private:
       word.remove_prefix(word.starts_with(U'و'));
       return !word.empty() && word.find_first_not_of(U"0123456789") == std::u32string_view::npos;
     };
-    auto words = words_of(context.head());
-    size_t i = words.size(), numbers = 0;
-    if (i > 0 && words[i - 1] == U"و") { // و5: the و written onto it
-      i--;
-    }
-    for (; i > 0 && is_number(words[i - 1]); i--) {
-      numbers++;
-    }
+    size_t i = 0, numbers = 0;
+    auto words = words_until(
+        context.head(),
+        [&](const auto& window) {
+          i = window.size();
+          numbers = 0;
+          if (i > 0 && window[i - 1] == U"و") { // و5: the و written onto it
+            i--;
+          }
+          for (; i > 0 && is_number(window[i - 1]); i--) {
+            numbers++;
+          }
+          return i > 0;
+        },
+        true);
     std::u32string after = context.after();
     // The numbers after it are read first, so the next one may be its ordinal already: 4 والخامسة
     bool more = after.size() > 1 && after.starts_with(U'و') &&

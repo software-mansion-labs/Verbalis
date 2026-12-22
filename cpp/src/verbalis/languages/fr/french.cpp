@@ -180,7 +180,7 @@ bool is_code(const Number& number, const Match& match) {
   bool joined = (!head.empty() && strings::contains(std::u32string_view(U"-/"), head.back())) ||
                 (!tail.empty() && strings::contains(std::u32string_view(U"-/"), tail.front()));
   // Montvalen (81630): the name before an opening parenthesis
-  auto words = words_of(head);
+  auto words = last_words(head, 2);
   if (words.size() > 1 && words.back() == U"(") {
     words.pop_back();
   }
@@ -523,7 +523,7 @@ protected:
     // record : 9:08:57, with hundredths
     std::u32string_view tail = match.context.tail();
     auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
-    bool race = std::ranges::any_of(words_of(match.context.head()), cue) || std::ranges::any_of(words_of(tail), cue);
+    bool race = match.context.any_word(&kPrimeCues, cue);
     if (match.separator == U':' && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
       const Number& seconds = match.numbers[1];
       std::u32string hundredths = match.numbers.size() == 3 ? U" " + cardinal(value(match.numbers[2]), true) : U"";

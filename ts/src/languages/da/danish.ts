@@ -29,7 +29,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, isSentenceEnd, join } from "../../text/scan.ts";
 import { contains, str, textOf, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper, toUpper } from "../../text/unicode.ts";
@@ -221,7 +221,7 @@ function lettersOf(text: Text): string {
 // starts the sentence (Men VI er) nor is written in capitals (GÅR VI) nor ends a full name (Robert Griffin III)
 function afterTitle(match: Match): boolean {
   const numeral = lettersOf(textOf(match.text));
-  const words = wordsOf(match.context.head());
+  const words = lastWords(match.context.head(), 2);
   if (numeral.length < 2 || /[^IVX]/u.test(numeral) || words.length < 2) {
     return false;
   }
@@ -330,10 +330,10 @@ class DottedDatePattern extends DatePattern {
     if (date === undefined) {
       return undefined;
     }
-    const words = wordsOf(text.slice(0, position));
+    const words = lastWords(text.slice(0, position), 1);
     const afterDen = words.length > 0 && toLower(str(words[words.length - 1])) === "den";
     const zero = date.numbers.some((n) => text[n.span.begin] === "0");
-    const next = wordsOf(text.slice(date.span.end));
+    const next = firstWords(text.slice(date.span.end), 1);
     const amount = next.length > 0 && isAmountWord(toLower(str(stripped(next[0])))); // den 2.5 meter
     if (date.numbers.length === 2 ? !afterDen || amount : !zero) {
       return undefined;
@@ -374,7 +374,7 @@ class SpacedYearRangePattern extends Pattern {
     }
     const from = parseValue(str(text, position, space)) ?? 0n;
     const to = parseValue(str(text, space + 1, end)) ?? 0n;
-    const next = wordsOf(text.slice(end));
+    const next = firstWords(text.slice(end), 1);
     if (
       from < 1000n ||
       from > 2099n ||
@@ -400,7 +400,7 @@ class IsbnPattern extends Pattern {
   }
 
   match(text: Text, position: number): Match | undefined {
-    const head = str(text, 0, position);
+    const head = str(text, Math.max(0, position - 6), position); // "ISBN: " at most
     if (!head.endsWith("ISBN ") && !head.endsWith("ISBN: ")) {
       return undefined;
     }
@@ -469,7 +469,7 @@ class Danish extends PatternLanguage {
     // A long number is a code, unless it is an amount: 18880 kr.
     const n = parseValue(number.integer);
     // 2007-08: the end of a range of years, after the range's joiner
-    const before = wordsOf(match.context.head());
+    const before = lastWords(match.context.head(), 2);
     const yearEnd =
       number.integer.length === 2 &&
       before.length >= 2 &&
@@ -567,7 +567,7 @@ class Danish extends PatternLanguage {
     }
     // 11-18. april: the start of a range of days is an ordinal too, before the range's joiner and the ordinal
     // (but "1. januar 2014 til 31. december" ends a date with a year, which is no day)
-    const after = wordsOf(match.context.tail());
+    const after = firstWords(match.context.tail(), 3);
     const first = match.numbers[0];
     const day = first.fraction === "" && first.integer.length <= 2 && value(first) >= 1n && value(first) <= 31n;
     if (
@@ -696,7 +696,7 @@ class Danish extends PatternLanguage {
 
     // 3. plads, 17. maj, 26. Juli-bevægelsen; but "i 2023. Han" ends a sentence; "fredag den 5." closes one with
     // an ordinal; Christian 8.: Christian den ottende
-    const words = wordsOf(tail);
+    const words = firstWords(tail, 1);
     const next = words.length === 0 ? [] : stripped(words[0]);
     const word = next.length > 0 && (isLower(next[0]) || ORDINAL_NOUNS.has(toLower(str(next))) || isMonth(str(next)));
     if (!word && (next.length > 0 || !DAY_WORDS.has(previous))) {
@@ -783,11 +783,14 @@ class Danish extends PatternLanguage {
 
   protected override readCode(match: Match): string {
     const text = textOf(match.text);
+    // ISBN 87-00-35610-7: otte syv nul nul ..., but not a code with letters (ISBN 4-6Halvlegy)
     if (match.context.before() === "isbn") {
-      // ISBN 87-00-35610-7: otte syv nul nul ...
       const written = text.filter((c) => c !== "-").join("");
       const ten = written.endsWith("X");
-      return digits(ten ? written.slice(0, -1) : written) + (ten ? " X" : "");
+      const body = ten ? written.slice(0, -1) : written;
+      if ([...body].every(isDigit)) {
+        return digits(body) + (ten ? " X" : "");
+      }
     }
     // 1-0-sejr, 2-1-sejren: a score before the noun it describes, with et for 1
     const first = digitsEnd(text, 0);
@@ -877,7 +880,7 @@ class Danish extends PatternLanguage {
     const glued = start > 0 && contains(".,:", head[start - 1]); // 0,1-0,2 and 16.30-18 are no scores
     const tail = match.context.tail();
     const compound = tail.slice(Math.min(to.integer.length, tail.length));
-    const words = compound[0] === "-" ? wordsOf(compound.slice(1)) : [];
+    const words = compound[0] === "-" ? firstWords(compound.slice(1), 1) : [];
     const noun = words.length === 0 ? "" : bareWord(words[0]);
     const sport = SPORT_WORDS.some((stem) => noun !== "" && noun.startsWith(stem));
     const small = from.integer.length <= 2 && to.integer.length <= 2 && !glued;

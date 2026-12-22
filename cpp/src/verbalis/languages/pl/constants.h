@@ -941,7 +941,7 @@ inline bool before_town(const Context& context) {
 
 // Before a name, or a title abbreviated before it: im. Jana Pawła II, im. św. Jana
 inline bool before_patron(const Context& context) {
-  auto words = ::verbalis::text::words_of(context.tail());
+  auto words = ::verbalis::text::first_words(context.tail(), 1);
   return before_name(context) ||
          (!words.empty() && words[0].size() > 2 && words[0].ends_with(U'.') && ::verbalis::text::unicode::isalpha(words[0][0]));
 }

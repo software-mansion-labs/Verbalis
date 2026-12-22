@@ -140,7 +140,7 @@ protected:
       const auto& fraction = number.fraction;
       bool whole = fraction.size() <= 2 && fraction[0] != U'0';
       // x.0 next to a name in capitals is a version: Polo GTI 2.0, de 2.0 VTEC; but 4.0 liter
-      auto head_words = words_of(match.context.head()), tail_words = words_of(match.context.tail());
+      auto head_words = last_words(match.context.head(), 1), tail_words = first_words(match.context.tail(), 1);
       bool named = (!head_words.empty() && std::ranges::any_of(head_words.back(), unicode::isupper)) ||
                    (!tail_words.empty() && std::ranges::any_of(tail_words.front(), unicode::isupper));
       bool version = number.decimal_mark == U'.' && fraction == U"0" && match.kind == Kind::NUMBER && named;
@@ -154,7 +154,7 @@ protected:
                   match.kind == Kind::SCALE;
     // Five digits after a word in lower case, or opening the sentence before one, are a count: zijn 16695 exemplaren,
     // pagina 32197, 16695 exemplaren; not HD 26965
-    auto head_words = words_of(match.context.head());
+    auto head_words = last_words(match.context.head(), 1);
     std::u32string next = match.context.after();
     bool counted =
         number.integer.size() == 5 && (head_words.empty() ? !next.empty() && unicode::islower(next[0]) :
@@ -258,7 +258,7 @@ protected:
 
   std::optional<std::u32string> read_ordinal(const Match& match) const override {
     // S 580e, a model after a code in capitals: S vijfhonderdtachtig e
-    auto head = words_of(match.context.head());
+    auto head = last_words(match.context.head(), 1);
     bool code = !head.empty() && std::ranges::all_of(head.back(), unicode::isupper);
     if (code && match.suffix == U"e") {
       return said(value(match.numbers[0])) + U" e";
@@ -376,15 +376,13 @@ protected:
     // The word before the range is before(2): before(1) is its first number
     std::u32string previous = match.context.before(2);
     // 2-2-gelijkspel, 3-1-overwinning: a word of sport after a hyphen
-    auto compound = [&](std::u32string_view text) {
-      return std::ranges::any_of(words_of(text), [&](std::u32string_view word) {
-        size_t hyphen = word.rfind(U'-');
-        std::u32string rest = hyphen == std::u32string_view::npos ? U"" : strings::to_lower(word.substr(hyphen + 1));
-        return !rest.empty() &&
-               std::ranges::any_of(kSportWords, [&](const auto& stem) { return rest.starts_with(stem); });
-      });
-    };
-    bool sport_noun = compound(match.context.head()) || compound(match.context.tail());
+    static const char compound = 0; // The key of the test of a word of sport after a hyphen
+    bool sport_noun = match.context.any_word(&compound, [](std::u32string_view word) {
+      size_t hyphen = word.rfind(U'-');
+      std::u32string rest = hyphen == std::u32string_view::npos ? U"" : strings::to_lower(word.substr(hyphen + 1));
+      return !rest.empty() &&
+             std::ranges::any_of(kSportWords, [&](const auto& stem) { return rest.starts_with(stem); });
+    });
     // 10-20 jaar, 10-18 februari, jaren 80-90: a span of time, even in a text of sport
     std::u32string unit = strings::to_lower(match.context.after(2));
     bool time = previous == U"jaren" || kTimeNouns.contains(unit) || std::ranges::find(kMonths, unit) != kMonths.end();
@@ -405,7 +403,7 @@ private:
 
   // 9.30 tot 10.00 uur, 19.00-21.00 uur: a clock time followed by a range to a time in hours
   static bool range_to_time(const Match& match) {
-    auto words = words_of(match.context.tail());
+    auto words = first_words(match.context.tail(), 3);
     size_t i = !words.empty() && words[0] == U"tot" ? 1 : 0;
     if (i + 1 >= words.size()) {
       return false;

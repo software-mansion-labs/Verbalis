@@ -4,7 +4,7 @@ import { genericPatterns, type Pattern } from "../numbers/patterns.ts";
 import { codeParts, fractionOf, isModelCode, value, toDigits } from "../numbers/scanning.ts";
 import type { Characters } from "../steps/normalize.ts";
 import type { Terms } from "../steps/terms.ts";
-import { Context } from "../text/context.ts";
+import { Context, WordIndex } from "../text/context.ts";
 import { Document } from "../text/document.ts";
 import type { Readings } from "../text/readings.ts";
 import { digitsEnd, isClearAfter, isClearBefore, join, keysAt, skipSpace, type Keys } from "../text/scan.ts";
@@ -112,6 +112,7 @@ export abstract class PatternLanguage extends Language {
 
     for (const { pattern } of this.#patterns) {
       const text = draft.text();
+      const index = new WordIndex(text);
 
       for (let position = 0; position < text.length;) {
         const match = pattern.match(text, position);
@@ -120,7 +121,7 @@ export abstract class PatternLanguage extends Language {
           continue;
         }
         match.text = str(text, match.span.begin, match.span.end);
-        match.context = new Context(text, match.span);
+        match.context = new Context(text, match.span, index);
 
         const words = this.#readMatch(match);
         if (words !== undefined && words !== match.text) {
@@ -288,7 +289,7 @@ export abstract class PatternLanguage extends Language {
           const year = value(from);
           const full = year - (year % 100n) + (value(to) % 100n);
           const end = numeral({ ...to, integer: toDigits(full <= year ? full + 100n : full) });
-          const range = { ...match, span, text: str(text, span.begin, span.end), context: new Context(text, span) };
+          const range = { ...match, span, text: str(text, span.begin, span.end), context: match.context.at(span) };
           range.numbers = [from, end];
           return this.readRange(from, end, range) + this.readNumber(to, match);
         }

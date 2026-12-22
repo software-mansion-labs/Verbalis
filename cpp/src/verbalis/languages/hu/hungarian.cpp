@@ -394,7 +394,7 @@ bool is_until(std::u32string_view text) {
   if (end > 0) {
     return text.substr(end).starts_with(U"-ig") || text.substr(end).starts_with(U" óráig");
   }
-  auto words = words_of(text);
+  auto words = first_words(text, 4);
   for (size_t i = 1; i < std::min<size_t>(words.size(), 4); ++i) {
     if (stripped(words[i - 1]) == U"óra" && stripped(words[i]).ends_with(U"ig")) {
       return true;
@@ -1065,7 +1065,7 @@ protected:
     if (tail.starts_with(U" és ")) {
       size_t other = clock_at(tail.substr(4));
       std::u32string_view rest = tail.substr(4 + other);
-      auto next = words_of(tail.substr(4));
+      auto next = first_words(tail.substr(4), 2);
       bool between =
           rest.starts_with(U" között") && quarter(match.numbers[1].integer) && quarter(tail.substr(4 + other - 2, 2));
       paired = paired || (other > 0 && (rest.starts_with(U" ór") || between)) ||
@@ -1175,7 +1175,7 @@ protected:
     bool name = written.size() > 1 && unicode::isupper(written[0]) && unicode::islower(written[1]) &&
                 rest.starts_with(U' ') && start < rest.size() && unicode::isalpha(rest[start]);
     // Kovács V. Péter, but és V. Károly: the word before, as written, capitalized
-    auto heads = words_of(match.context.head());
+    auto heads = last_words(match.context.head(), 2);
     std::u32string previous(heads.empty() ? std::u32string_view() : stripped(heads.back()));
     // a surname: not the first word (unless a known surname), not a regnal name or Szent, and no mark between them
     std::u32string_view head = match.context.head();
@@ -1196,7 +1196,7 @@ protected:
       return ordinal(n) + (!tail.empty() && unicode::isalpha(tail[0]) ? U" " : U"");
     }
     // Diablo IV, Baldur's Gate III: a title's number
-    auto before = words_of(match.context.head());
+    auto before = last_words(match.context.head(), 1);
     bool titled = !before.empty() &&
                   unicode::isupper(stripped(before.back()).empty() ? U' ' : stripped(before.back())[0]) && letters &&
                   !dot && match.text.find_first_not_of(U"IVX") == std::u32string_view::npos;

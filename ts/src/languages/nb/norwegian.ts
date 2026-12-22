@@ -28,7 +28,7 @@ import {
   RomanRole,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { stripped, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, join, keysAt } from "../../text/scan.ts";
 import { contains, startsWith, str, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -155,7 +155,7 @@ function clock(hours: bigint, minutes: bigint): string {
 
 // Words with the dot ending a match (26.02., 50 kr.) again when it also closes a sentence: before a capital or the end
 function closed(words: string, match: Match): string {
-  const next = wordsOf(match.context.tail());
+  const next = firstWords(match.context.tail(), 1);
   return match.text.endsWith(".") && (next.length === 0 || isUpper(next[0][0])) ? `${words}.` : words;
 }
 
@@ -274,7 +274,7 @@ class Norwegian extends PatternLanguage {
 
     // A long number is a code (kontonummer 12345678, Vinter-OL 20185), unless it is an amount; but five digits after
     // a word in lowercase count: 13300 mennesker
-    const preceding = wordsOf(head);
+    const preceding = lastWords(head, 1);
     // and so do five digits before one, even after a capitalized first word: Over 13300 mennesker
     const named = preceding.length > 0 && preceding[preceding.length - 1].some((c) => isUpper(c));
     const next = match.context.after();
@@ -492,7 +492,7 @@ class Norwegian extends PatternLanguage {
     }
     // "i 2019. Det", "klokka 15. Bussen": a sentence end, not an ordinal; "17. mai", "3. plass", "den 165. Rørosmartnan"
     // are
-    const words = wordsOf(tail);
+    const words = firstWords(tail, 1);
     const next = words.length > 0 ? words[0] : [];
     const article = ARTICLES.has(match.context.before());
     if (
@@ -565,7 +565,7 @@ class Norwegian extends PatternLanguage {
     const role = romanRole(match, ROMAN_CUES);
     if (role === undefined) {
       // Bastø VI, DNB Norge IV: a name's number, said as a cardinal; not a word in capitals (NÅ VI)
-      const head = wordsOf(match.context.head());
+      const head = lastWords(match.context.head(), 1);
       const last = head.length > 0 ? head[head.length - 1] : [];
       const name =
         match.text.length >= 2 &&
@@ -587,7 +587,7 @@ class Norwegian extends PatternLanguage {
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
     // $1,8 til $2 millioner: the end's scale and currency count for the start, én komma åtte til to millioner dollar
-    const next = wordsOf(match.context.tail());
+    const next = firstWords(match.context.tail(), 3);
     if (
       match.scale === "" &&
       next.length >= 3 &&
@@ -639,7 +639,7 @@ class Norwegian extends PatternLanguage {
     const tail = match.context.tail().slice(to.integer.length);
     const noun = tail[0] === "-" && keysAt(tail, 1, SCORE_NOUNS).length > 0;
     const falls = value(to) <= value(from);
-    const after = wordsOf(tail);
+    const after = firstWords(tail, 1);
     const counted = after.length > 0 && RANGE_NOUNS.has(str(stripped(after[0]))); // 2-3 uker.
     const sport = !counted && mentions(match.context, SPORT_WORDS);
     // (Manchester United - Atlético Madrid 0-1): two teams before it in parentheses

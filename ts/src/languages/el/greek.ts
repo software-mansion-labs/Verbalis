@@ -22,7 +22,7 @@ import {
   toDigits,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf } from "../../text/context.ts";
+import { lastWords, stripped, wordsOf, wordsUntil } from "../../text/context.ts";
 import {
   digitsEnd,
   isClearAfter,
@@ -691,7 +691,11 @@ class GreekNumeralPattern extends Pattern {
   // article, a numbered noun, or a name (η Β' εθνική, Κτίριο Β' του, Φίλιππος Β' ο Μακεδών)
   // Β', Γ' και Δ', περίπτωση α' και β': a later item of a list of numerals takes the cue of the list
   static elided(text: Text, position: number): boolean {
-    const words = wordsOf(text.slice(0, position)).map((word) => str(word));
+    const words = wordsUntil(
+      text.slice(0, position),
+      (window) => window.some((word) => !isNumeral(str(word)) && !isJoining(str(word))),
+      true,
+    ).map((word) => str(word));
     let listed = false;
     while (words.length > 0 && (isNumeral(words[words.length - 1]) || isJoining(words[words.length - 1]))) {
       listed ||= isNumeral(words[words.length - 1]);
@@ -962,7 +966,7 @@ class RaceTimePattern extends Pattern {
       return undefined;
     }
     // κλίμακα 1:50.000: a map's scale, a ratio
-    const words = wordsOf(text.slice(0, position));
+    const words = lastWords(text.slice(0, position), 1);
     if (words.length > 0 && normalized(str(words[words.length - 1])).startsWith("κλίμακ")) {
       return undefined;
     }
@@ -1142,7 +1146,7 @@ class SpacedEndingPattern extends Pattern {
     ) {
       return undefined;
     }
-    const words = wordsOf(text.slice(0, position - 1));
+    const words = lastWords(text.slice(0, position - 1), 1);
     const article = words.length === 0 ? "" : normalized(str(words[words.length - 1]));
     if (!FEMININE_ARTICLES.has(article)) {
       return undefined;
@@ -1790,7 +1794,7 @@ function afterName(match: Match): boolean {
   if (head.length === 0 || head[head.length - 1] !== " ") {
     return false;
   }
-  const words = wordsOf(head);
+  const words = lastWords(head, 1);
   const word = words.length === 0 ? [] : words[words.length - 1];
   const lower = normalized(str(word));
   return (
@@ -1871,7 +1875,10 @@ function agreement(match: Match): Inflection {
 // Β' και Γ' Εθνικής, Β', Γ' και Δ' Εθνικής: the noun after a list of numerals, which all agree with it
 function nounAfter(match: Match): string {
   let listed = false;
-  for (const word of wordsOf(match.context.tail())) {
+  const words = wordsUntil(match.context.tail(), (window) =>
+    window.some((word) => !isNumeral(str(word)) && !isJoining(str(word)) && stripped(word).length > 0),
+  );
+  for (const word of words) {
     const w = str(word);
     if (isNumeral(w)) {
       listed = true;

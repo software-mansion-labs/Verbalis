@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { type Context, wordsOf } from "../../text/context.ts";
+import { type Context, firstWords } from "../../text/context.ts";
 import { beforeName, beforeNumber, beforeValue, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
@@ -923,7 +923,7 @@ function beforeTown(context: Context): boolean {
 
 // Before a name, or a title abbreviated before it: im. Jana Pawła II, im. św. Jana
 function beforePatron(context: Context): boolean {
-  const words = wordsOf(context.tail());
+  const words = firstWords(context.tail(), 1);
   return beforeName(context) || (words.length > 0 && words[0].length > 2 && words[0][words[0].length - 1] === "." && isAlpha(words[0][0]));
 }
 

@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { wordsOf, type Context } from "../../text/context.ts";
+import { lastWords, type Context } from "../../text/context.ts";
 import { afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -679,7 +679,7 @@ function afterFeminineOne(context: Context): boolean {
 
 // BriQ Properties Α.Ε.: after the name of a company, not after an article (της Α.Ε. Λάρισας, a club)
 function afterCompanyName(context: Context): boolean {
-  const words = wordsOf(context.head()); // before() is lowercase: the capital is in the head
+  const words = lastWords(context.head(), 1); // before() is lowercase: the capital is in the head
   return words.length > 0 && isUpper(words[words.length - 1][0]);
 }
 

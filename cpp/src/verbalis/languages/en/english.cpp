@@ -136,7 +136,7 @@ Cues cues_of(const Match& match) {
   bool plural_noun = is_plural_noun(next_lower);
   // March 3, august 23, but "it may 3 times", "in May, 24 people": a month right before the number, capitalized
   // if it is also a common word
-  auto words = words_of(match.context.head());
+  auto words = last_words(match.context.head(), 2);
   std::u32string_view written = words.empty() ? U"" : words.back();
   std::u32string_view name = stripped(written);
   bool common = previous == U"may" || previous == U"march" || previous == U"mar";
@@ -152,7 +152,7 @@ Cues cues_of(const Match& match) {
 
   // 25 July, 26th May 2012, but Top 10 March Madness picks, Quarter 1 (Jan
   std::u32string_view tail = match.context.tail();
-  auto after = words_of(tail);
+  auto after = first_words(tail, 1);
   bool closed = !after.empty() && stripped(after[0]).end() != after[0].end(); // May, Jan: no word follows
   std::u32string following = match.context.after(2);
   // A lowercase month counts too, unless it is a common word (may, march) without a year after it: 17 may 2010
@@ -476,15 +476,15 @@ public:
     } else if (text[position] != U'-') {
       return std::nullopt;
     }
-    std::u32string head = strings::to_lower(text.substr(0, span.begin));
-    std::u32string_view tail = text.substr(span.end);
+    std::u32string_view head = text.substr(0, span.begin), tail = text.substr(span.end);
 
-    // The end before it: a percentage or a time with am or pm; or any amount before a currency
+    // The end before it: a percentage or a time with am or pm; or any amount before a currency. A letter counts by its
+    // lowercase form, which only the suffix needs
     std::u32string_view mark = head;
-    while (!mark.empty() && (mark.back() == U'.' || unicode::isalpha(mark.back()))) {
+    while (!mark.empty() && (mark.back() == U'.' || unicode::isalpha(unicode::tolower(mark.back())))) {
       mark.remove_suffix(1);
     }
-    std::u32string_view suffix = std::u32string_view(head).substr(mark.size());
+    std::u32string suffix = strings::to_lower(head.substr(mark.size()));
     while (!mark.empty() && mark.back() == U' ') {
       mark.remove_suffix(1);
     }
@@ -952,7 +952,7 @@ protected:
       return cardinal(n);
     }
     // Warcraft III, UPA II, Johnson's XI: two or more of I, V and X right after a capitalized word, a number
-    auto words = words_of(match.context.head());
+    auto words = last_words(match.context.head(), 1);
     bool titled = match.text.size() > 1 && match.text.find_first_not_of(U"IVX") == std::u32string_view::npos &&
                   match.context.head().ends_with(U' ') && !words.empty() && unicode::isupper(words.back()[0]) &&
                   !stripped(words.back()).empty() && unicode::isalpha(stripped(words.back()).back());

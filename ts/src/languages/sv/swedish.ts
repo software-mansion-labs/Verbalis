@@ -26,7 +26,7 @@ import {
   romanValue,
   value,
 } from "../../numbers/scanning.ts";
-import { stripped, wordsOf, type Context } from "../../text/context.ts";
+import { stripped, lastWords, type Context } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
 import { size, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLower, isSpace, isUpper } from "../../text/unicode.ts";
@@ -422,7 +422,7 @@ class Swedish extends PatternLanguage {
     }
     // 1 hund, 1 procent: en; 1 år: ett. Not after a name or a noun which it numbers (Polestar 1, division 1)
     const next = context.after();
-    const head = wordsOf(context.head());
+    const head = lastWords(context.head(), 1);
     const previous = head.length > 0 ? head[head.length - 1] : [];
     const written = context.head();
     const counts =
@@ -461,7 +461,7 @@ class Swedish extends PatternLanguage {
   protected override readJoiner(match: Match): string | undefined {
     const context = match.context;
     // covid -19, våren -23, Cheva -37: a year or a model, not a negative number
-    const words = wordsOf(context.head());
+    const words = lastWords(context.head(), 1);
     const name = words.length > 0 ? stripped(words[words.length - 1]) : [];
     const named = name.length > 0 && isUpper(name[0]) && size(context.after()) === 2;
     // but a temperature is below zero: I januari -15 grader, Stockholm -10 °C
@@ -544,7 +544,7 @@ class Swedish extends PatternLanguage {
     }
 
     // DN 28/3, den 13/9, (25/1): a day and its month; but LT 8/8 reads as written, and so does Karl XII, 2/3
-    const head = wordsOf(match.context.head());
+    const head = lastWords(match.context.head(), 2);
     const previous = head.length > 0 ? str(stripped(head[head.length - 1])) : "";
     const paper = size(previous) >= 2 && [...previous].every((c) => isUpper(c)) && romanValue(previous) === undefined;
     // A date in parentheses after a name or a title: "Så mycket bättre" (21/10), but radio (6/4) reads as written
@@ -696,7 +696,7 @@ class Swedish extends PatternLanguage {
     const role = romanRole(match, ROMAN_CUES);
     if (role === undefined) {
       // ÖSS II, SC Freiburg II, Helldivers II: a second team or a sequel after its name
-      const words = wordsOf(match.context.head());
+      const words = lastWords(match.context.head(), 1);
       const previous = words.length > 0 ? stripped(words[words.length - 1]) : [];
       if ((match.text === "II" || match.text === "III") && previous.length > 0 && isUpper(previous[0])) {
         return cardinal(n);

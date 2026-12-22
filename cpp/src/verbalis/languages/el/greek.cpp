@@ -590,7 +590,12 @@ public:
   // article, a numbered noun, or a name (η Β' εθνική, Κτίριο Β' του, Φίλιππος Β' ο Μακεδών)
   // Β', Γ' και Δ', περίπτωση α' και β': a later item of a list of numerals takes the cue of the list
   static bool elided(std::u32string_view text, size_t position) {
-    auto words = words_of(text.substr(0, position));
+    auto words = words_until(
+        text.substr(0, position),
+        [](const auto& window) {
+          return std::ranges::any_of(window, [](auto word) { return !is_numeral(word) && !is_joining(word); });
+        },
+        true);
     bool listed = false;
     while (!words.empty() && (is_numeral(words.back()) || is_joining(words.back()))) {
       listed = listed || is_numeral(words.back());
@@ -823,7 +828,7 @@ public:
       return std::nullopt;
     }
     // κλίμακα 1:50.000: a map's scale, a ratio
-    auto words = words_of(text.substr(0, position));
+    auto words = last_words(text.substr(0, position), 1);
     if (!words.empty() && normalized(words.back()).starts_with(U"κλίμακ")) {
       return std::nullopt;
     }
@@ -959,7 +964,7 @@ public:
         end + 3 >= text.size() || !unicode::islower(text[end + 3]) || position < 2 || text[position - 1] != U' ') {
       return std::nullopt;
     }
-    auto words = words_of(text.substr(0, position - 1));
+    auto words = last_words(text.substr(0, position - 1), 1);
     std::u32string article = words.empty() ? U"" : normalized(words.back());
     if (!kFeminineArticles.contains(article)) {
       return std::nullopt;
@@ -1568,7 +1573,7 @@ private:
     if (head.empty() || head.back() != U' ') {
       return false;
     }
-    auto words = words_of(head);
+    auto words = last_words(head, 1);
     std::u32string_view word = words.empty() ? U"" : words.back();
     std::u32string lower = normalized(word);
     return word.size() >= 3 && unicode::isupper(word[0]) && std::ranges::all_of(word, is_greek) &&
@@ -1654,7 +1659,12 @@ private:
   // Β' και Γ' Εθνικής, Β', Γ' και Δ' Εθνικής: the noun after a list of numerals, which all agree with it
   static std::u32string noun_after(const Match& match) {
     bool listed = false;
-    for (auto word : words_of(match.context.tail())) {
+    auto words = words_until(match.context.tail(), [](const auto& window) {
+      return std::ranges::any_of(window, [](auto word) {
+        return !is_numeral(word) && !is_joining(word) && !stripped(word).empty();
+      });
+    });
+    for (auto word : words) {
       if (is_numeral(word)) {
         listed = true;
       } else if (!is_joining(word) && !stripped(word).empty()) {

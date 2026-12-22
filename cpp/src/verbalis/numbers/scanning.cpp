@@ -282,13 +282,13 @@ bool is_model_code(const Match& range) {
 }
 
 bool mentions(const Context& context, const Keys& stems) {
-  auto any = [&](std::u32string_view text) {
-    return std::ranges::any_of(words_of(text), [&](std::u32string_view word) {
-      std::u32string bare = bare_word(word); // dell'Atalanta, (Sabato)
-      return std::ranges::any_of(stems, [&](const auto& stem) { return bare.starts_with(stem); });
-    });
-  };
-  return any(context.head()) || any(context.tail());
+  if (stems.empty()) {
+    return false;
+  }
+  return context.any_word(&stems, [&](std::u32string_view word) {
+    std::u32string bare = bare_word(word); // dell'Atalanta, (Sabato)
+    return std::ranges::any_of(stems, [&](const auto& stem) { return bare.starts_with(stem); });
+  });
 }
 
 std::u32string to_digits(uint64_t value) {
