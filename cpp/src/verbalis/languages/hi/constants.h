@@ -178,7 +178,8 @@ inline const Notation kNotation = {
   .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false,
   .code_cues = {U"नंबर", U"संख्या", U"id"},
   .duration_cues = {U"चल", U"अवधि"},
-  .minute_words = {U"मिनट"}
+  .minute_words = {U"मिनट"},
+  .versions = {U"संस्करण", U"वर्ज़न", U"वर्जन"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

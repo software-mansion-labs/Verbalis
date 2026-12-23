@@ -1,6 +1,6 @@
 import { Kind, numeral, type Match, type Numeral } from "../numbers/match.ts";
 import { keysOf, type Notation } from "../numbers/formats.ts";
-import { genericPatterns, type Pattern } from "../numbers/patterns.ts";
+import { genericPatterns, isVersionWord, type Pattern } from "../numbers/patterns.ts";
 import { codeParts, fractionOf, isModelCode, value, toDigits } from "../numbers/scanning.ts";
 import type { Characters } from "../steps/normalize.ts";
 import type { Terms } from "../steps/terms.ts";
@@ -60,6 +60,7 @@ export abstract class PatternLanguage extends Language {
   readonly #joiners: Joiners;
   readonly #per: Readonly<Record<string, string>>; // Notation.per
   readonly #decimals: string; // Notation.decimalSeparators
+  readonly #notation: Notation;
   readonly #currencies: Keys; // Notation.currencies
   readonly #amounts: Keys; // What may follow an amount: Notation.currencies and units, and %
 
@@ -68,6 +69,7 @@ export abstract class PatternLanguage extends Language {
     this.#joiners = joiners;
     this.#per = notation.per;
     this.#decimals = notation.decimalSeparators;
+    this.#notation = notation;
     this.#currencies = notation.currencies;
     this.#amounts = [...notation.currencies, ...notation.units, "%"];
     for (const pattern of genericPatterns(notation)) {
@@ -346,6 +348,11 @@ export abstract class PatternLanguage extends Language {
     ) {
       return false;
     }
+    return this.nextToAmount(match);
+  }
+
+  // Whether a currency or a unit stands next to a match, so it counts an amount: 600 123 456 zł, $12.05
+  protected nextToAmount(match: Match): boolean {
     let head = match.context.head();
     const tail = match.context.tail();
     const start = skipSpace(tail, 0);
@@ -367,6 +374,14 @@ export abstract class PatternLanguage extends Language {
     }
     switch (match.kind) {
       case Kind.DATE: {
+        // Node 20.11: a version, not a date (see VersionPattern)
+        if (
+          match.numbers.length === 2 &&
+          match.separator === "." &&
+          isVersionWord(match.context.before(), this.#notation)
+        ) {
+          return undefined;
+        }
         // 2020-05: the month, and the year, which the numbers read after it as they read May 2020
         if (match.separator === "-" && match.numbers.length === 2 && match.numbers[0].integer.length === 4) {
           const month = this.monthBeforeYear(Number(value(match.numbers[1])));
@@ -464,6 +479,14 @@ export abstract class PatternLanguage extends Language {
     // 1.2.3.4 is an address, read with dots; 1.2.3 a version, read with points
     const joiners = this.#joiners;
     return this.#readEach(match, ` ${match.numbers.length === 4 ? joiners.dot : joiners.point} `);
+  }
+
+  // A range of two slashed dates, each read as a date, with the range joiner: 21/11-18/12
+  protected readDateRange(match: Match): string | undefined {
+    const [a, b, c, d] = match.numbers;
+    const first = this.readDate({ ...match, numbers: [a!, b!] });
+    const second = this.readDate({ ...match, numbers: [c!, d!] });
+    return first === undefined || second === undefined ? undefined : first + this.#joiners.range + second;
   }
 
   // An amount read as a number followed by a word as written: 5 km, 10 %

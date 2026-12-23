@@ -174,7 +174,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"duur", U"duurde"},
-  .minute_words = {U"minuten", U"min"}
+  .minute_words = {U"minuten", U"min"},
+  .versions = {U"versie"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5

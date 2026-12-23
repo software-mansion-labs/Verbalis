@@ -5,6 +5,7 @@ export interface DateFormat {
   separators: string; // Between its parts: the same one twice in a date
   boundaries: string; // Besides letters, what may not precede it (or a digit after it)
   yearRequired: boolean;
+  dayFirst: boolean; // Without a year, a slashed day above 12 and its month are a date: 23/09 (see isDayMonth)
   shortYear: boolean; // Two-digit years: 12/05/24
   closingSeparator: boolean; // A separator also closes the month: 1.5. and 1.5.2024
   spaced: boolean; // An optional space after the day: 12. 5.
@@ -23,6 +24,7 @@ export function dateFormat(fields: Partial<DateFormat> = {}): DateFormat {
     separators: "/",
     boundaries: ".,/",
     yearRequired: true,
+    dayFirst: true,
     shortYear: true,
     closingSeparator: false,
     spaced: false,
@@ -138,7 +140,46 @@ export interface Notation {
   durationCues: Keys;
   // Words for minutes after 48:12 which make it a duration of minutes and seconds, and which it reads: 48:12 Minuten
   minuteWords: Keys;
+  // Lowercase words before a two-part number which make it a version, besides VERSION_NAMES: Version 2.4
+  versions: ReadonlySet<string>;
 }
+
+// Lowercase names of software and standards, after which a two-part number is a version in every language: Node
+// 20.11, macOS 15.1
+export const VERSION_NAMES: ReadonlySet<string> = new Set([
+  "node",
+  "node.js",
+  "nodejs",
+  "macos",
+  "ios",
+  "ipados",
+  "watchos",
+  "android",
+  "python",
+  "java",
+  "php",
+  "perl",
+  "kernel",
+  "linux",
+  "ubuntu",
+  "debian",
+  "fedora",
+  "chrome",
+  "firefox",
+  "kotlin",
+  "django",
+  "laravel",
+  "bluetooth",
+  "usb",
+  "http",
+  "tls",
+  "cuda",
+  "openssl",
+  "gcc",
+  "npm",
+  "gradle",
+  "typescript",
+]);
 
 export function notation(fields: Partial<Notation> = {}): Notation {
   return {
@@ -157,6 +198,7 @@ export function notation(fields: Partial<Notation> = {}): Notation {
     codeCues: [],
     durationCues: [],
     minuteWords: [],
+    versions: new Set(),
     ...fields,
   };
 }

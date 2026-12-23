@@ -252,6 +252,7 @@ export const NOTATION = notation({
   codeCues: ["numero", "pratica", "fattura", "pagamento", "riferimento", "id"],
   durationCues: ["dur"],
   minuteWords: ["minuti", "min"],
+  versions: new Set(["versione", "release", "ver"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

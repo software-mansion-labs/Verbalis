@@ -686,7 +686,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numer", U"sprawa", U"faktura", U"płatność", U"id"},
   .duration_cues = {U"trwa", U"trwał"},
-  .minute_words = {U"minut", U"minuty", U"min"}
+  .minute_words = {U"minut", U"minuty", U"min"},
+  .versions = {U"wersja", U"wersji", U"wersję", U"wersją"}
 };
 
 // Words before the name of a street, after which a/b is a house number: ulica Marszałkowska 10/12

@@ -59,6 +59,15 @@ REGISTER_TEST(numbers_tr_signed_percent_test) {
 // The end of a range of dotted times is a time too
 REGISTER_TEST(numbers_tr_time_range_test) {
   ASSERT_EQUALS(U"saat on üç ile on yedi otuz arası", verbalize("tr", U"saat 13.00-17.30 arası"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: yirmi üç Eylül, üçte iki.", verbalize("tr", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node yirmi nokta on bir, sürüm iki nokta dört, v iki nokta dört nokta bir.",
+                verbalize("tr", U"Node 20.11, sürüm 2.4, v2.4.1."));
+  ASSERT_EQUALS(U"Python üç virgül bire.", verbalize("tr", U"Python 3.1'e."));
+
   return true;
 }
 

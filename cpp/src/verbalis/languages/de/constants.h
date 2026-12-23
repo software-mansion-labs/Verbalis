@@ -211,6 +211,8 @@ inline const std::unordered_set<std::u32string> kDateCues = {
   U"am", U"vom", U"zum", U"bis", U"ab", U"seit", U"den", U"der", U"termin", U"termine", U"montag", U"dienstag", U"mittwoch",
   U"donnerstag", U"freitag", U"samstag", U"sonntag"
 };
+// Words before a code, whose digits read one by one even in groups: Code 302 118
+inline const std::unordered_set<std::u32string> kCodeWords = {U"code", U"pin", U"tan"};
 // Words before a version or a section number, which is never a date: Version 3.8.10, Kapitel 7.1.12, § 4.1.12 (already
 // read as "Paragraf"), Nr. 1.2.13 (already read as "Nummer")
 inline const std::unordered_set<std::u32string> kVersionWords = {
@@ -318,12 +320,13 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"fall", U"rechnung", U"zahlung", U"referenz", U"id", U"pin", U"tan", U"code"},
   .duration_cues = {U"dauer", U"lang"},
-  .minute_words = {U"Minuten", U"Min", U"min"}
+  .minute_words = {U"Minuten", U"Min", U"min"},
+  .versions = {U"version", U"release", U"update"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
-  .point = U"Komma", .dot = U"Punkt", .range = U" bis ", .by = U"mal", .score = U" zu ", .minus = U"minus", .plus = U"plus",
+  .point = U"Punkt", .dot = U"Punkt", .range = U" bis ", .by = U"mal", .score = U" zu ", .minus = U"minus", .plus = U"plus",
   .fraction = U" ", .rating = U"von"
 };
 

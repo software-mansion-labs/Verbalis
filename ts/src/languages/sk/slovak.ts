@@ -29,6 +29,7 @@ import {
   spacedSuffix,
   value,
   followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import { digitsEnd, isClearBefore, isSentenceEnd, join } from "../../text/scan.ts";
@@ -1312,6 +1313,9 @@ class Slovak extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvadsiateho ôsmeho októbra dvetisíc dvadsaťštyri; k 1. 1.: k prvému januáru
     if (match.separator === ":") {
       return this.readTime(match); // 12.37.26 UT, from DottedSecondsPattern
@@ -1333,8 +1337,14 @@ class Slovak extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volajte
-    if (match.kind === Kind.PHONE && !match.text.startsWith("0") && !PHONE_WORDS.has(match.context.before())) {
+    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volajte), or
+    // it is a mobile one, from 9: 905 123 456
+    if (
+      match.kind === Kind.PHONE &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "9") || this.nextToAmount(match))
+    ) {
       return undefined;
     }
     const words: string[] = [];

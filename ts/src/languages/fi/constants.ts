@@ -303,6 +303,7 @@ export const NOTATION = notation({
   codeCues: ["numero", "id"],
   durationCues: ["kest"],
   minuteWords: ["minuuttia", "min"],
+  versions: new Set(["versio", "version", "versiota"]),
 });
 
 // Words between numbers: 2.0.1, 10.0.0.51, 1920x1080, 3–1, -5, 2 + 2, 3 1/2; ranges are read in their cases

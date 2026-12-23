@@ -8,11 +8,11 @@ import {
   skipSpace,
   type Keys,
 } from "../text/scan.ts";
-import { firstWords, lastWords, wordsOf } from "../text/context.ts";
+import { Context, firstWords, lastWords, wordsOf } from "../text/context.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
 import type { DateFormat, Notation, PhoneFormat, PrimeFormat, SuffixFormat } from "./formats.ts";
-import { keysOf, SPACED_PHONE_FORMATS, suffixFormat } from "./formats.ts";
+import { keysOf, SPACED_PHONE_FORMATS, suffixFormat, VERSION_NAMES } from "./formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "./match.ts";
 import {
   CLOSING_QUOTES,
@@ -22,6 +22,7 @@ import {
   bareWord,
   doublePrimeAt,
   inDoubleQuotation,
+  isDayMonth,
   isInchMark,
   isYearValue,
   numbersAt,
@@ -210,7 +211,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new YearMonthPattern(),
     new InternationalPhonePattern(),
     ...SPACED_PHONE_FORMATS.map((format) => new PhonePattern(format)),
-    new VersionPattern(),
+    new VersionPattern(notation),
     new EquationMinusPattern(),
     new DifferencePattern(),
     new SumPattern(),
@@ -300,9 +301,19 @@ export class IsoDatePattern extends Pattern {
 }
 
 // 3.8.10, 10.0.0.51; a chain of thousands groups (1.000.000) is left to numbers.
+// Whether a word before a number makes a two-part number a version: Node 20.11, Version 2.4 (see Notation.versions).
+export function isVersionWord(word: string, notation: Notation): boolean {
+  return VERSION_NAMES.has(word) || notation.versions.has(word);
+}
+
+// 3.8.10, 10.0.0.51, and v2.4 or Node 20.11 after a version word; a chain of thousands groups (1.000.000) is left to
+// numbers.
 class VersionPattern extends Pattern {
-  constructor() {
+  readonly #notation: Notation;
+
+  constructor(notation: Notation) {
     super(Kind.VERSION);
+    this.#notation = notation;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -323,7 +334,13 @@ class VersionPattern extends Pattern {
     }
 
     const end = parts[parts.length - 1].span.end;
-    if (parts.length < 3 || !isClearAfter(text, end)) {
+    // A two-part one needs a word before it, and no suffix after it (Windows 3.1'e reads as a number)
+    const suffixed = end < text.length && (text[end] === "'" || text[end] === "’");
+    const cued =
+      parts.length === 2 &&
+      !suffixed &&
+      (prefixed || isVersionWord(new Context(text, { begin: position, end }).before(), this.#notation));
+    if ((parts.length < 3 && !cued) || !isClearAfter(text, end)) {
       return undefined;
     }
 
@@ -2150,9 +2167,26 @@ export class DatePattern extends Pattern {
     // A named month needs no year: (19.ago)
     const named = !isDigit(text[month]);
     if (format.yearRequired && !named) {
+      const dash = skipSpace(text, monthEnd);
+      // 23/09, and 01/07 before a word and 30/09 (01/07 to 30/09): a day above 12 tells a date apart from a fraction;
+      // but not after an acronym, which names a model (DLAK 23/12)
+      const acronymEnd = position > 0 && text[position - 1] === " " ? position - 1 : position;
+      let acronym = acronymEnd;
+      while (acronym > 0 && isUpper(text[acronym - 1])) {
+        acronym--;
+      }
+      const coded = acronymEnd - acronym >= 2 && (acronym === 0 || !isAlpha(text[acronym - 1]));
+      if (format.dayFirst && separator === "/" && (dash === text.length || text[dash] !== "-") && !coded) {
+        let word = dash;
+        while (word < text.length && isAlpha(text[word])) {
+          word++;
+        }
+        const padded = dayEnd === position + 2 && monthEnd === month + 2 && dash > monthEnd && word > dash;
+        const to = padded ? this.match(text, skipSpace(text, word)) : undefined;
+        return isDayMonth(date) || (to && isDayMonth(to)) ? this.#complete(text, date, monthEnd) : undefined;
+      }
       // 21/11-18/12: a range of days of months needs no year. Its numbers are both days and months. Only with
       // slashes (3.5-5.6 is decimals), in order, and with a day above its month (1/6-1/3 is fractions).
-      const dash = skipSpace(text, monthEnd);
       if (separator !== "/" || dash === text.length || text[dash] !== "-") {
         return undefined;
       }

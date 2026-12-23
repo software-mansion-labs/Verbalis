@@ -31,6 +31,7 @@ import {
   RomanRole,
   unpaddedDay,
   isYearValue,
+  isDayMonth,
 } from "../../numbers/scanning.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
@@ -590,17 +591,19 @@ class French extends PatternLanguage {
     // Without a year only a zero-padded day or month is a date, or a slashed one after "le" which no "de" follows:
     // 05/11, le 22/9, but not 3/4, nor le 1/3 des voix
     const next = match.context.after();
+    const previous = match.context.before();
     const tail = match.context.tail();
     const dated =
       match.separator === "/" &&
-      match.context.before() === "le" &&
+      (previous === "le" || WEEKDAYS.has(previous)) &&
       !FRACTION_WORDS.has(next) &&
       !(tail[0] === " " && tail[1] === "d" && tail[2] === "'");
     if (
       match.numbers.length !== 3 &&
       match.numbers[0].integer[0] !== "0" &&
       match.numbers[1].integer[0] !== "0" &&
-      !dated
+      !dated &&
+      !isDayMonth(match)
     ) {
       return undefined;
     }

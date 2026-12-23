@@ -44,6 +44,14 @@ REGISTER_TEST(numbers_ro_test) {
 REGISTER_TEST(numbers_ro_review_test) {
   ASSERT_EQUALS(U"douăzeci virgulă cinci franci elvețieni", verbalize("ro", U"20,5 CHF"));
   ASSERT_EQUALS(U"două kilograme și douăzeci de kilograme", verbalize("ro", U"2,00 kg și 20,00 kg"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: douăzeci și trei septembrie, două treimi.", verbalize("ro", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node douăzeci punct unsprezece, versiunea doi punct patru, v doi punct patru punct unu.",
+                verbalize("ro", U"Node 20.11, versiunea 2.4, v2.4.1."));
+
   return true;
 }
 

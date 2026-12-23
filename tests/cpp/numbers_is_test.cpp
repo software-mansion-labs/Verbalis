@@ -93,6 +93,14 @@ REGISTER_TEST(numbers_is_review_test) {
 
 REGISTER_TEST(numbers_is_billjon_test) {
   ASSERT_EQUALS(U"ein billjón, tvær billjónir", verbalize("is", U"1000000000000, 2000000000000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: tuttugasta og þriðja september, tveir þriðju.", verbalize("is", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tuttugu punktur ellefu, útgáfa tvö punktur fjögur, v tvö punktur fjögur punktur eitt.",
+                verbalize("is", U"Node 20.11, útgáfa 2.4, v2.4.1."));
+
   return true;
 }
 

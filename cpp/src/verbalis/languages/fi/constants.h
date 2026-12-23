@@ -321,7 +321,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numero", U"id"},
   .duration_cues = {U"kest"},
-  .minute_words = {U"minuuttia", U"min"}
+  .minute_words = {U"minuuttia", U"min"},
+  .versions = {U"versio", U"version", U"versiota"}
 };
 
 // Words between numbers: 2.0.1, 10.0.0.51, 1920x1080, 3–1, -5, 2 + 2, 3 1/2; ranges are read in their cases

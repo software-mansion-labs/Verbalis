@@ -808,6 +808,9 @@ protected:
     }
     // 15/5/2024: الخامس عشر من مايو عام ألفين وأربعة وعشرين
     uint64_t first = value(numbers[0]), month = value(numbers[1]);
+    if (numbers.size() == 2 && match.separator == U'/') { // 23/09, without a year (see DatePattern)
+      return day(first) + U" " + kMonths[month - 1];
+    }
     if (numbers.size() < 3 || first < 1 || first > 31 || month < 1 || month > 12) {
       return std::nullopt;
     }

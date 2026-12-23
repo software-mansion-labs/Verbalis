@@ -217,6 +217,14 @@ REGISTER_TEST(numbers_el_test) {
 
   // A decade after the English "the", which Greek text quotes
   ASSERT_EQUALS(U"Sounds of the εβδομήντα", verbalize("el", U"Sounds of the 70s"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: είκοσι τρεις Σεπτεμβρίου, δύο τρίτα.", verbalize("el", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node είκοσι τελεία έντεκα, v δύο τελεία τέσσερα τελεία ένα.",
+                verbalize("el", U"Node 20.11, v2.4.1."));
+
   return true;
 }
 

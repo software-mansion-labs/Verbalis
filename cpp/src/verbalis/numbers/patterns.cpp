@@ -165,7 +165,7 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   for (const auto& format : kSpacedPhoneFormats) {
     patterns.push_back(std::make_unique<PhonePattern>(format));
   }
-  patterns.push_back(std::make_unique<VersionPattern>());
+  patterns.push_back(std::make_unique<VersionPattern>(notation));
   patterns.push_back(std::make_unique<EquationMinusPattern>());
   patterns.push_back(std::make_unique<DifferencePattern>());
   patterns.push_back(std::make_unique<SumPattern>());
@@ -239,6 +239,11 @@ std::optional<Match> IsoDatePattern::match(std::u32string_view text, size_t posi
       .kind = Kind::DATE, .span = {position, end}, .numbers = {parts[2], parts[1], parts[0]}, .separator = U'-'};
 }
 
+bool is_version_word(std::u32string_view word, const Notation& notation) {
+  std::u32string key(word);
+  return kVersionNames.contains(key) || notation.versions.contains(key);
+}
+
 std::optional<Match> VersionPattern::match(std::u32string_view text, size_t position) const {
   // v1.2.3: a v standing alone before the number
   bool prefixed = position > 0 && (text[position - 1] == U'v' || text[position - 1] == U'V') &&
@@ -254,7 +259,11 @@ std::optional<Match> VersionPattern::match(std::u32string_view text, size_t posi
   }
 
   size_t end = parts.back().span.end;
-  if (parts.size() < 3 || !is_clear_after(text, end)) {
+  // A two-part one needs a word before it, and no suffix after it (Windows 3.1'e reads as a number)
+  bool suffixed = end < text.size() && (text[end] == U'\'' || text[end] == U'’');
+  bool cued = parts.size() == 2 && !suffixed &&
+              (prefixed || is_version_word(text::Context(text, {position, end}).before(), notation_));
+  if ((parts.size() < 3 && !cued) || !is_clear_after(text, end)) {
     return std::nullopt;
   }
 
@@ -1180,9 +1189,25 @@ std::optional<Match> DatePattern::match(std::u32string_view text, size_t positio
   // A named month needs no year: (19.ago)
   bool named = !unicode::isdigit(text[month]);
   if (format_.year_required && !named) {
+    size_t dash = skip_space(text, month_end);
+    // 23/09, and 01/07 before a word and 30/09 (01/07 to 30/09): a day above 12 tells a date apart from a fraction;
+    // but not after an acronym, which names a model (DLAK 23/12)
+    size_t acronym_end = position > 0 && text[position - 1] == U' ' ? position - 1 : position, acronym = acronym_end;
+    while (acronym > 0 && unicode::isupper(text[acronym - 1])) {
+      acronym--;
+    }
+    bool coded = acronym_end - acronym >= 2 && (acronym == 0 || !unicode::isalpha(text[acronym - 1]));
+    if (format_.day_first && separator == U'/' && (dash == text.size() || text[dash] != U'-') && !coded) {
+      size_t word = dash;
+      while (word < text.size() && unicode::isalpha(text[word])) {
+        word++;
+      }
+      bool padded = day_end == position + 2 && month_end == month + 2 && dash > month_end && word > dash;
+      auto to = padded ? match(text, skip_space(text, word)) : std::nullopt;
+      return is_day_month(date) || (to && is_day_month(*to)) ? complete(text, date, month_end) : std::nullopt;
+    }
     // 21/11-18/12: a range of days of months needs no year. Its numbers are both days and months. Only with
     // slashes (3.5-5.6 is decimals), in order, and with a day above its month (1/6-1/3 is fractions).
-    size_t dash = skip_space(text, month_end);
     if (separator != U'/' || dash == text.size() || text[dash] != U'-') {
       return std::nullopt;
     }

@@ -240,8 +240,8 @@ inline const RomanCues kRomanCues = {
 // 12.05.2020: the day first, as written in Transylvania and abroad
 inline const DateFormat kDateFormat = {.separators = U".", .boundaries = U".,/-", .short_year = false};
 
-// 31/12/2024: with slashes and a four-digit year; not 5/10/15
-inline const DateFormat kSlashDateFormat = {.boundaries = U".,/-", .short_year = false};
+// 31/12/2024: with slashes and a four-digit year; not 5/10/15, nor 23/09, as a day and a month come month first
+inline const DateFormat kSlashDateFormat = {.boundaries = U".,/-", .day_first = false, .short_year = false};
 
 // 06 30 123 4567, 06-30/123-4567, 06 1 234 5678: a leading zero, then the area code and the number
 inline const std::vector<PhoneFormat> kPhoneFormats = {
@@ -261,7 +261,8 @@ inline const Notation kNotation = {
   .short_seasons = true, .per = kPer, .whole_seconds = false,
   .code_cues = {U"szám", U"id"},
   .duration_cues = {U"tart", U"hossz"},
-  .minute_words = {U"perc", U"percig"}
+  .minute_words = {U"perc", U"percig"},
+  .versions = {U"verzió", U"verziója"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

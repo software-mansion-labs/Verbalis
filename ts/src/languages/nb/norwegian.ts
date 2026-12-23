@@ -1,4 +1,4 @@
-import { keysOf, primeFormat } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import {
   CoordinatePattern,
   DatePattern,
@@ -205,6 +205,7 @@ class Norwegian extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT)); // 23/09: without a closing slash
     this.addPattern(new PrimePattern(NOTATION, primeFormat()));
     this.addPattern(new CoordinatePattern(keysOf(COMPASS)));
     for (const format of PHONE_FORMATS) {
@@ -346,6 +347,10 @@ class Norwegian extends PatternLanguage {
   protected override readDate(match: Match): string | undefined {
     // 17.05.2024: syttende mai to tusen og tjuefire; 26.02.: tjuesjette februar; but 6-4-10 is a score
     const numbers = match.numbers;
+    if (numbers.length === 4) {
+      // 21/11-18/12 is left to the slashes
+      return undefined;
+    }
     if (numbers.length === 3 && match.separator !== "." && numbers[2].span.end - numbers[2].span.begin === 2) {
       return undefined;
     }

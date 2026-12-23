@@ -447,6 +447,7 @@ export const NOTATION = notation({
   codeCues: ["númer", "id"],
   durationCues: ["stóð", "lengd"],
   minuteWords: ["mínútur", "mín"],
+  versions: new Set(["útgáfa", "útgáfu", "útgáfan", "útgáfuna"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5

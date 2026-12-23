@@ -26,6 +26,7 @@ import {
   mentions,
   joinsClockTimes,
   followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
@@ -1797,7 +1798,7 @@ class Polish extends PatternLanguage {
 
   protected override readPhone(match: Match): string | undefined {
     // 600 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, numer, tel.,
-    // zadzwoń pod
+    // zadzwoń pod; or it is a mobile one, from 5 to 8: 600 123 456
     const w1 = match.context.before();
     const called = (w1 === "pod" || w1 === "na") && CALL_VERBS.has(match.context.before(2));
     if (
@@ -1805,7 +1806,8 @@ class Polish extends PatternLanguage {
       match.separator === " " &&
       !match.text.startsWith("0") &&
       !PHONE_WORDS.has(w1) &&
-      !called
+      !called &&
+      (!isNationalPhone(match, "5678") || this.nextToAmount(match))
     ) {
       return undefined;
     }

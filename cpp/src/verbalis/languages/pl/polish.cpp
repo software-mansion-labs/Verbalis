@@ -1463,11 +1463,11 @@ protected:
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
     // 600 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, numer, tel.,
-    // zadzwoń pod
+    // zadzwoń pod; or it is a mobile one, from 5 to 8: 600 123 456
     std::u32string w1 = match.context.before();
     bool called = (w1 == U"pod" || w1 == U"na") && kCallVerbs.contains(match.context.before(2));
     if (match.kind == Kind::PHONE && match.separator == U' ' && !match.text.starts_with(U'0') &&
-        !kPhoneWords.contains(w1) && !called) {
+        !kPhoneWords.contains(w1) && !called && (!is_national_phone(match, U"5678") || next_to_amount(match))) {
       return std::nullopt;
     }
     // 31-123 Kraków: a postal code only before a capitalized town or after "kod"; else a range (20-300 zł)

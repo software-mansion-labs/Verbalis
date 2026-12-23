@@ -95,6 +95,14 @@ REGISTER_TEST(numbers_fr_test) {
   ASSERT_EQUALS(U"une heure trente minutes quarante-cinq", verbalize("fr", U"1:30:45"));
   ASSERT_EQUALS(U"record: neuf minutes huit secondes cinquante-sept", verbalize("fr", U"record : 9:08:57"));
 
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"Du vingt novembre au vingt-sept novembre, le jeudi douze novembre, deux tiers.",
+                verbalize("fr", U"Du 20/11 au 27/11, le jeudi 12/11, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node vingt point onze, version deux point quatre, v deux point quatre point un.",
+                verbalize("fr", U"Node 20.11, version 2.4, v2.4.1."));
+
   return true;
 }
 

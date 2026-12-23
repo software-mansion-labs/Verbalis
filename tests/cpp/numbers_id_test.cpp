@@ -52,6 +52,14 @@ REGISTER_TEST(numbers_id_review_test) {
 REGISTER_TEST(numbers_id_prefixed_money_test) {
   ASSERT_EQUALS(U"minus lima puluh ribu rupiah", verbalize("id", U"-Rp 50.000"));
   ASSERT_EQUALS(U"sepuluh ribu sampai dua puluh ribu rupiah", verbalize("id", U"Rp 10.000-20.000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dua puluh tiga September, dua pertiga.", verbalize("id", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dua puluh titik sebelas, versi dua titik empat, v dua titik empat titik satu.",
+                verbalize("id", U"Node 20.11, versi 2.4, v2.4.1."));
+
   return true;
 }
 

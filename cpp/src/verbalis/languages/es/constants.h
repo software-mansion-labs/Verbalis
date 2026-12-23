@@ -303,7 +303,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"número", U"caso", U"factura", U"pago", U"referencia", U"id"},
   .duration_cues = {U"dur", U"tardó"},
-  .minute_words = {U"minutos", U"min"}
+  .minute_words = {U"minutos", U"min"},
+  .versions = {U"versión", U"version"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

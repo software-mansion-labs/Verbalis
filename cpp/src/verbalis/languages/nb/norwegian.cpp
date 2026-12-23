@@ -151,6 +151,7 @@ class Norwegian final : public PatternLanguage {
 public:
   Norwegian() : PatternLanguage({.terms = &kTerms, .symbols = &kSymbols}, kNotation, kJoiners) {
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat)); // 23/09: without a closing slash
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{}));
     add_pattern(std::make_unique<CoordinatePattern>(keys_of(kCompass)));
     for (const auto& format : kPhoneFormats) {
@@ -267,6 +268,9 @@ protected:
   std::optional<std::u32string> read_date(const Match& match) const override {
     // 17.05.2024: syttende mai to tusen og tjuefire; 26.02.: tjuesjette februar; but 6-4-10 is a score
     const auto& numbers = match.numbers;
+    if (numbers.size() == 4) { // 21/11-18/12 is left to the slashes
+      return std::nullopt;
+    }
     if (numbers.size() == 3 && match.separator != U'.' && numbers[2].span.end - numbers[2].span.begin == 2) {
       return std::nullopt;
     }

@@ -462,13 +462,13 @@ protected:
     if (short_version || kVersionWords.contains(match.context.before())) {
       return std::nullopt;
     }
-    // Without a year only a zero-padded day or month is a date, or a slashed one after "le" which no "de" follows:
-    // 05/11, le 22/9, but not 3/4, nor le 1/3 des voix
-    std::u32string next = match.context.after();
-    bool dated = match.separator == U'/' && match.context.before() == U"le" && !kFractionWords.contains(next) &&
-                 !match.context.tail().starts_with(U" d'");
+    // Without a year only a zero-padded day or month is a date, or a day above 12 (20/11), or a slashed one after "le"
+    // or a weekday which no "de" follows: 05/11, le 22/9, jeudi 12/11, but not 3/4, nor le 1/3 des voix
+    std::u32string next = match.context.after(), previous = match.context.before();
+    bool dated = match.separator == U'/' && (previous == U"le" || kWeekdays.contains(previous)) &&
+                 !kFractionWords.contains(next) && !match.context.tail().starts_with(U" d'");
     if (match.numbers.size() != 3 && match.numbers[0].integer[0] != U'0' && match.numbers[1].integer[0] != U'0' &&
-        !dated) {
+        !dated && !is_day_month(match)) {
       return std::nullopt;
     }
     uint64_t day = value(match.numbers[0]);

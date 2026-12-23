@@ -502,13 +502,12 @@ class Swedish extends PatternLanguage {
         `${ordinal(value(numbers[2]))} ${MONTHS[Number(value(numbers[3])) - 1]}`
       );
     }
-    if (numbers.length < 3 || day < 1n || day > 31n || month < 1n || month > 12n) {
+    const yearless = numbers.length === 2 && match.separator === "/"; // 23/09, without a year (see DatePattern)
+    if ((numbers.length < 3 && !yearless) || day < 1n || day > 31n || month < 1n || month > 12n) {
       return undefined;
     }
-    return (
-      (match.context.before() === "den" ? "" : "den ") +
-      `${ordinal(day)} ${MONTHS[Number(month) - 1]} ${year(value(numbers[2]))}`
-    );
+    const words = (match.context.before() === "den" ? "" : "den ") + `${ordinal(day)} ${MONTHS[Number(month) - 1]}`;
+    return yearless ? words : `${words} ${year(value(numbers[2]))}`;
   }
 
   protected override readPhone(match: Match): string | undefined {

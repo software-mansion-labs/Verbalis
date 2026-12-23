@@ -492,7 +492,8 @@ protected:
     // 46664 alone, or after its sign: the whole text is a number, not a code
     std::u32string_view head = match.context.head();
     bool alone = (head.empty() || head == joiners().minus + U" ") && match.context.tail().empty();
-    if (!n || (is_spoken_digits(number, 5) && !((amount || alone) && number.integer[0] != U'0'))) {
+    bool code = kCodeWords.contains(match.context.before());
+    if (!n || code || (is_spoken_digits(number, 5) && !((amount || alone) && number.integer[0] != U'0'))) {
       return digits(number.integer);
     }
     Cues cues = cues_of(match);
@@ -513,6 +514,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // "am 12. 3." and "(16. 12.)" are dates, "Platz 1. 2 Tore" is not
     if (match.text.find(U' ') != std::u32string_view::npos && !kDateCues.contains(match.context.before()) &&
         !match.context.head().ends_with(U'(')) {

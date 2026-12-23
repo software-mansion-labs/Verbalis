@@ -29,6 +29,7 @@ import {
   spacedSuffix,
   value,
   followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import {
@@ -1439,6 +1440,9 @@ class Czech extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvacátého osmého října dva tisíce dvacet čtyři; k 1. 1.: k prvnímu lednu
     const numbers = match.numbers;
     const day = value(numbers[0]);
@@ -1461,8 +1465,14 @@ class Czech extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volejte
-    if (match.kind === Kind.PHONE && !match.text.startsWith("0") && !PHONE_WORDS.has(match.context.before())) {
+    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volejte), or
+    // it is a mobile one, from 6 to 7: 777 123 456
+    if (
+      match.kind === Kind.PHONE &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "67") || this.nextToAmount(match))
+    ) {
       return undefined;
     }
     const words: string[] = [];

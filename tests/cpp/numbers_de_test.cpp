@@ -88,7 +88,7 @@ REGISTER_TEST(numbers_de_test) {
                 verbalize("de", U"Am Freitag, 7. 6. 2019 und (16. 12.)."));
 
   // A version or a section number is no date, but a short date after a date cue is
-  ASSERT_EQUALS(U"Version drei Komma acht Komma zehn und Paragraph vier Komma eins Komma zwölf.",
+  ASSERT_EQUALS(U"Version drei Punkt acht Punkt zehn und Paragraph vier Punkt eins Punkt zwölf.",
                 verbalize("de", U"Version 3.8.10 und Paragraph 4.1.12."));
   ASSERT_EQUALS(U"Termin am Freitag, siebten Juni zweitausendneunzehn.",
                 verbalize("de", U"Termin am Freitag, 7.6.19."));
@@ -135,6 +135,21 @@ REGISTER_TEST(numbers_de_percent_range_test) {
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50%-70%"));
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50 % – 70 %"));
   ASSERT_EQUALS(U"fünf Prozent minus drei Prozent", verbalize("de", U"5% -3%"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dreiundzwanzigster September, zwei Drittel.", verbalize("de", U"A: 23/09, 2/3."));
+  ASSERT_EQUALS(U"DLAK dreiundzwanzig/zwölf am vierzehnten März.", verbalize("de", U"DLAK 23/12 am 14/03."));
+  // A range of two slashed dates reads both
+  ASSERT_EQUALS(U"dreizehnter Mai bis siebzehnter Mai", verbalize("de", U"13/05-17/05"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node zwanzig Punkt elf, Version zwei Punkt vier, v zwei Punkt vier Punkt eins.",
+                verbalize("de", U"Node 20.11, Version 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(U"Geben Sie den Code drei null zwei eins eins acht ein.",
+                verbalize("de", U"Geben Sie den Code 302 118 ein."));
+
   return true;
 }
 

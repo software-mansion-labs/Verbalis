@@ -84,6 +84,14 @@ REGISTER_TEST(numbers_it_test) {
 // A range of percentages keeps a dash, not a minus
 REGISTER_TEST(numbers_it_percent_range_test) {
   ASSERT_EQUALS(U"cinquanta per cento - settanta per cento", verbalize("it", U"50%-70%"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: ventitré settembre, due terzi.", verbalize("it", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node venti punto undici, versione due punto quattro, v due punto quattro punto uno.",
+                verbalize("it", U"Node 20.11, versione 2.4, v2.4.1."));
+
   return true;
 }
 

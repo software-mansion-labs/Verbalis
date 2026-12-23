@@ -230,6 +230,7 @@ export const NOTATION = notation({
   codeCues: ["nummer", "id"],
   durationCues: ["varede", "varer", "varighed"],
   minuteWords: ["minutter", "min"],
+  versions: new Set(["version", "versionen"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5

@@ -878,6 +878,7 @@ class Finnish extends PatternLanguage {
     const c = caseOf(match);
     const start =
       match.numbers.length === 2 &&
+      match.kind !== Kind.VERSION &&
       number.span.begin === match.numbers[0].span.begin &&
       number.span.end === match.numbers[0].span.end;
     return spoken(number, start && c === Case.NOMINATIVE ? Case.ELATIVE : c, match);
@@ -893,6 +894,9 @@ class Finnish extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 6.12.1917: kuudes joulukuuta tuhatyhdeksänsataaseitsemäntoista; but kello 9.10.
     const numbers = match.numbers;
     const day = value(numbers[0]);

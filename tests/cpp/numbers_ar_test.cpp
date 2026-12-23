@@ -73,6 +73,14 @@ REGISTER_TEST(numbers_ar_review_test) {
 // A range of clock times starts at its first time, not at the minutes beside the hyphen
 REGISTER_TEST(numbers_ar_time_range_test) {
   ASSERT_EQUALS(U"مفتوح الساعة الثامنة إلى الساعة السادسة عشرة والنصف.", verbalize("ar", U"مفتوح 8:00-16:30."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: الثالث والعشرين من سبتمبر, ثلثان.", verbalize("ar", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node عشرون نقطة أحد عشر, الإصدار اثنان نقطة أربعة, v اثنان نقطة أربعة نقطة واحد.",
+                verbalize("ar", U"Node 20.11, الإصدار 2.4, v2.4.1."));
+
   return true;
 }
 

@@ -37,6 +37,14 @@ REGISTER_TEST(numbers_da_review_test) {
   ASSERT_EQUALS(U"otteoghalvfjerds grader et minut et sekund", verbalize("da", U"78° 1′ 1″"));
   // A code with letters after ISBN is not an ISBN: it read past the digit table
   ASSERT_EQUALS(U"ISBN fire seks Halvlegy \"tabteu\"", verbalize("da", U"ISBN 4-6Halvlegy \"tabteu\""));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: treogtyvende september, to tredjedele.", verbalize("da", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tyve punkt elleve, version to punkt fire, v to punkt fire punkt en.",
+                verbalize("da", U"Node 20.11, version 2.4, v2.4.1."));
+
   return true;
 }
 

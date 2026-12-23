@@ -204,6 +204,12 @@ inline const std::unordered_set<std::u32string> kScoreWords = {U"won", U"beat", 
 inline const std::unordered_set<std::u32string> kCallWords = {U"call", U"called", U"calling", U"calls", U"dial", U"dialed", U"dialled", U"dialing", U"dialling"};
 inline const std::unordered_set<std::u32string> kEmergencyWords = {U"call", U"calls", U"caller", U"callers", U"dispatcher", U"dispatchers", U"dispatch", U"communicator", U"communicators", U"operator", U"operators", U"center", U"centre", U"system", U"line", U"service", U"emergency"};
 
+// Words right before a slashed day and month without a year which make it a date, besides a month: ships on 14/03,
+// moved to 23/09, Monday 14/03; else it reads as written (Vietnam 14/11, a score)
+inline const std::unordered_set<std::u32string> kDateCues = {U"on", U"to", U"from", U"until", U"till", U"by", U"since", U"before", U"after", U"for", U"between", U"through", U"due", U"dated", U"shipped", U"ships", U"monday", U"tuesday", U"wednesday", U"thursday", U"friday", U"saturday", U"sunday", U"mon", U"tue", U"wed", U"thu", U"fri", U"sat", U"sun"};
+// Words right after one which make it the start of a range of dates: 01/07 to 30/09
+inline const std::unordered_set<std::u32string> kDateRangeWords = {U"to", U"until", U"till", U"through"};
+
 // Months, also abbreviated (lowercase)
 inline const std::unordered_set<std::u32string> kMonthWords = {
   U"january", U"february", U"march", U"april", U"may", U"june", U"july", U"august", U"september", U"october",
@@ -286,7 +292,8 @@ inline const Notation kNotation = {
   .whole_seconds = false,
   .code_cues = {U"number", U"case", U"invoice", U"payment", U"ticket", U"reference", U"ref", U"id", U"pin"},
   .duration_cues = {U"last", U"long", U"duration", U"took", U"runtime"},
-  .minute_words = {U"minutes", U"mins", U"min"}
+  .minute_words = {U"minutes", U"mins", U"min"},
+  .versions = {U"version", U"release", U"ver"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

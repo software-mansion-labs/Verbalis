@@ -68,12 +68,19 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
-// 3.8.10, 10.0.0.51; a chain of thousands groups (1.000.000) is left to numbers.
+// Whether a word before a number makes a two-part number a version: Node 20.11, Version 2.4 (see Notation::versions).
+bool is_version_word(std::u32string_view word, const Notation& notation);
+
+// 3.8.10, 10.0.0.51, and v2.4 or Node 20.11 after a version word; a chain of thousands groups (1.000.000) is left to
+// numbers.
 class VersionPattern : public Pattern {
 public:
-  VersionPattern() : Pattern(Kind::VERSION) {}
+  explicit VersionPattern(const Notation& notation) : Pattern(Kind::VERSION), notation_(notation) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Notation notation_;
 };
 
 // The " - " of 5 - 3, and the minus sign of 7 − 3 and 7−3.

@@ -1066,6 +1066,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return std::u32string(kMonths[month - 1][0]); }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvadsiateho ôsmeho októbra dvetisíc dvadsaťštyri; k 1. 1.: k prvému januáru
     if (match.separator == U':') {
       return read_time(match); // 12.37.26 UT, from DottedSecondsPattern
@@ -1087,8 +1090,10 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volajte
-    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before())) {
+    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volajte), or
+    // it is a mobile one, from 9: 905 123 456
+    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before()) &&
+        (!is_national_phone(match, U"9") || next_to_amount(match))) {
       return std::nullopt;
     }
     std::vector<std::u32string> words;

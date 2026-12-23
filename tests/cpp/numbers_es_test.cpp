@@ -114,6 +114,28 @@ REGISTER_TEST(numbers_es_percent_range_test) {
 // A range of clock times reads "a"
 REGISTER_TEST(numbers_es_time_range_test) {
   ASSERT_EQUALS(U"Abierto de ocho a dieciséis y media.", verbalize("es", U"Abierto de 8:00-16:30."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: veintitrés de septiembre, dos tercios.", verbalize("es", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node veinte punto once, versión dos punto cuatro, v dos punto cuatro punto uno.",
+                verbalize("es", U"Node 20.11, versión 2.4, v2.4.1."));
+  ASSERT_EQUALS(U"macOS quince punto uno y la v dos punto cuatro punto uno.",
+                verbalize("es", U"macOS 15.1 y la v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Su móvil es el seis siete siete nueve cero cero uno dos tres, el total novecientos millones y hay seiscientos "
+      U"setenta y siete millones novecientas mil ciento veintitrés personas.",
+      verbalize("es", U"Su móvil es el 677 900 123, el total 900 000 000 y hay 677 900 123 personas."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(
+      U"Costó seiscientos setenta y siete millones novecientos mil ciento veintitrés euros y mide seiscientos setenta "
+      U"y siete millones novecientos mil ciento veintitrés kilómetros.",
+      verbalize("es", U"Costó 677 900 123 € y mide 677 900 123 km."));
+
   return true;
 }
 

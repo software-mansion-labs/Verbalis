@@ -150,6 +150,14 @@ REGISTER_TEST(numbers_hu_test) {
   // -el and -al for -vel and -val after a consonant; -s takes its link vowel after a unit too
   ASSERT_EQUALS(U"negyven-ötvennel, hárommal, hétkilométeres szakasz, ötös",
                 verbalize("hu", U"40-50-el, 3-al, 7 km-s szakasz, 5-s"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: huszonhárom per kilenc, két harmad.", verbalize("hu", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node húsz pont tizenegy, verzió kettő pont négy, v kettő pont négy pont egy.",
+                verbalize("hu", U"Node 20.11, verzió 2.4, v2.4.1."));
+
   return true;
 }
 

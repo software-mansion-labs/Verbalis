@@ -31,6 +31,7 @@ import {
   isScore,
   isYearValue,
   mentions,
+  isDayMonth,
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../../text/strings.ts";
@@ -700,6 +701,9 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     if (Portuguese.#setScore(match)) {
       return this.#readSetScore(match);
     }
@@ -709,13 +713,14 @@ class Portuguese extends PatternLanguage {
       return `${words} de ${cardinal(value(match.numbers[2]))}`;
     }
 
-    // Without a year, a zero-padded, marked or named date: 03/04, dia 15/9, quinta-feira (16/3), 19.ago; but 1/4 do
-    // salário, 3/4
+    // Without a year, a zero-padded, marked or named date, or a day above 12: 03/04, dia 15/9, quinta-feira (16/3),
+    // 19.ago, 16/10; but 1/4 do salário, 3/4
     const padded = match.numbers[0].integer[0] === "0" || match.numbers[1].integer[0] === "0";
     const named = [...match.text].some((c) => isAlpha(c));
     if (
       !named &&
-      (match.separator !== "/" || (!padded && (isMarkedFraction(match, FRACTION_WORDS) || !dated(match))))
+      (match.separator !== "/" ||
+        (!padded && !isDayMonth(match) && (isMarkedFraction(match, FRACTION_WORDS) || !dated(match))))
     ) {
       return undefined;
     }

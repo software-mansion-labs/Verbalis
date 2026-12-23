@@ -68,6 +68,14 @@ REGISTER_TEST(numbers_sv_review_test) {
   ASSERT_EQUALS(U"mål arton minuter och en sekund", verbalize("sv", U"mål 18.01"));
   ASSERT_EQUALS(U"Han ringde tio gånger", verbalize("sv", U"Han ringde 10 gånger"));
   ASSERT_EQUALS(U"Det kostar tjugofem kronor och nittionio kronor.", verbalize("sv", U"Det kostar 25:- och 99:-."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: den tjugotredje september, två tredjedelar.", verbalize("sv", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tjugo punkt elva, version två punkt fyra, v två punkt fyra punkt ett.",
+                verbalize("sv", U"Node 20.11, version 2.4, v2.4.1."));
+
   return true;
 }
 

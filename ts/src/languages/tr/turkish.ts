@@ -429,14 +429,15 @@ class Turkish extends PatternLanguage {
     const numbers = match.numbers;
     const day = value(numbers[0]);
     const month = value(numbers[1]);
-    if (numbers.length < 3 || day < 1n || day > 31n || month < 1n || month > 12n) {
+    const yearless = numbers.length === 2 && match.separator === "/"; // 23/09, without a year (see DatePattern)
+    if ((numbers.length < 3 && !yearless) || day < 1n || day > 31n || month < 1n || month > 12n) {
       return undefined;
     }
     let words = `${cardinal(day)} ${MONTHS[Number(month) - 1]}`;
     if (numbers.length === 4) {
       // 21/11-18/12: yirmi bir Kasım ile on sekiz Aralık
       words += this.joiners().range + `${cardinal(value(numbers[2]))} ${MONTHS[Number(value(numbers[3])) - 1]}`;
-    } else {
+    } else if (!yearless) {
       words += ` ${cardinal(value(numbers[2]))}`;
     }
     return attach(words, apostropheSuffix(match));

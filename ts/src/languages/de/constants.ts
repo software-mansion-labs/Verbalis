@@ -190,6 +190,8 @@ export const DATE_CUES: ReadonlySet<string> = new Set([
   "am", "vom", "zum", "bis", "ab", "seit", "den", "der", "termin", "termine", "montag", "dienstag", "mittwoch",
   "donnerstag", "freitag", "samstag", "sonntag",
 ]);
+// Words before a code, whose digits read one by one even in groups: Code 302 118
+export const CODE_WORDS: ReadonlySet<string> = new Set(["code", "pin", "tan"]);
 // Words before a version or a section number, which is never a date: Version 3.8.10, Kapitel 7.1.12, § 4.1.12 (already
 // read as "Paragraf"), Nr. 1.2.13 (already read as "Nummer")
 export const VERSION_WORDS: ReadonlySet<string> = new Set([
@@ -295,11 +297,12 @@ export const NOTATION = notation({
   codeCues: ["nummer", "fall", "rechnung", "zahlung", "referenz", "id", "pin", "tan", "code"],
   durationCues: ["dauer", "lang"],
   minuteWords: ["Minuten", "Min", "min"],
+  versions: new Set(["version", "release", "update"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 export const JOINERS: Joiners = {
-  point: "Komma", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
+  point: "Punkt", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
   fraction: " ", rating: "von",
 };
 

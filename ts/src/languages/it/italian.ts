@@ -27,6 +27,7 @@ import {
   isOrdinalDegree,
   unpaddedDay,
   isScore,
+  isDayMonth,
 } from "../../numbers/scanning.ts";
 import { isClearAfter, isClearBefore, join } from "../../text/scan.ts";
 import { contains, size, split, str, toLower, type Text } from "../../text/strings.ts";
@@ -413,13 +414,19 @@ class Italian extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     const day = value(match.numbers[0]);
     const words = `${day === 1n ? "primo" : cardinal(day)} ${MONTHS[Number(value(match.numbers[1])) - 1]}`;
     if (match.numbers.length === 3) {
       return `${words} ${cardinal(value(match.numbers[2]))}`;
     }
     // Without a year, after an article and with a day which can't be a month or a zero-padded number: dal 21/9, del
-    // 25.02., but not il 2/3 dei voti, nor the decimal of al 24.3%
+    // 25.02., but not il 2/3 dei voti, nor the decimal of al 24.3%; or a slashed day above 12 and a two-digit month: 23/09
+    if (isDayMonth(match)) {
+      return words;
+    }
     const padded = match.numbers[0].integer[0] === "0" || match.numbers[1].integer[0] === "0";
     const decimal =
       (match.separator === "." && match.numbers[1].integer.length !== 2) || match.context.tail()[0] === "%";

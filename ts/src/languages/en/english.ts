@@ -42,7 +42,7 @@ import {
 } from "../../text/scan.ts";
 import { contains, size, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
-import { keysOf, primeFormat } from "../../numbers/formats.ts";
+import { keysOf, primeFormat, SLASH_DATE_FORMAT } from "../../numbers/formats.ts";
 import { Prime, type Forms } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
 import {
@@ -76,6 +76,8 @@ import {
   RECORD_WORDS,
   SCORE_WORDS,
   CALL_WORDS,
+  DATE_CUES,
+  DATE_RANGE_WORDS,
   EMERGENCY_WORDS,
   SCALE_WORDS,
   SCALES,
@@ -869,6 +871,7 @@ class English extends PatternLanguage {
     this.addPattern(new NamedMonthDatePattern());
     this.addPattern(new QuarterPattern());
     this.addPattern(new DatePattern(DATE_FORMAT));
+    this.addPattern(new DatePattern(SLASH_DATE_FORMAT)); // 23/09: day first, without a year
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
@@ -962,10 +965,26 @@ class English extends PatternLanguage {
     ) {
       return undefined;
     }
+    // 23/09, and 01/07 before 30/09, have their day first (see DatePattern); 21/11-18/12 is left to the slashes
+    if (numbers.length === 4) {
+      return undefined;
+    }
+    // Without a year, only where a date is expected: on 14/03, 01/07 to 30/09, 14 Mar; Vietnam 14/11 is a score
+    const next = toLower(match.context.after());
+    if (
+      match.separator === "/" &&
+      numbers.length === 2 &&
+      !DATE_CUES.has(match.context.before()) &&
+      !DATE_RANGE_WORDS.has(next) &&
+      !MONTH_WORDS.has(match.context.before()) &&
+      !MONTH_WORDS.has(next)
+    ) {
+      return undefined;
+    }
     // 10/06/2005: October sixth (25/12/2020 has its day first); 15.01.2020: the fifteenth of January
     let day = value(match.numbers[0]);
     let month = value(match.numbers[1]);
-    const monthFirst = match.separator === "/" && day <= 12n;
+    const monthFirst = match.separator === "/" && day <= 12n && numbers.length === 3;
     if (monthFirst) {
       [day, month] = [month, day];
     }

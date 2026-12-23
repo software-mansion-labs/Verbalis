@@ -240,6 +240,10 @@ class Dutch extends PatternLanguage {
         `${said(value(numbers[2]))} ${MONTHS[Number(value(numbers[3])) - 1]}`
       );
     }
+    if (numbers.length === 2 && match.separator === "/") {
+      // 23/09, without a year (see DatePattern)
+      return `${said(day)} ${MONTHS[Number(month) - 1]}`;
+    }
     if (numbers.length < 3 || day < 1n || day > 31n || month < 1n || month > 12n) {
       return undefined;
     }

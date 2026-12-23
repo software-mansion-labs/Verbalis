@@ -67,6 +67,14 @@ REGISTER_TEST(numbers_nl_review_test) {
 // A date with slashes and a two-digit year, day first; dotted ones keep their four-digit year
 REGISTER_TEST(numbers_nl_slash_date_test) {
   ASSERT_EQUALS(U"Op twaalf mei tweeduizend twintig begon het.", verbalize("nl", U"Op 12/05/20 begon het."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: drieëntwintig september, twee derde.", verbalize("nl", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node twintig punt elf, versie twee punt vier, v twee punt vier punt één.",
+                verbalize("nl", U"Node 20.11, versie 2.4, v2.4.1."));
+
   return true;
 }
 

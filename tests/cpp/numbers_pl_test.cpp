@@ -97,7 +97,7 @@ REGISTER_TEST(numbers_pl_test) {
 
   // Dates in more shapes: a day and a month in parentheses or zero-padded (not the version 1.10), a two-digit year,
   // slashes, a day glued to its month, and a day after its month
-  ASSERT_EQUALS(U"Wtorek (drugiego stycznia), dzień dwudziestego dziewiątego czerwca i wersja jeden dziesięć.",
+  ASSERT_EQUALS(U"Wtorek (drugiego stycznia), dzień dwudziestego dziewiątego czerwca i wersja jeden kropka dziesięć.",
                 verbalize("pl", U"Wtorek (2.01), dzień 29.06 i wersja 1.10."));
   ASSERT_EQUALS(
       U"Ukazał się trzydziestego maja dwa tysiące dwudziestego trzeciego roku, ważna do trzydziestego "
@@ -241,6 +241,24 @@ REGISTER_TEST(numbers_pl_time_range_test) {
   ASSERT_EQUALS(U"Otwarte od ósmej do szesnastej trzydzieści, od ósmej do szesnastej trzydzieści.",
                 verbalize("pl", U"Otwarte 8:00-16:30, od 8:00–16:30."));
   ASSERT_EQUALS(U"między ósmą a szesnastą", verbalize("pl", U"między 8:00-16:00"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dwudziestego trzeciego września, dwie trzecie.", verbalize("pl", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dwadzieścia kropka jedenaście, wersja dwa kropka cztery, v dwa kropka cztery kropka jeden.",
+                verbalize("pl", U"Node 20.11, wersja 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Mój numer to sześćset sto dwadzieścia trzy czterysta pięćdziesiąt sześć, ale mamy sześćset milionów sto "
+      U"dwadzieścia trzy tysiące czterysta pięćdziesiąt sześć osób.",
+      verbalize("pl", U"Mój numer to 600 123 456, ale mamy 600 123 456 osób."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(U"To kosztowało sześćset milionów sto dwadzieścia trzy tysiące czterysta pięćdziesiąt sześć złotych.",
+                verbalize("pl", U"To kosztowało 600 123 456 zł."));
+
   return true;
 }
 

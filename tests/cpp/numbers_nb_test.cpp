@@ -47,6 +47,13 @@ REGISTER_TEST(numbers_nb_review_test) {
   ASSERT_EQUALS(U"fem minutter tretti sekunder, to timer elleve minutter tretten sekunder, seks'to\"",
                 verbalize("nb", U"5'30\", 2h11'13\", 6'2\""));
 
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: tjuetredje september, to tredjedeler.", verbalize("nb", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tjue punkt elleve, versjon to punkt fire, v to punkt fire punkt en.",
+                verbalize("nb", U"Node 20.11, versjon 2.4, v2.4.1."));
+
   return true;
 }
 

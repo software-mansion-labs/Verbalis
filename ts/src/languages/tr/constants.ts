@@ -122,6 +122,7 @@ export const NOTATION = notation({
   codeCues: ["numara", "id"],
   durationCues: ["sür"],
   minuteWords: ["dakika", "dk"],
+  versions: new Set(["sürüm", "sürümü", "versiyon", "versiyonu"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,

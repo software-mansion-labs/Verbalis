@@ -36,6 +36,7 @@ import {
   joinsClockTimes,
   mentions,
   isYearValue,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import {
   digitsEnd,
@@ -718,7 +719,8 @@ class Spanish extends PatternLanguage {
     if (match.context.before() === "extensión" && number.fraction === "" && number.integer.length > 1) {
       return digits(number.integer);
     }
-    return numberWith(number, cuesOf(match).one);
+    // macOS 15.1, la v2.4.1: a version counts no noun (quince punto uno)
+    return numberWith(number, match.kind === Kind.VERSION ? One.UNO : cuesOf(match).one);
   }
 
   protected override readCodeDigits(text: string): string {
@@ -731,6 +733,9 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // A law: Ley dos de dos mil dieciocho
     if (match.separator === "") {
       return `${cardinal(value(match.numbers[0]))} de ${cardinal(value(match.numbers[1]))}`;
@@ -782,12 +787,14 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456), or it is a
+    // Spanish one, from 6 to 9: 677 900 123
     if (
       match.kind === Kind.PHONE &&
       match.separator === " " &&
       !match.text.startsWith("0") &&
-      !PHONE_WORDS.has(match.context.before())
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "6789") || this.nextToAmount(match))
     ) {
       return undefined;
     }

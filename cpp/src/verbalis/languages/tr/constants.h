@@ -146,7 +146,8 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"numara", U"id"},
   .duration_cues = {U"sür"},
-  .minute_words = {U"dakika", U"dk"}
+  .minute_words = {U"dakika", U"dk"},
+  .versions = {U"sürüm", U"sürümü", U"versiyon", U"versiyonu"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,

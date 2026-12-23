@@ -358,13 +358,14 @@ protected:
     // 15.07.2016: on beş Temmuz iki bin on altı
     const auto& numbers = match.numbers;
     uint64_t day = value(numbers[0]), month = value(numbers[1]);
-    if (numbers.size() < 3 || day < 1 || day > 31 || month < 1 || month > 12) {
+    bool yearless = numbers.size() == 2 && match.separator == U'/'; // 23/09, without a year (see DatePattern)
+    if ((numbers.size() < 3 && !yearless) || day < 1 || day > 31 || month < 1 || month > 12) {
       return std::nullopt;
     }
     std::u32string words = cardinal(day) + U" " + kMonths[month - 1];
     if (numbers.size() == 4) { // 21/11-18/12: yirmi bir Kasım ile on sekiz Aralık
       words += joiners().range + cardinal(value(numbers[2])) + U" " + kMonths[value(numbers[3]) - 1];
-    } else {
+    } else if (!yearless) {
       words += U" " + cardinal(value(numbers[2]));
     }
     return attach(words, apostrophe_suffix(match));

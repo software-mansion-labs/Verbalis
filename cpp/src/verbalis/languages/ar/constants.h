@@ -637,7 +637,8 @@ inline const Notation kNotation = {
   .fractions = true, .per = kPer, .whole_seconds = false,
   .code_cues = {U"رقم"},
   .duration_cues = {U"استمر", U"استغرق", U"مدة", U"مدته"},
-  .minute_words = {U"دقيقة", U"دقائق"}
+  .minute_words = {U"دقيقة", U"دقائق"},
+  .versions = {U"الإصدار", U"إصدار", U"النسخة", U"نسخة"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4.5/5

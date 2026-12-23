@@ -137,6 +137,27 @@ REGISTER_TEST(numbers_cs_review_test) {
 REGISTER_TEST(numbers_cs_trillion_test) {
   ASSERT_EQUALS(U"jeden bilion, dva biliony, pět bilionů",
                 verbalize("cs", U"1000000000000, 2000000000000, 5000000000000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dvacátého třetího září, dvě třetiny.", verbalize("cs", U"A: 23/09, 2/3."));
+  // A range of two slashed dates reads both
+  ASSERT_EQUALS(U"třináctého května až sedmnáctého května, prvního července až třicátého září",
+                verbalize("cs", U"13/05-17/05, 01/07 - 30/09"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dvacet tečka jedenáct, verze dva tečka čtyři, v dva tečka čtyři tečka jedna.",
+                verbalize("cs", U"Node 20.11, verze 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Moje číslo je sedm set sedmdesát sedm sto dvacet tři čtyři sta padesát šest, ale tři sta čtyřicet pět milionů "
+      U"šest set sedmdesát osm tisíc devět set jedna je počet.",
+      verbalize("cs", U"Moje číslo je 777 123 456, ale 345 678 901 je počet."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(U"Stálo to sedm set sedmdesát sedm milionů sto dvacet tři tisíce čtyři sta padesát šest korun.",
+                verbalize("cs", U"Stálo to 777 123 456 Kč."));
+
   return true;
 }
 

@@ -176,6 +176,17 @@ REGISTER_TEST(numbers_en_exponent_test) {
 // An m after hours is minutes, but alone it stays meters
 REGISTER_TEST(numbers_en_duration_test) {
   ASSERT_EQUALS(U"one hour five minutes ten seconds, five meters", verbalize("en-us", U"1h 5m 10s, 5m"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year where a date is expected
+  ASSERT_EQUALS(U"Due the twenty-third of September, two thirds.", verbalize("en", U"Due 23/09, 2/3."));
+  ASSERT_EQUALS(U"Vietnam fourteen/eleven, Jordan ten/six.", verbalize("en", U"Vietnam 14/11, Jordan 10/6."));
+  ASSERT_EQUALS(U"From the first of July to the thirtieth of September, but zero nine/ten.",
+                verbalize("en", U"From 01/07 to 30/09, but 09/10."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node twenty point eleven, version two point four, v two point four point one.",
+                verbalize("en", U"Node 20.11, version 2.4, v2.4.1."));
+
   return true;
 }
 

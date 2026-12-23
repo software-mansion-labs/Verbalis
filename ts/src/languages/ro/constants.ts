@@ -346,6 +346,7 @@ export const NOTATION = notation({
   codeCues: ["numărul", "număr", "id"],
   durationCues: ["dur"],
   minuteWords: ["minute", "min"],
+  versions: new Set(["versiunea", "versiune", "versiunii"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

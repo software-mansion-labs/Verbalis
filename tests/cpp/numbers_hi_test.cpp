@@ -146,6 +146,11 @@ REGISTER_TEST(numbers_hi_context_test) {
 REGISTER_TEST(numbers_hi_iso_date_test) {
   ASSERT_EQUALS(U"बारह मई दो हज़ार बीस", verbalize("hi", U"2020-05-12"));
   ASSERT_EQUALS(U"छह मई", verbalize("hi", U"06-05"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node बीस दशमलव ग्यारह, संस्करण दो दशमलव चार, v दो दशमलव चार दशमलव एक.",
+                verbalize("hi", U"Node 20.11, संस्करण 2.4, v2.4.1."));
+
   return true;
 }
 

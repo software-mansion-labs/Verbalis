@@ -76,6 +76,24 @@ REGISTER_TEST(numbers_sk_animate_plural_test) {
 REGISTER_TEST(numbers_sk_time_range_test) {
   ASSERT_EQUALS(U"Otvorené osem hodín až šestnásť tridsať, od siedmej do desiatej hodiny.",
                 verbalize("sk", U"Otvorené 8:00-16:30, od 7:00-10:00."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dvadsiateho tretieho septembra, dve tretiny.", verbalize("sk", U"A: 23/09, 2/3."));
+  // A range of two slashed dates reads both
+  ASSERT_EQUALS(U"prvého júla až tridsiateho septembra", verbalize("sk", U"01/07 - 30/09"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dvadsať bodka jedenásť, verzia dva bodka štyri, v dva bodka štyri bodka jeden.",
+                verbalize("sk", U"Node 20.11, verzia 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(U"Moje číslo je deväťsto päť sto dvadsaťtri štyristo päťdesiatšesť.",
+                verbalize("sk", U"Moje číslo je 905 123 456."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(U"Stálo to deväťsto päť miliónov sto dvadsaťtri tisíc štyristo päťdesiatšesť eur.",
+                verbalize("sk", U"Stálo to 905 123 456 €."));
+
   return true;
 }
 

@@ -662,6 +662,7 @@ export const NOTATION = notation({
   codeCues: ["numer", "sprawa", "faktura", "płatność", "id"],
   durationCues: ["trwa", "trwał"],
   minuteWords: ["minut", "minuty", "min"],
+  versions: new Set(["wersja", "wersji", "wersję", "wersją"]),
 });
 
 // Words before the name of a street, after which a/b is a house number: ulica Marszałkowska 10/12

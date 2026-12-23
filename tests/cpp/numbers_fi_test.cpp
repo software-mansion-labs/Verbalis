@@ -106,6 +106,14 @@ REGISTER_TEST(numbers_fi_time_range_test) {
   ASSERT_EQUALS(
       U"Avoinna kahdeksasta kuuteentoista kolmeenkymmeneen, kello kahdeksasta kolmestakymmenestä kolmeentoista.",
       verbalize("fi", U"Avoinna 8:00-16:30, kello 8.30–13."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: kahdeskymmeneskolmas syyskuuta, kaksi kolmasosaa.", verbalize("fi", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node kaksikymmentä piste yksitoista, versio kaksi piste neljä, v kaksi piste neljä piste yksi.",
+                verbalize("fi", U"Node 20.11, versio 2.4, v2.4.1."));
+
   return true;
 }
 

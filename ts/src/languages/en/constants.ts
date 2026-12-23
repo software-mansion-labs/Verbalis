@@ -185,6 +185,12 @@ export const EMERGENCY_WORDS: ReadonlySet<string> = new Set(["call", "calls", "c
 
 export const RANGE_WORDS: ReadonlySet<string> = new Set(["aged", "ages", "sizes", "between"]);
 
+// Words right before a slashed day and month without a year which make it a date, besides a month: ships on 14/03,
+// moved to 23/09, Monday 14/03; else it reads as written (Vietnam 14/11, a score)
+export const DATE_CUES: ReadonlySet<string> = new Set(["on", "to", "from", "until", "till", "by", "since", "before", "after", "for", "between", "through", "due", "dated", "shipped", "ships", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+// Words right after one which make it the start of a range of dates: 01/07 to 30/09
+export const DATE_RANGE_WORDS: ReadonlySet<string> = new Set(["to", "until", "till", "through"]);
+
 // Months, also abbreviated (lowercase)
 export const MONTH_WORDS: ReadonlySet<string> = new Set([
   "january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
@@ -269,6 +275,7 @@ export const NOTATION = notation({
   codeCues: ["number", "case", "invoice", "payment", "ticket", "reference", "ref", "id", "pin"],
   durationCues: ["last", "long", "duration", "took", "runtime"],
   minuteWords: ["minutes", "mins", "min"],
+  versions: new Set(["version", "release", "ver"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

@@ -757,7 +757,8 @@ inline const Notation kNotation = {
   .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false,
   .code_cues = {U"číslo", U"id"},
   .duration_cues = {U"trv"},
-  .minute_words = {U"minut", U"minuty", U"min"}
+  .minute_words = {U"minut", U"minuty", U"min"},
+  .versions = {U"verze", U"verzi", U"verzí"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5

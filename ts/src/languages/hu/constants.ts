@@ -210,8 +210,8 @@ export const ROMAN_CUES: RomanCues = {
 // 12.05.2020: the day first, as written in Transylvania and abroad
 export const DATE_FORMAT = dateFormat({ separators: ".", boundaries: ".,/-", shortYear: false });
 
-// 31/12/2024: with slashes and a four-digit year; not 5/10/15
-export const SLASH_DATE_FORMAT = dateFormat({ boundaries: ".,/-", shortYear: false });
+// 31/12/2024: with slashes and a four-digit year; not 5/10/15, nor 23/09, as a day and a month come month first
+export const SLASH_DATE_FORMAT = dateFormat({ boundaries: ".,/-", dayFirst: false, shortYear: false });
 
 // 06 30 123 4567, 06-30/123-4567, 06 1 234 5678: a leading zero, then the area code and the number
 export const PHONE_FORMATS = [
@@ -232,6 +232,7 @@ export const NOTATION = notation({
   codeCues: ["szám", "id"],
   durationCues: ["tart", "hossz"],
   minuteWords: ["perc", "percig"],
+  versions: new Set(["verzió", "verziója"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

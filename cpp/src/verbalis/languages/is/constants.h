@@ -471,7 +471,8 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"númer", U"id"},
   .duration_cues = {U"stóð", U"lengd"},
-  .minute_words = {U"mínútur", U"mín"}
+  .minute_words = {U"mínútur", U"mín"},
+  .versions = {U"útgáfa", U"útgáfu", U"útgáfan", U"útgáfuna"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5

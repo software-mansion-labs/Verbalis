@@ -598,7 +598,8 @@ protected:
     if (match.context.before() == U"extensión" && number.fraction.empty() && number.integer.size() > 1) {
       return digits(number.integer);
     }
-    return number_with(number, cues_of(match).one);
+    // macOS 15.1, la v2.4.1: a version counts no noun (quince punto uno)
+    return number_with(number, match.kind == Kind::VERSION ? One::UNO : cues_of(match).one);
   }
 
   // +593: a country code of three digits, digit by digit; +58: cincuenta y ocho
@@ -614,6 +615,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // A law: Ley dos de dos mil dieciocho
     if (match.separator == 0) {
       return cardinal(value(match.numbers[0])) + U" de " + cardinal(value(match.numbers[1]));
@@ -654,9 +658,11 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456), or it is a
+    // Spanish one, from 6 to 9: 677 900 123
     if (match.kind == Kind::PHONE && match.separator == U' ' && !match.text.starts_with(U'0') &&
-        !kPhoneWords.contains(match.context.before())) {
+        !kPhoneWords.contains(match.context.before()) &&
+        (!is_national_phone(match, U"6789") || next_to_amount(match))) {
       return std::nullopt;
     }
     // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number

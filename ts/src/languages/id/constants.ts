@@ -160,6 +160,7 @@ export const NOTATION = notation({
   codeCues: ["nomor", "id"],
   durationCues: ["berlangsung", "durasi", "selama"],
   minuteWords: ["menit"],
+  versions: new Set(["versi"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/4, 3 1/2, 4,5/5

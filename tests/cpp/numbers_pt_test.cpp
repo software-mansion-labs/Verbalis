@@ -126,6 +126,14 @@ REGISTER_TEST(numbers_pt_test) {
 // A minus glued to a currency before the amount
 REGISTER_TEST(numbers_pt_signed_prefixed_money_test) {
   ASSERT_EQUALS(U"menos cinquenta reais", verbalize("pt", U"-R$ 50"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: vinte e três de setembro, dois terços.", verbalize("pt", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node vinte ponto onze, versão dois ponto quatro, v dois ponto quatro ponto um.",
+                verbalize("pt", U"Node 20.11, versão 2.4, v2.4.1."));
+
   return true;
 }
 

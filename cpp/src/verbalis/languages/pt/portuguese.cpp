@@ -571,6 +571,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     if (set_score(match)) {
       return read_set_score(match);
     }
@@ -580,12 +583,12 @@ protected:
       return words + U" de " + cardinal(value(match.numbers[2]));
     }
 
-    // Without a year, a zero-padded, marked or named date: 03/04, dia 15/9, quinta-feira (16/3), 19.ago; but 1/4 do
-    // salário, 3/4
+    // Without a year, a zero-padded, marked or named date, or a day above 12: 03/04, dia 15/9, quinta-feira (16/3),
+    // 19.ago, 16/10; but 1/4 do salário, 3/4
     bool padded = match.numbers[0].integer[0] == U'0' || match.numbers[1].integer[0] == U'0';
     bool named = std::ranges::any_of(match.text, unicode::isalpha);
-    if (!named &&
-        (match.separator != U'/' || (!padded && (is_marked_fraction(match, kFractionWords) || !dated(match))))) {
+    if (!named && (match.separator != U'/' ||
+                   (!padded && !is_day_month(match) && (is_marked_fraction(match, kFractionWords) || !dated(match))))) {
       return std::nullopt;
     }
     return words;

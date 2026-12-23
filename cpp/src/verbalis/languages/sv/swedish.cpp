@@ -398,11 +398,13 @@ protected:
       return ordinal(day) + U" " + kMonths[month - 1] + joiners().range + ordinal(value(numbers[2])) + U" " +
              kMonths[value(numbers[3]) - 1];
     }
-    if (numbers.size() < 3 || day < 1 || day > 31 || month < 1 || month > 12) {
+    bool yearless = numbers.size() == 2 && match.separator == U'/'; // 23/09 (see DatePattern)
+    if ((numbers.size() < 3 && !yearless) || day < 1 || day > 31 || month < 1 || month > 12) {
       return std::nullopt;
     }
-    return (match.context.before() == U"den" ? U"" : U"den ") + ordinal(day) + U" " + kMonths[month - 1] + U" " +
-           year(value(numbers[2]));
+    std::u32string words =
+        (match.context.before() == U"den" ? U"" : U"den ") + ordinal(day) + U" " + kMonths[month - 1];
+    return yearless ? words : words + U" " + year(value(numbers[2]));
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {

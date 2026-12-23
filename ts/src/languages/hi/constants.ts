@@ -164,6 +164,7 @@ export const NOTATION = notation({
   codeCues: ["नंबर", "संख्या", "id"],
   durationCues: ["चल", "अवधि"],
   minuteWords: ["मिनट"],
+  versions: new Set(["संस्करण", "वर्ज़न", "वर्जन"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

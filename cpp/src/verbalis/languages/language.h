@@ -98,6 +98,8 @@ protected:
 
   // Readings of whole matches; by default their numbers one by one
   virtual std::optional<std::u32string> read_date(const Match& match) const;
+  // A range of two slashed dates, each read as a date, with the range joiner: 21/11-18/12
+  std::optional<std::u32string> read_date_range(const Match& match) const;
 
   // A phone number's groups. It also reads the groups of an international number, as a match of that kind.
   virtual std::optional<std::u32string> read_phone(const Match& match) const;
@@ -142,6 +144,9 @@ protected:
   // The plural of a reading, for codes like F-16s; none by default.
   virtual std::optional<std::u32string> plural(std::u32string_view /*words*/) const { return std::nullopt; }
 
+  // Whether a currency or a unit stands next to a match, so it counts an amount: 600 123 456 zł, $12.05
+  bool next_to_amount(const Match& match) const;
+
 private:
   using Amount = std::optional<std::u32string> (PatternLanguage::*)(const Number&, const Match&) const;
 
@@ -165,6 +170,7 @@ private:
   Joiners joiners_;
   std::unordered_map<std::u32string, std::u32string> per_; // Notation::per
   std::u32string decimals_;                                // Notation::decimal_separators
+  const Notation& notation_;                               // The language's constants, which outlive it
   text::Keys currencies_;                                  // Notation::currencies
   text::Keys amounts_; // What may follow an amount: Notation::currencies and units, and %
 };

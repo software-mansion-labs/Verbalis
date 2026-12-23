@@ -74,6 +74,7 @@ import {
   TITLES,
   TERMS,
   UNITS,
+  CODE_WORDS,
   VERSION_WORDS,
   WEAK,
   WEAK_NOMINATIVE,
@@ -601,7 +602,8 @@ class German extends PatternLanguage {
     // 46664 alone, or after its sign: the whole text is a number, not a code
     const head = str(match.context.head());
     const alone = (head === "" || head === `${this.joiners().minus} `) && match.context.tail().length === 0;
-    if (n === undefined || (isSpokenDigits(number, 5) && !((amount || alone) && number.integer[0] !== "0"))) {
+    const code = CODE_WORDS.has(match.context.before());
+    if (n === undefined || code || (isSpokenDigits(number, 5) && !((amount || alone) && number.integer[0] !== "0"))) {
       return digits(number.integer);
     }
     const cues = cuesOf(match);
@@ -624,6 +626,9 @@ class German extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // "am 12. 3." and "(16. 12.)" are dates, "Platz 1. 2 Tore" is not
     const head = match.context.head();
     if (match.text.includes(" ") && !DATE_CUES.has(match.context.before()) && head[head.length - 1] !== "(") {

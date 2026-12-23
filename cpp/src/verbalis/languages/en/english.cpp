@@ -691,6 +691,7 @@ public:
     add_pattern(std::make_unique<NamedMonthDatePattern>());
     add_pattern(std::make_unique<QuarterPattern>());
     add_pattern(std::make_unique<DatePattern>(kDateFormat));
+    add_pattern(std::make_unique<DatePattern>(numbers::kSlashDateFormat)); // 23/09: day first, without a year
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
@@ -779,9 +780,20 @@ protected:
         (numbers[0].integer.size() == 1 || numbers[1].integer.size() == 1)) {
       return std::nullopt;
     }
+    // 23/09, and 01/07 before 30/09, have their day first (see DatePattern); 21/11-18/12 is left to the slashes
+    if (numbers.size() == 4) {
+      return std::nullopt;
+    }
+    // Without a year, only where a date is expected: on 14/03, 01/07 to 30/09, 14 Mar; Vietnam 14/11 is a score
+    std::u32string next = strings::to_lower(match.context.after());
+    if (match.separator == U'/' && numbers.size() == 2 && !kDateCues.contains(match.context.before()) &&
+        !kDateRangeWords.contains(next) && !kMonthWords.contains(match.context.before()) &&
+        !kMonthWords.contains(next)) {
+      return std::nullopt;
+    }
     // 10/06/2005: October sixth (25/12/2020 has its day first); 15.01.2020: the fifteenth of January
     uint64_t day = value(match.numbers[0]), month = value(match.numbers[1]);
-    bool month_first = match.separator == U'/' && day <= 12;
+    bool month_first = match.separator == U'/' && day <= 12 && numbers.size() == 3;
     if (month_first) {
       std::swap(day, month);
     }
