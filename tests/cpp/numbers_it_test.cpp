@@ -152,4 +152,13 @@ REGISTER_TEST(numbers_it_weekday_test) {
   return true;
 }
 
+// Md€ and M$, v. before a name, and an hours-long duration
+REGISTER_TEST(numbers_it_probe_fixes_test) {
+  ASSERT_EQUALS(U"due miliardi di euro, quaranta milioni di dollari", verbalize("it", U"2 Md€, 40 M$"));
+  ASSERT_EQUALS(U"in via Garibaldi dodici", verbalize("it", U"in v. Garibaldi 12"));
+  ASSERT_EQUALS(U"è durata un'ora e quarantadue minuti e cinque secondi", verbalize("it", U"è durata 1:42:05"));
+  ASSERT_EQUALS(U"alle quattordici e trenta minuti e quindici secondi", verbalize("it", U"alle 14:30:15"));
+  return true;
+}
+
 } // namespace verbalis::test

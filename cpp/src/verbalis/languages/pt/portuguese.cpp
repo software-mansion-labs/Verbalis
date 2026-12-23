@@ -207,6 +207,10 @@ bool reference(const Number& number, const Match& match) {
 
 // The gender of the noun after a number; an hour is feminine: às duas, duas da tarde
 Gender gender_of(const Context& context) {
+  // processo n.º 2041 continua: a numbered item counts no noun after it
+  if (context.before() == U"número") {
+    return Gender::MASCULINE;
+  }
   std::u32string word = context.after();
   if ((word == U"da" || word == U"de") && kDayParts.contains(strings::to_lower(context.after(2)))) {
     return Gender::FEMININE;
@@ -625,10 +629,17 @@ protected:
     // 9h-17h (numbers::HourRangePattern): das nove às dezessete horas; entre 9h-17h: entre as nove e as dezessete horas
     if (match.separator == U'-') {
       uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
-      bool between = match.context.before() == U"entre";
-      std::u32string first = between ? U"a" : U"da", second = between ? U" e a" : U" à";
-      return first + (from == 1 ? U" " : U"s ") + cardinal(from, Gender::FEMININE) + second + (to == 1 ? U" " : U"s ") +
-             cardinal(to, Gender::FEMININE) + (to == 1 ? U" hora" : U" horas");
+      std::u32string previous = match.context.before();
+      bool between = previous == U"entre";
+      // das 9h-17h, de 9h-17h: the article or the preposition is already written
+      bool written = previous == U"das" || previous == U"de";
+      std::u32string first = written ? U"" : between ? U"a" : U"da", second = between ? U" e a" : U" à";
+      return first +
+             (written   ? U"" :
+              from == 1 ? U" " :
+                          U"s ") +
+             cardinal(from, Gender::FEMININE) + second + (to == 1 ? U" " : U"s ") + cardinal(to, Gender::FEMININE) +
+             (to == 1 ? U" hora" : U" horas");
     }
     // A dot makes a time only after an hour word or before "h": às 21.30, 21.30h, but 1.71
     bool decimal = match.separator == U'.' && match.suffix.empty() && !kHourWords.contains(match.context.before());

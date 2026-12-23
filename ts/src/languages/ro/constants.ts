@@ -405,6 +405,10 @@ export const TERMS: Terms = {
     "fig.": [{ words: "figura", when: beforeNumber }],
     "Fig.": [{ words: "figura", when: beforeNumber }],
     "No.": [{ words: "numărul", when: beforeNumber }],
+    "n°": [{ words: "numărul", when: beforeNumber }],
+    "N°": [{ words: "Numărul", when: beforeNumber }],
+    "nº": [{ words: "numărul", when: beforeNumber }],
+    "Nº": [{ words: "Numărul", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [
       { words: "numărul", when: beforeNumber },

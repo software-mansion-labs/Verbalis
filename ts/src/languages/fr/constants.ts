@@ -124,7 +124,7 @@ export const FEMININE_NOUNS: ReadonlySet<string> = new Set([
 ]);
 export const FEMININE_ENDINGS = ["té", "tion", "sion", "aison"] as const;
 export const MASCULINE_IN_E: ReadonlySet<string> = new Set([
-  "monde", "livre", "groupe", "modèle", "problème", "système", "programme", "exemple", "nombre", "membre",
+  "horaire", "monde", "livre", "groupe", "modèle", "problème", "système", "programme", "exemple", "nombre", "membre",
   "homme", "père", "frère", "rôle", "style", "site", "espace", "service", "commerce", "couple",
   "magazine", "musée", "lycée", "verre", "chiffre", "véhicule", "stade", "poste", "signe", "rythme",
   "volume", "domaine", "vote", "texte", "téléphone", "jeune", "collège", "kilowattheure", "gramme",
@@ -342,10 +342,10 @@ function besideWeekdayOnly(context: Context): boolean {
 }
 
 // After a feminine noun, by its ending: arrivée prév., livraison prév.
-// ponytail: guesses the gender from -e and -ion; a gender lexicon if masculine nouns in -e (horaire) matter
+// ponytail: guesses the gender from -e and -ion, with the masculine nouns in -e listed; a gender lexicon if more matter
 function afterFeminine(context: Context): boolean {
   const word = context.before();
-  return word.endsWith("e") || word.endsWith("ion");
+  return (word.endsWith("e") || word.endsWith("ion")) && !MASCULINE_IN_E.has(word);
 }
 
 const TERMS_BASE: Terms = {
@@ -434,11 +434,14 @@ const TERMS_BASE: Terms = {
     "Av.": [{ words: "avenue", when: beforeName }, { words: "avenue", when: afterDigit }],
     bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
     Bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    "bd.": [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    "Bd.": [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
     "imp.": [{ words: "impasse", when: beforeName }, { words: "impasse", when: afterDigit }],
     Mt: [{ words: "mont", when: beforeName }],
     "Mt.": [{ words: "mont", when: beforeName }],
     sgt: [{ words: "sergent", when: beforeName }],
     Sgt: [{ words: "sergent", when: beforeName }],
+    "Sgt.": [{ words: "sergent", when: beforeName }],
     // After an ordinal: au 3e ét.
     "ét.": [{ words: "étage", when: afterOrdinal }],
     "lun.": [{ words: "lundi", when: weekday }],

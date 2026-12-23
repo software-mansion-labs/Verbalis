@@ -134,7 +134,7 @@ inline const std::unordered_set<std::u32string> kFeminineNouns = {
 };
 inline const std::vector<std::u32string> kFeminineEndings = {U"té", U"tion", U"sion", U"aison"};
 inline const std::unordered_set<std::u32string> kMasculineInE = {
-  U"monde", U"livre", U"groupe", U"modèle", U"problème", U"système", U"programme", U"exemple", U"nombre", U"membre",
+  U"horaire", U"monde", U"livre", U"groupe", U"modèle", U"problème", U"système", U"programme", U"exemple", U"nombre", U"membre",
   U"homme", U"père", U"frère", U"rôle", U"style", U"site", U"espace", U"service", U"commerce", U"couple",
   U"magazine", U"musée", U"lycée", U"verre", U"chiffre", U"véhicule", U"stade", U"poste", U"signe", U"rythme",
   U"volume", U"domaine", U"vote", U"texte", U"téléphone", U"jeune", U"collège", U"kilowattheure", U"gramme",
@@ -373,10 +373,10 @@ inline bool beside_weekday(const ::verbalis::text::Context& context) {
 }
 
 // After a feminine noun, by its ending: arrivée prév., livraison prév.
-// ponytail: guesses the gender from -e and -ion; a gender lexicon if masculine nouns in -e (horaire) matter
+// ponytail: guesses the gender from -e and -ion, with the masculine nouns in -e listed; a gender lexicon if more matter
 inline bool after_feminine(const ::verbalis::text::Context& context) {
   std::u32string word = context.before();
-  return word.ends_with(U'e') || word.ends_with(U"ion");
+  return (word.ends_with(U'e') || word.ends_with(U"ion")) && !kMasculineInE.contains(word);
 }
 
 inline const Terms kTermsBase = {
@@ -462,11 +462,14 @@ inline const Terms kTermsBase = {
     {U"Av.", {{U"avenue", before_name}, {U"avenue", ::verbalis::text::after_digit}}},
     {U"bd", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
     {U"Bd", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
+    {U"bd.", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
+    {U"Bd.", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
     {U"imp.", {{U"impasse", before_name}, {U"impasse", ::verbalis::text::after_digit}}},
     {U"Mt", {{U"mont", before_name}}},
     {U"Mt.", {{U"mont", before_name}}},
     {U"sgt", {{U"sergent", before_name}}},
     {U"Sgt", {{U"sergent", before_name}}},
+    {U"Sgt.", {{U"sergent", before_name}}},
     // After an ordinal: au 3e ét.
     {U"ét.", {{U"étage", ::verbalis::text::after_ordinal}}},
     {U"lun.", {{U"lundi", weekday}}},

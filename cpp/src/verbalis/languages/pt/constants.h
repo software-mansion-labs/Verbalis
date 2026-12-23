@@ -62,6 +62,7 @@ inline const std::vector<std::u32string> kMonths = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"milhão de euros", U"milhões de euros"}}, {U"M$", {U"milhão de dólares", U"milhões de dólares"}},
+  {U"Md€", {U"bilhão de euros", U"bilhões de euros"}},
   {U"¢", {U"centavo", U"centavos"}},
   {U"R$", {U"real", U"reais"}}, {U"US$", {U"dólar", U"dólares"}}, {U"$", {U"dólar", U"dólares"}},
   {U"€", {U"euro", U"euros"}},  {U"£", {U"libra", U"libras"}}, {U"EUR", {U"euro", U"euros"}},
@@ -388,6 +389,10 @@ inline bool weekday(const text::Context& context) {
   return after(context) || before_number(context) || beside(context);
 }
 
+// After a feminine article, alone or joined to a preposition: a Prof. Silva, na R. Augusta
+inline const auto after_feminine_article =
+    ::verbalis::text::after_any({U"a", U"à", U"da", U"na", U"pela", U"uma", U"numa", U"duma"});
+
 // After a feminine noun: a carga máx.
 inline bool after_feminine(const text::Context& context) {
   return feminine(context.before());
@@ -446,6 +451,7 @@ inline const Terms kTermsBase = {
     {U"i. e.", {U"isto é"}},
     {U"Sgt.", {U"sargento"}},
     {U"Sgto.", {U"sargento"}},
+    {U"Cel.", {{U"coronel", before_name}}},
     {U"Cmte.", {U"comandante"}},
     {U"ref.", {U"referência"}},
     {U"Ref.", {U"referência"}},
@@ -453,10 +459,12 @@ inline const Terms kTermsBase = {
     {U"mín.", {{U"mínima", after_feminine}, U"mínimo"}},
     {U"col. (chá)", {{U"colheres de chá", ::verbalis::text::after_plural}, U"colher de chá"}},
     {U"col. (sopa)", {{U"colheres de sopa", ::verbalis::text::after_plural}, U"colher de sopa"}},
-    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
-    {U"Prof.", {{U"Professor", before_name}}},
+    // Before a name: Prof. Nguyen, a Prof. Silva, Sto. Amaro, na R. Augusta (but João R. Silva), Mte. Everest
+    {U"Prof.", {{U"Professora", [](const text::Context& c) { return before_name(c) && after_feminine_article(c); }},
+                {U"Professor", before_name}}},
     {U"Profa.", {{U"Professora", before_name}}},
     {U"Sto.", {{U"Santo", before_name}}},
+    {U"R.", {{U"Rua", [](const text::Context& c) { return before_name(c) && after_feminine_article(c); }}}},
     {U"Sta.", {{U"Santa", before_name}}},
     {U"Mte.", {{U"Monte", before_name}}},
     // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.

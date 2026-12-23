@@ -90,4 +90,11 @@ REGISTER_TEST(numbers_ro_dollar_test) {
   return true;
 }
 
+// n° before a number, and one after another number in a score
+REGISTER_TEST(numbers_ro_probe_fixes_test) {
+  ASSERT_EQUALS(U"Dosarul numărul două mii patruzeci și unu", verbalize("ro", U"Dosarul n° 2041"));
+  ASSERT_EQUALS(U"a câștigat cu doi-unu aseară", verbalize("ro", U"a câștigat cu 2:1 aseară"));
+  return true;
+}
+
 } // namespace verbalis::test

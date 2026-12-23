@@ -1,4 +1,4 @@
-import { Context, lastWords } from "../../text/context.ts";
+import { Context, lastWords, stripped } from "../../text/context.ts";
 import {
   SecondsPattern,
   GroupedOrdinalPattern,
@@ -37,6 +37,7 @@ import {
   mentions,
   isYearValue,
   isNationalPhone,
+  bareWord,
 } from "../../numbers/scanning.ts";
 import {
   digitsEnd,
@@ -57,6 +58,8 @@ import {
   CENTS,
   CURRENCIES,
   CURRENCY_WORDS,
+  US_WORDS,
+  COLON_WORDS,
   DATE_FORMAT,
   DECADE_FORMAT,
   DECADE_SUFFIXES,
@@ -374,6 +377,14 @@ function cuesOf(match: Match): Cues {
     cues.named = next === firstWord(currency.one) || next === firstWord(currency.many) || next === "pesos";
   }
   return cues;
+}
+
+// 50¢ en Miami: ¢ is a cent in a text about the United States, unless it is also about Costa Rica (500¢ o 500 ₡)
+function usCents(context: Context): boolean {
+  const us = (word: Text): boolean => US_WORDS.has(bareWord(word));
+  const costaRica = (word: Text): boolean =>
+    str(stripped(word)) === "Rica" || word.includes("₡") || COLON_WORDS.has(bareWord(word));
+  return context.anyWord(US_WORDS, us) && !context.anyWord(COLON_WORDS, costaRica);
 }
 
 // --------------------
@@ -888,8 +899,11 @@ class Spanish extends PatternLanguage {
     if (match.separator === "-") {
       const from = value(match.numbers[0]);
       const to = value(match.numbers[1]);
-      const between = match.context.before() === "entre";
-      const first = between ? (from === 1n ? "la " : "las ") : "de ";
+      const previous = match.context.before();
+      const between = previous === "entre";
+      // de 9h-17h, desde 9h-17h: the preposition is already written
+      const written = previous === "de" || previous === "desde";
+      const first = between ? (from === 1n ? "la " : "las ") : written ? "" : "de ";
       const second = between ? (to === 1n ? " y la " : " y las ") : " a ";
       return first + cardinal(from, One.UNA) + second + cardinal(to, One.UNA) + (to === 1n ? " hora" : " horas");
     }
@@ -1085,7 +1099,7 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readMoney(number: Numeral, match: Match): string | undefined {
-    const currency = CURRENCIES[match.unit];
+    const currency = match.unit === "¢" && usCents(match.context) ? CENTS["$"] : CURRENCIES[match.unit];
     const one = feminine(firstWord(currency.one)) ? One.UNA : One.UN;
     const named = cuesOf(match).named;
 

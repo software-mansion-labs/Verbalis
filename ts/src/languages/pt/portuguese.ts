@@ -284,6 +284,10 @@ function isReference(number: Numeral, match: Match): boolean {
 
 // The gender of the noun after a number; an hour is feminine: às duas, duas da tarde
 function genderOf(context: Context): Gender {
+  // processo n.º 2041 continua: a numbered item counts no noun after it
+  if (context.before() === "número") {
+    return Gender.MASCULINE;
+  }
   let word = context.after();
   if ((word === "da" || word === "de") && DAY_PARTS.has(toLower(context.after(2)))) {
     return Gender.FEMININE;
@@ -759,12 +763,15 @@ class Portuguese extends PatternLanguage {
     if (match.separator === "-") {
       const from = value(match.numbers[0]);
       const to = value(match.numbers[1]);
-      const between = match.context.before() === "entre";
-      const first = between ? "a" : "da";
+      const previous = match.context.before();
+      const between = previous === "entre";
+      // das 9h-17h, de 9h-17h: the article or the preposition is already written
+      const written = previous === "das" || previous === "de";
+      const first = written ? "" : between ? "a" : "da";
       const second = between ? " e a" : " à";
       return (
         first +
-        (from === 1n ? " " : "s ") +
+        (written ? "" : from === 1n ? " " : "s ") +
         cardinal(from, Gender.FEMININE) +
         second +
         (to === 1n ? " " : "s ") +

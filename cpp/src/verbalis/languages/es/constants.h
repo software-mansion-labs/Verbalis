@@ -76,6 +76,7 @@ inline const std::unordered_map<std::u32string, uint64_t> kMonthNumbers = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"millón de euros", U"millones de euros"}}, {U"M$", {U"millón de dólares", U"millones de dólares"}},
+  {U"Md€", {U"millardo de euros", U"mil millones de euros"}},
   {U"$", {U"dólar", U"dólares"}},           {U"€", {U"euro", U"euros"}},          {U"£", {U"libra", U"libras"}},
   {U"¥", {U"yen", U"yenes"}},               {U"₩", {U"won", U"wones"}},           {U"₡", {U"colón", U"colones"}},
   {U"₧", {U"peseta", U"pesetas"}},          {U"R$", {U"real", U"reales"}},        {U"r$", {U"real", U"reales"}},
@@ -111,6 +112,17 @@ inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   {U"Bs", {U"bolívar", U"bolívares"}},
   // Millions of pesos and of dollars, read as a currency: 2 mdp
   {U"mdp", {U"millón de pesos", U"millones de pesos"}}, {U"mdd", {U"millón de dólares", U"millones de dólares"}}
+};
+
+// Words of a text about the United States, where ¢ is a cent rather than a colón: 50¢ en Miami
+inline const std::unordered_set<std::u32string> kUsWords = {
+  U"unidos", U"eeuu", U"usa", U"estadounidense", U"estadounidenses", U"dólar", U"dólares", U"miami", U"york",
+  U"florida", U"california", U"texas"
+};
+
+// Words of a text about Costa Rica, where ¢ stays a colón even beside them (Rica, written with its capital, apart)
+inline const std::unordered_set<std::u32string> kColonWords = {
+  U"costarricense", U"costarricenses", U"colón", U"colones", U"crc"
 };
 
 // Currency codes which also precede an amount: USD 5, q50,10 (Q1 to Q9 are quarters)
@@ -481,6 +493,14 @@ inline bool weekday(const Context& context) {
   return after(context) || before_number(context) || beside(context);
 }
 
+// Before "de": la av. de la Constitución
+inline bool before_of(const Context& context) {
+  return context.after() == U"de" || context.after() == U"del";
+}
+
+// After a feminine article: la Prof. Silva
+inline const auto after_feminine_article = ::verbalis::text::after_any({U"la", U"una"});
+
 // After a feminine noun: la carga máx.
 inline bool after_feminine(const Context& context) {
   return feminine(context.before());
@@ -517,7 +537,8 @@ inline const Terms kTermsBase = {
     {U"#", {{U"número", before_number}}},
     {U"No.", {{U"número", before_number}}},
     {U"p.", {{U"página", before_number}}},
-    {U"Av.", {{U"avenida", before_name}, {U"avenida", before_number}}},
+    {U"Av.", {{U"avenida", before_name}, {U"avenida", before_number}, {U"avenida", before_of}}},
+    {U"av.", {{U"avenida", before_name}, {U"avenida", before_number}, {U"avenida", before_of}}},
     {U"Col.", {{U"colonia", before_name}}},
     // After a year: 10.000 a. C., siglo X e. c.
     {U"a. C.", {{U"antes de Cristo", after_year}}},
@@ -546,7 +567,7 @@ inline const Terms kTermsBase = {
     {U"Ud.", {U"usted"}},
     {U"Uds.", {U"ustedes"}},
     {U"Ing.", {U"ingeniero"}},
-    {U"Prof.", {U"profesor"}},
+    {U"Prof.", {{U"profesora", after_feminine_article}, U"profesor"}},
     {U"Avda.", {U"avenida"}},
     {U"calz.", {U"calzada"}},
     {U"pp.", {U"páginas"}},

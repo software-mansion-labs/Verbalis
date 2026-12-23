@@ -518,8 +518,10 @@ protected:
         uint64_t n = value(number);
         return cardinal(n, true) + (n < 2 ? U" heure" : U" heures");
       };
-      bool between = match.context.before() == U"entre";
-      return (between ? U"" : U"de ") + hour(match.numbers[0]) + (between ? U" et " : U" à ") + hour(match.numbers[1]);
+      // de 9h-17h: the "de" is already written
+      bool between = match.context.before() == U"entre", from = match.context.before() == U"de";
+      return (between || from ? U"" : U"de ") + hour(match.numbers[0]) + (between ? U" et " : U" à ") +
+             hour(match.numbers[1]);
     }
     if (match.numbers.size() == 2) {
       // à 18.30, but à 0.40%
@@ -532,8 +534,17 @@ protected:
     // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it;
     // record : 9:08:57, with hundredths
     std::u32string_view tail = match.context.tail();
+    // jusqu'à 23:50, de 9:00 à 17:30: after a time preposition, a word for minutes elsewhere makes no race
+    static const std::unordered_set<std::u32string> clock_words = {U"à",    U"jusqu'à", U"dès",
+                                                                   U"vers", U"avant",   U"après"};
+    std::u32string previous = match.context.before();
+    bool clock = clock_words.contains(previous) || (previous == U"de" && tail.starts_with(U" à "));
     auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
-    bool race = match.context.any_word(&kPrimeCues, cue);
+    auto clock_cue = [](std::u32string_view word) {
+      std::u32string bare = bare_word(word);
+      return kPrimeCues.contains(bare) && bare != U"minutes" && bare != U"secondes";
+    };
+    bool race = clock ? match.context.any_word(&clock_words, clock_cue) : match.context.any_word(&kPrimeCues, cue);
     // ponytail: by the first number alone, 2:03:45 is a marathon's hours and 9:08:57 a steeplechase's minutes; a word
     // for the event would tell them apart
     bool marathon = match.numbers.size() == 3 && value(match.numbers[0]) < 5;
@@ -543,10 +554,13 @@ protected:
       return read_prime(match.numbers[0], Prime::MINUTE, match) + U" " + cardinal(value(seconds), true) + U" " +
              number_form(seconds, kPrimeUnits.at(Prime::SECOND)) + hundredths;
     }
-    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them; 2:05:00 without its zero seconds
     if (match.numbers.size() == 3) {
       Match duration = match;
       duration.unit = U"h";
+      while (duration.numbers.size() > 1 && value(duration.numbers.back()) == 0) {
+        duration.numbers.pop_back();
+      }
       return read_primes(duration);
     }
     uint64_t hours = value(match.numbers[0]);
@@ -684,9 +698,10 @@ private:
     uint64_t n = value(number);
     const Forms& forms = kPrimeUnits.at(unit);
     bool feet = unit == Prime::FOOT || unit == Prime::INCH;
-    if (unit == Prime::SECOND && number.fraction.empty() && !strings::contains(kDoublePrimes, match.text.back()) &&
-        !strings::contains(kPrimes, match.text.back())) {
-      return cardinal(n, true); // 4'30: quatre minutes trente
+    // 4'30: quatre minutes trente, but 2:03:45: deux heures trois minutes quarante-cinq secondes
+    if (unit == Prime::SECOND && number.fraction.empty() && match.unit != U"h" &&
+        !strings::contains(kDoublePrimes, match.text.back()) && !strings::contains(kPrimes, match.text.back())) {
+      return cardinal(n, true);
     }
     return cardinal(n, !feet) + U" " + (n < 2 ? forms.one : forms.many);
   }

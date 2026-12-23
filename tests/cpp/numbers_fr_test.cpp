@@ -92,7 +92,7 @@ REGISTER_TEST(numbers_fr_test) {
   ASSERT_EQUALS(U"onze virgule zéro huit secondes, douze dollars cinq, dix virgule zéro cinq pour cent",
                 verbalize("fr", U"11.08 s, $12.05, 10.05%"));
   // h:mm:ss: a duration, or minutes, seconds and hundredths in a race
-  ASSERT_EQUALS(U"une heure trente minutes quarante-cinq", verbalize("fr", U"1:30:45"));
+  ASSERT_EQUALS(U"une heure trente minutes quarante-cinq secondes", verbalize("fr", U"1:30:45"));
   ASSERT_EQUALS(U"record: neuf minutes huit secondes cinquante-sept", verbalize("fr", U"record : 9:08:57"));
 
   // 23/09: a slashed day above 12 and a two-digit month are a date without a year
@@ -162,7 +162,7 @@ REGISTER_TEST(numbers_fr_duration_test) {
   ASSERT_EQUALS(U"L'appel a duré une minute quarante-deux.", verbalize("fr", U"L'appel a duré 1:42."));
   ASSERT_EQUALS(U"L'enregistrement dure quarante-huit minutes douze.",
                 verbalize("fr", U"L'enregistrement dure 48:12."));
-  ASSERT_EQUALS(U"Le temps de course était de deux heures trois minutes quarante-cinq.",
+  ASSERT_EQUALS(U"Le temps de course était de deux heures trois minutes quarante-cinq secondes.",
                 verbalize("fr", U"Le temps de course était de 2:03:45."));
   ASSERT_EQUALS(U"à une heure quarante-deux", verbalize("fr", U"à 1:42"));
   ASSERT_EQUALS(
@@ -205,6 +205,27 @@ REGISTER_TEST(numbers_fr_weekday_test) {
   ASSERT_EQUALS(U"Ouvert du lundi au vendredi. Vue sur la mer. Le samedi on ferme.",
                 verbalize("fr", U"Ouvert lun.-ven. Vue sur la mer. Le sam. on ferme."));
   ASSERT_EQUALS(U"Le six mar., vendredi soir.", verbalize("fr", U"Le 6 mar., ven. soir."));
+  return true;
+}
+
+// bd. and Sgt. before a name, prév. after a masculine noun in -e, and an hour range after "de"
+REGISTER_TEST(numbers_fr_probe_fixes_test) {
+  ASSERT_EQUALS(U"au trois boulevard Haussmann", verbalize("fr", U"au 3 bd. Haussmann"));
+  ASSERT_EQUALS(U"Le sergent Harris", verbalize("fr", U"Le Sgt. Harris"));
+  ASSERT_EQUALS(U"Horaire prévu, arrivée prévue.", verbalize("fr", U"Horaire prév., arrivée prév."));
+  ASSERT_EQUALS(U"de neuf heures à dix-sept heures", verbalize("fr", U"de 9h-17h"));
+  return true;
+}
+
+// A clock time after a time preposition, though minutes are named before it; seconds after hours
+REGISTER_TEST(numbers_fr_clock_and_seconds_test) {
+  ASSERT_EQUALS(U"toutes les dix à quinze minutes jusqu'à vingt-trois heures cinquante.",
+                verbalize("fr", U"toutes les 10-15 minutes jusqu'à 23:50."));
+  ASSERT_EQUALS(U"Dixième à une minute cinquante et une secondes au général.",
+                verbalize("fr", U"Dixième à 1:51 au général."));
+  ASSERT_EQUALS(U"de deux heures trois minutes quarante-cinq secondes, une heure quarante-deux minutes cinq secondes",
+                verbalize("fr", U"de 2:03:45, 1:42:05"));
+  ASSERT_EQUALS(U"en deux heures cinq minutes", verbalize("fr", U"en 2:05:00"));
   return true;
 }
 

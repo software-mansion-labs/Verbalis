@@ -445,6 +445,10 @@ inline const Terms kTerms = {
     {U"fig.", {{U"figura", before_number}}},
     {U"Fig.", {{U"figura", before_number}}},
     {U"No.", {{U"numărul", before_number}}},
+    {U"n°", {{U"numărul", before_number}}},
+    {U"N°", {{U"Numărul", before_number}}},
+    {U"nº", {{U"numărul", before_number}}},
+    {U"Nº", {{U"Numărul", before_number}}},
     // Before a number only: nr. 5
     {U"nr.", {{U"numărul", before_number}, {U"numărul", ends_text}}},
     {U"Nr.", {{U"Numărul", before_number}, {U"Numărul", ends_text}}},

@@ -489,6 +489,9 @@ class MinutesPattern extends Pattern {
 // ----- Language -----
 // --------------------
 
+// Time prepositions, after which a time is a clock time: jusqu'à 23:50
+const CLOCK_WORDS: ReadonlySet<string> = new Set(["à", "jusqu'à", "dès", "vers", "avant", "après"]);
+
 class French extends PatternLanguage {
   constructor() {
     super({ terms: TERMS, symbols: SYMBOLS }, NOTATION, JOINERS);
@@ -655,8 +658,12 @@ class French extends PatternLanguage {
         const n = value(number);
         return cardinal(n, true) + (n < 2n ? " heure" : " heures");
       };
+      // de 9h-17h: the "de" is already written
       const between = match.context.before() === "entre";
-      return (between ? "" : "de ") + hour(match.numbers[0]) + (between ? " et " : " à ") + hour(match.numbers[1]);
+      const from = match.context.before() === "de";
+      return (
+        (between || from ? "" : "de ") + hour(match.numbers[0]) + (between ? " et " : " à ") + hour(match.numbers[1])
+      );
     }
     if (match.numbers.length === 2) {
       // à 18.30, but à 0.40%
@@ -669,8 +676,15 @@ class French extends PatternLanguage {
     // Dixième à 1:51 au général: minutes and seconds in a text about a race, but not a time glued to the text after it;
     // record : 9:08:57, with hundredths
     const tail = match.context.tail();
+    // jusqu'à 23:50, de 9:00 à 17:30: after a time preposition, a word for minutes elsewhere makes no race
+    const previous = match.context.before();
+    const clock = CLOCK_WORDS.has(previous) || (previous === "de" && str(tail).startsWith(" à "));
     const cue = (word: Text): boolean => PRIME_CUES.has(bareWord(word));
-    const race = match.context.anyWord(PRIME_CUES, cue);
+    const clockCue = (word: Text): boolean => {
+      const bare = bareWord(word);
+      return PRIME_CUES.has(bare) && bare !== "minutes" && bare !== "secondes";
+    };
+    const race = clock ? match.context.anyWord(CLOCK_WORDS, clockCue) : match.context.anyWord(PRIME_CUES, cue);
     // ponytail: by the first number alone, 2:03:45 is a marathon's hours and 9:08:57 a steeplechase's minutes; a word
     // for the event would tell them apart
     const marathon = match.numbers.length === 3 && value(match.numbers[0]) < 5n;
@@ -679,9 +693,13 @@ class French extends PatternLanguage {
       const hundredths = match.numbers.length === 3 ? ` ${cardinal(value(match.numbers[2]), true)}` : "";
       return `${this.readPrime(match.numbers[0], Prime.MINUTE, match)} ${cardinal(value(seconds), true)} ${numberForm(seconds, PRIME_UNITS[Prime.SECOND])}${hundredths}`;
     }
-    // 1:30:45: hours, minutes and seconds, as a time with primes reads them
+    // 1:30:45: hours, minutes and seconds, as a time with primes reads them; 2:05:00 without its zero seconds
     if (match.numbers.length === 3) {
-      return this.readPrimes({ ...match, unit: "h" });
+      const numbers = [...match.numbers];
+      while (numbers.length > 1 && value(numbers[numbers.length - 1]) === 0n) {
+        numbers.pop();
+      }
+      return this.readPrimes({ ...match, unit: "h", numbers });
     }
     const hours = value(match.numbers[0]);
     let words = cardinal(hours, true) + (hours < 2n ? " heure" : " heures");
@@ -827,8 +845,15 @@ class French extends PatternLanguage {
     const forms = PRIME_UNITS[unit];
     const feet = unit === Prime.FOOT || unit === Prime.INCH;
     const last = [...match.text].at(-1);
-    if (unit === Prime.SECOND && number.fraction === "" && !contains(DOUBLE_PRIMES, last) && !contains(PRIMES, last)) {
-      return cardinal(n, true); // 4'30: quatre minutes trente
+    // 4'30: quatre minutes trente, but 2:03:45: deux heures trois minutes quarante-cinq secondes
+    if (
+      unit === Prime.SECOND &&
+      number.fraction === "" &&
+      match.unit !== "h" &&
+      !contains(DOUBLE_PRIMES, last) &&
+      !contains(PRIMES, last)
+    ) {
+      return cardinal(n, true);
     }
     return `${cardinal(n, !feet)} ${n < 2n ? forms.one : forms.many}`;
   }

@@ -52,6 +52,7 @@ export const MONTHS: readonly string[] = [
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
   // Millions and billions written with the currency: 3,5 M€
   "M€": { one: "milhão de euros", many: "milhões de euros" }, "M$": { one: "milhão de dólares", many: "milhões de dólares" },
+  "Md€": { one: "bilhão de euros", many: "bilhões de euros" },
   "¢": { one: "centavo", many: "centavos" },
   "R$": { one: "real", many: "reais" }, "US$": { one: "dólar", many: "dólares" }, "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },  "£": { one: "libra", many: "libras" }, EUR: { one: "euro", many: "euros" },
@@ -363,6 +364,9 @@ function weekday(context: Context): boolean {
   return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
 }
 
+// After a feminine article, alone or joined to a preposition: a Prof. Silva, na R. Augusta
+const afterFeminineArticle = afterAny(["a", "à", "da", "na", "pela", "uma", "numa", "duma"]);
+
 // After a feminine noun: a carga máx.
 function afterFeminine(context: Context): boolean {
   return feminine(context.before());
@@ -424,6 +428,7 @@ const TERMS_BASE: Terms = {
     "i. e.": ["isto é"],
     "Sgt.": ["sargento"],
     "Sgto.": ["sargento"],
+    "Cel.": [{ words: "coronel", when: beforeName }],
     "Cmte.": ["comandante"],
     "ref.": ["referência"],
     "Ref.": ["referência"],
@@ -431,10 +436,14 @@ const TERMS_BASE: Terms = {
     "mín.": [{ words: "mínima", when: afterFeminine }, "mínimo"],
     "col. (chá)": [{ words: "colheres de chá", when: afterPlural }, "colher de chá"],
     "col. (sopa)": [{ words: "colheres de sopa", when: afterPlural }, "colher de sopa"],
-    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
-    "Prof.": [{ words: "Professor", when: beforeName }],
+    // Before a name: Prof. Nguyen, a Prof. Silva, Sto. Amaro, na R. Augusta (but João R. Silva), Mte. Everest
+    "Prof.": [
+      { words: "Professora", when: (c: Context) => beforeName(c) && afterFeminineArticle(c) },
+      { words: "Professor", when: beforeName },
+    ],
     "Profa.": [{ words: "Professora", when: beforeName }],
     "Sto.": [{ words: "Santo", when: beforeName }],
+    "R.": [{ words: "Rua", when: (c: Context) => beforeName(c) && afterFeminineArticle(c) }],
     "Sta.": [{ words: "Santa", when: beforeName }],
     "Mte.": [{ words: "Monte", when: beforeName }],
     // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.

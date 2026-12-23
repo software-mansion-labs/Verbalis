@@ -56,6 +56,7 @@ export const MONTH_NUMBERS: ReadonlyMap<string, bigint> = new Map([
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
   // Millions and billions written with the currency: 3,5 M€
   "M€": { one: "millón de euros", many: "millones de euros" }, "M$": { one: "millón de dólares", many: "millones de dólares" },
+  "Md€": { one: "millardo de euros", many: "mil millones de euros" },
   "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },
   "£": { one: "libra", many: "libras" },
@@ -122,6 +123,17 @@ export const CURRENCIES: Readonly<Record<string, Forms>> = {
   mdp: { one: "millón de pesos", many: "millones de pesos" },
   mdd: { one: "millón de dólares", many: "millones de dólares" },
 };
+
+// Words of a text about the United States, where ¢ is a cent rather than a colón: 50¢ en Miami
+export const US_WORDS: ReadonlySet<string> = new Set([
+  "unidos", "eeuu", "usa", "estadounidense", "estadounidenses", "dólar", "dólares", "miami", "york",
+  "florida", "california", "texas",
+]);
+
+// Words of a text about Costa Rica, where ¢ stays a colón even beside them (Rica, written with its capital, apart)
+export const COLON_WORDS: ReadonlySet<string> = new Set([
+  "costarricense", "costarricenses", "colón", "colones", "crc",
+]);
 
 // Currency codes which also precede an amount: USD 5, q50,10 (Q1 to Q9 are quarters)
 export const CURRENCY_WORDS: Keys = [
@@ -491,6 +503,14 @@ function weekday(context: Context): boolean {
   return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
 }
 
+// Before "de": la av. de la Constitución
+function beforeOf(context: Context): boolean {
+  return context.after() === "de" || context.after() === "del";
+}
+
+// After a feminine article: la Prof. Silva
+const afterFeminineArticle = afterAny(["la", "una"]);
+
 // After a feminine noun: la carga máx.
 function afterFeminine(context: Context): boolean {
   return feminine(context.before());
@@ -527,7 +547,8 @@ const TERMS_BASE: Terms = {
     "#": [{ words: "número", when: beforeNumber }],
     "No.": [{ words: "número", when: beforeNumber }],
     "p.": [{ words: "página", when: beforeNumber }],
-    "Av.": [{ words: "avenida", when: beforeName }, { words: "avenida", when: beforeNumber }],
+    "Av.": [{ words: "avenida", when: beforeName }, { words: "avenida", when: beforeNumber }, { words: "avenida", when: beforeOf }],
+    "av.": [{ words: "avenida", when: beforeName }, { words: "avenida", when: beforeNumber }, { words: "avenida", when: beforeOf }],
     "Col.": [{ words: "colonia", when: beforeName }],
     // After a year: 10.000 a. C., siglo X e. c.
     "a. C.": [{ words: "antes de Cristo", when: afterYear }],
@@ -556,7 +577,7 @@ const TERMS_BASE: Terms = {
     "Ud.": ["usted"],
     "Uds.": ["ustedes"],
     "Ing.": ["ingeniero"],
-    "Prof.": ["profesor"],
+    "Prof.": [{ words: "profesora", when: afterFeminineArticle }, "profesor"],
     "Avda.": ["avenida"],
     "calz.": ["calzada"],
     "pp.": ["páginas"],

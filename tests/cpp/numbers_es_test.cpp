@@ -244,4 +244,17 @@ REGISTER_TEST(numbers_es_weekday_test) {
   return true;
 }
 
+// ¢ by the country of the text, Md€, av. before "de", a feminine Prof., and an hour range after "de"
+REGISTER_TEST(numbers_es_probe_fixes_test) {
+  ASSERT_EQUALS(U"cincuenta centavos en Miami, un centavo en Estados Unidos.",
+                verbalize("es", U"50¢ en Miami, 1¢ en EE. UU."));
+  ASSERT_EQUALS(U"cincuenta colones en San José", verbalize("es", U"50¢ en San José"));
+  ASSERT_EQUALS(U"cincuenta colones en Miami y en Costa Rica", verbalize("es", U"50¢ en Miami y en Costa Rica"));
+  ASSERT_EQUALS(U"dos mil millones de euros, un millardo de euros", verbalize("es", U"2 Md€, 1 Md€"));
+  ASSERT_EQUALS(U"la avenida de la Constitución", verbalize("es", U"la av. de la Constitución"));
+  ASSERT_EQUALS(U"La profesora Silva y el profesor Gómez", verbalize("es", U"La Prof. Silva y el Prof. Gómez"));
+  ASSERT_EQUALS(U"de nueve a diecisiete horas", verbalize("es", U"de 9h-17h"));
+  return true;
+}
+
 } // namespace verbalis::test

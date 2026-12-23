@@ -28,6 +28,7 @@ export const MONTHS: readonly string[] = [
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
   // Millions and billions written with the currency: 3,5 M€
   "M€": { one: "milione di euro", many: "milioni di euro" }, "Mld€": { one: "miliardo di euro", many: "miliardi di euro" },
+  "Md€": { one: "miliardo di euro", many: "miliardi di euro" }, "M$": { one: "milione di dollari", many: "milioni di dollari" },
   "¢": { one: "centesimo", many: "centesimi" },
   "€": { one: "euro", many: "euro" },          "EUR": { one: "euro", many: "euro" },       "eur": { one: "euro", many: "euro" },
   "euro": { one: "euro", many: "euro" },       "Euro": { one: "euro", many: "euro" },
@@ -425,11 +426,12 @@ const TERMS_BASE: Terms = {
     "Egr.": ["egregio"],
     "spett.le": ["spettabile"],
     "Spett.le": ["spettabile"],
-    // Places in addresses: p.za Grande, v.le Monza, c.so Italia
+    // Places in addresses: p.za Grande, v. Garibaldi, v.le Monza, c.so Italia
     "p.za": ["piazza"],
     "P.za": ["piazza"],
     "p.zza": ["piazza"],
     "P.zza": ["piazza"],
+    "v.": [{ words: "via", when: beforeName }],
     "v.le": ["viale"],
     "V.le": ["viale"],
     "c.so": ["corso"],

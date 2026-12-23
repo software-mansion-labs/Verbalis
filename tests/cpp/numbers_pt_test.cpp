@@ -232,4 +232,16 @@ REGISTER_TEST(numbers_pt_weekday_test) {
   return true;
 }
 
+// Md€, a masculine number after número, R. and Prof. after a feminine article, Cel., and an hour range after "das"
+REGISTER_TEST(numbers_pt_probe_fixes_test) {
+  ASSERT_EQUALS(U"dois bilhões de euros", verbalize("pt", U"2 Md€"));
+  ASSERT_EQUALS(U"O processo número dois mil e quarenta e um continua",
+                verbalize("pt", U"O processo n.º 2041 continua"));
+  ASSERT_EQUALS(U"na Rua Augusta, João R. Silva", verbalize("pt", U"na R. Augusta, João R. Silva"));
+  ASSERT_EQUALS(U"A Professora Silva e o Professor Lima", verbalize("pt", U"A Prof. Silva e o Prof. Lima"));
+  ASSERT_EQUALS(U"O coronel Andrade", verbalize("pt", U"O Cel. Andrade"));
+  ASSERT_EQUALS(U"das nove às dezessete horas", verbalize("pt", U"das 9h-17h"));
+  return true;
+}
+
 } // namespace verbalis::test

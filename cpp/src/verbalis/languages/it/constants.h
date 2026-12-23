@@ -48,6 +48,7 @@ inline const std::vector<std::u32string> kMonths = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"milione di euro", U"milioni di euro"}}, {U"Mld€", {U"miliardo di euro", U"miliardi di euro"}},
+  {U"Md€", {U"miliardo di euro", U"miliardi di euro"}}, {U"M$", {U"milione di dollari", U"milioni di dollari"}},
   {U"¢", {U"centesimo", U"centesimi"}},
   {U"€", {U"euro", U"euro"}},          {U"EUR", {U"euro", U"euro"}},       {U"eur", {U"euro", U"euro"}},
   {U"euro", {U"euro", U"euro"}},       {U"Euro", {U"euro", U"euro"}},
@@ -460,11 +461,12 @@ inline const Terms kTermsBase = {
     {U"Egr.", {{U"egregio"}}},
     {U"spett.le", {{U"spettabile"}}},
     {U"Spett.le", {{U"spettabile"}}},
-    // Places in addresses: p.za Grande, v.le Monza, c.so Italia
+    // Places in addresses: p.za Grande, v. Garibaldi, v.le Monza, c.so Italia
     {U"p.za", {{U"piazza"}}},
     {U"P.za", {{U"piazza"}}},
     {U"p.zza", {{U"piazza"}}},
     {U"P.zza", {{U"piazza"}}},
+    {U"v.", {{U"via", before_name}}},
     {U"v.le", {{U"viale"}}},
     {U"V.le", {{U"viale"}}},
     {U"c.so", {{U"corso"}}},
