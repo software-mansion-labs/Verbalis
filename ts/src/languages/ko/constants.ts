@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTERS, type Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
-import type { Readings } from "../../text/readings.ts";
+import { beforeNumber, type Readings } from "../../text/readings.ts";
 
 // The default classes, full-width ASCII as ASCII (１２３ -> 123), and units written as one square character
 export const CHARACTERS: Characters = [
@@ -137,6 +137,8 @@ export const SERVICE_NUMBERS: readonly number[] = [112, 114, 119, 128];
 export const AMOUNTS = ["이상", "이하", "미만", "이내", "정도", "가량"] as const;
 // Words before a number that make 대 a count of vehicles or machines, never an age or a rank (K3.2): "자동차 3대" ->
 // "자동차 세 대", "드론 50대를" -> "드론 쉰 대를", "최대 30대까지" -> "최대 서른 대까지"
+// Words before a hyphenated number that make it a code, digit by digit, not a range: "번호 2026-77", "#2026-77"
+export const CODE_CUES: readonly string[] = ["넘버", "번호"];
 export const MACHINE_WORDS: readonly string[] = [
   "자동차", "차", "차량", "승용차", "소방차", "구급차", "버스", "트럭", "택시", "오토바이", "자전거",
   "열차", "기차", "전동차", "트랙터", "굴착기", "크레인", "전차", "탱크", "비행기", "항공기", "여객기",
@@ -210,7 +212,7 @@ export const UNITS: readonly Unit[] = [
   unit("MB", "메가바이트"), unit("GB", "기가바이트"), unit("TB", "테라바이트"), unit("Mbps", "메가비피에스"),
   unit("Gbps", "기가비피에스"), unit("ppm", "피피엠"), unit("dB", "데시벨"), unit("ms", "밀리초"),
   unit("%p", "퍼센트포인트"), unit("%P", "퍼센트포인트"), unit("%", "퍼센트"), unit("p", "포인트"), unit("kg·m", "킬로그램미터"), unit("kg∙m", "킬로그램미터"),
-  unit("rpm", "알피엠"), unit("μg", "마이크로그램"), unit("µg", "마이크로그램"), unit("‰", "퍼밀"), unit("€", "유로"),
+  unit("rpm", "알피엠"), unit("μg", "마이크로그램"), unit("µg", "마이크로그램"), unit("‰", "퍼밀"), unit("€", "유로"), unit("¢", "센트"),
   unit("K", "켈빈"), // Only apart from its number: "273 K", but "4K"
 ];
 
@@ -219,10 +221,10 @@ export const SYMBOLS: Readings = {
 };
 
 export const TERMS: Terms = {
-  abbreviations: {},
+  abbreviations: { "#": [{ words: "넘버", when: beforeNumber }] },
   // The scheme read, the hyphen and www as written (K11.1): "https://www.event-us.kr" -> "https 콜론 슬래시 슬래시 www
   // 점 event-us 점 kr"
-  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", colon: "콜론",
+  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", backslash: "백슬래시", colon: "콜론",
     digits: ["공", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
     cut: true,
     www: "www",

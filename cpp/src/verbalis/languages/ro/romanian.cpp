@@ -356,6 +356,9 @@ protected:
       return cardinal(day, Form::DAY) + U" " + kMonths[month - 1] + joiners().range +
              cardinal(value(numbers[2]), Form::DAY) + U" " + kMonths[value(numbers[3]) - 1];
     }
+    if (numbers.size() == 2 && match.separator == U'/') { // 23/09, without a year (see DatePattern)
+      return cardinal(day, Form::DAY) + U" " + kMonths[month - 1];
+    }
     if (numbers.size() < 3 || day < 1 || day > 31 || month < 1 || month > 12) {
       return std::nullopt;
     }

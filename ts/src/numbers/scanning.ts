@@ -134,6 +134,38 @@ export function unpaddedDay(number: Numeral, match: Match, months: readonly stri
   return { ...number, integer: i.slice(1) };
 }
 
+// 23/09: a slashed day above 12 and a two-digit month, without a year, which no fraction or score is.
+export function isDayMonth(date: Match): boolean {
+  const numbers = date.numbers;
+  return (
+    date.separator === "/" &&
+    numbers.length === 2 &&
+    value(numbers[0]) > 12n &&
+    value(numbers[0]) <= 31n &&
+    numbers[1].integer.length === 2 &&
+    value(numbers[1]) >= 1n &&
+    value(numbers[1]) <= 12n
+  );
+}
+
+/**
+ * 677 900 123: a country's own phone number, three groups of three digits after spaces, the first starting with one
+ * of firstDigits; not a round amount (900 000 000), nor one a lowercase word after it counts (677 900 123 osób).
+ */
+export function isNationalPhone(phone: Match, firstDigits: string): boolean {
+  const numbers = phone.numbers;
+  const next = [...phone.context.after()];
+  const counted = next.length > 2 && next.every(isLower);
+  return (
+    phone.separator === " " &&
+    numbers.length === 3 &&
+    numbers.every((group) => group.integer.length === 3) &&
+    contains(firstDigits, numbers[0].integer[0]) &&
+    numbers[2].integer !== "000" &&
+    !counted
+  );
+}
+
 // Whether a value can be a year: from 1000 to 2100 by default.
 export function isYearValue(value: bigint, from = 1000n, to = 2100n): boolean {
   return value >= from && value <= to;
@@ -248,6 +280,12 @@ export function isModelCode(range: Match): boolean {
 
 // Whether a word of the text around a match starts with one of the stems: a lasting table, which keys the words the
 // context's index finds.
+// Whether the word right before a match starts with one of the stems: trval 1:42 (see Notation.durationCues)
+export function followsStem(context: Context, stems: Keys): boolean {
+  const before = context.before();
+  return stems.some((stem) => before.startsWith(stem));
+}
+
 export function mentions(context: Context, stems: Keys): boolean {
   if (stems.length === 0) {
     return false;

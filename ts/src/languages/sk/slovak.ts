@@ -28,6 +28,8 @@ import {
   RomanRole,
   spacedSuffix,
   value,
+  followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import { digitsEnd, isClearBefore, isSentenceEnd, join } from "../../text/scan.ts";
@@ -1311,6 +1313,9 @@ class Slovak extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvadsiateho ôsmeho októbra dvetisíc dvadsaťštyri; k 1. 1.: k prvému januáru
     if (match.separator === ":") {
       return this.readTime(match); // 12.37.26 UT, from DottedSecondsPattern
@@ -1332,8 +1337,14 @@ class Slovak extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volajte
-    if (match.kind === Kind.PHONE && !match.text.startsWith("0") && !PHONE_WORDS.has(match.context.before())) {
+    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volajte), or
+    // it is a mobile one, from 9: 905 123 456
+    if (
+      match.kind === Kind.PHONE &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "9") || this.nextToAmount(match))
+    ) {
       return undefined;
     }
     const words: string[] = [];
@@ -1706,9 +1717,9 @@ class Slovak extends PatternLanguage {
     // 12° ležiak, v 45° uhle: degrees before a noun are an adjective, dvanásťstupňový ležiak, v štyridsaťpäťstupňovom
     // uhle; by the forms of uhol, else by a noun in a consonant (a masculine nominative)
     // 28 600 s, 510 s): seconds only before punctuation, as s before a word or a number is the preposition, and s.
-    // after a number of pages
+    // after a number of pages; but a time's seconds are seconds (trval 1:42.)
     const rest = match.context.tail();
-    if (match.unit === "s" && rest.length > 0 && !contains(",;)", rest[0])) {
+    if (match.unit === "s" && match.separator !== "′" && rest.length > 0 && !contains(",;)", rest[0])) {
       return undefined;
     }
     const next = match.context.after();
@@ -1734,7 +1745,11 @@ class Slovak extends PatternLanguage {
     }
     // vo výške 5 cm: piatich centimetrov (but v nadmorskej výške 579 m, vo výške asi 58°)
     const height = match.context.before() === "výške" && match.context.before(2) === "vo";
-    const c = height && number.fraction === "" ? Case.GENITIVE : numberAmountCase(match.context, number);
+    let c = height && number.fraction === "" ? Case.GENITIVE : numberAmountCase(match.context, number);
+    // trval 1:42: jednu minútu, the accusative of a time a verb of duration governs
+    if (c === Case.NOMINATIVE && followsStem(match.context, NOTATION.durationCues)) {
+      c = Case.ACCUSATIVE;
+    }
     return amount(number, UNITS[match.unit], c) + closingDot(match.unit, match.context);
   }
 

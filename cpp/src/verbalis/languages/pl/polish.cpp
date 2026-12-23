@@ -704,7 +704,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     result.grammatical_case = Case::LOCATIVE;
   } else if (cased.ends_with(U"om") && cased.size() > 4 && !decimal) {
     result.grammatical_case = Case::DATIVE; // pomogliśmy czterem rodzinom
-  } else if (nominative && n >= 2 && n % 1000 != 0 && kVirileNouns.contains(noun)) {
+  } else if (nominative && n >= 2 && n % 1000 != 0 && kVirileNouns.contains(head_noun)) {
     result.grammatical_case = Case::GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
   } else if (nominative && few && n < 1000 && !name && counted(noun) && !kSameInBothCases.contains(noun)) {
     result.grammatical_case = Case::GENITIVE; // trzech osób: the noun is genitive, so the number is too
@@ -1463,11 +1463,11 @@ protected:
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
     // 600 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, numer, tel.,
-    // zadzwoń pod
+    // zadzwoń pod; or it is a mobile one, from 5 to 8: 600 123 456
     std::u32string w1 = match.context.before();
     bool called = (w1 == U"pod" || w1 == U"na") && kCallVerbs.contains(match.context.before(2));
     if (match.kind == Kind::PHONE && match.separator == U' ' && !match.text.starts_with(U'0') &&
-        !kPhoneWords.contains(w1) && !called) {
+        !kPhoneWords.contains(w1) && !called && (!is_national_phone(match, U"5678") || next_to_amount(match))) {
       return std::nullopt;
     }
     // 31-123 Kraków: a postal code only before a capitalized town or after "kod"; else a range (20-300 zł)
@@ -1845,9 +1845,12 @@ public:
 
 private:
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  std::u32string read_prime(const Number& number, Prime unit, const Match& /*match*/) const override {
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  std::u32string read_prime(const Number& number, Prime unit, const Match& match) const override {
     Number whole{.integer = to_digits(value(number))};
-    return amount(whole, kPrimeUnits.at(unit), Case::NOMINATIVE);
+    bool accusative = match.kind == Kind::TIME && (fraction_case(match.context) == Case::ACCUSATIVE ||
+                                                   follows_stem(match.context, kNotation.duration_cues));
+    return amount(whole, kPrimeUnits.at(unit), accusative ? Case::ACCUSATIVE : Case::NOMINATIVE);
   }
   std::optional<std::u32string> read_prime_fraction(std::u32string_view digits, const Match& /*match*/) const override {
     return cardinal(parse_value(digits).value_or(0));

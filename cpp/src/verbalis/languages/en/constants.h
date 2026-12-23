@@ -59,6 +59,7 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  {U"¢", {U"cent", U"cents"}},
   {U"$", {U"dollar", U"dollars"}}, {U"€", {U"euro", U"euros"}}, {U"£", {U"pound", U"pounds"}}, {U"¥", {U"yen", U"yen"}},
   {U"₩", {U"won", U"won"}},        {U"US$", {U"US dollar", U"US dollars"}}, {U"$US", {U"US dollar", U"US dollars"}},
   {U"C$", {U"Canadian dollar", U"Canadian dollars"}}, {U"A$", {U"Australian dollar", U"Australian dollars"}},
@@ -203,6 +204,12 @@ inline const std::unordered_set<std::u32string> kScoreWords = {U"won", U"beat", 
 inline const std::unordered_set<std::u32string> kCallWords = {U"call", U"called", U"calling", U"calls", U"dial", U"dialed", U"dialled", U"dialing", U"dialling"};
 inline const std::unordered_set<std::u32string> kEmergencyWords = {U"call", U"calls", U"caller", U"callers", U"dispatcher", U"dispatchers", U"dispatch", U"communicator", U"communicators", U"operator", U"operators", U"center", U"centre", U"system", U"line", U"service", U"emergency"};
 
+// Words right before a slashed day and month without a year which make it a date, besides a month: ships on 14/03,
+// moved to 23/09, Monday 14/03; else it reads as written (Vietnam 14/11, a score)
+inline const std::unordered_set<std::u32string> kDateCues = {U"on", U"to", U"from", U"until", U"till", U"by", U"since", U"before", U"after", U"for", U"between", U"through", U"due", U"dated", U"shipped", U"ships", U"monday", U"tuesday", U"wednesday", U"thursday", U"friday", U"saturday", U"sunday", U"mon", U"tue", U"wed", U"thu", U"fri", U"sat", U"sun"};
+// Words right after one which make it the start of a range of dates: 01/07 to 30/09
+inline const std::unordered_set<std::u32string> kDateRangeWords = {U"to", U"until", U"till", U"through"};
+
 // Months, also abbreviated (lowercase)
 inline const std::unordered_set<std::u32string> kMonthWords = {
   U"january", U"february", U"march", U"april", U"may", U"june", U"july", U"august", U"september", U"october",
@@ -282,7 +289,11 @@ inline const RomanCues kRomanCues = {
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .time_suffixes = kTimeSuffixes,
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .whole_seconds = false
+  .whole_seconds = false,
+  .code_cues = {U"number", U"case", U"invoice", U"payment", U"ticket", U"reference", U"ref", U"id", U"pin"},
+  .duration_cues = {U"last", U"long", U"duration", U"took", U"runtime"},
+  .minute_words = {U"minutes", U"mins", U"min"},
+  .versions = {U"version", U"release", U"ver"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -321,7 +332,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
   {U"°", {U"degrees"}},  {U"#", {U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
-  {U"×", {U"times"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
+  {U"×", {U"times"}}, {U"÷", {U"divided by"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
   {U"§", {U"section"}},    {U"$", {U"dollar"}}, {U"€", {U"euro"}},
   {U"£", {U"pound"}},      {U"¥", {U"yen"}},      {U"₩", {U"won"}},
   {U"+/-", {U"plus or minus"}},
@@ -501,6 +512,27 @@ inline const std::vector<std::pair<std::u32string, std::u32string>> kMonthAbbrev
   {U"Sept", U"September"}, {U"Oct", U"October"}, {U"Nov", U"November"}, {U"Dec", U"December"}
 };
 
+// The weekdays, by their abbreviations
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"Mon", U"Monday"}, {U"Tue", U"Tuesday"}, {U"Tues", U"Tuesday"}, {U"Wed", U"Wednesday"}, {U"Thu", U"Thursday"},
+  {U"Thur", U"Thursday"}, {U"Thurs", U"Thursday"}, {U"Fri", U"Friday"}, {U"Sat", U"Saturday"}, {U"Sun", U"Sunday"}
+};
+
+// A weekday after a preposition, before a date, or beside another: until Fri., on Mon. 5 May, Mon.-Fri., closed Sat.
+inline bool weekday(const ::verbalis::text::Context& context) {
+  static const auto after = ::verbalis::text::after_any(
+      {U"until", U"till", U"on", U"by", U"from", U"through", U"thru", U"to", U"before", U"after", U"every", U"next",
+       U"last"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+// A lowercase word after: Est. arrival
+inline bool before_word(const ::verbalis::text::Context& context) {
+  std::u32string word = context.after();
+  return !word.empty() && ::verbalis::text::unicode::islower(word[0]);
+}
+
 inline const Terms kTermsBase = {
   .abbreviations = {
     // Before a number only: No. 5, #5
@@ -547,11 +579,24 @@ inline const Terms kTermsBase = {
     {U"&c", {U"et cetera"}},
     {U"No", {{U"number", before_number}}},
     {U"approx.", {U"approximately"}},
+    // After an ordinal: the 3rd fl.
+    {U"fl.", {{U"floor", ::verbalis::text::after_ordinal}}},
+    {U"Fl.", {{U"floor", ::verbalis::text::after_ordinal}}},
+    {U"ref. no.", {U"reference number"}},
+    {U"Ref. no.", {U"reference number"}},
+    {U"Ref. No.", {U"reference number"}},
+    {U"ref.", {{U"reference", before_number}}},
+    {U"Ref.", {{U"reference", before_number}}},
+    // Est. 1990, but Est. arrival
+    {U"Est.", {{U"Established", before_number}, {U"Estimated", before_word}}},
+    {U"est.", {{U"estimated", before_word}}},
+    {U"Mt.", {{U"Mount", before_name}}},
+    {U"Mt", {{U"Mount", before_name}}},
     {U"a", {{U"an", before_approximately}}},
     {U"A", {{U"An", before_approximately}}},
   },
   .web = {.dot = U"dot", .at = U"at", .slash = U"slash", .hyphen = U"dash", .underscore = U"underscore",
-          .backslash = U"backslash", .colon = U"colon",
+          .backslash = U"backslash", .colon = U"colon", .word_paths = true,
           .digits = {U"zero", U"one", U"two", U"three", U"four", U"five", U"six", U"seven", U"eight", U"nine"}}
 };
 
@@ -575,6 +620,10 @@ inline const Terms kTerms = [] {
       terms.abbreviations[form + U"-"] = {{name, before_year}};
     }
   }
+  for (const auto& [abbreviation, name] : kWeekdayAbbreviations) {
+    terms.abbreviations[abbreviation + U"."] = {{name, weekday}};
+  }
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"", U" to ");
   for (const auto& [code, state] : kStates) {
     terms.abbreviations[code] = {{state, before_zip}, {state, after_town}};
   }
@@ -598,6 +647,7 @@ inline const Terms kTerms = [] {
       auto& readings = terms.abbreviations[key];
       readings.push_back({name, between_number_and_street});
       readings.push_back({name, around_street});
+      readings.push_back({name, ::verbalis::text::after_degrees});
     }
   }
   return terms;

@@ -93,6 +93,31 @@ REGISTER_TEST(numbers_is_review_test) {
 
 REGISTER_TEST(numbers_is_billjon_test) {
   ASSERT_EQUALS(U"ein billjón, tvær billjónir", verbalize("is", U"1000000000000, 2000000000000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: tuttugasta og þriðja september, tveir þriðju.", verbalize("is", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tuttugu punktur ellefu, útgáfa tvö punktur fjögur, v tvö punktur fjögur punktur eitt.",
+                verbalize("is", U"Node 20.11, útgáfa 2.4, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_is_code_test) {
+  ASSERT_EQUALS(U"CS tvö þúsund tuttugu og sex núll átta einn þrír", verbalize("is", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"tvö þúsund tuttugu og sex hundrað og átján fjögur þúsund fjögur hundruð og níu",
+                verbalize("is", U"2026-118-4409"));
+  ASSERT_EQUALS(U"númer tvö þúsund tuttugu og sex sjötíu og sjö", verbalize("is", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"tíu til fimmtán", verbalize("is", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_is_duration_test) {
+  ASSERT_EQUALS(U"Símtalið stóð í eitt fjörutíu og tvö.", verbalize("is", U"Símtalið stóð í 1:42."));
+  ASSERT_EQUALS(U"klukkan eitt fjörutíu og tvö", verbalize("is", U"kl. 1:42"));
   return true;
 }
 

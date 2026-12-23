@@ -137,6 +137,50 @@ REGISTER_TEST(numbers_cs_review_test) {
 REGISTER_TEST(numbers_cs_trillion_test) {
   ASSERT_EQUALS(U"jeden bilion, dva biliony, pět bilionů",
                 verbalize("cs", U"1000000000000, 2000000000000, 5000000000000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dvacátého třetího září, dvě třetiny.", verbalize("cs", U"A: 23/09, 2/3."));
+  // A range of two slashed dates reads both
+  ASSERT_EQUALS(U"třináctého května až sedmnáctého května, prvního července až třicátého září",
+                verbalize("cs", U"13/05-17/05, 01/07 - 30/09"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dvacet tečka jedenáct, verze dva tečka čtyři, v dva tečka čtyři tečka jedna.",
+                verbalize("cs", U"Node 20.11, verze 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Moje číslo je sedm set sedmdesát sedm sto dvacet tři čtyři sta padesát šest, ale tři sta čtyřicet pět milionů "
+      U"šest set sedmdesát osm tisíc devět set jedna je počet.",
+      verbalize("cs", U"Moje číslo je 777 123 456, ale 345 678 901 je počet."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(U"Stálo to sedm set sedmdesát sedm milionů sto dvacet tři tisíce čtyři sta padesát šest korun.",
+                verbalize("cs", U"Stálo to 777 123 456 Kč."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_cs_code_test) {
+  ASSERT_EQUALS(U"CS dva tisíce dvacet šest nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dva tisíce dvacet šest sto osmnáct čtyři tisíce čtyři sta devět", verbalize("cs", U"2026-118-4409"));
+  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
+  ASSERT_EQUALS(U"deset až patnáct", verbalize("cs", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_cs_duration_test) {
+  ASSERT_EQUALS(U"Nahrávka má čtyřicet osm minut dvanáct sekund.", verbalize("cs", U"Nahrávka má 48:12 minut."));
+  ASSERT_EQUALS(U"v jednu čtyřicet dva", verbalize("cs", U"v 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_cs_duration_case_test) {
+  ASSERT_EQUALS(U"Hovor trval jednu minutu čtyřicet dva sekund.", verbalize("cs", U"Hovor trval 1:42."));
+  ASSERT_EQUALS(U"Hovor trval pět minut jednu sekundu.", verbalize("cs", U"Hovor trval 5:01."));
   return true;
 }
 

@@ -173,7 +173,8 @@ public:
   }
 };
 
-// >50%, > 6: more than a number, which Hindi says after it (only the sign, the number, and a percent sign are matched)
+// >50%, < 6: more or less than a number, which Hindi says after it (only the sign, the number, and a percent sign are
+// matched)
 class MoreThanPattern : public Pattern {
 public:
   MoreThanPattern() : Pattern(Kind::SCORE) {}
@@ -181,7 +182,7 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override {
     size_t start = skip_space(text, position + 1);
     bool word = position > 0 && unicode::isalnum(text[position - 1]);
-    if (text[position] != U'>' || word || !is_digit_after(text, start)) {
+    if (!kComparisons.contains(text[position]) || word || !is_digit_after(text, start)) {
       return std::nullopt;
     }
     for (auto& number : numbers_at(text, start, kNotation.group_separators, kNotation.decimal_separators)) {
@@ -194,7 +195,7 @@ public:
                      .span = {position, end},
                      .numbers = {number},
                      .suffix = percent ? U"%" : U"",
-                     .separator = U'>'};
+                     .separator = text[position]};
       }
     }
     return std::nullopt;
@@ -487,8 +488,9 @@ protected:
       return n == 2 ? U" स्क्वेर्ड" : n == 3 ? U" क्यूब" : U" टु द पावर " + cardinal(n);
     }
     // >50%: पचास प्रतिशत से अधिक
-    if (match.separator == U'>') {
-      return read_number(match.numbers[0], match) + (match.suffix.empty() ? U"" : U" प्रतिशत") + U" से अधिक";
+    if (auto comparison = kComparisons.find(match.separator); comparison != kComparisons.end()) {
+      return read_number(match.numbers[0], match) + (match.suffix.empty() ? U"" : U" प्रतिशत") + U" " +
+             comparison->second;
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
     // or a temperature follows (Moscow -15 °C)

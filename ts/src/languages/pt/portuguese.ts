@@ -5,8 +5,10 @@ import {
   Pattern,
   PhonePattern,
   SuffixPattern,
+  OrdinalRangePattern,
   RomanPattern,
   PrimePattern,
+  HourRangePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -29,6 +31,7 @@ import {
   isScore,
   isYearValue,
   mentions,
+  isDayMonth,
 } from "../../numbers/scanning.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../../text/strings.ts";
@@ -47,15 +50,12 @@ import {
   YEAR_WORDS,
   LAW_WORDS,
   DAY_PARTS,
-  FEMININE_ENDINGS,
-  FEMININE_NOUNS,
   FRACTION_WORDS,
   FRACTIONS,
   HEADINGS,
   HOUR_WORDS,
   HUNDREDS,
   JOINERS,
-  MASCULINE_IN_A,
   MONTHS,
   NOTATION,
   ONES,
@@ -87,6 +87,7 @@ import {
   MINUTE_CUES,
   PRIME_UNITS,
   SECOND_FRACTIONS,
+  feminine,
 } from "./constants.ts";
 
 // What the words around a match say about reading its numbers
@@ -241,24 +242,6 @@ function scaled(number: Numeral, scale: string, gender: Gender): string {
 // -------------------
 // ----- Context -----
 // -------------------
-
-function feminine(noun: string): boolean {
-  const word = toLower(noun);
-  let singular = word;
-  if (word.endsWith("ões") || word.endsWith("ães")) {
-    singular = `${word.slice(0, -3)}ão`;
-  } else if (word.endsWith("res") || word.endsWith("zes") || word.endsWith("les")) {
-    singular = word.slice(0, -2);
-  } else if (word.endsWith("s")) {
-    singular = singular.slice(0, -1);
-  }
-
-  if (MASCULINE_IN_A.has(singular) || MASCULINE_IN_A.has(word)) {
-    return false;
-  }
-  const feminineEnding = FEMININE_ENDINGS.some((e) => singular.endsWith(e));
-  return FEMININE_NOUNS.has(singular) || FEMININE_NOUNS.has(word) || feminineEnding;
-}
 
 // A dotted number which refers rather than measures, so its dot reads "ponto": Figura 3.18, Marcos 16.15, cláusula
 // 11.1. das, a quoted "11.1., 4.8 A aquisição, 3p25.3, f/1.6, 617/10.5BECBR, 10.4T2SNT, Android 16.2X (but 1.5x,
@@ -607,6 +590,7 @@ class Portuguese extends PatternLanguage {
     this.addPattern(new DatePattern(DOT_DATE_FORMAT));
     this.addPattern(new ReorderedDatePattern());
     this.addPattern(new IsbnPattern());
+    this.addPattern(new HourRangePattern());
     this.addPattern(new DurationPattern());
     this.addPattern(new SecondsPattern());
     this.addPattern(
@@ -615,6 +599,7 @@ class Portuguese extends PatternLanguage {
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
+    this.addPattern(new OrdinalRangePattern(ORDINAL_SIGNS));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SIGNS, ORDINAL_SIGN_FORMAT));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
     this.addPattern(new RomanPattern(false, ROMAN_MARKERS));
@@ -696,6 +681,9 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     if (Portuguese.#setScore(match)) {
       return this.#readSetScore(match);
     }
@@ -705,13 +693,14 @@ class Portuguese extends PatternLanguage {
       return `${words} de ${cardinal(value(match.numbers[2]))}`;
     }
 
-    // Without a year, a zero-padded, marked or named date: 03/04, dia 15/9, quinta-feira (16/3), 19.ago; but 1/4 do
-    // salário, 3/4
+    // Without a year, a zero-padded, marked or named date, or a day above 12: 03/04, dia 15/9, quinta-feira (16/3),
+    // 19.ago, 16/10; but 1/4 do salário, 3/4
     const padded = match.numbers[0].integer[0] === "0" || match.numbers[1].integer[0] === "0";
     const named = [...match.text].some((c) => isAlpha(c));
     if (
       !named &&
-      (match.separator !== "/" || (!padded && (isMarkedFraction(match, FRACTION_WORDS) || !dated(match))))
+      (match.separator !== "/" ||
+        (!padded && !isDayMonth(match) && (isMarkedFraction(match, FRACTION_WORDS) || !dated(match))))
     ) {
       return undefined;
     }
@@ -766,6 +755,23 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 9h-17h (HourRangePattern): das nove às dezessete horas; entre 9h-17h: entre as nove e as dezessete horas
+    if (match.separator === "-") {
+      const from = value(match.numbers[0]);
+      const to = value(match.numbers[1]);
+      const between = match.context.before() === "entre";
+      const first = between ? "a" : "da";
+      const second = between ? " e a" : " à";
+      return (
+        first +
+        (from === 1n ? " " : "s ") +
+        cardinal(from, Gender.FEMININE) +
+        second +
+        (to === 1n ? " " : "s ") +
+        cardinal(to, Gender.FEMININE) +
+        (to === 1n ? " hora" : " horas")
+      );
+    }
     // A dot makes a time only after an hour word or before "h": às 21.30, 21.30h, but 1.71
     const decimal = match.separator === "." && match.suffix === "" && !HOUR_WORDS.has(match.context.before());
     if (!fitsClock(match) || decimal) {

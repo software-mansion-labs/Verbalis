@@ -710,7 +710,7 @@ protected:
   std::u32string read_number(const Number& number, const Match& match) const override {
     // The first number of a range of amounts is said from: viidestä kymmeneen kilometriä
     Case c = case_of(match);
-    bool start = match.numbers.size() == 2 && number.span.begin == match.numbers[0].span.begin &&
+    bool start = match.numbers.size() == 2 && match.kind != Kind::VERSION && number.span.begin == match.numbers[0].span.begin &&
                  number.span.end == match.numbers[0].span.end;
     return spoken(number, start && c == Case::NOMINATIVE ? Case::ELATIVE : c, match);
   }
@@ -723,6 +723,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // 6.12.1917: kuudes joulukuuta tuhatyhdeksänsataaseitsemäntoista; but kello 9.10.
     const auto& numbers = match.numbers;
     uint64_t day = value(numbers[0]), month = value(numbers[1]);
@@ -1220,6 +1223,11 @@ private:
   std::u32string amount(const Number& number, const Match& match, const Word& noun) const {
     Case c = case_of(match);
     bool range = match.numbers.size() == 2;
+    // kesti 1:42: yhden minuutin, the accusative (a genitive) of one after a verb of duration (but kesto 1:42)
+    static const Keys kVerbs = {U"kesti", U"kestä"};
+    if (c == Case::NOMINATIVE && is_one(number) && !range && follows_stem(match.context, kVerbs)) {
+      c = Case::GENITIVE;
+    }
     std::u32string words = spoken(number, range && c == Case::NOMINATIVE ? Case::ILLATIVE : c, match);
     bool one = is_one(number) && number.fraction.empty() && !range;
     return words + U" " + form(noun, c != Case::NOMINATIVE ? c : one ? Case::NOMINATIVE : Case::PARTITIVE);

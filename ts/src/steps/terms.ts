@@ -1,6 +1,6 @@
 import { Context, PUNCTUATION } from "../text/context.ts";
 import type { Document, Span } from "../text/document.ts";
-import { beforeName, read, type Readings } from "../text/readings.ts";
+import { beforeName, read, type Reading, type Readings } from "../text/readings.ts";
 import { isClearAfter, isClearBefore, isSentenceEnd, join, keysAt, type Keys } from "../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
@@ -15,6 +15,8 @@ interface WebWords {
   // C colon backslash Users: paths (/home/desktop, C:\Users) and file names (report.pdf) stay as written if empty
   readonly backslash?: string;
   readonly colon?: string;
+  // Also read a relative path of lowercase words (home/desktop, upgrade / update), not only one to a file name
+  readonly wordPaths?: boolean;
   readonly digits?: readonly string[]; // The names of the digits 0-9, read one by one: covid one nine dot gov
   readonly cut?: boolean; // Read an address cut at its first dot, as sentence splitters leave it: https://www. -> w w w dot
   readonly cutBare?: boolean; // With cut, leave that dot as written, a full stop: https://mlb. -> mlb.
@@ -37,6 +39,32 @@ export interface Terms {
   // a slash (1 m², 10 €/m², 12 kr./stk.), for the numbers step to read with its number
   readonly units?: Keys;
   readonly per?: Readonly<Record<string, string>>;
+  // Abbreviations which end a capitalized compound of at least 4 more letters: Hauptstr. -> Hauptstraße
+  readonly suffixes?: readonly (readonly [string, string])[];
+}
+
+// Adds the ranges of weekdays, by their abbreviations with or without dots (Mon.-Fri., Mon. - Fri., Mon-Fri -> from
+// Monday to Friday), and lets the dot of a weekday or a range close a sentence: until Fri. He left. days pairs each
+// abbreviation, without its dot, with the name it takes in a range.
+export function addWeekdays(
+  abbreviations: Record<string, readonly Reading[]>,
+  closing: Set<string>,
+  days: readonly (readonly [string, string])[],
+  from: string,
+  to: string,
+): void {
+  for (const [first, start] of days) {
+    closing.add(`${first}.`);
+    for (const [last, end] of days) {
+      if (first !== last) {
+        const words = from + start + to + end;
+        for (const key of [`${first}.-${last}.`, `${first}. - ${last}.`, `${first}-${last}`]) {
+          abbreviations[key] = [words];
+          closing.add(key);
+        }
+      }
+    }
+  }
 }
 
 // A term found in a text, with its words
@@ -50,6 +78,7 @@ const DOMAINS = new Set([
   "com", "org", "net", "edu", "gov", "io", "pl", "de", "fr", "es",
   "it", "pt", "uk", "eu", "at", "ch", "info", "tv", "co", "br",
   "me", "mx", "us", "ru", "nl", "dk", "no", "jp", "is", "cz", "sk", "ro",
+  "sh", "ly", "ai", "dev",
 ]);
 
 // India's only under its second-level domains: rbi.org.in, but not the Polish m.in.
@@ -76,6 +105,7 @@ function isDomain(labels: readonly string[], web: WebWords): boolean {
 const EXTENSIONS = new Set([
   "pdf", "jpg", "jpeg", "png", "gif", "csv", "txt", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
   "zip", "mp3", "mp4", "html", "htm", "php", "js", "py", "exe", "json", "xml",
+  "conf", "sh", "log", "yaml", "yml", "md",
 ]);
 
 // Whether a part of a path is a file name, by its extension: report.pdf
@@ -183,7 +213,8 @@ export class TermReader {
           this.#readAddress(text, position) ??
           this.#readPath(text, position) ??
           this.#readHandle(text, position) ??
-          this.#readAbbreviation(text, position);
+          this.#readAbbreviation(text, position) ??
+          this.#readSuffix(text, position);
       }
 
       if (!term) {
@@ -349,7 +380,7 @@ export class TermReader {
       return undefined;
     }
 
-    // upgrade / update: two lowercase words with a spaced slash between them
+    // upgrade / update: two lowercase words with a spaced slash between them, with WebWords.wordPaths
     const wordEnd = (i: number): number => {
       while (i < text.length && text[i] >= "a" && text[i] <= "z") {
         i++;
@@ -358,6 +389,7 @@ export class TermReader {
     };
     const first = wordEnd(position);
     if (
+      web.wordPaths &&
       first - position >= 3 &&
       str(text, first, first + 3) === " / " &&
       (position === 0 || isSpace(text[position - 1]))
@@ -397,13 +429,17 @@ export class TermReader {
     }
     const parts = token.split(separator);
 
-    // 3. A path from the root (/etc/apache), a drive, or from a folder of lowercase words (home/desktop, but not
-    // PCB/PCM or km/h); or a file name
+    // 3. A path from the root (/etc/apache) or a drive; a relative path to a file name (docs/notes.txt) or, with
+    // WebWords.wordPaths, of lowercase words (home/desktop, but not PCB/PCM or km/h); or a file name
     const rooted = parts[0] === "" || words.length > 0;
     const valid = parts.every((part) => [...part].every(isPath));
     const named = (part: string) => part.length >= 3 && [...part].every((c) => c >= "a" && c <= "z");
-    const namedParts = parts.filter((part) => part !== "").length;
-    const path = rooted ? namedParts >= 2 : parts.length >= 2 && parts.every(named);
+    // A part that starts with a letter: Users, but not the 6 of /6/10
+    const folder = (part: string) => part !== "" && isLatin(part[0]);
+    const namedParts = parts.filter(folder).length;
+    const toFile = isFile(parts[parts.length - 1]) && parts.slice(0, -1).every(folder);
+    const relative = parts.length >= 2 && (toFile || (!!web.wordPaths && parts.every(named)));
+    const path = rooted ? namedParts >= 2 : relative;
     const file = parts.length === 1 && isFile(parts[0]) && isLatin(parts[0][0]);
     if (!valid || !(path || file)) {
       return undefined;
@@ -460,6 +496,28 @@ export class TermReader {
         words += " ";
       }
       return { span: { begin: position, end }, words };
+    }
+    return undefined;
+  }
+
+  // Hauptstr.: a capitalized word ending with one of the suffixes
+  #readSuffix(text: Text, position: number): Term | undefined {
+    if (!this.#terms.suffixes?.length || !isUpper(text[position])) {
+      return undefined;
+    }
+    let end = position;
+    while (end < text.length && isAlpha(text[end])) {
+      end++;
+    }
+    const word = str(text, position, end + (end < text.length ? 1 : 0));
+    for (const [suffix, reading] of this.#terms.suffixes) {
+      if (word.endsWith(suffix) && size(word) >= suffix.length + 4) {
+        let words = word.slice(0, word.length - suffix.length) + reading;
+        if (suffix.endsWith(".") && isSentenceEnd(text, position + size(word))) {
+          words += ".";
+        }
+        return { span: { begin: position, end: position + size(word) }, words };
+      }
     }
     return undefined;
   }

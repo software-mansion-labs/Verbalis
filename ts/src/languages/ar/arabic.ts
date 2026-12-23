@@ -967,6 +967,10 @@ class Arabic extends PatternLanguage {
     // 15/5/2024: الخامس عشر من مايو عام ألفين وأربعة وعشرين
     const first = value(numbers[0]);
     const month = value(numbers[1]);
+    if (numbers.length === 2 && match.separator === "/") {
+      // 23/09, without a year (see DatePattern)
+      return `${day(first)} ${MONTHS[Number(month) - 1]}`;
+    }
     if (numbers.length < 3 || first < 1n || first > 31n || month < 1n || month > 12n) {
       return undefined;
     }

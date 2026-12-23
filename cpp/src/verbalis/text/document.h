@@ -58,6 +58,9 @@ public:
    */
   std::vector<Edit> changes() const;
 
+  // Whether a span of the current text overlaps text that a committed edit wrote.
+  bool written(Span span) const;
+
 private:
   // The span of the current text an edit really changes: widened to whole replaced pieces it touches.
   Span widen(Span span, std::span<const size_t> starts) const;

@@ -106,6 +106,43 @@ REGISTER_TEST(numbers_fi_time_range_test) {
   ASSERT_EQUALS(
       U"Avoinna kahdeksasta kuuteentoista kolmeenkymmeneen, kello kahdeksasta kolmestakymmenestä kolmeentoista.",
       verbalize("fi", U"Avoinna 8:00-16:30, kello 8.30–13."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: kahdeskymmeneskolmas syyskuuta, kaksi kolmasosaa.", verbalize("fi", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node kaksikymmentä piste yksitoista, versio kaksi piste neljä, v kaksi piste neljä piste yksi.",
+                verbalize("fi", U"Node 20.11, versio 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_fi_symbol_test) {
+  // ÷ reads as division, with the number after it named so that it needn't decline
+  ASSERT_EQUALS(U"neljäkymmentäkahdeksan jaettuna luvulla kuusi", verbalize("fi", U"48 ÷ 6"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_fi_code_test) {
+  ASSERT_EQUALS(U"CS kaksituhattakaksikymmentäkuusi nolla kahdeksan yksi kolme", verbalize("fi", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kaksituhattakaksikymmentäkuusi satakahdeksantoista neljätuhattaneljäsataayhdeksän",
+                verbalize("fi", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numero kaksituhattakaksikymmentäkuusi seitsemänkymmentäseitsemän", verbalize("fi", U"nro 2026-77"));
+  ASSERT_EQUALS(U"kymmenestä viiteentoista", verbalize("fi", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_fi_duration_test) {
+  ASSERT_EQUALS(U"kello yksi neljäkymmentäkaksi", verbalize("fi", U"klo 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_fi_duration_case_test) {
+  ASSERT_EQUALS(U"Puhelu kesti yhden minuutin neljäkymmentäkaksi sekuntia.", verbalize("fi", U"Puhelu kesti 1:42."));
+  ASSERT_EQUALS(U"Kesto yksi minuutti neljäkymmentäkaksi sekuntia.", verbalize("fi", U"Kesto 1:42."));
   return true;
 }
 

@@ -34,6 +34,7 @@ import {
   RomanRole,
   value,
   isModelCode,
+  followsStem,
 } from "../../numbers/scanning.ts";
 import { Context, firstWords, lastWords } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join } from "../../text/scan.ts";
@@ -877,6 +878,7 @@ class Finnish extends PatternLanguage {
     const c = caseOf(match);
     const start =
       match.numbers.length === 2 &&
+      match.kind !== Kind.VERSION &&
       number.span.begin === match.numbers[0].span.begin &&
       number.span.end === match.numbers[0].span.end;
     return spoken(number, start && c === Case.NOMINATIVE ? Case.ELATIVE : c, match);
@@ -892,6 +894,9 @@ class Finnish extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 6.12.1917: kuudes joulukuuta tuhatyhdeksänsataaseitsemäntoista; but kello 9.10.
     const numbers = match.numbers;
     const day = value(numbers[0]);
@@ -1456,8 +1461,12 @@ function spoken(number: Numeral, c: Case, match: Match): string {
  * last number of a range is said to: viidestä kymmeneen kilometriä.
  */
 function amount(number: Numeral, match: Match, noun: Word): string {
-  const c = caseOf(match);
+  let c = caseOf(match);
   const range = match.numbers.length === 2;
+  // kesti 1:42: yhden minuutin, the accusative (a genitive) of one after a verb of duration (but kesto 1:42)
+  if (c === Case.NOMINATIVE && isOne(number) && !range && followsStem(match.context, ["kesti", "kestä"])) {
+    c = Case.GENITIVE;
+  }
   const words = spoken(number, range && c === Case.NOMINATIVE ? Case.ILLATIVE : c, match);
   const one = isOne(number) && number.fraction === "" && !range;
   return `${words} ${form(noun, c !== Case.NOMINATIVE ? c : one ? Case.NOMINATIVE : Case.PARTITIVE)}`;

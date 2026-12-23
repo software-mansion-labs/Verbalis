@@ -297,16 +297,22 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1]; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     uint64_t day = value(match.numbers[0]);
     std::u32string words = (day == 1 ? U"primo" : cardinal(day)) + U" " + kMonths[value(match.numbers[1]) - 1];
     if (match.numbers.size() == 3) {
       return words + U" " + cardinal(value(match.numbers[2]));
     }
     // Without a year, after an article and with a day which can't be a month or a zero-padded number: dal 21/9, del
-    // 25.02., but not il 2/3 dei voti, nor the decimal of al 24.3%
+    // 25.02., but not il 2/3 dei voti, nor the decimal of al 24.3%; or a slashed day above 12 and a two-digit month: 23/09
     bool padded = match.numbers[0].integer[0] == U'0' || match.numbers[1].integer[0] == U'0';
     bool decimal =
         (match.separator == U'.' && match.numbers[1].integer.size() != 2) || match.context.tail().starts_with(U'%');
+    if (is_day_month(match)) {
+      return words;
+    }
     if (!kDateArticles.contains(match.context.before()) || (day <= 12 && !padded) || decimal) {
       return std::nullopt;
     }

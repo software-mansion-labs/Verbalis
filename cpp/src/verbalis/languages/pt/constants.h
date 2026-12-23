@@ -4,6 +4,7 @@
 #include <verbalis/numbers/formats.h>
 #include <verbalis/steps/terms.h>
 #include <verbalis/text/readings.h>
+#include <verbalis/text/strings.h>
 
 #include <array>
 #include <cstdint>
@@ -59,6 +60,9 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"M€", {U"milhão de euros", U"milhões de euros"}}, {U"M$", {U"milhão de dólares", U"milhões de dólares"}},
+  {U"¢", {U"centavo", U"centavos"}},
   {U"R$", {U"real", U"reais"}}, {U"US$", {U"dólar", U"dólares"}}, {U"$", {U"dólar", U"dólares"}},
   {U"€", {U"euro", U"euros"}},  {U"£", {U"libra", U"libras"}}, {U"EUR", {U"euro", U"euros"}},
   {U"USD", {U"dólar americano", U"dólares americanos"}}, {U"GBP", {U"libra", U"libras"}}, {U"PLN", {U"zloty", U"zlotys"}},
@@ -78,6 +82,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"miliampere-hora", U"miliamperes-hora"}},
   {U"x", {U"vez", U"vezes"}},
   {U"″", {U"polegada", U"polegadas"}},
   {U"km", {U"quilômetro", U"quilômetros"}},        {U"m", {U"metro", U"metros"}},
@@ -188,6 +193,25 @@ inline const std::vector<std::u32string> kFeminineEndings = {
   U"a", U"ã", U"ção", U"são", U"dade", U"tude", U"gem", U"ise", U"ite", U"ez"
 };
 
+// Whether a noun is feminine, by the lists above and its ending
+inline bool feminine(std::u32string_view noun) {
+  std::u32string word = ::verbalis::text::strings::to_lower(noun);
+  std::u32string singular = word;
+  if (word.ends_with(U"ões") || word.ends_with(U"ães")) {
+    singular = word.substr(0, word.size() - 3) + U"ão";
+  } else if (word.ends_with(U"res") || word.ends_with(U"zes") || word.ends_with(U"les")) {
+    singular.resize(word.size() - 2);
+  } else if (word.ends_with(U's')) {
+    singular.pop_back();
+  }
+
+  if (kMasculineInA.contains(singular) || kMasculineInA.contains(word)) {
+    return false;
+  }
+  bool feminine_ending = std::ranges::any_of(kFeminineEndings, [&](const auto& e) { return singular.ends_with(e); });
+  return kFeminineNouns.contains(singular) || kFeminineNouns.contains(word) || feminine_ending;
+}
+
 // Words before a year, which agrees with no noun after it: em 2020 havia
 inline const std::unordered_set<std::u32string> kYearWords = {U"em", U"de", U"desde", U"até", U"ano"};
 
@@ -250,7 +274,11 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":hH.", .time_suffixes = {U"h", U"hs"},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer
+  .per = kPer,
+  .code_cues = {U"número", U"caso", U"fatura", U"pagamento", U"referência", U"protocolo", U"id"},
+  .duration_cues = {U"dur"},
+  .minute_words = {U"minutos", U"min"},
+  .versions = {U"versão"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -325,10 +353,12 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  // millones de US$: the dollar a number doesn't read
+  {U"US$", {U"dólares"}},
   {U"§§", {U"parágrafos"}},
   {U"&", {U"e"}},         {U"+", {U"mais"}},    {U"=", {U"igual a"}},     {U"@", {U"arroba"}},   {U"%", {U"por cento"}},
   {U"°", {U"graus"}},     {U"#", {U"hashtag"}}, {U"²", {U"ao quadrado"}}, {U"³", {U"ao cubo"}},  {U"π", {U"pi"}},
-  {U"×", {U"vezes"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
+  {U"×", {U"vezes"}}, {U"÷", {U"dividido por"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
   {U"±", {U"mais ou menos"}}, {U"+/-", {U"mais ou menos"}}, {U"‰", {U"por mil"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   {U"<", {{U"menor que", before_value}}},
@@ -343,19 +373,45 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::steps::Terms;
 
-inline const Terms kTerms = {
+// The weekdays, by their abbreviations, as a range names them: de segunda a sexta
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"seg", U"segunda"}, {U"ter", U"terça"}, {U"qua", U"quarta"}, {U"qui", U"quinta"}, {U"sex", U"sexta"},
+  {U"sáb", U"sábado"}, {U"dom", U"domingo"}
+};
+
+// A weekday after até, na, or desde, before a day, or beside another: até sex., na seg. 5 de maio, seg.-sex. e sáb.
+inline bool weekday(const text::Context& context) {
+  static const auto after = ::verbalis::text::after_any({U"até", U"na", U"desde"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+// After a feminine noun: a carga máx.
+inline bool after_feminine(const text::Context& context) {
+  return feminine(context.before());
+}
+
+inline const Terms kTermsBase = {
   .abbreviations = {
+    // A compass point after degrees: 35° N
+    {U"N", {{U"norte", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"sul", ::verbalis::text::after_degrees}}},
+    {U"L", {{U"leste", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"leste", ::verbalis::text::after_degrees}}},
+    {U"O", {{U"oeste", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"oeste", ::verbalis::text::after_degrees}}},
     {U"vs.", {{U"versus", before_name}, {U"versus", before_number}}}, // but a title cut after it: "Batman vs.
+    {U"#", {{U"número", before_number}}},
     {U"No.", {{U"número", before_number}}},
-    // Before a number only: nº 5
-    {U"nº", {{U"número", before_number}}},
-    {U"Nº", {{U"número", before_number}}},
-    {U"n.º", {{U"número", before_number}}},
-    {U"N.º", {{U"número", before_number}}},
-    {U"n°", {{U"número", before_number}}},
-    {U"N°", {{U"número", before_number}}},
-    {U"n.°", {{U"número", before_number}}},
-    {U"N.°", {{U"número", before_number}}},
+    // nº 5, nº A12, o nº de ref.
+    {U"nº", {U"número"}},
+    {U"Nº", {U"número"}},
+    {U"n.º", {U"número"}},
+    {U"N.º", {U"número"}},
+    {U"n°", {U"número"}},
+    {U"N°", {U"número"}},
+    {U"n.°", {U"número"}},
+    {U"N.°", {U"número"}},
     {U"núm.", {{U"número", before_number}}},
     {U"art.", {{U"artigo", before_number}}},
     {U"Art.", {{U"artigo", before_number}}},
@@ -377,13 +433,52 @@ inline const Terms kTerms = {
     {U"p.", {{U"página", before_number}}},
     {U"pp.", {{U"páginas", before_number}}},
     {U"Dr.", {{U"Doutor", before_name}}},
-    {U"Sr.", {{U"senhor", before_name}}},
+    {U"Sr.", {{U"senhor", before_name}, {U"senhor", [](const text::Context& c) { return c.tail().starts_with(U" e "); }}}},
     {U"Sra.", {{U"senhora", before_name}}},
     {U"Tlm", {U"telemóvel"}},
     {U"Arq.", {U"arquiteto"}},
+    {U"aprox.", {U"aproximadamente"}},
+    {U"depto.", {U"departamento"}},
+    {U"dpto.", {U"departamento"}},
+    {U"i.e.", {U"isto é"}},
+    {U"i. e.", {U"isto é"}},
+    {U"Sgt.", {U"sargento"}},
+    {U"Sgto.", {U"sargento"}},
+    {U"Cmte.", {U"comandante"}},
+    {U"ref.", {U"referência"}},
+    {U"Ref.", {U"referência"}},
+    {U"máx.", {{U"máxima", after_feminine}, U"máximo"}},
+    {U"mín.", {{U"mínima", after_feminine}, U"mínimo"}},
+    {U"col. (chá)", {{U"colheres de chá", ::verbalis::text::after_plural}, U"colher de chá"}},
+    {U"col. (sopa)", {{U"colheres de sopa", ::verbalis::text::after_plural}, U"colher de sopa"}},
+    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
+    {U"Prof.", {{U"Professor", before_name}}},
+    {U"Profa.", {{U"Professora", before_name}}},
+    {U"Sto.", {{U"Santo", before_name}}},
+    {U"Sta.", {{U"Santa", before_name}}},
+    {U"Mte.", {{U"Monte", before_name}}},
+    // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.
+    {U"vol.", {{U"volume", before_number}}},
+    {U"Vol.", {{U"volume", before_number}}},
+    {U"fig.", {{U"figura", before_number}}},
+    {U"Fig.", {{U"figura", before_number}}},
+    {U"and.", {{U"andar", ::verbalis::text::after_ordinal}}},
+    {U"seg.", {{U"segunda-feira", weekday}}},
+    {U"ter.", {{U"terça-feira", weekday}}},
+    {U"qua.", {{U"quarta-feira", weekday}}},
+    {U"qui.", {{U"quinta-feira", weekday}}},
+    {U"sex.", {{U"sexta-feira", weekday}}},
+    {U"sáb.", {{U"sábado", weekday}}},
+    {U"dom.", {{U"domingo", weekday}}},
   },
-  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado",
+  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado", .backslash = U"barra invertida", .colon = U"dois pontos",
           .digits = {U"zero", U"um", U"dois", U"três", U"quatro", U"cinco", U"seis", U"sete", U"oito", U"nove"}}
 };
+
+inline const Terms kTerms = [] {
+  Terms terms = kTermsBase;
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"de ", U" a ");
+  return terms;
+}();
 
 } // namespace verbalis::languages::pt

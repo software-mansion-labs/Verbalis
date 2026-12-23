@@ -31,6 +31,7 @@ PatternLanguage::PatternLanguage(Tables tables, const Notation& notation, Joiner
       joiners_(std::move(joiners)),
       per_(notation.per),
       decimals_(notation.decimal_separators),
+      notation_(notation),
       currencies_(notation.currencies),
       amounts_(notation.currencies) {
   amounts_.insert(amounts_.end(), notation.units.begin(), notation.units.end());
@@ -63,6 +64,11 @@ void PatternLanguage::read_numbers(Document& document) const {
         position++;
         continue;
       }
+      // A unit is never the words of an earlier pattern: the Dutch minus of 7 − 3 (zeven min drie) isn't minutes
+      if (match->kind == Kind::UNIT && draft.written({match->span.end - match->unit.size(), match->span.end})) {
+        position = match->span.end;
+        continue;
+      }
       match->text = text.substr(match->span.begin, match->span.end - match->span.begin);
       match->context = Context(text, match->span, &index);
 
@@ -88,6 +94,10 @@ bool PatternLanguage::counts_amount(const Match& match) const {
       digits_end(text, mark + 1) != text.size() || mark + 1 == text.size()) {
     return false;
   }
+  return next_to_amount(match);
+}
+
+bool PatternLanguage::next_to_amount(const Match& match) const {
   std::u32string_view head = match.context.head(), tail = match.context.tail();
   size_t start = skip_space(tail, 0);
   for (auto key : keys_at(tail, start, amounts_)) {
@@ -109,6 +119,11 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
   }
   switch (match.kind) {
     case Kind::DATE: {
+      // Node 20.11: a version, not a date (see VersionPattern)
+      if (match.numbers.size() == 2 && match.separator == U'.' &&
+          numbers::is_version_word(match.context.before(), notation_)) {
+        return std::nullopt;
+      }
       // 2020-05: the month, and the year, which the numbers read after it as they read May 2020
       if (match.separator == U'-' && match.numbers.size() == 2 && match.numbers[0].integer.size() == 4) {
         std::u32string month = month_before_year(numbers::value(match.numbers[1]));
@@ -169,8 +184,22 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
       return read_roman(match);
     case Kind::COMPOUND:
       return read_compound(match);
-    case Kind::CODE:
-      return read_code(match);
+    case Kind::CODE: {
+      if (match.numbers.empty()) {
+        return read_code(match);
+      }
+      // 2026-118-4409 (numbers::HyphenCodePattern): each group apart, as a number of its own
+      std::vector<std::u32string> words;
+      for (const Number& number : match.numbers) {
+        Match group{.kind = Kind::NUMBER,
+                    .span = number.span,
+                    .text = match.text.substr(number.span.begin - match.span.begin, number.integer.size()),
+                    .numbers = {number},
+                    .context = match.context.at(number.span)};
+        words.push_back(read_plain(group).value_or(number.integer));
+      }
+      return join(words);
+    }
     case Kind::NUMBER:
       return read_plain(match);
   }
@@ -363,6 +392,17 @@ std::u32string PatternLanguage::read_range(const Number& /*from*/, const Number&
 // ---------------------------
 // ----- Shared readings -----
 // ---------------------------
+
+std::optional<std::u32string> PatternLanguage::read_date_range(const Match& match) const {
+  Match from = match, to = match;
+  from.numbers = {match.numbers[0], match.numbers[1]};
+  to.numbers = {match.numbers[2], match.numbers[3]};
+  auto first = read_date(from), second = read_date(to);
+  if (!first || !second) {
+    return std::nullopt;
+  }
+  return *first + joiners_.range + *second;
+}
 
 std::u32string PatternLanguage::read_each(const Match& match, std::u32string_view separator) const {
   std::vector<std::u32string> words;

@@ -99,4 +99,11 @@ REGISTER_TEST(numbers_ko_test) {
   return true;
 }
 
+// A hyphenated number after a number word is a code, digit by digit; a span of years stays a range
+REGISTER_TEST(numbers_ko_code_test) {
+  ASSERT_EQUALS(U"넘버 이공이육 칠칠, 번호 이공이육 칠칠", verbalize("ko", U"#2026-77, 번호 2026-77"));
+  ASSERT_EQUALS(U"이천십오에서 십육 시즌", verbalize("ko", U"2015-16 시즌"));
+  return true;
+}
+
 } // namespace verbalis::test

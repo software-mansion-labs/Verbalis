@@ -1066,6 +1066,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return std::u32string(kMonths[month - 1][0]); }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvadsiateho ôsmeho októbra dvetisíc dvadsaťštyri; k 1. 1.: k prvému januáru
     if (match.separator == U':') {
       return read_time(match); // 12.37.26 UT, from DottedSecondsPattern
@@ -1087,8 +1090,10 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volajte
-    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before())) {
+    // 905 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volajte), or
+    // it is a mobile one, from 9: 905 123 456
+    if (match.kind == Kind::PHONE && !match.text.starts_with(U'0') && !kPhoneWords.contains(match.context.before()) &&
+        (!is_national_phone(match, U"9") || next_to_amount(match))) {
       return std::nullopt;
     }
     std::vector<std::u32string> words;
@@ -1439,9 +1444,9 @@ protected:
         {U"uhol", U"ý"}, {U"uhla", U"ého"},  {U"uhlu", U"ému"},   {U"uhle", U"om"},   {U"uhlom", U"ým"},
         {U"uhly", U"é"}, {U"uhlov", U"ých"}, {U"uhloch", U"ých"}, {U"uhlami", U"ými"}};
     // 28 600 s, 510 s): seconds only before punctuation, as s before a word or a number is the preposition, and s.
-    // after a number of pages
+    // after a number of pages; but a time's seconds are seconds (trval 1:42.)
     std::u32string_view rest = match.context.tail();
-    if (match.unit == U"s" && !rest.empty() && !strings::contains(std::u32string_view(U",;)"), rest[0])) {
+    if (match.unit == U"s" && match.separator != U'′' && !rest.empty() && !strings::contains(std::u32string_view(U",;)"), rest[0])) {
       return std::nullopt;
     }
     std::u32string next = match.context.after();
@@ -1459,6 +1464,10 @@ protected:
     // vo výške 5 cm: piatich centimetrov (but v nadmorskej výške 579 m, vo výške asi 58°)
     bool height = match.context.before() == U"výške" && match.context.before(2) == U"vo";
     Case c = height && number.fraction.empty() ? Case::GENITIVE : amount_case(match.context, number);
+    // trval 1:42: jednu minútu, the accusative of a time a verb of duration governs
+    if (c == Case::NOMINATIVE && follows_stem(match.context, kNotation.duration_cues)) {
+      c = Case::ACCUSATIVE;
+    }
     return amount(number, kUnits.at(std::u32string(match.unit)), c) + closing_dot(match.unit, match.context);
   }
 

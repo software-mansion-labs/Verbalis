@@ -1,8 +1,8 @@
 import { dateFormat, keysOf, notation, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, besideOther, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Gender, Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -25,6 +25,7 @@ export const ORDINAL_STEMS: Readonly<Record<string, string>> = {
 
 // Currencies, and prices per unit (12 €/m²): their reading after "pro" follows the whole price
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "Cent",
   "€": "Euro", "Euro": "Euro", "EUR": "Euro", "$": "Dollar", "Dollar": "Dollar", "£": "Pfund",
   "CHF": "Franken", "USD": "US-Dollar", "GBP": "Pfund", "PLN": "Złoty",
   "€/m²": "Euro pro Quadratmeter",
@@ -189,6 +190,8 @@ export const DATE_CUES: ReadonlySet<string> = new Set([
   "am", "vom", "zum", "bis", "ab", "seit", "den", "der", "termin", "termine", "montag", "dienstag", "mittwoch",
   "donnerstag", "freitag", "samstag", "sonntag",
 ]);
+// Words before a code, whose digits read one by one even in groups: Code 302 118
+export const CODE_WORDS: ReadonlySet<string> = new Set(["code", "pin", "tan"]);
 // Words before a version or a section number, which is never a date: Version 3.8.10, Kapitel 7.1.12, § 4.1.12 (already
 // read as "Paragraf"), Nr. 1.2.13 (already read as "Nummer")
 export const VERSION_WORDS: ReadonlySet<string> = new Set([
@@ -291,11 +294,15 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   '’", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: ["Uhr"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["nummer", "fall", "rechnung", "zahlung", "referenz", "id", "pin", "tan", "code"],
+  durationCues: ["dauer", "lang"],
+  minuteWords: ["Minuten", "Min", "min"],
+  versions: new Set(["version", "release", "update"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 export const JOINERS: Joiners = {
-  point: "Komma", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
+  point: "Punkt", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
   fraction: " ", rating: "von",
 };
 
@@ -329,15 +336,15 @@ const PARAGRAPH_PLURALS: ReadonlySet<string> = new Set([
 export const SYMBOLS: Readings = {
   "&": ["und"],       "€": ["Euro"],      "$": ["Dollar"],    "£": ["Pfund"],    "+": ["plus"],
   "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": ["Hashtag"],
-  "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"],
+  "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"], "÷": ["geteilt durch"],
   "½": ["ein halb"],  "§§": ["Paragrafen"], "§": [{ words: "Paragrafen", when: afterAny([...PARAGRAPH_PLURALS]) }, "Paragraf"],
   "≥": ["größer oder gleich"],
   "≤": ["kleiner oder gleich"],
   "±": ["plus minus"],
   "+/-": ["plus minus"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "weniger als", when: beforeValue }],
-  ">": [{ words: "mehr als", when: beforeValue }],
+  "<": [{ words: "kleiner als", when: comparesName }, { words: "weniger als", when: beforeValue }],
+  ">": [{ words: "größer als", when: comparesName }, { words: "mehr als", when: beforeValue }],
   "~": [{ words: "ungefähr", when: beforeValue }],
   "≈": [{ words: "ungefähr", when: beforeValue }],
 };
@@ -359,13 +366,33 @@ function saint(context: Context): boolean {
   return beforeName(context) && (before === "" || !isDigit(before.at(-1)!) || SAINTS.has(context.after()));
 }
 
-export const TERMS: Terms = {
+// The weekdays, by their abbreviations
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["Mo", "Montag"], ["Di", "Dienstag"], ["Mi", "Mittwoch"], ["Do", "Donnerstag"], ["Fr", "Freitag"],
+  ["Sa", "Samstag"], ["So", "Sonntag"],
+];
+
+// A weekday after bis, ab, am, or seit, before a date, or beside another: bis Fr., am Mo. 5. Mai, Mo.-Fr., Sa.
+const afterWeekdayWord = afterAny(["bis", "ab", "am", "seit"]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+const TERMS_BASE: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "Nord", when: afterDegrees }],
+    S: [{ words: "Süd", when: afterDegrees }],
+    O: [{ words: "Ost", when: afterDegrees }],
+    E: [{ words: "Ost", when: afterDegrees }],
+    W: [{ words: "West", when: afterDegrees }],
     "vs.": ["gegen"],
+    "#": [{ words: "Nummer", when: beforeNumber }],
     "No.": [{ words: "Nummer", when: beforeNumber }],
     // Before a number only: Abs. 5
     "Abs.": [{ words: "Absatz", when: beforeNumber }],
-    "Nr.": [{ words: "Nummer", when: beforeNumber }],
+    "Nr.": ["Nummer"],
     "Tel.": ["Telefon"],
     "i.V.m.": ["in Verbindung mit"],
     "incl.": ["inklusive"],
@@ -438,9 +465,32 @@ export const TERMS: Terms = {
     "Jg.": ["Jahrgang"],
     "Tbl.": ["Tablette"],
     "tgl.": ["täglich"],
+    "Str.": ["Straße"],
+    "Hr.": ["Herr"],
+    "Kpt.": ["Kapitän"],
+    "Vorauss.": [{ words: "Voraussichtliche", when: beforeName }, "Voraussichtlich"],
+    "vorauss.": [{ words: "voraussichtliche", when: beforeName }, "voraussichtlich"],
+    // Before a name: Mt. Everest
+    "Mt.": [{ words: "Mount", when: beforeName }],
+    // Freitag after bis, Frau before a name: Fr. Lopez ist bis Fr. im Urlaub
+    "Mo.": [{ words: "Montag", when: weekday }],
+    "Di.": [{ words: "Dienstag", when: weekday }],
+    "Mi.": [{ words: "Mittwoch", when: weekday }],
+    "Do.": [{ words: "Donnerstag", when: weekday }],
+    "Fr.": [{ words: "Freitag", when: weekday }, { words: "Frau", when: beforeName }],
+    "Sa.": [{ words: "Samstag", when: weekday }],
+    "So.": [{ words: "Sonntag", when: weekday }],
   },
-  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich",
+  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt",
     digits: ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"],
   },
   closing: new Set(["usw.", "etc."]),
+  suffixes: [["str.", "straße"], ["pl.", "platz"]],
 };
+
+export const TERMS: Terms = (() => {
+  const abbreviations: Record<string, Readings[string]> = { ...TERMS_BASE.abbreviations };
+  const closing = new Set(TERMS_BASE.closing);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "", " bis ");
+  return { ...TERMS_BASE, abbreviations, closing };
+})();

@@ -41,11 +41,18 @@ bool after_name(const Context& context);    // Two letters right before, maybe t
 bool before_number(const Context& context); // A digit right after, possibly after a space: nr 5, nr5
 bool after_digit(const Context& context);   // A digit right before, possibly before a space: €5,-, 500 gr.
 bool before_name(const Context& context);   // A capitalized word after: St. Louis
+bool after_ordinal(const Context& context); // A digit, then a suffix, right before: 3rd fl., 3e ét., 3º and.
+bool after_plural(const Context& context);  // A whole number above one right before: 2 c. à c.
+bool after_degrees(const Context& context); // Degrees, minutes, or seconds right before: 83° S, 30″ W
 
 // A number after a comparison or approximation sign, maybe after a currency sign: p<0.05, ~$145, (< 60%).
 // Not between numbers (2018~2019), in an arrow (->), a tag (<27>, <sup>2), a chain (100<P<250), or a heart (<3), nor
 // spaced as a separator (a > 9h).
 bool before_value(const Context& context);
+
+// A comparison of a name with a value: a letter right before, a space on both sides or neither, then before_value:
+// x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
+bool compares_name(const Context& context);
 
 // A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing
 // parenthesis before it, with a space on both sides or neither: B*256, 15*$50, 2 * (28 - 18); but not (*1954), nr *3450,
@@ -54,5 +61,9 @@ bool between_numbers(const Context& context);
 
 // The word before is one of given words: im § 5
 Condition after_any(std::unordered_set<std::u32string> words);
+
+// Another abbreviation of a table (the first of each pair), with its dot, among the three words on either side: closed
+// Sat. after Mon.-Fri.
+Condition beside_other(const std::vector<std::pair<std::u32string, std::u32string>>& table);
 
 } // namespace verbalis::text

@@ -896,6 +896,10 @@ class Icelandic extends PatternLanguage {
         `${ordinal(value(numbers[2]), Case.ACCUSATIVE, Gender.MASCULINE)} ${MONTHS[Number(value(numbers[3])) - 1]}`
       );
     }
+    if (numbers.length === 2 && match.separator === "/") {
+      // 23/09, without a year (see DatePattern)
+      return `${ordinal(day, Case.ACCUSATIVE, Gender.MASCULINE)} ${MONTHS[Number(month) - 1]}`;
+    }
     if (numbers.length < 3 || day < 1n || day > 31n || month < 1n || month > 12n) {
       return undefined;
     }

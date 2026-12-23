@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, type Readings } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -64,6 +64,7 @@ export const DATE_PREPOSITIONS: ReadonlySet<string> = new Set([
 export const DATE_WORDS: ReadonlySet<string> = new Set(["den", "från", "med", "till", "sedan", "före"]);
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  "¢": { one: "cent", many: "cent" },
   "kr": { one: "krona", many: "kronor" },   "kronor": { one: "krona", many: "kronor" },
   "SEK": { one: "krona", many: "kronor" },  "€": { one: "euro", many: "euro" },        "euro": { one: "euro", many: "euro" },
   "EUR": { one: "euro", many: "euro" },     "$": { one: "dollar", many: "dollar" },    "dollar": { one: "dollar", many: "dollar" },
@@ -103,6 +104,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliamperetimme", many: "milliamperetimmar" },
   "x": { one: "gång", many: "gånger" },
   "h": { one: "timme", many: "timmar" },
   "°F": { one: "grad Fahrenheit", many: "grader Fahrenheit" },
@@ -207,6 +209,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: [],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["nummer", "id"],
+  durationCues: ["varade", "varar", "längd"],
+  minuteWords: ["minuter", "min"],
+  versions: new Set(["version", "versionen"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -221,14 +227,14 @@ export const SYMBOLS: Readings = {
   ":-": [{ words: "kronor", when: afterDigit }],
   "&": ["och"],      "€": ["euro"],       "$": ["dollar"],      "£": ["pund"],    "+": ["plus"],
   "=": ["är lika med"], "@": ["snabel-a"], "%": ["procent"],     "°": ["grader"],  "#": ["hashtagg"],
-  "²": ["i kvadrat"], "π": ["pi"],        "×": ["gånger"],      "½": ["en halv"], "§": ["paragraf"],
+  "²": ["i kvadrat"], "π": ["pi"],        "×": ["gånger"], "÷": ["delat med"],      "½": ["en halv"], "§": ["paragraf"],
   "≥": ["större än eller lika med"],
   "≤": ["mindre än eller lika med"],
   "±": ["plus minus"],
   "+/-": ["plus minus"],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "mindre än", when: beforeValue }],
-  ">": [{ words: "mer än", when: beforeValue }],
+  ">": [{ words: "större än", when: comparesName }, { words: "mer än", when: beforeValue }],
   "~": [{ words: "cirka", when: beforeValue }],
   "≈": [{ words: "cirka", when: beforeValue }],
 };
@@ -252,6 +258,16 @@ function beforeCommonNoun(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "nummer", when: beforeNumber }],
+    // A compass point after degrees: 35° N
+    N: [{ words: "nord", when: afterDegrees }],
+    S: [{ words: "syd", when: afterDegrees }],
+    "Ö": [{ words: "öst", when: afterDegrees }],
+    E: [{ words: "öst", when: afterDegrees }],
+    V: [{ words: "väst", when: afterDegrees }],
+    W: [{ words: "väst", when: afterDegrees }],
+    "fig.": [{ words: "figur", when: beforeNumber }],
+    "Fig.": [{ words: "figur", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: nr 5, kl. 14.30
     "nr": [{ words: "nummer", when: beforeNumber }],
@@ -339,7 +355,7 @@ export const TERMS: Terms = {
     "f. Kr.": ["före Kristus"],
     "vs.": ["versus"],
   },
-  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck",
+  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck", backslash: "omvänt snedstreck", colon: "kolon",
     digits: ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio"],
     domains: new Set(["se"]),
   },

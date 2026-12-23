@@ -44,6 +44,49 @@ REGISTER_TEST(numbers_ro_test) {
 REGISTER_TEST(numbers_ro_review_test) {
   ASSERT_EQUALS(U"douăzeci virgulă cinci franci elvețieni", verbalize("ro", U"20,5 CHF"));
   ASSERT_EQUALS(U"două kilograme și douăzeci de kilograme", verbalize("ro", U"2,00 kg și 20,00 kg"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: douăzeci și trei septembrie, două treimi.", verbalize("ro", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node douăzeci punct unsprezece, versiunea doi punct patru, v doi punct patru punct unu.",
+                verbalize("ro", U"Node 20.11, versiunea 2.4, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_ro_code_test) {
+  ASSERT_EQUALS(U"CS două mii douăzeci și șase zero opt unu trei", verbalize("ro", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"două mii douăzeci și șase o sută optsprezece patru mii patru sute nouă",
+                verbalize("ro", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numărul două mii douăzeci și șase șaptezeci și șapte", verbalize("ro", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"zece – cincisprezece", verbalize("ro", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_ro_duration_test) {
+  ASSERT_EQUALS(U"Apelul a durat un minut patruzeci și două de secunde.", verbalize("ro", U"Apelul a durat 1:42."));
+  ASSERT_EQUALS(U"la unu și patruzeci și două", verbalize("ro", U"la 1:42"));
+  return true;
+}
+
+// Figures
+REGISTER_TEST(numbers_ro_abbreviation_test) {
+  ASSERT_EQUALS(U"Vezi figura trei", verbalize("ro", U"Vezi fig. 3"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_ro_compass_test) {
+  ASSERT_EQUALS(U"la treizeci și cinci de grade nord și nouă grade vest", verbalize("ro", U"la 35° N și 9° V"));
+  return true;
+}
+
+// US$, with or without a number
+REGISTER_TEST(numbers_ro_dollar_test) {
+  ASSERT_EQUALS(U"milioane de dolari, cincisprezece dolari", verbalize("ro", U"milioane de US$, US$ 15"));
   return true;
 }
 

@@ -37,6 +37,38 @@ REGISTER_TEST(numbers_da_review_test) {
   ASSERT_EQUALS(U"otteoghalvfjerds grader et minut et sekund", verbalize("da", U"78° 1′ 1″"));
   // A code with letters after ISBN is not an ISBN: it read past the digit table
   ASSERT_EQUALS(U"ISBN fire seks Halvlegy \"tabteu\"", verbalize("da", U"ISBN 4-6Halvlegy \"tabteu\""));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: treogtyvende september, to tredjedele.", verbalize("da", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tyve punkt elleve, version to punkt fire, v to punkt fire punkt en.",
+                verbalize("da", U"Node 20.11, version 2.4, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_da_code_test) {
+  ASSERT_EQUALS(U"CS to tusind og seksogtyve nul otte en tre", verbalize("da", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"to tusind og seksogtyve et hundrede og atten fire tusind fire hundrede og ni",
+                verbalize("da", U"2026-118-4409"));
+  ASSERT_EQUALS(U"nummer to tusind og seksogtyve syvoghalvfjerds", verbalize("da", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"ti til femten", verbalize("da", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_da_duration_test) {
+  ASSERT_EQUALS(U"Opkaldet varede et minut toogfyrre sekunder.", verbalize("da", U"Opkaldet varede 1:42."));
+  ASSERT_EQUALS(U"Optagelsen er otteogfyrre minutter tolv sekunder.", verbalize("da", U"Optagelsen er 48:12 min."));
+  ASSERT_EQUALS(U"klokken en toogfyrre", verbalize("da", U"kl. 1:42"));
+  return true;
+}
+
+// Figures
+REGISTER_TEST(numbers_da_abbreviation_test) {
+  ASSERT_EQUALS(U"Se figur tre", verbalize("da", U"Se fig. 3"));
   return true;
 }
 

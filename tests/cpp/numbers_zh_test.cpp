@@ -132,4 +132,10 @@ REGISTER_TEST(numbers_zh_percent_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_zh_number_sign_test) {
+  // # before a number reads as 编号
+  ASSERT_EQUALS(U"问题编号四十二", verbalize("zh", U"问题#42"));
+  return true;
+}
+
 } // namespace verbalis::test

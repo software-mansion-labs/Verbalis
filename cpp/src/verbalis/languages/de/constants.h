@@ -46,6 +46,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kOrdinalStems = 
 
 // Currencies, and prices per unit (12 €/m²): their reading after "pro" follows the whole price
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"Cent"},
   {U"€", U"Euro"}, {U"Euro", U"Euro"}, {U"EUR", U"Euro"}, {U"$", U"Dollar"}, {U"Dollar", U"Dollar"}, {U"£", U"Pfund"},
   {U"CHF", U"Franken"}, {U"USD", U"US-Dollar"}, {U"GBP", U"Pfund"}, {U"PLN", U"Złoty"},
   {U"€/m²", U"Euro pro Quadratmeter"},
@@ -210,6 +211,8 @@ inline const std::unordered_set<std::u32string> kDateCues = {
   U"am", U"vom", U"zum", U"bis", U"ab", U"seit", U"den", U"der", U"termin", U"termine", U"montag", U"dienstag", U"mittwoch",
   U"donnerstag", U"freitag", U"samstag", U"sonntag"
 };
+// Words before a code, whose digits read one by one even in groups: Code 302 118
+inline const std::unordered_set<std::u32string> kCodeWords = {U"code", U"pin", U"tan"};
 // Words before a version or a section number, which is never a date: Version 3.8.10, Kapitel 7.1.12, § 4.1.12 (already
 // read as "Paragraf"), Nr. 1.2.13 (already read as "Nummer")
 inline const std::unordered_set<std::u32string> kVersionWords = {
@@ -314,12 +317,16 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f'’", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {U"Uhr"},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer
+  .per = kPer,
+  .code_cues = {U"nummer", U"fall", U"rechnung", U"zahlung", U"referenz", U"id", U"pin", U"tan", U"code"},
+  .duration_cues = {U"dauer", U"lang"},
+  .minute_words = {U"Minuten", U"Min", U"min"},
+  .versions = {U"version", U"release", U"update"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
-  .point = U"Komma", .dot = U"Punkt", .range = U" bis ", .by = U"mal", .score = U" zu ", .minus = U"minus", .plus = U"plus",
+  .point = U"Punkt", .dot = U"Punkt", .range = U" bis ", .by = U"mal", .score = U" zu ", .minus = U"minus", .plus = U"plus",
   .fraction = U" ", .rating = U"von"
 };
 
@@ -356,23 +363,25 @@ inline const std::unordered_set<std::u32string> kParagraphPlurals = {
 };
 
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 
 inline const Readings kSymbols = {
   {U"&", {U"und"}},       {U"€", {U"Euro"}},      {U"$", {U"Dollar"}},    {U"£", {U"Pfund"}},    {U"+", {U"plus"}},
   {U"=", {U"gleich"}},    {U"@", {U"at"}},        {U"%", {U"Prozent"}},   {U"°", {U"Grad"}},     {U"#", {U"Hashtag"}},
-  {U"²", {U"Quadrat"}},   {U"³", {U"hoch drei"}}, {U"¹", {U"hoch eins"}}, {U"π", {U"Pi"}},       {U"×", {U"mal"}},
+  {U"²", {U"Quadrat"}},   {U"³", {U"hoch drei"}}, {U"¹", {U"hoch eins"}}, {U"π", {U"Pi"}},       {U"×", {U"mal"}}, {U"÷", {U"geteilt durch"}},
   {U"½", {U"ein halb"}},  {U"§§", {U"Paragrafen"}}, {U"§", {{U"Paragrafen", after_any(kParagraphPlurals)}, U"Paragraf"}},
   {U"≥", {U"größer oder gleich"}},
   {U"≤", {U"kleiner oder gleich"}},
   {U"±", {U"plus minus"}},
   {U"+/-", {U"plus minus"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"weniger als", before_value}}},
-  {U">", {{U"mehr als", before_value}}},
+  {U"<", {{U"kleiner als", compares_name}, {U"weniger als", before_value}}},
+  {U">", {{U"größer als", compares_name}, {U"mehr als", before_value}}},
   {U"~", {{U"ungefähr", before_value}}},
   {U"≈", {{U"ungefähr", before_value}}}
 };
 
+using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 
 // Places and saints after St., read Sankt even after a number: 3 St. Gallen
@@ -402,13 +411,33 @@ inline const std::unordered_set<std::u32string> kDays = [] {
 }();
 using ::verbalis::steps::Terms;
 
-inline const Terms kTerms = {
+// The weekdays, by their abbreviations
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"Mo", U"Montag"}, {U"Di", U"Dienstag"}, {U"Mi", U"Mittwoch"}, {U"Do", U"Donnerstag"}, {U"Fr", U"Freitag"},
+  {U"Sa", U"Samstag"}, {U"So", U"Sonntag"}
+};
+
+// A weekday after bis, ab, am, or seit, before a date, or beside another: bis Fr., am Mo. 5. Mai, Mo.-Fr., Sa.
+inline bool weekday(const ::verbalis::text::Context& context) {
+  static const auto after = after_any({U"bis", U"ab", U"am", U"seit"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+inline const Terms kTermsBase = {
   .abbreviations = {
+    // A compass point after degrees: 35° N
+    {U"N", {{U"Nord", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"Süd", ::verbalis::text::after_degrees}}},
+    {U"O", {{U"Ost", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"Ost", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"West", ::verbalis::text::after_degrees}}},
     {U"vs.", {U"gegen"}},
+    {U"#", {{U"Nummer", before_number}}},
     {U"No.", {{U"Nummer", before_number}}},
     // Before a number only: Abs. 5
     {U"Abs.", {{U"Absatz", before_number}}},
-    {U"Nr.", {{U"Nummer", before_number}}},
+    {U"Nr.", {U"Nummer"}},
     {U"Tel.", {U"Telefon"}},
     {U"i.V.m.", {U"in Verbindung mit"}},
     {U"incl.", {U"inklusive"}},
@@ -481,10 +510,32 @@ inline const Terms kTerms = {
     {U"Jg.", {U"Jahrgang"}},
     {U"Tbl.", {U"Tablette"}},
     {U"tgl.", {U"täglich"}},
+    {U"Str.", {U"Straße"}},
+    {U"Hr.", {U"Herr"}},
+    {U"Kpt.", {U"Kapitän"}},
+    {U"Vorauss.", {{U"Voraussichtliche", before_name}, {U"Voraussichtlich"}}},
+    {U"vorauss.", {{U"voraussichtliche", before_name}, {U"voraussichtlich"}}},
+    // Before a name: Mt. Everest
+    {U"Mt.", {{U"Mount", before_name}}},
+    // Freitag after bis, Frau before a name: Fr. Lopez ist bis Fr. im Urlaub
+    {U"Mo.", {{U"Montag", weekday}}},
+    {U"Di.", {{U"Dienstag", weekday}}},
+    {U"Mi.", {{U"Mittwoch", weekday}}},
+    {U"Do.", {{U"Donnerstag", weekday}}},
+    {U"Fr.", {{U"Freitag", weekday}, {U"Frau", before_name}}},
+    {U"Sa.", {{U"Samstag", weekday}}},
+    {U"So.", {{U"Sonntag", weekday}}},
   },
-  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich",
+  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich", .backslash = U"Backslash", .colon = U"Doppelpunkt",
           .digits = {U"null", U"eins", U"zwei", U"drei", U"vier", U"fünf", U"sechs", U"sieben", U"acht", U"neun"}},
-  .closing = {U"usw.", U"etc."}
+  .closing = {U"usw.", U"etc."},
+  .suffixes = {{U"str.", U"straße"}, {U"pl.", U"platz"}}
 };
+
+inline const Terms kTerms = [] {
+  Terms terms = kTermsBase;
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"", U" bis ");
+  return terms;
+}();
 
 } // namespace verbalis::languages::de

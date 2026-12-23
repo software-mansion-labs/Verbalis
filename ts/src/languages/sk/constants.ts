@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { type Context, lastWords } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, str, toLower } from "../../text/strings.ts";
 import { isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -226,6 +226,7 @@ const SQUARE = "štvorcový štvorcového štvorcovému štvorcový štvorcovým
 const CUBIC = "kubický kubického kubickému kubický kubickým kubickom kubické kubických kubickým kubické kubickými kubických";
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": CENT,
   "€": EURO, "EUR": EURO, "$": DOLLAR, "USD": DOLLAR, "Kč": KORUNA, "CZK": KORUNA,
   "£": POUND, "GBP": POUND, "CHF": FRANK, "¥": YEN, "JPY": YEN, "HUF": FORINT,
 };
@@ -240,6 +241,7 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": feminine("miliampérhodin", "miliampérhodín"),
   "x": noun("krát krát krát krát krát krát krát krát krát krát krát krát", Gender.MASCULINE),
   "°F": followed(DEGREE, "Fahrenheita"),
   "km": prefixed("kilo", METER), "m": METER, "cm": prefixed("centi", METER),
@@ -655,6 +657,10 @@ export const NOTATION = notation({
   groupSeparators: "   .", decimalSeparators: ",.", timeSeparators: ":.",
   timeSuffixes: ["hod.", "hod", "h"], currencies: keysOf(CURRENCIES), scales: keysOf(SCALES),
   units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["číslo", "id"],
+  durationCues: ["trv"],
+  minuteWords: ["minút", "minúty", "min"],
+  versions: new Set(["verzia", "verzie", "verziu", "verzii"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -703,17 +709,17 @@ const PARAGRAPH: readonly Reading[] = [
 export const SYMBOLS: Readings = {
   "§§": ["paragrafy"],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná sa"],   "%": ["percent"],
-  "°": ["stupňov"],       "@": ["zavináč"],         "§": PARAGRAPH,     "×": ["krát"],
+  "°": ["stupňov"],       "@": ["zavináč"],         "§": PARAGRAPH,     "×": ["krát"], "÷": ["delené"],
   "€": ["eur"],           "$": ["dolárov"],         "£": ["libier"],     "²": ["na druhú"],
   "³": ["na tretiu"],     "π": ["pí"],              "±": ["plus mínus"], "+/-": ["plus mínus"],
   "‰": ["promile"],       "½": ["polovica"],        "Kč": ["korún"],
   // Per unit after a word: osôb/km²
   "/km²": ["na kilometer štvorcový"],
   // Only before a number: p<0.05, ~€145
-  "<": [{ words: "menej ako", when: beforeValue }],
-  ">": [{ words: "viac ako", when: beforeValue }],
-  "≤": [{ words: "najviac", when: beforeValue }],
-  "≥": [{ words: "najmenej", when: beforeValue }],
+  "<": [{ words: "menšie ako", when: comparesName }, { words: "menej ako", when: beforeValue }],
+  ">": [{ words: "väčšie ako", when: comparesName }, { words: "viac ako", when: beforeValue }],
+  "≤": [{ words: "menšie alebo rovné", when: comparesName }, { words: "najviac", when: beforeValue }],
+  "≥": [{ words: "väčšie alebo rovné", when: comparesName }, { words: "najmenej", when: beforeValue }],
   "~": [{ words: "približne", when: beforeValue }],
   "≈": [{ words: "približne", when: beforeValue }],
   // Only between numbers: B*256, 15*$50
@@ -915,6 +921,7 @@ function pageReadings(): Reading[] {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "číslo", when: beforeNumber }],
     "No.": [{ words: "číslo", when: beforeNumber }],
     // Before a number only: č. 5
     "č.": [{ words: "číslo", when: beforeNumber }],
@@ -1008,7 +1015,7 @@ export const TERMS: Terms = {
     "s. r. o.": closing("spoločnosť s ručením obmedzeným"),
     "spol. s r. o.": closing("spoločnosť s ručením obmedzeným"),
   },
-  web: { dot: "bodka", at: "zavináč", slash: "lomka", hyphen: "pomlčka", underscore: "podčiarkovník",
+  web: { dot: "bodka", at: "zavináč", slash: "lomka", hyphen: "pomlčka", underscore: "podčiarkovník", backslash: "spätná lomka", colon: "dvojbodka",
     digits: ["nula", "jeden", "dva", "tri", "štyri", "päť", "šesť", "sedem", "osem", "deväť"],
     domains: new Set(["sk", "cz"]),
   },

@@ -23,6 +23,7 @@ export const MONTH_KEYS = [
 
 // Currencies: Turkish says them in the singular after any number (on lira, beş dolar)
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "sent",
   "TL": "lira",     "₺": "lira",       "TRY": "lira",     "lira": "lira",
   "$": "dolar",     "USD": "dolar",    "dolar": "dolar",  "€": "avro",        "EUR": "avro",
   "avro": "avro",   "euro": "euro",    "Euro": "euro",    "tl": "lira",       "£": "sterlin",     "GBP": "sterlin",
@@ -118,6 +119,10 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true,
   per: PER,
   wholeSeconds: false,
+  codeCues: ["numara", "id"],
+  durationCues: ["sür"],
+  minuteWords: ["dakika", "dk"],
+  versions: new Set(["sürüm", "sürümü", "versiyon", "versiyonu"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,
@@ -131,7 +136,7 @@ export const SYMBOLS: Readings = {
   "§§": ["paragraflar"],
   "&": ["ve"],       "€": ["avro"],     "$": ["dolar"],    "£": ["sterlin"], "₺": ["lira"],
   "+": ["artı"],     "=": ["eşittir"],  "@": ["et"],       "%": ["yüzde"],   "°": ["derece"],   "°C": ["derece"],
-  "#": ["diyez"],    "²": ["kare"],     "π": ["pi"],       "×": ["çarpı"],   "½": ["yarım"],
+  "#": ["diyez"],    "²": ["kare"],     "π": ["pi"],       "×": ["çarpı"], "÷": ["bölü"],   "½": ["yarım"],
   "§": ["paragraf"],
   "≥": ["büyük eşittir"],
   "≤": ["küçük eşittir"],
@@ -152,6 +157,7 @@ function beforeNameOrEnd(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     // Before a number only: No. 5, s. 12
+    "#": [{ words: "numara", when: beforeNumber }],
     "No.": [{ words: "numara", when: beforeNumber }],
     "no.": [{ words: "numara", when: beforeNumber }],
     "No:": [{ words: "numara", when: beforeNumber }],
@@ -202,7 +208,7 @@ export const TERMS: Terms = {
     "Mah.": ["Mahallesi"],
     "Bşk.": ["Başkanı"],
   },
-  web: { dot: "nokta", at: "et", slash: "eğik çizgi", hyphen: "tire", underscore: "alt çizgi",
+  web: { dot: "nokta", at: "et", slash: "eğik çizgi", hyphen: "tire", underscore: "alt çizgi", backslash: "ters eğik çizgi", colon: "iki nokta üst üste",
     digits: ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"],
   },
   closing: new Set(["vb.", "vs.", "vd.", "yy.", "Şti."]),

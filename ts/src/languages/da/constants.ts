@@ -1,8 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { str } from "../../text/strings.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -53,6 +52,7 @@ export interface Currency {
 }
 
 export const CURRENCIES: Readonly<Record<string, Currency>> = {
+  "¢": { name: { one: "cent", many: "cent" }, cents: "" },
   "kr.": { name: { one: "krone", many: "kroner" }, cents: "øre" },
   "kr": { name: { one: "krone", many: "kroner" }, cents: "øre" },
   "kroner": { name: { one: "krone", many: "kroner" }, cents: "øre" },
@@ -90,6 +90,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliamperetime", many: "milliamperetimer" },
   "x": { one: "gang", many: "gange" },
   "h": { one: "time", many: "timer" },
   "°F": { one: "grad fahrenheit", many: "grader fahrenheit" },
@@ -225,6 +226,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: [],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["nummer", "id"],
+  durationCues: ["varede", "varer", "varighed"],
+  minuteWords: ["minutter", "min"],
+  versions: new Set(["version", "versionen"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -256,7 +261,7 @@ export const SYMBOLS: Readings = {
   "÷": ["minus"],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "mindre end", when: beforeValue }],
-  ">": [{ words: "mere end", when: beforeValue }],
+  ">": [{ words: "større end", when: comparesName }, { words: "mere end", when: beforeValue }],
   "~": [{ words: "cirka", when: beforeValue }],
   "≈": [{ words: "cirka", when: beforeValue }],
 };
@@ -270,17 +275,14 @@ const notAfterNumber = (context: Context): boolean => {
   return !counted(word) && !(SCALE_WORDS.has(word) && counted(context.before(2)));
 };
 
-// 83° S, 30″ V.: a compass point after degrees, minutes, or seconds
-const afterDegrees = (context: Context): boolean => {
-  const head = str(context.head()).trimEnd();
-  return head.length > 0 && "°′″".includes(head[head.length - 1]);
-};
-
 // Days of a month, the word before a month abbreviation in a date: 2. jan. 2003
 const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "nummer", when: beforeNumber }],
+    "fig.": [{ words: "figur", when: beforeNumber }],
+    "Fig.": [{ words: "figur", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: f. 1957, s. 12, stk. 2
     "f.": [{ words: "født", when: beforeNumber }],
@@ -398,7 +400,7 @@ export const TERMS: Terms = {
     "etc.": ["et cetera"],
     "vs.": ["versus"],
   },
-  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg",
+  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg", backslash: "omvendt skråstreg", colon: "kolon",
     digits: ["nul", "en", "to", "tre", "fire", "fem", "seks", "syv", "otte", "ni"],
   },
   closing: new Set(["osv.", "mv.", "m.v.", "m.m.", "mfl.", "m.fl.", "etc.", "pct.", "o.l.", "mm.", "mdr.", "Div.", "årh.", "Ca.", "S.", "N.", "Ø.", "V.", "f.Kr.", "e.Kr.", "f.v.t.", "e.v.t."]),

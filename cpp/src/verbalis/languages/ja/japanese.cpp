@@ -210,6 +210,8 @@ std::pair<size_t, std::u32string> roman_at(std::u32string_view s, size_t i) {
   return {0, U""};
 }
 
+std::u32string code_words(std::u32string_view code, bool postal);
+
 // Signs between words (&, vs, +, a spaced ×), a percentage of 数, No. before a number, a Roman numeral character,
 // and a year in kanji digits.
 std::optional<Reading> read_sign(std::u32string_view s, size_t i) {
@@ -332,10 +334,17 @@ std::optional<Reading> read_sign(std::u32string_view s, size_t i) {
   if (c == U'%' && before(s, i) == U'数') {
     return Reading{1, kPercentWord};
   }
-  // "No.1", "NO1"
-  if ((starts_with(s, i, U"No") || starts_with(s, i, U"NO")) && !is_letter(before(s, i))) {
-    size_t j = at(s, i + 2) == U'.' ? i + 3 : i + 2;
+  // "No.1", "NO1", "#1"
+  if (c == U'#' || ((starts_with(s, i, U"No") || starts_with(s, i, U"NO")) && !is_letter(before(s, i)))) {
+    size_t j = c == U'#' ? i + 1 : at(s, i + 2) == U'.' ? i + 3 : i + 2;
     size_t n = digits_at(s, j);
+    // A hyphenated code after it, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七"
+    if (size_t k = j + n; n >= 3 && at(s, k) == U'-' && digits_at(s, k + 1) > 0) {
+      while (at(s, k) == U'-' && digits_at(s, k + 1) > 0) {
+        k += 1 + digits_at(s, k + 1);
+      }
+      return Reading{k - i, kNumber + code_words(s.substr(j, k - j), false)};
+    }
     if (n > 0 && n <= 16 && !is_letter(at(s, j + n)) && number_at(s, j) == n) {
       return Reading{j + n - i, kNumber + (value_of(s.substr(j, n)) == 1 ? kOne : *to_cardinal(s.substr(j, n)))};
     }

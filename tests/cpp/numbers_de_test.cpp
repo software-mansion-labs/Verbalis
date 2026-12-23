@@ -88,7 +88,7 @@ REGISTER_TEST(numbers_de_test) {
                 verbalize("de", U"Am Freitag, 7. 6. 2019 und (16. 12.)."));
 
   // A version or a section number is no date, but a short date after a date cue is
-  ASSERT_EQUALS(U"Version drei Komma acht Komma zehn und Paragraph vier Komma eins Komma zwölf.",
+  ASSERT_EQUALS(U"Version drei Punkt acht Punkt zehn und Paragraph vier Punkt eins Punkt zwölf.",
                 verbalize("de", U"Version 3.8.10 und Paragraph 4.1.12."));
   ASSERT_EQUALS(U"Termin am Freitag, siebten Juni zweitausendneunzehn.",
                 verbalize("de", U"Termin am Freitag, 7.6.19."));
@@ -135,6 +135,102 @@ REGISTER_TEST(numbers_de_percent_range_test) {
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50%-70%"));
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50 % – 70 %"));
   ASSERT_EQUALS(U"fünf Prozent minus drei Prozent", verbalize("de", U"5% -3%"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dreiundzwanzigster September, zwei Drittel.", verbalize("de", U"A: 23/09, 2/3."));
+  ASSERT_EQUALS(U"DLAK dreiundzwanzig/zwölf am vierzehnten März.", verbalize("de", U"DLAK 23/12 am 14/03."));
+  // A range of two slashed dates reads both
+  ASSERT_EQUALS(U"dreizehnter Mai bis siebzehnter Mai", verbalize("de", U"13/05-17/05"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node zwanzig Punkt elf, Version zwei Punkt vier, v zwei Punkt vier Punkt eins.",
+                verbalize("de", U"Node 20.11, Version 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(U"Geben Sie den Code drei null zwei eins eins acht ein.",
+                verbalize("de", U"Geben Sie den Code 302 118 ein."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_de_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sieben minus drei gleich vier, und zehn minus zwei", verbalize("de", U"7 − 3 = 4, und 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Rechne achtundvierzig geteilt durch sechs.", verbalize("de", U"Rechne 48 ÷ 6."));
+  // A comparison after a name says größer als; before a value after a word, mehr als
+  ASSERT_EQUALS(U"Werte größer als fünfzig, x kleiner als fünf, auch mehr als einhundert Kilometer pro Stunde",
+                verbalize("de", U"Werte > 50, x<5, auch >100 km/h"));
+  // ¢ reads as Cent
+  ASSERT_EQUALS(U"fünfzig Cent", verbalize("de", U"50¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_de_number_sign_test) {
+  // # before a number reads as Nummer, before a word as Hashtag
+  ASSERT_EQUALS(U"Bug Nummer zweitausenddreiundneunzig und Hashtag Berlin", verbalize("de", U"Bug #2093 und #Berlin"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_de_code_test) {
+  ASSERT_EQUALS(U"CS zweitausendsechsundzwanzig null acht eins drei", verbalize("de", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"HP V zwei einhundertvierzehn", verbalize("de", U"HP-V2-114"));
+  ASSERT_EQUALS(U"zweitausendsechsundzwanzig einhundertachtzehn viertausendvierhundertneun",
+                verbalize("de", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Fall Nummer zweitausendsechsundzwanzig siebenundsiebzig", verbalize("de", U"Fall Nr. 2026-77"));
+  ASSERT_EQUALS(U"Rechnung Nummer zweitausendsechsundzwanzig null vier eins sieben",
+                verbalize("de", U"Rechnung Nr. 2026-0417"));
+  ASSERT_EQUALS(U"zehn bis fünfzehn", verbalize("de", U"10-15"));
+  return true;
+}
+
+// A dotted time before bis and a time with Uhr
+REGISTER_TEST(numbers_de_dotted_time_range_test) {
+  ASSERT_EQUALS(U"Ihr Lieferzeitfenster ist neun Uhr dreißig bis elf Uhr dreißig.",
+                verbalize("de", U"Ihr Lieferzeitfenster ist 9.30 bis 11.30 Uhr."));
+  ASSERT_EQUALS(U"Der Kurs stieg von neun Komma drei null bis elf Komma drei null",
+                verbalize("de", U"Der Kurs stieg von 9.30 bis 11.30"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_de_duration_test) {
+  ASSERT_EQUALS(U"Das Gespräch dauerte eine Minute zweiundvierzig Sekunden.",
+                verbalize("de", U"Das Gespräch dauerte 1:42."));
+  ASSERT_EQUALS(U"Die Aufnahme ist achtundvierzig Minuten zwölf Sekunden lang.",
+                verbalize("de", U"Die Aufnahme ist 48:12 Minuten lang."));
+  ASSERT_EQUALS(U"achtundvierzig Minuten zwölf Sekunden.", verbalize("de", U"48:12 Min."));
+  ASSERT_EQUALS(U"achtundvierzig Minuten zwölf Sekunden später", verbalize("de", U"48:12 Min. später"));
+  ASSERT_EQUALS(U"um ein Uhr zweiundvierzig", verbalize("de", U"um 1:42 Uhr"));
+  ASSERT_EQUALS(U"Das Spiel endete zwei zu eins.", verbalize("de", U"Das Spiel endete 2:1."));
+  return true;
+}
+
+// Street, title, and weekday abbreviations: Hauptstr., Hr., Fr. (Frau before a name, Freitag after bis), Mo.-Fr.
+REGISTER_TEST(numbers_de_abbreviation_test) {
+  ASSERT_EQUALS(U"Gate Nummer B sieben, die Hauptstraße und der Schlossplatz fünf, Berliner Straße drei",
+                verbalize("de", U"Gate Nr. B7, die Hauptstr. und der Schlosspl. 5, Berliner Str. 3"));
+  ASSERT_EQUALS(U"Frau Lopez ist bis Freitag im Urlaub, Herr und Frau Clarke auch.",
+                verbalize("de", U"Fr. Lopez ist bis Fr. im Urlaub, Hr. und Fr. Clarke auch."));
+  ASSERT_EQUALS(U"Voraussichtliche Ankunft, Kapitän Lewis, der Mount Everest",
+                verbalize("de", U"Vorauss. Ankunft, Kpt. Lewis, der Mt. Everest"));
+  ASSERT_EQUALS(U"Geöffnet Montag bis Freitag und Montag bis Freitag, das Expl.",
+                verbalize("de", U"Geöffnet Mo.-Fr. und Mo-Fr, das Expl."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_de_compass_test) {
+  ASSERT_EQUALS(U"bei fünfunddreißig Grad Nord und neun Grad West", verbalize("de", U"bei 35° N und 9° W"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_de_weekday_test) {
+  ASSERT_EQUALS(U"Montag bis Freitag offen, Samstag und Sonntag zu.",
+                verbalize("de", U"Mo.-Fr. offen, Sa. und So. zu."));
+  ASSERT_EQUALS(U"Er kam So. Es war so.", verbalize("de", U"Er kam So. Es war so."));
   return true;
 }
 

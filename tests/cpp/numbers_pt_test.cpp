@@ -43,7 +43,7 @@ REGISTER_TEST(numbers_pt_test) {
   ASSERT_EQUALS(U"O segundo lugar, na quinta edição, artigo vinte e quatro, a primeira vez e trinta graus.",
                 verbalize("pt", U"O 2° lugar, na 5° edição, artigo 24.º, a 1.ª vez e 30°.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"Entre dois mil e dezesseis a dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro-três-três e o "
+      U"Entre dois mil e dezesseis a dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro três três e o "
       U"A trezentos e vinte duzentos.",
       verbalize("pt", U"Entre 2016-2022 e 10-15 km, o placar 4-3-3 e o A320-200.", only(&Options::numbers)));
   ASSERT_EQUALS(U"São três milhões de habitantes e um bilhão, quatro K e quinhentos mil seguidores.",
@@ -126,6 +126,107 @@ REGISTER_TEST(numbers_pt_test) {
 // A minus glued to a currency before the amount
 REGISTER_TEST(numbers_pt_signed_prefixed_money_test) {
   ASSERT_EQUALS(U"menos cinquenta reais", verbalize("pt", U"-R$ 50"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: vinte e três de setembro, dois terços.", verbalize("pt", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node vinte ponto onze, versão dois ponto quatro, v dois ponto quatro ponto um.",
+                verbalize("pt", U"Node 20.11, versão 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_pt_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sete menos três igual a quatro, e dez menos dois", verbalize("pt", U"7 − 3 = 4, e 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divida quarenta e oito dividido por seis.", verbalize("pt", U"Divida 48 ÷ 6."));
+  // A comparison sign after a name
+  ASSERT_EQUALS(U"x maior que cinco", verbalize("pt", U"x > 5"));
+  // ¢ reads as centavos; M€ as millions of euros
+  ASSERT_EQUALS(U"cinquenta centavos, três vírgula cinco milhões de euros", verbalize("pt", U"50¢, 3,5 M€"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pt_number_sign_test) {
+  // # before a number reads as número; nº before a code too
+  ASSERT_EQUALS(
+      U"A issue número quinze e o item número A doze. O número de referência é quatro mil quatrocentos e setenta e um.",
+      verbalize("pt", U"A issue #15 e o item nº A12. O nº de ref. é 4471."));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_pt_code_test) {
+  ASSERT_EQUALS(U"CLM zero quatro oito mil oitocentos e doze", verbalize("pt", U"CLM-04-8812"));
+  ASSERT_EQUALS(U"MB onze quatro mil oitocentos e vinte", verbalize("pt", U"MB-11-4820"));
+  ASSERT_EQUALS(U"dois mil e vinte e seis cento e dezoito quatro mil quatrocentos e nove",
+                verbalize("pt", U"2026-118-4409"));
+  ASSERT_EQUALS(U"número dois mil e vinte e seis setenta e sete", verbalize("pt", U"nº 2026-77"));
+  ASSERT_EQUALS(U"dez a quinze", verbalize("pt", U"10-15"));
+  return true;
+}
+
+// Ranges of ordinals, and del ... al
+REGISTER_TEST(numbers_pt_ordinal_range_test) {
+  ASSERT_EQUALS(U"Os alunos do primeiro a terceiro ano entram.", verbalize("pt", U"Os alunos do 1.º-3.º ano entram."));
+  ASSERT_EQUALS(U"da primeira a terceira série", verbalize("pt", U"da 1.ª-3.ª série"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_pt_hour_range_test) {
+  ASSERT_EQUALS(U"Funcionamos das nove às dezessete horas, de segunda a sexta.",
+                verbalize("pt", U"Funcionamos 9-17h, de segunda a sexta."));
+  ASSERT_EQUALS(U"Aberto das nove às dezessete horas.", verbalize("pt", U"Aberto 9h-17h."));
+  ASSERT_EQUALS(U"Ligue entre as nove e as dezessete horas para confirmar.",
+                verbalize("pt", U"Ligue entre 9h-17h para confirmar."));
+  ASSERT_EQUALS(U"Turno das treze à uma hora", verbalize("pt", U"Turno 13h-1h"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_pt_duration_test) {
+  ASSERT_EQUALS(U"A ligação durou um minuto e quarenta e dois segundos.", verbalize("pt", U"A ligação durou 1:42."));
+  ASSERT_EQUALS(U"A gravação tem quarenta e oito minutos e doze segundos de duração.",
+                verbalize("pt", U"A gravação tem 48:12 de duração."));
+  ASSERT_EQUALS(U"às uma hora e quarenta e dois", verbalize("pt", U"às 1:42"));
+  return true;
+}
+
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_pt_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"O senhor e a senhora Clarke, aproximadamente vinte, o departamento de RH, o Professor Nguyen, Santo Amaro",
+      verbalize("pt", U"O Sr. e a Sra. Clarke, aprox. 20, o depto. de RH, o Prof. Nguyen, Sto. Amaro"));
+  ASSERT_EQUALS(
+      U"isto é, o Monte Everest, no terceiro andar, o sargento Harris, o comandante Lewis, o volume dois, a figura "
+      U"três, a referência.",
+      verbalize("pt", U"i.e., o Mte. Everest, no 3º and., o Sgt. Harris, o Cmte. Lewis, o vol. 2, a fig. 3, a ref."));
+  ASSERT_EQUALS(U"A carga máxima, duas colheres de chá e uma colher de sopa",
+                verbalize("pt", U"A carga máx., 2 col. (chá) e 1 col. (sopa)"));
+  ASSERT_EQUALS(U"Entregas de segunda a sexta, até sexta-feira.", verbalize("pt", U"Entregas seg.-sex., até sex."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_pt_compass_test) {
+  ASSERT_EQUALS(U"o meridiano trinta e cinco graus oeste, nove graus leste",
+                verbalize("pt", U"o meridiano 35° O, 9° L"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_pt_dollar_test) {
+  ASSERT_EQUALS(U"milhões de dólares, quinze dólares", verbalize("pt", U"milhões de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_pt_weekday_test) {
+  ASSERT_EQUALS(U"Entregas de segunda a sexta, fechado sábado e domingo.",
+                verbalize("pt", U"Entregas seg.-sex., fechado sáb. e dom."));
   return true;
 }
 

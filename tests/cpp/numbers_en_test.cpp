@@ -176,6 +176,108 @@ REGISTER_TEST(numbers_en_exponent_test) {
 // An m after hours is minutes, but alone it stays meters
 REGISTER_TEST(numbers_en_duration_test) {
   ASSERT_EQUALS(U"one hour five minutes ten seconds, five meters", verbalize("en-us", U"1h 5m 10s, 5m"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year where a date is expected
+  ASSERT_EQUALS(U"Due the twenty-third of September, two thirds.", verbalize("en", U"Due 23/09, 2/3."));
+  ASSERT_EQUALS(U"Vietnam fourteen/eleven, Jordan ten/six.", verbalize("en", U"Vietnam 14/11, Jordan 10/6."));
+  ASSERT_EQUALS(U"From the first of July to the thirtieth of September, but zero nine/ten.",
+                verbalize("en", U"From 01/07 to 30/09, but 09/10."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node twenty point eleven, version two point four, v two point four point one.",
+                verbalize("en", U"Node 20.11, version 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_en_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"seven minus three equals four, and ten minus two", verbalize("en", U"7 − 3 = 4, and 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divide forty-eight divided by six.", verbalize("en", U"Divide 48 ÷ 6."));
+  // A comparison sign after a name reads like one before a value; a spaced > before a time is a separator
+  ASSERT_EQUALS(U"x greater than five, x less than five, x greater than or equal to five, a > nine hours",
+                verbalize("en", U"x > 5, x < 5, x ≥ 5, a > 9h"));
+  // ¢ reads as cents
+  ASSERT_EQUALS(U"It costs fifty cents, plus thirty cents.", verbalize("en", U"It costs 50¢, plus 30¢."));
+  return true;
+}
+
+REGISTER_TEST(numbers_en_measure_test) {
+  // A unit before an adverb in -wise stays plural
+  ASSERT_EQUALS(U"Rotate by ninety degrees clockwise, a ninety degree angle.",
+                verbalize("en", U"Rotate by 90° clockwise, a 90° angle."));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_en_code_test) {
+  ASSERT_EQUALS(U"CS twenty twenty-six oh eight one three", verbalize("en", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"twenty twenty-six one hundred eighteen forty-four oh nine", verbalize("en", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Case number twenty twenty-six seventy-seven", verbalize("en", U"Case #2026-77"));
+  ASSERT_EQUALS(U"PIN one two three four fifty-six seventy-eight", verbalize("en", U"PIN 1234-5678"));
+  ASSERT_EQUALS(U"Payment thirty-three ninety-one eighty-eight twenty", verbalize("en", U"Payment 3391-8820"));
+  ASSERT_EQUALS(U"case twenty nineteen to twenty twenty", verbalize("en", U"case 2019-2020"));
+  ASSERT_EQUALS(U"ten to fifteen", verbalize("en", U"10-15"));
+  return true;
+}
+
+// A range of speeds, and of days before their month, reads "to"
+REGISTER_TEST(numbers_en_range_test) {
+  ASSERT_EQUALS(U"The speed limit is eighty to one hundred kilometers per hour on that road.",
+                verbalize("en", U"The speed limit is 80-100 km/h on that road."));
+  ASSERT_EQUALS(U"The exhibition runs the third to the seventeenth of November.",
+                verbalize("en", U"The exhibition runs 3-17 November."));
+  ASSERT_EQUALS(U"the twenty-third to the twenty-fourth of June", verbalize("en", U"23-24 June"));
+  ASSERT_EQUALS(U"went twenty-three-twenty-four in", verbalize("en", U"went 23-24 in"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_en_duration_cue_test) {
+  ASSERT_EQUALS(U"The call lasted one minute forty-two seconds.", verbalize("en", U"The call lasted 1:42."));
+  ASSERT_EQUALS(U"The recording is forty-eight minutes twelve seconds long.",
+                verbalize("en", U"The recording is 48:12 long."));
+  ASSERT_EQUALS(U"The call lasted one hour forty-two minutes and five seconds.",
+                verbalize("en", U"The call lasted 1:42:05."));
+  ASSERT_EQUALS(U"at one forty-two", verbalize("en", U"at 1:42"));
+  ASSERT_EQUALS(U"The film runs one hour and five minutes in total, lasting long.",
+                verbalize("en", U"The film runs 1:05:00 in total, lasting long."));
+  ASSERT_EQUALS(U"forty-eight minutes twelve seconds", verbalize("en", U"48:12 minutes"));
+  return true;
+}
+
+// A range up to a round hundred reads to
+REGISTER_TEST(numbers_en_round_range_test) {
+  ASSERT_EQUALS(U"See pages eighty to one hundred.", verbalize("en", U"See pages 80-100."));
+  ASSERT_EQUALS(U"Between fifty to two hundred guests came.", verbalize("en", U"Between 50-200 guests came."));
+  ASSERT_EQUALS(U"took three-fifty-three", verbalize("en", U"took 3-53"));
+  return true;
+}
+
+// Floor, reference, estimate, mount, and weekday abbreviations
+REGISTER_TEST(numbers_en_abbreviation_test) {
+  ASSERT_EQUALS(U"The meeting is on the third floor.", verbalize("en", U"The meeting is on the 3rd fl."));
+  ASSERT_EQUALS(U"The reference number is forty-four seventy-one.", verbalize("en", U"The ref. no. is 4471."));
+  ASSERT_EQUALS(U"Estimated arrival, Established nineteen ninety, the estimated cost, Mount Everest",
+                verbalize("en", U"Est. arrival, Est. 1990, the est. cost, Mt. Everest"));
+  ASSERT_EQUALS(U"Delivery Monday to Friday, on leave until Friday. He sat.",
+                verbalize("en", U"Delivery Mon.-Fri., on leave until Fri. He sat."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_en_compass_test) {
+  ASSERT_EQUALS(U"at thirty-five degrees North, nine degrees West", verbalize("en", U"at 35° N, 9° W"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_en_weekday_test) {
+  ASSERT_EQUALS(U"Open Monday to Friday, closed Saturday and Sunday.",
+                verbalize("en", U"Open Mon.-Fri., closed Sat. and Sun."));
+  ASSERT_EQUALS(U"Tuesday, Thursday and Sunday only.", verbalize("en", U"Tue., Thur. and Sun. only."));
+  ASSERT_EQUALS(U"Read The Sun. Open Monday.", verbalize("en", U"Read The Sun. Open Mon."));
   return true;
 }
 

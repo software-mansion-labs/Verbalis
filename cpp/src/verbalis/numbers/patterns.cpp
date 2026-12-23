@@ -165,7 +165,7 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   for (const auto& format : kSpacedPhoneFormats) {
     patterns.push_back(std::make_unique<PhonePattern>(format));
   }
-  patterns.push_back(std::make_unique<VersionPattern>());
+  patterns.push_back(std::make_unique<VersionPattern>(notation));
   patterns.push_back(std::make_unique<EquationMinusPattern>());
   patterns.push_back(std::make_unique<DifferencePattern>());
   patterns.push_back(std::make_unique<SumPattern>());
@@ -174,13 +174,14 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
     patterns.push_back(std::make_unique<GroupedRangePattern>());
   }
   patterns.push_back(std::make_unique<PercentRangePattern>(notation));
-  patterns.push_back(std::make_unique<RangePattern>());
+  patterns.push_back(std::make_unique<RangePattern>(notation.code_cues));
   patterns.push_back(std::make_unique<DimensionPattern>(notation));
   patterns.push_back(std::make_unique<SignPattern>(prefix_currencies(notation)));
   patterns.push_back(std::make_unique<RatingPattern>(notation));
   if (notation.fractions) {
     patterns.push_back(std::make_unique<FractionPattern>());
   }
+  patterns.push_back(std::make_unique<DurationCuePattern>(notation));
   patterns.push_back(std::make_unique<TimePattern>(notation));
   if (!notation.time_suffixes.empty()) {
     patterns.push_back(std::make_unique<HourPattern>(notation));
@@ -192,6 +193,7 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   patterns.push_back(std::make_unique<PercentPattern>(notation));
   patterns.push_back(std::make_unique<UnitPattern>(notation));
   patterns.push_back(std::make_unique<CompoundPattern>(notation));
+  patterns.push_back(std::make_unique<HyphenCodePattern>(notation));
   patterns.push_back(std::make_unique<CodePattern>(notation));
   patterns.push_back(std::make_unique<NumberPattern>(notation));
   return patterns;
@@ -237,6 +239,11 @@ std::optional<Match> IsoDatePattern::match(std::u32string_view text, size_t posi
       .kind = Kind::DATE, .span = {position, end}, .numbers = {parts[2], parts[1], parts[0]}, .separator = U'-'};
 }
 
+bool is_version_word(std::u32string_view word, const Notation& notation) {
+  std::u32string key(word);
+  return kVersionNames.contains(key) || notation.versions.contains(key);
+}
+
 std::optional<Match> VersionPattern::match(std::u32string_view text, size_t position) const {
   // v1.2.3: a v standing alone before the number
   bool prefixed = position > 0 && (text[position - 1] == U'v' || text[position - 1] == U'V') &&
@@ -252,7 +259,11 @@ std::optional<Match> VersionPattern::match(std::u32string_view text, size_t posi
   }
 
   size_t end = parts.back().span.end;
-  if (parts.size() < 3 || !is_clear_after(text, end)) {
+  // A two-part one needs a word before it, and no suffix after it (Windows 3.1'e reads as a number)
+  bool suffixed = end < text.size() && (text[end] == U'\'' || text[end] == U'’');
+  bool cued = parts.size() == 2 && !suffixed &&
+              (prefixed || is_version_word(text::Context(text, {position, end}).before(), notation_));
+  if ((parts.size() < 3 && !cued) || !is_clear_after(text, end)) {
     return std::nullopt;
   }
 
@@ -288,6 +299,12 @@ size_t digits_start(std::u32string_view text, size_t end) {
 } // namespace
 
 std::optional<Match> DifferencePattern::match(std::u32string_view text, size_t position) const {
+  // A minus sign between numbers, spaced or not, is always a minus, never a range: 7 − 3, 7−3
+  if (size_t sign = skip_space(text, position), number = skip_space(text, sign + 1);
+      position > 0 && unicode::isdigit(text[position - 1]) && sign < text.size() && text[sign] == U'−' &&
+      number < text.size() && unicode::isdigit(text[number])) {
+    return Match{.kind = Kind::DIFFERENCE, .span = {position, number}, .separator = U'-'};
+  }
   if (position == 0 || position + 3 >= text.size() || text.substr(position, 3) != U" - " ||
       !unicode::isdigit(text[position - 1]) || !unicode::isdigit(text[position + 3]) ||
       after_currency(text, digits_start(text, position))) {
@@ -327,6 +344,88 @@ std::optional<Match> SumPattern::match(std::u32string_view text, size_t position
 }
 
 
+namespace {
+bool is_code_part(char32_t c) {
+  return unicode::isdigit(c) || unicode::is_latin(c);
+}
+
+// A code of hyphenated groups starting at a position (see HyphenCodePattern): its end, and whether a group has letters
+std::optional<std::pair<size_t, bool>> hyphen_code_at(std::u32string_view text, size_t position, const Keys& cues) {
+  if (position >= text.size() || !is_code_part(text[position]) || !is_clear_before(text, position, U"'.,-/:")) {
+    return std::nullopt;
+  }
+
+  // The groups, and whether a hyphen joins two digits, as in a range
+  std::vector<std::u32string_view> groups;
+  bool linked = false;
+  size_t end = position;
+  for (;;) {
+    size_t start = end;
+    while (end < text.size() && is_code_part(text[end])) {
+      end++;
+    }
+    groups.push_back(text.substr(start, end - start));
+    if (end + 1 >= text.size() || text[end] != U'-' || !is_code_part(text[end + 1])) {
+      break;
+    }
+    linked |= unicode::isdigit(text[end - 1]) && unicode::isdigit(text[end + 1]);
+    end++;
+  }
+  std::u32string_view last = groups.back();
+  bool word = std::ranges::none_of(last, unicode::isdigit) &&
+              std::ranges::any_of(last, [](char32_t c) { return unicode::isalpha(c) && !unicode::isupper(c); });
+  if (!linked || word || !is_clear_after(text, end) || is_digit_after(text, end, U".,/:")) {
+    return std::nullopt;
+  }
+
+  // A capital starting a group, or before a digit: CS-, V2, 9Q2
+  bool letters = std::ranges::any_of(groups, [](std::u32string_view group) {
+    for (size_t i = 0; i < group.size(); ++i) {
+      if (unicode::is_latin(group[i]) && unicode::isupper(group[i]) &&
+          (i == 0 || (i + 1 < group.size() && unicode::isdigit(group[i + 1])))) {
+        return true;
+      }
+    }
+    return false;
+  });
+  if (letters || groups.size() >= 3) {
+    return std::pair{end, letters};
+  }
+  std::u32string_view first = groups[0], second = groups[1];
+  if (!std::ranges::all_of(first, unicode::isdigit) || !std::ranges::all_of(second, unicode::isdigit)) {
+    return std::nullopt;
+  }
+  // The word before: #2026-77, number 2026-77; but a cue doesn't make a span of years a code: case 2019-2020
+  size_t before = position > 0 && unicode::isspace(text[position - 1]) ? position - 1 : position, start = before;
+  while (start > 0 && !unicode::isspace(text[start - 1])) {
+    start--;
+  }
+  std::u32string cue = strings::to_lower(text.substr(start, before - start));
+  bool cued = (position > 0 && text[position - 1] == U'#') || std::ranges::find(cues, cue) != cues.end();
+  bool years = is_year_value(parse_value(first).value_or(0)) && is_year_value(parse_value(second).value_or(0));
+  if ((second.size() >= 3 && second[0] == U'0' && first[0] != U'0') || (cued && first.size() >= 3 && !years)) {
+    return std::pair{end, false};
+  }
+  return std::nullopt;
+}
+} // namespace
+
+std::optional<Match> HyphenCodePattern::match(std::u32string_view text, size_t position) const {
+  // One with letters is left to CodePattern, which reads the letters around it too
+  auto code = hyphen_code_at(text, position, cues_);
+  if (!code || code->second) {
+    return std::nullopt;
+  }
+  Match match{.kind = Kind::CODE, .span = {position, code->first}, .separator = U'-'};
+  for (size_t p = position; p < code->first; p = match.numbers.back().span.end + 1) {
+    match.numbers.push_back(digits_at(text, p));
+    if (match.numbers.back().span.end != code->first && text[match.numbers.back().span.end] != U'-') {
+      return std::nullopt; // Not only digits: 12-34-56a
+    }
+  }
+  return match;
+}
+
 std::optional<Match> RangePattern::match(std::u32string_view text, size_t position) const {
   // (a caller may ask at the end of the text: 4 و5 و14)
   if (position == 0 || position >= text.size() || !unicode::isdigit(text[position - 1])) {
@@ -352,6 +451,17 @@ std::optional<Match> RangePattern::match(std::u32string_view text, size_t positi
   size_t after = digits_end(text, end);
   if (after_currency(text, start)) {
     return std::nullopt; // $600-700 million: the range of an amount, read by PrefixedMoneyPattern
+  }
+  // Nor a hyphen of a code, which HyphenCodePattern or CodePattern reads: CS-2026-0813, Nr. 2026-0417
+  size_t token = start;
+  while (token > 0 && (is_code_part(text[token - 1]) || text[token - 1] == U'-')) {
+    token--;
+  }
+  while (token < start && !is_code_part(text[token])) {
+    token++;
+  }
+  if (auto code = hyphen_code_at(text, token, cues_); code && code->first > position) {
+    return std::nullopt;
   }
   if ((start > 1 && text[start - 1] == U'-' && link(start - 2, start - 2 > 0 ? start - 3 : text.size())) ||
       (after + 1 < text.size() && text[after] == U'-' && link(after + 1, after + 2))) {
@@ -1079,9 +1189,25 @@ std::optional<Match> DatePattern::match(std::u32string_view text, size_t positio
   // A named month needs no year: (19.ago)
   bool named = !unicode::isdigit(text[month]);
   if (format_.year_required && !named) {
+    size_t dash = skip_space(text, month_end);
+    // 23/09, and 01/07 before a word and 30/09 (01/07 to 30/09): a day above 12 tells a date apart from a fraction;
+    // but not after an acronym, which names a model (DLAK 23/12)
+    size_t acronym_end = position > 0 && text[position - 1] == U' ' ? position - 1 : position, acronym = acronym_end;
+    while (acronym > 0 && unicode::isupper(text[acronym - 1])) {
+      acronym--;
+    }
+    bool coded = acronym_end - acronym >= 2 && (acronym == 0 || !unicode::isalpha(text[acronym - 1]));
+    if (format_.day_first && separator == U'/' && (dash == text.size() || text[dash] != U'-') && !coded) {
+      size_t word = dash;
+      while (word < text.size() && unicode::isalpha(text[word])) {
+        word++;
+      }
+      bool padded = day_end == position + 2 && month_end == month + 2 && dash > month_end && word > dash;
+      auto to = padded ? match(text, skip_space(text, word)) : std::nullopt;
+      return is_day_month(date) || (to && is_day_month(*to)) ? complete(text, date, month_end) : std::nullopt;
+    }
     // 21/11-18/12: a range of days of months needs no year. Its numbers are both days and months. Only with
     // slashes (3.5-5.6 is decimals), in order, and with a day above its month (1/6-1/3 is fractions).
-    size_t dash = skip_space(text, month_end);
     if (separator != U'/' || dash == text.size() || text[dash] != U'-') {
       return std::nullopt;
     }
@@ -1353,6 +1479,93 @@ std::u32string_view around(std::u32string_view text, size_t begin, size_t end, i
   return text.substr(begin, end - begin);
 }
 } // namespace
+
+std::optional<Match> DurationCuePattern::match(std::u32string_view text, size_t position) const {
+  if (cues_.empty() || !is_clear_before(text, position, U".,:/-")) {
+    return std::nullopt;
+  }
+  Match time{.kind = Kind::TIME, .separator = U'′'};
+  size_t end = position;
+  for (size_t i = 0; i < 3 && (i == 0 || (end + 1 < text.size() && text[end] == U':')); ++i) {
+    size_t start = i == 0 ? end : end + 1, digits = digits_end(text, start);
+    if (digits == start || (i == 0 ? digits - start > 2 : digits - start != 2)) {
+      return std::nullopt;
+    }
+    size_t first = start;
+    while (first + 1 < digits && text[first] == U'0') {
+      first++;
+    }
+    time.numbers.push_back(digits_at(text, first));
+    end = digits;
+  }
+  size_t count = time.numbers.size();
+  if (count < 2 || is_digit_after(text, end, U".,:") || !is_clear_after(text, end) ||
+      std::any_of(time.numbers.begin() + 1, time.numbers.end(), [](const Number& n) { return value(n) > 59; })) {
+    return std::nullopt;
+  }
+  // 48:12 Minuten: minutes and seconds, with their word
+  size_t next = skip_space(text, end);
+  auto minutes = count == 2 ? keys_at(text, next, minutes_) : std::vector<std::u32string_view>{};
+  bool unit = !minutes.empty() && is_clear_after(text, next + minutes[0].size());
+  // dauerte 1:42, 48:12 long: a cue right before it, or among the two words after it short of a mark; but not trvat do
+  // 13:00 (until), nor 9:14 SEČ (trval 5 hodin)
+  auto cue = [this](std::u32string_view word) {
+    std::u32string bare = bare_word(word);
+    return std::ranges::any_of(cues_, [&bare](const auto& cue) { return bare.starts_with(cue); });
+  };
+  auto before = last_words(text.substr(0, position), 1);
+  bool cued = position > 0 && unicode::isspace(text[position - 1]) && !before.empty() && cue(before[0]);
+  for (auto word : first_words(text.substr(end), 2)) {
+    if (cued || !unicode::isalnum(word.front())) {
+      break;
+    }
+    cued = cue(word);
+    if (!unicode::isalnum(word.back())) {
+      break;
+    }
+  }
+  if (!unit && !cued) {
+    return std::nullopt;
+  }
+  time.unit = count == 3 ? U"h" : U"min";
+  while (time.numbers.size() > 1 && value(time.numbers.back()) == 0) {
+    time.numbers.pop_back();
+  }
+  // 48:12 Min. später: the abbreviation's dot is the word's, unless it also ends the sentence
+  size_t stop = unit ? next + minutes[0].size() : end;
+  if (unit && stop < text.size() && text[stop] == U'.' && !is_sentence_end(text, stop + 1, true)) {
+    stop++;
+  }
+  time.span = {position, stop};
+  return time;
+}
+
+std::optional<Match> HourRangePattern::match(std::u32string_view text, size_t position) const {
+  if (!is_clear_before(text, position, U".,:-/")) {
+    return std::nullopt;
+  }
+  Match range{.kind = Kind::TIME, .suffix = U"h", .separator = U'-'};
+  size_t end = position;
+  for (size_t i = 0; i < 2; i++) {
+    size_t digits = digits_end(text, end);
+    if (digits == end || digits - end > 2 || value(digits_at(text, end)) > 24) {
+      return std::nullopt;
+    }
+    range.numbers.push_back(digits_at(text, end));
+    bool hour = digits < text.size() && text[digits] == U'h';
+    end = digits + (hour ? 1 : 0);
+    // 9h-17h, 9-17h: the second hour has its h
+    if (i == 0 ? end >= text.size() || text[end] != U'-' : !hour) {
+      return std::nullopt;
+    }
+    end += i == 0 ? 1 : 0;
+  }
+  if (!is_clear_after(text, end)) {
+    return std::nullopt;
+  }
+  range.span = {position, end};
+  return range;
+}
 
 std::optional<Match> CoordinatePattern::match(std::u32string_view text, size_t position) const {
   size_t degrees_end = digits_end(text, position);
@@ -1629,12 +1842,12 @@ std::optional<Match> RomanPattern::match(std::u32string_view text, size_t positi
 
 std::optional<Match> OrdinalRangePattern::match(std::u32string_view text, size_t position) const {
   size_t dot = digits_end(text, position);
-  if (!is_clear_before(text, position) || dot == position || dot - position > 2 || dot >= text.size() ||
-      text[dot] != U'.') {
+  auto marks = keys_at(text, dot, marks_);
+  if (!is_clear_before(text, position) || dot == position || dot - position > 2 || marks.empty()) {
     return std::nullopt;
   }
   // Normalize leaves a dash after a dot spaced: 17.–18. is 17. - 18. here
-  size_t second = dot + 1;
+  size_t second = dot + marks[0].size();
   for (std::u32string_view part : {U" ", U"-", U" "}) {
     if (std::u32string_view(text).substr(second).starts_with(part)) {
       second += part.size();
@@ -1643,13 +1856,14 @@ std::optional<Match> OrdinalRangePattern::match(std::u32string_view text, size_t
     }
   }
   size_t end = digits_end(text, second);
-  if (end == second || end - second > 2 || end >= text.size() || text[end] != U'.') {
+  auto last = keys_at(text, end, marks_);
+  if (end == second || end - second > 2 || last.empty()) {
     return std::nullopt;
   }
   return Match{.kind = Kind::ORDINAL,
-               .span = {position, end + 1},
+               .span = {position, end + last[0].size()},
                .numbers = {digits_at(text, position), digits_at(text, second)},
-               .suffix = U".",
+               .suffix = marks[0],
                .separator = U'-'};
 }
 

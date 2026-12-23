@@ -19,7 +19,8 @@ struct DateFormat {
   std::u32string separators = U"/";   // Between its parts: the same one twice in a date
   std::u32string boundaries = U".,/"; // Besides letters, what may not precede it (or a digit after it)
   bool year_required = true;
-  bool short_year = true;         // Two-digit years: 12/05/24
+  bool day_first = true;  // Without a year, a slashed day above 12 and its month are a date: 23/09 (see is_day_month)
+  bool short_year = true; // Two-digit years: 12/05/24
   bool closing_separator = false; // A separator also closes the month: 1.5. and 1.5.2024
   bool spaced = false;            // An optional space after the day: 12. 5.
   Keys suffixes{};                // Abbreviations after the year: 2024 r.
@@ -110,7 +111,24 @@ struct Notation {
   // a decimal takes it (11.08 s)
   bool whole_seconds = true;
   std::u32string dimension_signs = U"x×"; // The signs between dimensions: 1920x1080, and in Greek 40 Χ 30
+  // Lowercase words before a pair of numbers which make it a code, not a range: number 2026-77 (see HyphenCodePattern)
+  Keys code_cues{};
+  // Starts of lowercase words, among the two before or after 1:42 or 2:03:45, which make it a duration (see
+  // DurationCuePattern): dauerte, lasted, durée
+  Keys duration_cues{};
+  // Words for minutes after 48:12 which make it a duration of minutes and seconds, and which it reads: 48:12 Minuten
+  Keys minute_words{};
+  // Lowercase words before a two-part number which make it a version, besides kVersionNames: Version 2.4
+  std::unordered_set<std::u32string> versions{};
 };
+
+// Lowercase names of software and standards, after which a two-part number is a version in every language: Node
+// 20.11, macOS 15.1
+inline const std::unordered_set<std::u32string> kVersionNames = {
+    U"node",   U"node.js", U"nodejs",  U"macos",   U"ios",    U"ipados",  U"watchos",   U"android",
+    U"python", U"java",    U"php",     U"perl",    U"kernel", U"linux",   U"ubuntu",    U"debian",
+    U"fedora", U"chrome",  U"firefox", U"kotlin",  U"django", U"laravel", U"bluetooth", U"usb",
+    U"http",   U"tls",     U"cuda",    U"openssl", U"gcc",    U"npm",     U"gradle",    U"typescript"};
 
 // The keys of a table, for a Notation built out of a language's constants.
 template <typename Table>

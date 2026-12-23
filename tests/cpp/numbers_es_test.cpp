@@ -114,6 +114,128 @@ REGISTER_TEST(numbers_es_percent_range_test) {
 // A range of clock times reads "a"
 REGISTER_TEST(numbers_es_time_range_test) {
   ASSERT_EQUALS(U"Abierto de ocho a dieciséis y media.", verbalize("es", U"Abierto de 8:00-16:30."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: veintitrés de septiembre, dos tercios.", verbalize("es", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node veinte punto once, versión dos punto cuatro, v dos punto cuatro punto uno.",
+                verbalize("es", U"Node 20.11, versión 2.4, v2.4.1."));
+  ASSERT_EQUALS(U"macOS quince punto uno y la v dos punto cuatro punto uno.",
+                verbalize("es", U"macOS 15.1 y la v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Su móvil es el seis siete siete nueve cero cero uno dos tres, el total novecientos millones y hay seiscientos "
+      U"setenta y siete millones novecientas mil ciento veintitrés personas.",
+      verbalize("es", U"Su móvil es el 677 900 123, el total 900 000 000 y hay 677 900 123 personas."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(
+      U"Costó seiscientos setenta y siete millones novecientos mil ciento veintitrés euros y mide seiscientos setenta "
+      U"y siete millones novecientos mil ciento veintitrés kilómetros.",
+      verbalize("es", U"Costó 677 900 123 € y mide 677 900 123 km."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_es_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"siete menos tres igual a cuatro, y diez menos dos", verbalize("es", U"7 − 3 = 4, y 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divide cuarenta y ocho entre seis.", verbalize("es", U"Divide 48 ÷ 6."));
+  // A comparison sign after a name
+  ASSERT_EQUALS(U"x mayor que cinco", verbalize("es", U"x > 5"));
+  // ¢ stays the colón; M€ is millions of euros; US$ after de is dollars
+  ASSERT_EQUALS(
+      U"cincuenta colones, tres coma cinco millones de euros, un millón de euros, cuatro coma dos millones de dólares",
+      verbalize("es", U"50¢, 3,5 M€, 1 M€, 4,2 millones de US$"));
+  // + between keys reads más; ending a name, plus
+  ASSERT_EQUALS(U"Pulsa Ctrl más C en Google plus.", verbalize("es", U"Pulsa Ctrl+C en Google+."));
+  return true;
+}
+
+REGISTER_TEST(numbers_es_number_sign_test) {
+  // # before a number reads as número
+  ASSERT_EQUALS(U"La incidencia número quince", verbalize("es", U"La incidencia #15"));
+  return true;
+}
+
+REGISTER_TEST(numbers_es_one_test) {
+  // 1 before gratis is the pronoun uno
+  ASSERT_EQUALS(U"Compra dos, llévate uno gratis.", verbalize("es", U"Compra 2, llévate 1 gratis."));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_es_code_test) {
+  ASSERT_EQUALS(U"CS dos mil veintiséis cero ocho uno tres", verbalize("es", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dos cero dos seis uno uno ocho cuatro cuatro cero nueve", verbalize("es", U"2026-118-4409"));
+  ASSERT_EQUALS(U"El caso número dos mil veintiséis setenta y siete", verbalize("es", U"El caso #2026-77"));
+  ASSERT_EQUALS(U"diez a quince", verbalize("es", U"10-15"));
+  return true;
+}
+
+// Ranges of ordinals, and del ... al
+REGISTER_TEST(numbers_es_ordinal_range_test) {
+  ASSERT_EQUALS(U"La exposición va del tres al diecisiete de noviembre.",
+                verbalize("es", U"La exposición va del 3-17 de noviembre."));
+  ASSERT_EQUALS(U"Los alumnos de primero a tercero de ESO entran.",
+                verbalize("es", U"Los alumnos de 1.º-3.º de ESO entran."));
+  ASSERT_EQUALS(U"la primera a tercera planta", verbalize("es", U"la 1.ª-3.ª planta"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_es_hour_range_test) {
+  ASSERT_EQUALS(U"Abierto de nueve a diecisiete horas.", verbalize("es", U"Abierto 9h-17h."));
+  ASSERT_EQUALS(U"Llame entre las nueve y las diecisiete horas.", verbalize("es", U"Llame entre 9-17h."));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_es_duration_test) {
+  ASSERT_EQUALS(U"La llamada duró un minuto cuarenta y dos segundos.", verbalize("es", U"La llamada duró 1:42."));
+  ASSERT_EQUALS(U"La grabación dura cuarenta y ocho minutos doce segundos.",
+                verbalize("es", U"La grabación dura 48:12."));
+  ASSERT_EQUALS(U"a las una y cuarenta y dos", verbalize("es", U"a las 1:42"));
+  ASSERT_EQUALS(U"ganó dos a uno", verbalize("es", U"ganó 2:1"));
+  return true;
+}
+
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_es_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"Usa dos cucharaditas en la calle Mayor, departamento de recursos humanos, Santa Eulalia, el monte Everest",
+      verbalize("es", U"Usa 2 cdtas. en la c/ Mayor, dpto. de RR. HH., Sta. Eulalia, el Mte. Everest"));
+  ASSERT_EQUALS(
+      U"es decir el sargento Harris, el comandante Lewis, el paseo de Gracia, el volumen dos, la figura tres, la "
+      U"referencia.",
+      verbalize("es", U"i. e. el Sgto. Harris, el Cmte. Lewis, el P.º de Gracia, el vol. 2, la fig. 3, la ref."));
+  ASSERT_EQUALS(U"La carga máxima y el peso máximo.", verbalize("es", U"La carga máx. y el peso máx."));
+  ASSERT_EQUALS(U"Reparto de lunes a viernes, hasta el viernes, recurrir al mar.",
+                verbalize("es", U"Reparto lun.-vie., hasta el vie., recurrir al mar."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_es_compass_test) {
+  ASSERT_EQUALS(U"a treinta y cinco grados oeste y doce grados sur", verbalize("es", U"a 35° O y 12° S"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_es_dollar_test) {
+  ASSERT_EQUALS(U"millones de dólares, quince dólares", verbalize("es", U"millones de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_es_weekday_test) {
+  ASSERT_EQUALS(U"Abierto de lunes a viernes, cerrado sábado y domingo.",
+                verbalize("es", U"Abierto lun.-vie., cerrado sáb. y dom."));
+  ASSERT_EQUALS(U"Abierto miércoles y jueves.", verbalize("es", U"Abierto mié. y jue."));
+  ASSERT_EQUALS(U"Vive cerca del mar. Lun. a vie.", verbalize("es", U"Vive cerca del mar. Lun. a vie."));
   return true;
 }
 

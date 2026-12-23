@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../n
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { type Context, firstWords } from "../../text/context.ts";
-import { beforeName, beforeNumber, beforeValue, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, comparesName, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
 import { isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
@@ -158,6 +158,7 @@ function followed(base: Noun, words: string): Noun {
 }
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": noun("cent centa centowi cent centem cencie centy centów centom centy centami centach"),
   "zł": ZLOTY, "PLN": ZLOTY, "pln": ZLOTY, "€": EURO, "EUR": EURO, "$": DOLLAR, "USD": DOLLAR,
   "£": masculine("funt", "funcie"), "GBP": masculine("funt", "funcie"), "gr": GROSZ,
   "CHF": noun("frank szwajcarski|franka szwajcarskiego|frankowi szwajcarskiemu|frank szwajcarski|frankiem szwajcarskim|franku szwajcarskim|franki szwajcarskie|franków szwajcarskich|frankom szwajcarskim|franki szwajcarskie|frankami szwajcarskimi|frankach szwajcarskich"),
@@ -405,7 +406,7 @@ export const VIRILE_NOUNS: ReadonlySet<string> = new Set([
   "generałów", "księży", "biskupów", "więźniów", "zakładników", "pracowników", "robotników", "sportowców",
   "trenerów", "graczy", "chłopaków", "panów", "emerytów", "rodziców", "ojców", "dziadków", "wnuków", "sąsiadów",
   "świadków", "podejrzanych", "zatrzymanych", "rannych", "zabitych", "cywilów", "powstańców", "deputowanych",
-  "parlamentarzystów", "europosłów", "wyborców", "demonstrantów",
+  "parlamentarzystów", "europosłów", "wyborców", "demonstrantów", "bandytów", "agentów",
 ]);
 
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
@@ -658,6 +659,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: "   .'", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["numer", "sprawa", "faktura", "płatność", "id"],
+  durationCues: ["trwa", "trwał"],
+  minuteWords: ["minut", "minuty", "min"],
+  versions: new Set(["wersja", "wersji", "wersję", "wersją"]),
 });
 
 // Words before the name of a street, after which a/b is a house number: ulica Marszałkowska 10/12
@@ -772,13 +777,13 @@ function beforeDeathYear(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "&": ["end"],        "+": [{ words: "zmarły w roku", when: beforeDeathYear }, "plus"],       "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
   "#": [""],           "/": [""],               "/km²": ["na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
-  "π": ["pi"],         "×": ["razy"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
+  "π": ["pi"],         "×": ["razy"], "÷": ["podzielić przez"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
   "±": ["plus minus"], "+/-": ["plus minus"], "+-": ["plus minus"], "‰": ["promili"],        "§": ["paragraf"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "mniej niż", when: beforeValue }],
-  ">": [{ words: "powyżej", when: beforeValue }],
-  "≤": [{ words: "nie więcej niż", when: beforeValue }],
-  "≥": [{ words: "co najmniej", when: beforeValue }],
+  "<": [{ words: "mniejsze niż", when: comparesName }, { words: "mniej niż", when: beforeValue }],
+  ">": [{ words: "większe niż", when: comparesName }, { words: "powyżej", when: beforeValue }],
+  "≤": [{ words: "mniejsze lub równe", when: comparesName }, { words: "nie więcej niż", when: beforeValue }],
+  "≥": [{ words: "większe lub równe", when: comparesName }, { words: "co najmniej", when: beforeValue }],
   // około ~180: "około" once
   "~": [
     { words: "", when: (context) => beforeValue(context) && context.before() === "około" },
@@ -1222,7 +1227,7 @@ export const TERMS: Terms = {
     "z o.o.": closing("z ograniczoną odpowiedzialnością"),
     "S.A.": closing("Spółka Akcyjna"),
   },
-  web: { dot: "kropka", at: "małpa", slash: "ukośnik", hyphen: "myślnik", underscore: "podkreślnik",
+  web: { dot: "kropka", at: "małpa", slash: "ukośnik", hyphen: "myślnik", underscore: "podkreślnik", backslash: "ukośnik wsteczny", colon: "dwukropek",
     digits: ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć"],
     cut: true, cutBare: true, www: "wu wu wu", labels: new Map([["pl", "pe el"], ["lt", "el te"]]),
   },

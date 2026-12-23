@@ -76,6 +76,7 @@ struct Currency {
 };
 
 inline const std::unordered_map<std::u32string, Currency> kCurrencies = {
+  {U"¢", {{U"cent", U"cent"}, U""}},
   {U"kr.", {{U"krone", U"kroner"}, U"øre"}},        {U"kr", {{U"krone", U"kroner"}, U"øre"}},
   {U"kroner", {{U"krone", U"kroner"}, U"øre"}},     {U"DKK", {{U"krone", U"kroner"}, U"øre"}},
   {U",-", {{U"krone", U"kroner"}, U"øre"}},         {U",- kr.", {{U"krone", U"kroner"}, U"øre"}},
@@ -100,6 +101,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliamperetime", U"milliamperetimer"}},
   {U"x", {U"gang", U"gange"}},
   {U"km", {U"kilometer", U"kilometer"}},        {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},      {U"mm", {U"millimeter", U"millimeter"}},
@@ -212,7 +214,11 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".   ", .decimal_separators = U",.", .time_separators = U":.", .time_suffixes = {},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer
+  .per = kPer,
+  .code_cues = {U"nummer", U"id"},
+  .duration_cues = {U"varede", U"varer", U"varighed"},
+  .minute_words = {U"minutter", U"min"},
+  .versions = {U"version", U"versionen"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -226,6 +232,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::Readings;
 
 // (*1954): a star before a year in brackets marks a birth
@@ -248,7 +255,7 @@ inline const Readings kSymbols = {
   {U"÷", {U"minus"}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"mindre end", before_value}}},
-  {U">", {{U"mere end", before_value}}},
+  {U">", {{U"større end", compares_name}, {U"mere end", before_value}}},
   {U"~", {{U"cirka", before_value}}},
   {U"≈", {{U"cirka", before_value}}}
 };
@@ -262,15 +269,6 @@ inline const ::verbalis::text::Condition kNotAfterNumber = [](const ::verbalis::
   static const std::unordered_set<std::u32string> scales = {U"mio", U"mia", U"mil", U"mill"};
   std::u32string word = context.before();
   return !counted(word) && !(scales.contains(word) && counted(context.before(2)));
-};
-
-// 83° S, 30″ V.: a compass point after degrees, minutes, or seconds
-inline const ::verbalis::text::Condition kAfterDegrees = [](const ::verbalis::text::Context& context) {
-  std::u32string_view head = context.head();
-  while (!head.empty() && ::verbalis::text::unicode::isspace(head.back())) {
-    head.remove_suffix(1);
-  }
-  return !head.empty() && std::u32string_view(U"°′″").find(head.back()) != std::u32string_view::npos;
 };
 
 // Days of a month, the word before a month abbreviation in a date: 2. jan. 2003
@@ -287,6 +285,9 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"nummer", before_number}}},
+    {U"fig.", {{U"figur", before_number}}},
+    {U"Fig.", {{U"figur", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: f. 1957, s. 12, stk. 2
     {U"f.", {{U"født", before_number}}},
@@ -295,15 +296,15 @@ inline const Terms kTerms = {
     {U"d.", {{U"den", before_number}}},
     {U"stk.", {{U"stykke", before_number}, {U"styk"}}},
     {U"Stk.", {{U"Stykke", before_number}}},
-    {U"S.", {{U"Side", before_number}, {U"syd", kAfterDegrees}}},
+    {U"S.", {{U"Side", before_number}, {U"syd", ::verbalis::text::after_degrees}}},
     // After degrees: 83° S, 173° 20′ V.
-    {U"S", {{U"syd", kAfterDegrees}}},
-    {U"N", {{U"nord", kAfterDegrees}}},
-    {U"N.", {{U"nord", kAfterDegrees}}},
-    {U"Ø", {{U"øst", kAfterDegrees}}},
-    {U"Ø.", {{U"øst", kAfterDegrees}}},
-    {U"V", {{U"vest", kAfterDegrees}}},
-    {U"V.", {{U"vest", kAfterDegrees}}},
+    {U"S", {{U"syd", ::verbalis::text::after_degrees}}},
+    {U"N", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"N.", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"Ø", {{U"øst", ::verbalis::text::after_degrees}}},
+    {U"Ø.", {{U"øst", ::verbalis::text::after_degrees}}},
+    {U"V", {{U"vest", ::verbalis::text::after_degrees}}},
+    {U"V.", {{U"vest", ::verbalis::text::after_degrees}}},
     {U"p.", {{U"side", before_number}}},
     {U"str.", {{U"størrelse", before_number}}},
     {U"kl", {{U"klokken", before_number}}},
@@ -402,7 +403,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punktum", .at = U"snabel-a", .slash = U"skråstreg", .hyphen = U"bindestreg",
-          .underscore = U"understreg", .backslash = U"", .colon = U"",
+          .underscore = U"understreg", .backslash = U"omvendt skråstreg", .colon = U"kolon",
           .digits = {U"nul", U"en", U"to", U"tre", U"fire", U"fem", U"seks", U"syv", U"otte", U"ni"}},
   .closing = {U"osv.", U"mv.", U"m.v.", U"m.m.", U"mfl.", U"m.fl.", U"etc.", U"pct.", U"o.l.", U"mm.", U"mdr.",
               U"Div.", U"årh.", U"Ca.", U"S.", U"N.", U"Ø.", U"V.", U"f.Kr.", U"e.Kr.", U"f.v.t.", U"e.v.t."}

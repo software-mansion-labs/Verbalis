@@ -13,6 +13,17 @@ REGISTER_TEST(terms_address_test) {
   ASSERT_EQUALS(U"(see blog dot example dot io slash)",
                 verbalize("en-us", U"(see https://blog.example.io/)", only(&Options::terms)));
 
+  // Paths and file names in every language; a relative path of words only in en and hi (home/desktop), elsewhere only
+  // to a file name, since it is prose otherwise: dimessi/guariti
+  ASSERT_EQUALS(U"Datei report Unterstrich final Punkt pdf, Documents Schrägstrich notes Punkt md, gradium Punkt sh",
+                verbalize("de", U"Datei report_final.pdf, Documents/notes.md, gradium.sh", only(&Options::terms)));
+  ASSERT_EQUALS(U"C dos puntos barra invertida Users barra invertida HP",
+                verbalize("es", U"C:\\Users\\HP", only(&Options::terms)));
+  ASSERT_EQUALS(U"slash var slash log slash app dot log, home slash desktop, upgrade slash update",
+                verbalize("en", U"/var/log/app.log, home/desktop, upgrade / update", only(&Options::terms)));
+  ASSERT_EQUALS(U"dimessi/guariti, a / b, /6/10",
+                verbalize("it", U"dimessi/guariti, a / b, /6/10", only(&Options::terms)));
+
   // Emails
   ASSERT_EQUALS(U"Write to jan dot kowalski at firma dot pl!",
                 verbalize("en-us", U"Write to jan.kowalski@firma.pl!", only(&Options::terms)));

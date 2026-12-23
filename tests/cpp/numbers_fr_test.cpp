@@ -95,6 +95,104 @@ REGISTER_TEST(numbers_fr_test) {
   ASSERT_EQUALS(U"une heure trente minutes quarante-cinq", verbalize("fr", U"1:30:45"));
   ASSERT_EQUALS(U"record: neuf minutes huit secondes cinquante-sept", verbalize("fr", U"record : 9:08:57"));
 
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"Du vingt novembre au vingt-sept novembre, le jeudi douze novembre, deux tiers.",
+                verbalize("fr", U"Du 20/11 au 27/11, le jeudi 12/11, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node vingt point onze, version deux point quatre, v deux point quatre point un.",
+                verbalize("fr", U"Node 20.11, version 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_fr_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sept moins trois égale quatre, et dix moins deux", verbalize("fr", U"7 − 3 = 4, et 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divisez quarante-huit divisé par six.", verbalize("fr", U"Divisez 48 ÷ 6."));
+  // A comparison after a name says supérieur à
+  ASSERT_EQUALS(U"P supérieur à dix secondes, plus de soixante pour cent", verbalize("fr", U"P > 10 secondes, > 60 %"));
+  // Md€ is billions of euros; mAh, milliampere-hours
+  ASSERT_EQUALS(
+      U"trois virgule cinq milliards d'euros, un milliard d'euros, cinq mille milliampères-heures, cinquante cents",
+      verbalize("fr", U"3,5 Md€, 1 Md€, 5 000 mAh, 50¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_fr_number_sign_test) {
+  // n° before a code or de reads as numéro
+  ASSERT_EQUALS(U"L'article numéro A douze, le numéro de référence et le ticket numéro quatre",
+                verbalize("fr", U"L'article n° A12, le n° de réf. et le ticket #4"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_fr_code_test) {
+  ASSERT_EQUALS(U"CS deux mille vingt-six zéro huit un trois", verbalize("fr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"deux mille vingt-six cent dix-huit quatre mille quatre cent neuf", verbalize("fr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Le dossier numéro deux mille vingt-six soixante-dix-sept", verbalize("fr", U"Le dossier #2026-77"));
+  ASSERT_EQUALS(U"La facture numéro deux mille vingt-six zéro quatre un sept",
+                verbalize("fr", U"La facture n° 2026-0417"));
+  ASSERT_EQUALS(U"dix à quinze", verbalize("fr", U"10-15"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_fr_hour_range_test) {
+  ASSERT_EQUALS(U"Ouvert de neuf heures à dix-sept heures.", verbalize("fr", U"Ouvert 9h-17h."));
+  ASSERT_EQUALS(U"Appelez entre neuf heures et dix-sept heures.", verbalize("fr", U"Appelez entre 9h-17h."));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_fr_duration_test) {
+  ASSERT_EQUALS(U"L'appel a duré une minute quarante-deux.", verbalize("fr", U"L'appel a duré 1:42."));
+  ASSERT_EQUALS(U"L'enregistrement dure quarante-huit minutes douze.",
+                verbalize("fr", U"L'enregistrement dure 48:12."));
+  ASSERT_EQUALS(U"Le temps de course était de deux heures trois minutes quarante-cinq.",
+                verbalize("fr", U"Le temps de course était de 2:03:45."));
+  ASSERT_EQUALS(U"à une heure quarante-deux", verbalize("fr", U"à 1:42"));
+  ASSERT_EQUALS(
+      U"Le record personnel de Milcah Chemos, signé en deux mille neuf à Berlin: neuf minutes huit secondes "
+      U"cinquante-sept.",
+      verbalize("fr", U"Le record personnel de Milcah Chemos, signé en 2009 à Berlin : 9:08:57."));
+  return true;
+}
+
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_fr_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"Mettez deux cuillères à café de sel, avenue Foch, au douze avenue des Chênes, boulevard Gambetta, au huit "
+      U"impasse de l'Église",
+      verbalize("fr", U"Mettez 2 c. à c. de sel, av. Foch, au 12 av. des Chênes, bd Gambetta, au 8 imp. de l'Église"));
+  ASSERT_EQUALS(
+      U"le mont Everest, au troisième étage, le sergent Harris, la référence, en cinquante avant Jésus-Christ.",
+      verbalize("fr", U"le Mt Everest, au 3e ét., le sgt Harris, la réf., en 50 av. J.-C."));
+  ASSERT_EQUALS(U"Arrivée prévue, départ prévu.", verbalize("fr", U"Arrivée prév., départ prév."));
+  ASSERT_EQUALS(U"Livraison du lundi au vendredi, jusqu'à vendredi, la mer., de jeu.",
+                verbalize("fr", U"Livraison lun.-ven., jusqu'à ven., la mer., de jeu."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_fr_compass_test) {
+  ASSERT_EQUALS(U"à dix-sept degrés sud et trente-cinq degrés ouest", verbalize("fr", U"à 17° S et 35° O"));
+  return true;
+}
+
+// US$, with or without a number
+REGISTER_TEST(numbers_fr_dollar_test) {
+  ASSERT_EQUALS(U"millions de dollars, quinze dollars", verbalize("fr", U"millions de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_fr_weekday_test) {
+  ASSERT_EQUALS(U"Fermé lundi, mercredi et vendredi.", verbalize("fr", U"Fermé lun., mer. et ven."));
+  ASSERT_EQUALS(U"Ouvert du lundi au vendredi. Vue sur la mer. Le samedi on ferme.",
+                verbalize("fr", U"Ouvert lun.-ven. Vue sur la mer. Le sam. on ferme."));
+  ASSERT_EQUALS(U"Le six mar., vendredi soir.", verbalize("fr", U"Le 6 mar., ven. soir."));
   return true;
 }
 

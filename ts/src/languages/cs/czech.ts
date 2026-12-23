@@ -28,6 +28,8 @@ import {
   RomanRole,
   spacedSuffix,
   value,
+  followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import {
@@ -1438,6 +1440,9 @@ class Czech extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // 28. 10. 2024: dvacátého osmého října dva tisíce dvacet čtyři; k 1. 1.: k prvnímu lednu
     const numbers = match.numbers;
     const day = value(numbers[0]);
@@ -1460,8 +1465,14 @@ class Czech extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, volejte
-    if (match.kind === Kind.PHONE && !match.text.startsWith("0") && !PHONE_WORDS.has(match.context.before())) {
+    // 777 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456, volejte), or
+    // it is a mobile one, from 6 to 7: 777 123 456
+    if (
+      match.kind === Kind.PHONE &&
+      !match.text.startsWith("0") &&
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "67") || this.nextToAmount(match))
+    ) {
       return undefined;
     }
     const words: string[] = [];
@@ -1819,8 +1830,12 @@ class Czech extends PatternLanguage {
       return Czech.#glued(value(number), match.unit); // 5x: five times, one word
     }
     // pod -10 °C: below a temperature, an instrumental (but pod 150 dolarů)
-    const c =
+    let c =
       match.unit.startsWith("°") && governor(match.context) === "pod" ? Case.INSTRUMENTAL : amountCase(match.context);
+    // trval 1:42: jednu minutu, the accusative of a time a verb of duration governs
+    if (c === Case.NOMINATIVE && followsStem(match.context, NOTATION.durationCues)) {
+      c = Case.ACCUSATIVE;
+    }
     return amount(number, UNITS[match.unit], c);
   }
 

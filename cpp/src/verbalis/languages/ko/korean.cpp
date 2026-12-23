@@ -1110,6 +1110,12 @@ std::optional<Reading> read_range(std::u32string_view s, size_t i) {
     return Reading{stop - i,
                    below + a->words + kRangeFrom + U" " + (minus ? below : U"") + b->words + U" " + std::u32string(c)};
   }
+  // After a number word, a code digit by digit: "번호 2026-77" -> "번호 이공이육 칠칠"
+  if (size_t da = digits_at(s, start), db = digits_at(s, l);
+      sign == U'-' && counter.length == 0 && da >= 3 && a->length == da && b->length == db && !is_digit(at(s, end)) &&
+      std::ranges::find(kCodeCues, word_before(s, i)) != kCodeCues.end()) {
+    return Reading{end - i, each_digit(s.substr(start, da), true) + U" " + each_digit(s.substr(l, db), true)};
+  }
   // Seasons and periods: "2015-16시즌", "1950-1953"
   if (sign == U'-' && counter.length == 0 && a->whole && b->whole && a->length == 4 && a->value >= 1000 &&
       !is_digit(at(s, end)) && at(s, end) != U'.' &&

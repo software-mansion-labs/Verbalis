@@ -55,6 +55,15 @@ bool is_spoken_digits(const Number& number, size_t longest);
 std::optional<Number> unpadded_day(const Number& number, const Match& match, std::span<const std::u32string> months,
                                    std::u32string_view of = U"");
 
+// 23/09: a slashed day above 12 and a two-digit month, without a year, which no fraction or score is.
+bool is_day_month(const Match& date);
+
+/**
+ * 677 900 123: a country's own phone number, three groups of three digits after spaces, the first starting with one
+ * of first_digits; not a round amount (900 000 000), nor one a lowercase word after it counts (677 900 123 osób).
+ */
+bool is_national_phone(const Match& phone, std::u32string_view first_digits);
+
 // Whether a value can be a year: from 1000 to 2100 by default.
 bool is_year_value(uint64_t value, uint64_t from = 1000, uint64_t to = 2100);
 
@@ -76,6 +85,9 @@ bool joins_clock_times(const Match& range, std::u32string_view separators = U":"
 // words the context's index finds.
 bool mentions(const text::Context& context, const text::Keys& stems);
 bool mentions(const text::Context& context, text::Keys&& stems) = delete; // a temporary's address can recur
+
+// Whether the word right before a match starts with one of the stems: trval 1:42 (see Notation::duration_cues)
+bool follows_stem(const text::Context& context, const text::Keys& stems);
 
 // A word as cues are matched: lowercase, without punctuation, and after an elision: "D'avance," -> "avance".
 std::u32string bare_word(std::u32string_view word);

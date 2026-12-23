@@ -401,10 +401,18 @@ function readSign(s: Text, i: number): Reading | undefined {
   if (c === "%" && before(s, i) === "数") {
     return { length: 1, words: PERCENT_WORD };
   }
-  // "No.1", "NO1"
-  if ((startsWith(s, i, "No") || startsWith(s, i, "NO")) && !isLetter(before(s, i))) {
-    const j = at(s, i + 2) === "." ? i + 3 : i + 2;
+  // "No.1", "NO1", "#1"
+  if (c === "#" || ((startsWith(s, i, "No") || startsWith(s, i, "NO")) && !isLetter(before(s, i)))) {
+    const j = c === "#" ? i + 1 : at(s, i + 2) === "." ? i + 3 : i + 2;
     const n = digitsAt(s, j);
+    // A hyphenated code after it, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七"
+    if (n >= 3 && at(s, j + n) === "-" && digitsAt(s, j + n + 1) > 0) {
+      let k = j + n;
+      while (at(s, k) === "-" && digitsAt(s, k + 1) > 0) {
+        k += 1 + digitsAt(s, k + 1);
+      }
+      return { length: k - i, words: NUMBER + codeWords(str(s, j, k)) };
+    }
     if (n > 0 && n <= 16 && !isLetter(at(s, j + n)) && numberAt(s, j) === n) {
       const digits = str(s, j, j + n);
       return { length: j + n - i, words: NUMBER + (valueOf(digits) === 1n ? ONE : toCardinal(digits)!) };

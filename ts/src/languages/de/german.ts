@@ -40,7 +40,7 @@ import {
   skipSpace,
   type Keys,
 } from "../../text/scan.ts";
-import { contains, str, toLower, type Text } from "../../text/strings.ts";
+import { contains, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper, toUpper } from "../../text/unicode.ts";
 import { Case, Gender, Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
@@ -74,6 +74,7 @@ import {
   TITLES,
   TERMS,
   UNITS,
+  CODE_WORDS,
   VERSION_WORDS,
   WEAK,
   WEAK_NOMINATIVE,
@@ -601,7 +602,8 @@ class German extends PatternLanguage {
     // 46664 alone, or after its sign: the whole text is a number, not a code
     const head = str(match.context.head());
     const alone = (head === "" || head === `${this.joiners().minus} `) && match.context.tail().length === 0;
-    if (n === undefined || (isSpokenDigits(number, 5) && !((amount || alone) && number.integer[0] !== "0"))) {
+    const code = CODE_WORDS.has(match.context.before());
+    if (n === undefined || code || (isSpokenDigits(number, 5) && !((amount || alone) && number.integer[0] !== "0"))) {
       return digits(number.integer);
     }
     const cues = cuesOf(match);
@@ -624,6 +626,9 @@ class German extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // "am 12. 3." and "(16. 12.)" are dates, "Platz 1. 2 Tore" is not
     const head = match.context.head();
     if (match.text.includes(" ") && !DATE_CUES.has(match.context.before()) && head[head.length - 1] !== "(") {
@@ -678,10 +683,15 @@ class German extends PatternLanguage {
       return this.#readSeconds(match);
     }
     if (match.numbers.length === 2) {
-      // 10.30/13.30 Uhr: a clock time before a slash and another
+      // 10.30/13.30 Uhr, 9.30 bis 11.30 Uhr: a clock time before a slash or "bis" and another
       const tail = match.context.tail();
       let next = skipSpace(tail, 0);
-      next = next < tail.length && tail[next] === "/" ? skipSpace(tail, next + 1) : tail.length;
+      next =
+        next < tail.length && tail[next] === "/"
+          ? skipSpace(tail, next + 1)
+          : startsWith(tail, next, "bis ")
+            ? skipSpace(tail, next + 4)
+            : tail.length;
       const hours = digitsEnd(tail, next);
       const minutes = hours < tail.length && tail[hours] === "." ? digitsEnd(tail, hours + 1) : hours;
       const paired =

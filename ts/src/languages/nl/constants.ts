@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -24,6 +24,7 @@ export const MONTHS = [
 
 // Currencies: Dutch says them in the singular after any number (tien euro, vijf dollar)
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "cent",
   "€": "euro",    "euro": "euro",     "EUR": "euro",  "$": "dollar", "dollar": "dollar",
   "USD": "dollar", "£": "pond",        "GBP": "pond",  "CHF": "Zwitserse frank",
   "¥": "yen",     "JPY": "yen",
@@ -37,6 +38,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliampère-uur", many: "milliampère-uur" },
   "h": { one: "uur", many: "uur" },
   "°F": { one: "graad Fahrenheit", many: "graden Fahrenheit" },
   "km": { one: "kilometer", many: "kilometer" },     "m": { one: "meter", many: "meter" },
@@ -145,6 +147,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.u", timeSuffixes: ["uur", "u"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["nummer", "id"],
+  durationCues: ["duur", "duurde"],
+  minuteWords: ["minuten", "min"],
+  versions: new Set(["versie"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
@@ -159,14 +165,14 @@ export const SYMBOLS: Readings = {
   ",-": [{ words: "", when: afterDigit }],
   "&": ["en"],      "€": ["euro"],       "$": ["dollar"],     "£": ["pond"],    "+": ["plus"],
   "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": ["hekje"],
-  "²": ["kwadraat"], "π": ["pi"],        "×": ["keer"],       "½": ["een half"], "§": ["paragraaf"],
+  "²": ["kwadraat"], "π": ["pi"],        "×": ["keer"], "÷": ["gedeeld door"],       "½": ["een half"], "§": ["paragraaf"],
   "≥": ["groter dan of gelijk aan"],
   "≤": ["kleiner dan of gelijk aan"],
   "±": ["plusminus"],
   "+/-": ["plusminus"],
   // Only before a number: p<0.05, ~€145
-  "<": [{ words: "minder dan", when: beforeValue }],
-  ">": [{ words: "meer dan", when: beforeValue }],
+  "<": [{ words: "kleiner dan", when: comparesName }, { words: "minder dan", when: beforeValue }],
+  ">": [{ words: "groter dan", when: comparesName }, { words: "meer dan", when: beforeValue }],
   "~": [{ words: "ongeveer", when: beforeValue }],
   "≈": [{ words: "ongeveer", when: beforeValue }],
   // Only between numbers: B*256, 15*$50
@@ -178,6 +184,15 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "noord", when: afterDegrees }],
+    Z: [{ words: "zuid", when: afterDegrees }],
+    S: [{ words: "zuid", when: afterDegrees }],
+    O: [{ words: "oost", when: afterDegrees }],
+    E: [{ words: "oost", when: afterDegrees }],
+    W: [{ words: "west", when: afterDegrees }],
+    "fig.": [{ words: "figuur", when: beforeNumber }],
+    "Fig.": [{ words: "figuur", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [{ words: "nummer", when: beforeNumber }],
     "Nr.": [{ words: "nummer", when: beforeNumber }],
@@ -188,6 +203,7 @@ export const TERMS: Terms = {
     "art.": [{ words: "artikel", when: beforeNumber }],
     "Art.": [{ words: "artikel", when: beforeNumber }],
     "hfst.": [{ words: "hoofdstuk", when: beforeNumber }],
+    "#": [{ words: "nummer", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     "ca": [{ words: "circa", when: beforeNumber }],
     // Before a name: dhr. Jansen, St. Maarten
@@ -257,7 +273,7 @@ export const TERMS: Terms = {
     "m²": ["vierkante meter"],
     "m2": [{ words: "vierkante meter", when: afterAny(["per", "de"]) }],
   },
-  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore",
+  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore", backslash: "backslash", colon: "dubbele punt",
     digits: ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen"],
   },
   closing: new Set(["enz.", "etc."]),

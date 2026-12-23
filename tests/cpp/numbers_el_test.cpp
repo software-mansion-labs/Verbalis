@@ -217,6 +217,33 @@ REGISTER_TEST(numbers_el_test) {
 
   // A decade after the English "the", which Greek text quotes
   ASSERT_EQUALS(U"Sounds of the εβδομήντα", verbalize("el", U"Sounds of the 70s"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: είκοσι τρεις Σεπτεμβρίου, δύο τρίτα.", verbalize("el", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node είκοσι τελεία έντεκα, v δύο τελεία τέσσερα τελεία ένα.",
+                verbalize("el", U"Node 20.11, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_el_code_test) {
+  ASSERT_EQUALS(U"CS δύο χιλιάδες είκοσι έξι μηδέν οκτώ ένα τρία", verbalize("el", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"δύο χιλιάδες είκοσι έξι εκατόν δεκαοκτώ τέσσερις χιλιάδες τετρακόσια εννέα",
+                verbalize("el", U"2026-118-4409"));
+  ASSERT_EQUALS(U"νούμερο δύο χιλιάδες είκοσι έξι εβδομήντα επτά", verbalize("el", U"#2026-77"));
+  ASSERT_EQUALS(U"δέκα έως δεκαπέντε", verbalize("el", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_el_duration_test) {
+  ASSERT_EQUALS(U"Η κλήση διήρκεσε ένα λεπτό σαράντα δύο δευτερόλεπτα.", verbalize("el", U"Η κλήση διήρκεσε 1:42."));
+  ASSERT_EQUALS(U"Η εγγραφή διαρκεί σαράντα οκτώ λεπτά δώδεκα δευτερόλεπτα.",
+                verbalize("el", U"Η εγγραφή διαρκεί 48:12."));
+  ASSERT_EQUALS(U"στις μία και σαράντα δύο", verbalize("el", U"στις 1:42"));
   return true;
 }
 

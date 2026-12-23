@@ -47,6 +47,42 @@ REGISTER_TEST(numbers_nb_review_test) {
   ASSERT_EQUALS(U"fem minutter tretti sekunder, to timer elleve minutter tretten sekunder, seks'to\"",
                 verbalize("nb", U"5'30\", 2h11'13\", 6'2\""));
 
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: tjuetredje september, to tredjedeler.", verbalize("nb", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node tjue punkt elleve, versjon to punkt fire, v to punkt fire punkt en.",
+                verbalize("nb", U"Node 20.11, versjon 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_nb_symbol_test) {
+  // ÷ is a minus in Norway, as in Denmark
+  ASSERT_EQUALS(U"førtiåtte minus seks", verbalize("nb", U"48 ÷ 6"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_nb_code_test) {
+  ASSERT_EQUALS(U"CS to tusen og tjueseks null åtte en tre", verbalize("nb", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"to tusen og tjueseks hundre og atten fire tusen fire hundre og ni",
+                verbalize("nb", U"2026-118-4409"));
+  ASSERT_EQUALS(U"nummer to tusen og tjueseks syttisju", verbalize("nb", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"ti til femten", verbalize("nb", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_nb_duration_test) {
+  ASSERT_EQUALS(U"Samtalen varte ett minutt førtito sekunder.", verbalize("nb", U"Samtalen varte 1:42."));
+  ASSERT_EQUALS(U"klokka ett førtito", verbalize("nb", U"kl. 1:42"));
+  return true;
+}
+
+// Figures
+REGISTER_TEST(numbers_nb_abbreviation_test) {
+  ASSERT_EQUALS(U"Se figur tre", verbalize("nb", U"Se fig. 3"));
   return true;
 }
 

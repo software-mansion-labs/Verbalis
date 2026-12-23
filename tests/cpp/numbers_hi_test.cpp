@@ -121,7 +121,7 @@ REGISTER_TEST(numbers_hi_context_test) {
   ASSERT_EQUALS(U"PSLV C उनचास", verbalize("hi", U"PSLV C49"));
   ASSERT_EQUALS(U"COVID उन्नीस", verbalize("hi", U"COVID-19"));
   ASSERT_EQUALS(U"दो क्यूब", verbalize("hi", U"2^3"));
-  ASSERT_EQUALS(U"एक-आठ सौ-पाँच सौ पचपन", verbalize("hi", U"1-800-555"));
+  ASSERT_EQUALS(U"एक आठ सौ पाँच सौ पचपन", verbalize("hi", U"1-800-555"));
   ASSERT_EQUALS(U"चौदह बटा तीन, मथुरा रोड", verbalize("hi", U"14/3, मथुरा रोड"));
   ASSERT_EQUALS(U"सत्तानवे दशमलव शून्य", verbalize("hi", U"97.0"));
 
@@ -146,6 +146,33 @@ REGISTER_TEST(numbers_hi_context_test) {
 REGISTER_TEST(numbers_hi_iso_date_test) {
   ASSERT_EQUALS(U"बारह मई दो हज़ार बीस", verbalize("hi", U"2020-05-12"));
   ASSERT_EQUALS(U"छह मई", verbalize("hi", U"06-05"));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node बीस दशमलव ग्यारह, संस्करण दो दशमलव चार, v दो दशमलव चार दशमलव एक.",
+                verbalize("hi", U"Node 20.11, संस्करण 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_hi_symbol_test) {
+  // Comparison signs, said after their number
+  ASSERT_EQUALS(U"x पाँच से कम, x पाँच या उससे अधिक", verbalize("hi", U"x < 5, x ≥ 5"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_hi_code_test) {
+  ASSERT_EQUALS(U"CS दो हज़ार छब्बीस शून्य आठ एक तीन", verbalize("hi", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"दो हज़ार छब्बीस एक सौ अठारह चार हज़ार चार सौ नौ", verbalize("hi", U"2026-118-4409"));
+  ASSERT_EQUALS(U"नंबर दो शून्य दो छह सतहत्तर", verbalize("hi", U"नंबर 2026-77"));
+  ASSERT_EQUALS(U"दस से पंद्रह", verbalize("hi", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_hi_duration_test) {
+  ASSERT_EQUALS(U"कॉल एक मिनट बयालीस सेकंड चली।", verbalize("hi", U"कॉल 1:42 चली।"));
+  ASSERT_EQUALS(U"एक बयालीस बजे", verbalize("hi", U"1:42 बजे"));
   return true;
 }
 

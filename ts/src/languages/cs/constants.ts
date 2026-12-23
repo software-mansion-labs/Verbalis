@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../n
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, toLower } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
@@ -180,6 +180,7 @@ const SQUARE = "čtvereční čtverečního čtverečnímu čtvereční čtvere�
 const CUBIC = "krychlový krychlového krychlovému krychlový krychlovým krychlovém krychlové krychlových krychlovým krychlové krychlovými krychlových";
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": CENT,
   "Kč": KORUNA, "CZK": KORUNA, "€": EURO, "EUR": EURO, "$": DOLLAR, "US$": DOLLAR, "USD": US_DOLLAR, "zl.": ZLOTY,
   "£": POUND, "GBP": POUND, "CHF": masculine("frank"), "¥": masculine("jen"), "JPY": masculine("jen"),
 };
@@ -203,6 +204,7 @@ export const SCALE_WORDS: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": feminine("miliampérhodin"),
   "x": noun("krát krát krát krát krát krát krát krát krát krát krát krát", Gender.MASCULINE),
   "°F": followed(DEGREE, "Fahrenheita"), "s": SECOND,
   "km": masculine("kilometr"), "m": masculine("metr"), "cm": masculine("centimetr"),
@@ -720,6 +722,10 @@ export const NOTATION = notation({
   timeSuffixes: ["hod.", "hod"], currencies: keysOf(CURRENCIES), scales: keysOf(SCALES),
   units: keysOf(UNITS), fractions: true, per: PER,
   wholeSeconds: false,
+  codeCues: ["číslo", "id"],
+  durationCues: ["trv"],
+  minuteWords: ["minut", "minuty", "min"],
+  versions: new Set(["verze", "verzi", "verzí"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -807,15 +813,15 @@ function afterAmount(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "§§": ["paragrafy"],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná se"],   "%": ["procent"],
-  "°": ["stupňů"],        "@": ["zavináč"],         "§": PARAGRAPH,   "×": ["krát"],
+  "°": ["stupňů"],        "@": ["zavináč"],         "§": PARAGRAPH,   "×": ["krát"], "÷": ["děleno"],
   "€": ["eur"],           "$": ["dolarů"],          "£": ["liber"],      "²": ["na druhou"],
   "³": ["na třetí"],      "π": ["pí"],              "±": ["plus minus"], "+/-": ["plus minus"],
   "‰": ["promile"],       "½": ["polovina"],        "Kč": ["korun"],
   // Only before a number: p<0.05, ~€145
-  "<": [{ words: "méně než", when: beforeValue }],
-  ">": [{ words: "více než", when: beforeValue }],
-  "≤": [{ words: "nejvýše", when: beforeValue }],
-  "≥": [{ words: "nejméně", when: beforeValue }],
+  "<": [{ words: "menší než", when: comparesName }, { words: "méně než", when: beforeValue }],
+  ">": [{ words: "větší než", when: comparesName }, { words: "více než", when: beforeValue }],
+  "≤": [{ words: "menší nebo rovno", when: comparesName }, { words: "nejvýše", when: beforeValue }],
+  "≥": [{ words: "větší nebo rovno", when: comparesName }, { words: "nejméně", when: beforeValue }],
   "~": [{ words: "přibližně", when: beforeValue }],
   "≈": [{ words: "přibližně", when: beforeValue }],
   // Only between numbers: B*256, 15*$50
@@ -961,6 +967,7 @@ const SAINT: readonly Reading[] = [
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "číslo", when: beforeNumber }],
     "No.": [{ words: "číslo", when: beforeNumber }],
     // Before a number only: č. 5
     "č.": [{ words: "číslo", when: beforeNumber }],
@@ -1051,7 +1058,7 @@ export const TERMS: Terms = {
     "s. r. o.": closing("společnost s ručením omezeným"),
     "spol. s r. o.": closing("společnost s ručením omezeným"),
   },
-  web: { dot: "tečka", at: "zavináč", slash: "lomítko", hyphen: "pomlčka", underscore: "podtržítko",
+  web: { dot: "tečka", at: "zavináč", slash: "lomítko", hyphen: "pomlčka", underscore: "podtržítko", backslash: "zpětné lomítko", colon: "dvojtečka",
     digits: ["nula", "jedna", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět"],
     cut: true,
     www: "www",

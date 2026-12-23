@@ -33,6 +33,7 @@ import {
   HOURS,
   LARGE_SCALES,
   MACHINES,
+  CODE_CUES,
   MACHINE_WORDS,
   MINUTE,
   MONTH,
@@ -1283,6 +1284,23 @@ function readRange(s: Text, i: number): Reading | undefined {
     }
     const below = `${c === DEGREES ? BELOW_ZERO : NEGATIVE} `;
     return { length: stop - i, words: `${below}${a.words}${RANGE_FROM} ${minus ? below : ""}${b.words} ${c}` };
+  }
+  // After a number word, a code digit by digit: "번호 2026-77" -> "번호 이공이육 칠칠"
+  const codeA = digitsAt(s, start);
+  const codeB = digitsAt(s, l);
+  if (
+    sign === "-" &&
+    counter.length === 0 &&
+    codeA >= 3 &&
+    a.length === codeA &&
+    b.length === codeB &&
+    !isDigit(at(s, end)) &&
+    CODE_CUES.includes(wordBefore(s, i))
+  ) {
+    return {
+      length: end - i,
+      words: `${eachDigit(str(s, start, start + codeA), true)} ${eachDigit(str(s, l, l + codeB), true)}`,
+    };
   }
   // Seasons and periods: "2015-16시즌", "1950-1953"
   if (

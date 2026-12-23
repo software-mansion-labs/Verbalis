@@ -25,6 +25,8 @@ import {
   isYearValue,
   mentions,
   joinsClockTimes,
+  followsStem,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
@@ -886,7 +888,7 @@ function inflectionOf(
     result.grammaticalCase = Case.LOCATIVE;
   } else if (cased.endsWith("om") && size(cased) > 4 && !decimal) {
     result.grammaticalCase = Case.DATIVE; // pomogliśmy czterem rodzinom
-  } else if (nominative && n >= 2n && n % 1000n !== 0n && VIRILE_NOUNS.has(noun)) {
+  } else if (nominative && n >= 2n && n % 1000n !== 0n && VIRILE_NOUNS.has(headNoun)) {
     result.grammaticalCase = Case.GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
   } else if (nominative && few && n < 1000n && !name && counted(noun) && !SAME_IN_BOTH_CASES.has(noun)) {
     result.grammaticalCase = Case.GENITIVE; // trzech osób: the noun is genitive, so the number is too
@@ -1796,7 +1798,7 @@ class Polish extends PatternLanguage {
 
   protected override readPhone(match: Match): string | undefined {
     // 600 123 456 is a count, unless a leading zero or a word says it is a phone number: 0800 123 456, numer, tel.,
-    // zadzwoń pod
+    // zadzwoń pod; or it is a mobile one, from 5 to 8: 600 123 456
     const w1 = match.context.before();
     const called = (w1 === "pod" || w1 === "na") && CALL_VERBS.has(match.context.before(2));
     if (
@@ -1804,7 +1806,8 @@ class Polish extends PatternLanguage {
       match.separator === " " &&
       !match.text.startsWith("0") &&
       !PHONE_WORDS.has(w1) &&
-      !called
+      !called &&
+      (!isNationalPhone(match, "5678") || this.nextToAmount(match))
     ) {
       return undefined;
     }
@@ -2248,9 +2251,13 @@ class Polish extends PatternLanguage {
 
   // The case of an amount, or of the end of its range after "do": 4-5 proc. cztery do pięciu procent
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  protected override readPrime(number: Numeral, unit: Prime, _match: Match): string {
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  protected override readPrime(number: Numeral, unit: Prime, match: Match): string {
     const whole = numeral({ span: { begin: 0, end: 0 }, integer: toDigits(value(number)) });
-    return amount(whole, PRIME_UNITS[unit], Case.NOMINATIVE);
+    const accusative =
+      match.kind === Kind.TIME &&
+      (fractionCase(match.context) === Case.ACCUSATIVE || followsStem(match.context, NOTATION.durationCues));
+    return amount(whole, PRIME_UNITS[unit], accusative ? Case.ACCUSATIVE : Case.NOMINATIVE);
   }
   protected override readPrimeFraction(digits: string, _match: Match): string | undefined {
     return cardinal(parseValue(digits) ?? 0n);

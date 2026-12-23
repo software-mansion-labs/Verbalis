@@ -1,7 +1,19 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
-import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
+import type { Context } from "../../text/context.ts";
+import {  afterAny,
+  afterDegrees,
+  afterOrdinal,
+  afterPlural,
+  beforeName,
+  besideOther,
+  beforeNumber,
+  beforeValue,
+  betweenNumbers,
+  type Readings,
+} from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
+import { startsWith, toLower } from "../../text/strings.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 // Brazilian forms: dezesseis, bilhão
@@ -38,6 +50,9 @@ export const MONTHS: readonly string[] = [
 ];
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "M€": { one: "milhão de euros", many: "milhões de euros" }, "M$": { one: "milhão de dólares", many: "milhões de dólares" },
+  "¢": { one: "centavo", many: "centavos" },
   "R$": { one: "real", many: "reais" }, "US$": { one: "dólar", many: "dólares" }, "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },  "£": { one: "libra", many: "libras" }, EUR: { one: "euro", many: "euros" },
   USD: { one: "dólar americano", many: "dólares americanos" }, GBP: { one: "libra", many: "libras" }, PLN: { one: "zloty", many: "zlotys" },
@@ -57,6 +72,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "miliampere-hora", many: "miliamperes-hora" },
   "x": { one: "vez", many: "vezes" },
   "″": { one: "polegada", many: "polegadas" },
   "km":   { one: "quilômetro", many: "quilômetros" },        "m":    { one: "metro", many: "metros" },
@@ -162,6 +178,25 @@ export const FEMININE_NOUNS: ReadonlySet<string> = new Set([
 ]);
 export const FEMININE_ENDINGS = ["a", "ã", "ção", "são", "dade", "tude", "gem", "ise", "ite", "ez"] as const;
 
+// Whether a noun is feminine, by the lists above and its ending
+export function feminine(noun: string): boolean {
+  const word = toLower(noun);
+  let singular = word;
+  if (word.endsWith("ões") || word.endsWith("ães")) {
+    singular = `${word.slice(0, -3)}ão`;
+  } else if (word.endsWith("res") || word.endsWith("zes") || word.endsWith("les")) {
+    singular = word.slice(0, -2);
+  } else if (word.endsWith("s")) {
+    singular = singular.slice(0, -1);
+  }
+
+  if (MASCULINE_IN_A.has(singular) || MASCULINE_IN_A.has(word)) {
+    return false;
+  }
+  const feminineEnding = FEMININE_ENDINGS.some((e) => singular.endsWith(e));
+  return FEMININE_NOUNS.has(singular) || FEMININE_NOUNS.has(word) || feminineEnding;
+}
+
 // Words before a year, which agrees with no noun after it: em 2020 havia
 export const YEAR_WORDS: ReadonlySet<string> = new Set(["em", "de", "desde", "até", "ano"]);
 
@@ -223,6 +258,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ". \u00a0\u202f", decimalSeparators: ",.", timeSeparators: ":hH.", timeSuffixes: ["h", "hs"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["número", "caso", "fatura", "pagamento", "referência", "protocolo", "id"],
+  durationCues: ["dur"],
+  minuteWords: ["minutos", "min"],
+  versions: new Set(["versão"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -293,10 +332,12 @@ export const ORDINAL_SIGN_FORMAT = suffixFormat({
 });
 
 export const SYMBOLS: Readings = {
+  // millones de US$: the dollar a number doesn't read
+  "US$": ["dólares"],
   "§§": ["parágrafos"],
   "&": ["e"],         "+": ["mais"],    "=": ["igual a"],     "@": ["arroba"],   "%": ["por cento"],
   "°": ["graus"],     "#": ["hashtag"], "²": ["ao quadrado"], "³": ["ao cubo"],  "π": ["pi"],
-  "×": ["vezes"],     "€": ["euros"],   "$": ["dólares"],     "£": ["libras"],   "§": ["parágrafo"],
+  "×": ["vezes"], "÷": ["dividido por"],     "€": ["euros"],   "$": ["dólares"], "£": ["libras"],   "§": ["parágrafo"],
   "±": ["mais ou menos"], "+/-": ["mais ou menos"], "‰": ["por mil"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   "<": [{ words: "menor que", when: beforeValue }],
@@ -307,19 +348,45 @@ export const SYMBOLS: Readings = {
   "≈": [{ words: "cerca de", when: beforeValue }],
 };
 
-export const TERMS: Terms = {
+// The weekdays, by their abbreviations, as a range names them: de segunda a sexta
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["seg", "segunda"], ["ter", "terça"], ["qua", "quarta"], ["qui", "quinta"], ["sex", "sexta"],
+  ["sáb", "sábado"], ["dom", "domingo"],
+];
+
+// A weekday after até, na, or desde, before a day, or beside another: até sex., na seg. 5 de maio, seg.-sex. e sáb.
+const afterWeekdayWord = afterAny(["até", "na", "desde"]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+// After a feminine noun: a carga máx.
+function afterFeminine(context: Context): boolean {
+  return feminine(context.before());
+}
+
+const TERMS_BASE: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "norte", when: afterDegrees }],
+    S: [{ words: "sul", when: afterDegrees }],
+    L: [{ words: "leste", when: afterDegrees }],
+    E: [{ words: "leste", when: afterDegrees }],
+    O: [{ words: "oeste", when: afterDegrees }],
+    W: [{ words: "oeste", when: afterDegrees }],
     "vs.": [{ words: "versus", when: beforeName }, { words: "versus", when: beforeNumber }], // but a title cut after it: "Batman vs.
+    "#": [{ words: "número", when: beforeNumber }],
     "No.": [{ words: "número", when: beforeNumber }],
-    // Before a number only: nº 5
-    nº: [{ words: "número", when: beforeNumber }],
-    Nº: [{ words: "número", when: beforeNumber }],
-    "n.º": [{ words: "número", when: beforeNumber }],
-    "N.º": [{ words: "número", when: beforeNumber }],
-    "n°": [{ words: "número", when: beforeNumber }],
-    "N°": [{ words: "número", when: beforeNumber }],
-    "n.°": [{ words: "número", when: beforeNumber }],
-    "N.°": [{ words: "número", when: beforeNumber }],
+    // nº 5, nº A12, o nº de ref.
+    nº: ["número"],
+    Nº: ["número"],
+    "n.º": ["número"],
+    "N.º": ["número"],
+    "n°": ["número"],
+    "N°": ["número"],
+    "n.°": ["número"],
+    "N.°": ["número"],
     "núm.": [{ words: "número", when: beforeNumber }],
     "art.": [{ words: "artigo", when: beforeNumber }],
     "Art.": [{ words: "artigo", when: beforeNumber }],
@@ -341,12 +408,55 @@ export const TERMS: Terms = {
     "p.": [{ words: "página", when: beforeNumber }],
     "pp.": [{ words: "páginas", when: beforeNumber }],
     "Dr.": [{ words: "Doutor", when: beforeName }],
-    "Sr.": [{ words: "senhor", when: beforeName }],
+    "Sr.": [
+      { words: "senhor", when: beforeName },
+      { words: "senhor", when: (c) => startsWith(c.tail(), 0, " e ") },
+    ],
     "Sra.": [{ words: "senhora", when: beforeName }],
     Tlm: ["telemóvel"],
     "Arq.": ["arquiteto"],
+    "aprox.": ["aproximadamente"],
+    "depto.": ["departamento"],
+    "dpto.": ["departamento"],
+    "i.e.": ["isto é"],
+    "i. e.": ["isto é"],
+    "Sgt.": ["sargento"],
+    "Sgto.": ["sargento"],
+    "Cmte.": ["comandante"],
+    "ref.": ["referência"],
+    "Ref.": ["referência"],
+    "máx.": [{ words: "máxima", when: afterFeminine }, "máximo"],
+    "mín.": [{ words: "mínima", when: afterFeminine }, "mínimo"],
+    "col. (chá)": [{ words: "colheres de chá", when: afterPlural }, "colher de chá"],
+    "col. (sopa)": [{ words: "colheres de sopa", when: afterPlural }, "colher de sopa"],
+    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
+    "Prof.": [{ words: "Professor", when: beforeName }],
+    "Profa.": [{ words: "Professora", when: beforeName }],
+    "Sto.": [{ words: "Santo", when: beforeName }],
+    "Sta.": [{ words: "Santa", when: beforeName }],
+    "Mte.": [{ words: "Monte", when: beforeName }],
+    // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.
+    "vol.": [{ words: "volume", when: beforeNumber }],
+    "Vol.": [{ words: "volume", when: beforeNumber }],
+    "fig.": [{ words: "figura", when: beforeNumber }],
+    "Fig.": [{ words: "figura", when: beforeNumber }],
+    "and.": [{ words: "andar", when: afterOrdinal }],
+    "seg.": [{ words: "segunda-feira", when: weekday }],
+    "ter.": [{ words: "terça-feira", when: weekday }],
+    "qua.": [{ words: "quarta-feira", when: weekday }],
+    "qui.": [{ words: "quinta-feira", when: weekday }],
+    "sex.": [{ words: "sexta-feira", when: weekday }],
+    "sáb.": [{ words: "sábado", when: weekday }],
+    "dom.": [{ words: "domingo", when: weekday }],
   },
-  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado",
+  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos",
     digits: ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"],
   },
 };
+
+export const TERMS: Terms = (() => {
+  const abbreviations: Record<string, Readings[string]> = { ...TERMS_BASE.abbreviations };
+  const closing = new Set(TERMS_BASE.closing);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "de ", " a ");
+  return { ...TERMS_BASE, abbreviations, closing };
+})();

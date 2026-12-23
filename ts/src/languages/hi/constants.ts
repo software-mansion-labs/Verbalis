@@ -70,6 +70,7 @@ export const LARGE_CARDINALS: ReadonlyArray<readonly [bigint, string]> = [
 // Currencies. Hindi loanword currencies are invariable in form, so only the
 // singular noun is stored.
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "सेंट",
   "$": "डॉलर", "€": "यूरो", "£": "पाउंड", "₹": "रुपये", "¥": "येन", "₺": "लीरा",
   "₩": "वॉन",  "৳": "टका",  "₦": "नाइरा",
   "EUR": "यूरो", "USD": "अमेरिकी डॉलर", "GBP": "पाउंड", "PLN": "ज़्लॉटी", "CHF": "स्विस फ़्रैंक",
@@ -160,6 +161,10 @@ export const NOTATION = notation({
   groupSeparators: ",", decimalSeparators: ".", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
   scales: SCALES, units: keysOf(UNITS), fractions: true, shortSeasons: true,
   wholeSeconds: false,
+  codeCues: ["नंबर", "संख्या", "id"],
+  durationCues: ["चल", "अवधि"],
+  minuteWords: ["मिनट"],
+  versions: new Set(["संस्करण", "वर्ज़न", "वर्जन"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -175,9 +180,14 @@ export const DATE_FORMAT = dateFormat({ separators: ".-/", boundaries: ".,/-", y
 // TODO: not verified against a reference verbalizer yet
 export const SYMBOLS: Readings = {
   "§§": ["धाराएँ"], "§": ["धारा"],
-  "&": ["एंड"],       "+": ["प्लस"],     "=": ["बराबर"],    "%": ["प्रतिशत"],  "@": ["एट"],
+  "&": ["एंड"],       "+": ["प्लस"],     "=": ["बराबर"], "÷": ["भाग"],    "%": ["प्रतिशत"],  "@": ["एट"],
   "±": ["प्लस माइनस"], "°": ["डिग्री"],    "$": ["डॉलर"],     "€": ["यूरो"],      "£": ["पाउंड"],    "₹": ["रुपये"],
 };
+
+// Comparison signs, said after their number: >50% -> पचास प्रतिशत से अधिक
+export const COMPARISONS: ReadonlyMap<string, string> = new Map([
+  [">", "से अधिक"], ["<", "से कम"], ["≥", "या उससे अधिक"], ["≤", "या उससे कम"],
+]);
 
 // Words which mark the number after them as a year: सन 1999, साल 1971, 31 मई 1990
 export const YEARS_AFTER: ReadonlySet<string> = new Set([
@@ -301,6 +311,7 @@ function beforeName(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "नंबर", when: beforeNumber }],
     "No.": [{ words: "नंबर", when: beforeNumber }],
     // Titles before a name: डॉ. अमित -> डॉक्टर अमित
     "डॉ.": ["डॉक्टर"],
@@ -346,7 +357,7 @@ export const TERMS: Terms = {
     "प्र.": ["प्रतिशत"],
   },
   web: {
-    dot: "डॉट", at: "एट", slash: "फॉरवर्ड स्लैश", hyphen: "हाइफ़न", underscore: "अंडरस्कोर", backslash: "बैकवर्ड स्लैश", colon: "कोलन",
+    dot: "डॉट", at: "एट", slash: "फॉरवर्ड स्लैश", hyphen: "हाइफ़न", underscore: "अंडरस्कोर", backslash: "बैकवर्ड स्लैश", colon: "कोलन", wordPaths: true,
     digits: ["शून्य", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ"],
   },
 };

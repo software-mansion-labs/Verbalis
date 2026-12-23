@@ -84,6 +84,71 @@ REGISTER_TEST(numbers_it_test) {
 // A range of percentages keeps a dash, not a minus
 REGISTER_TEST(numbers_it_percent_range_test) {
   ASSERT_EQUALS(U"cinquanta per cento - settanta per cento", verbalize("it", U"50%-70%"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: ventitré settembre, due terzi.", verbalize("it", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node venti punto undici, versione due punto quattro, v due punto quattro punto uno.",
+                verbalize("it", U"Node 20.11, versione 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_it_symbol_test) {
+  // M€ and Mld€ read as millions and billions of euros
+  ASSERT_EQUALS(U"tre virgola cinque milioni di euro e due miliardi di euro", verbalize("it", U"3,5 M€ e 2 Mld€"));
+  return true;
+}
+
+REGISTER_TEST(numbers_it_number_sign_test) {
+  // n° before a code reads as numero
+  ASSERT_EQUALS(U"Il numero A dodici", verbalize("it", U"Il n° A12"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_it_code_test) {
+  ASSERT_EQUALS(U"CS duemilaventisei zero otto uno tre", verbalize("it", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"duemilaventisei centodiciotto quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
+  ASSERT_EQUALS(U"pratica numero duemilaventisei settantasette", verbalize("it", U"pratica n. 2026-77"));
+  ASSERT_EQUALS(U"dieci-quindici", verbalize("it", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_it_duration_test) {
+  ASSERT_EQUALS(U"La chiamata è durata un minuto e quarantadue secondi.",
+                verbalize("it", U"La chiamata è durata 1:42."));
+  ASSERT_EQUALS(U"La registrazione dura quarantotto minuti e dodici secondi.",
+                verbalize("it", U"La registrazione dura 48:12."));
+  ASSERT_EQUALS(U"alle una e quarantadue", verbalize("it", U"alle 1:42"));
+  return true;
+}
+
+// Weekday ranges and references
+REGISTER_TEST(numbers_it_abbreviation_test) {
+  ASSERT_EQUALS(U"Aperto da lunedì a venerdì, riferimento dodici", verbalize("it", U"Aperto lun.-ven., rif. 12"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_it_compass_test) {
+  ASSERT_EQUALS(U"a trentacinque gradi ovest", verbalize("it", U"a 35° O"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_it_dollar_test) {
+  ASSERT_EQUALS(U"milioni di dollari", verbalize("it", U"milioni di US$"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_it_weekday_test) {
+  ASSERT_EQUALS(U"Aperto da lunedì a venerdì, chiuso sabato e domenica.",
+                verbalize("it", U"Aperto lun.-ven., chiuso sab. e dom."));
+  ASSERT_EQUALS(U"Il cinque mar. e fino a venerdì.", verbalize("it", U"Il 5 mar. e fino a ven."));
   return true;
 }
 

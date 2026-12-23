@@ -80,6 +80,7 @@ export const CENT = noun("سنت", "سنتان", "سنتات", "سنتا");
 
 // Currencies: symbols, codes, and the nouns of the common ones in the forms written after a number
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": CENT,
   "$": DOLLAR, "USD": DOLLAR, "€": EURO, "EUR": EURO, "£": POUND, "GBP": POUND,
   "دولار": DOLLAR, "دولارات": DOLLAR, "دولارا": DOLLAR, "دولارًا": DOLLAR, "دولاراً": DOLLAR,
   "يورو": EURO,
@@ -114,6 +115,7 @@ const MILLILITRE = noun("مليلتر", "مليلتران", "مليلترات", 
 const MERCURY = noun("مليمتر زئبق", "مليمتر زئبق", "مليمتر زئبق", "مليمتر زئبق");
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": noun("ميلي أمبير ساعة", "ميلي أمبير ساعة", "ميلي أمبير ساعة", "ميلي أمبير ساعة"),
   "x": noun("مرة", "مرتان", "مرات", "مرة", true),
   "s": noun("ثانية", "ثانيتان", "ثوان", "ثانية", true), "h": noun("ساعة", "ساعتان", "ساعات", "ساعة", true),
   "min": noun("دقيقة", "دقيقتان", "دقائق", "دقيقة", true),
@@ -601,6 +603,10 @@ export const NOTATION = notation({
   groupSeparators: ".,،", decimalSeparators: ".,،", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
   scales: keysOf(SCALES), units: [...keysOf(UNITS), "هـ", "ه", "ق.", "ق.م"], fractions: true, per: PER,
   wholeSeconds: false,
+  codeCues: ["رقم"],
+  durationCues: ["استمر", "استغرق", "مدة", "مدته"],
+  minuteWords: ["دقيقة", "دقائق"],
+  versions: new Set(["الإصدار", "إصدار", "النسخة", "نسخة"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4.5/5
@@ -631,11 +637,13 @@ export const SYMBOLS: Readings = {
   "§§": ["الفقرات"], "§": ["الفقرة"],
   "&": ["و"],          "€": ["يورو"],      "$": ["دولار"],     "£": ["جنيه إسترليني"],
   "+": ["زائد"],       "=": ["يساوي"],     "@": ["آت"],        "%": ["في المائة"],
-  "°": ["درجة"],       "×": ["ضرب"],       "±": ["زائد أو ناقص"],
+  "°": ["درجة"],       "×": ["ضرب"], "÷": ["مقسوما على"],       "±": ["زائد أو ناقص"],
   "^": ["أس"],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "أقل من", when: beforeValue }, { words: "أصغر من", when: betweenLetters }],
   ">": [{ words: "أكبر من", when: beforeValue }, { words: "أكبر من", when: betweenLetters }],
+  "≤": [{ words: "أصغر من أو يساوي", when: beforeValue }],
+  "≥": [{ words: "أكبر من أو يساوي", when: beforeValue }],
   "~": [{ words: "حوالي", when: beforeValue }],
   "≈": [{ words: "حوالي", when: beforeValue }],
   "/": [{ words: "الموافق", when: afterHijriYear }],
@@ -670,6 +678,7 @@ function afterDegree(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "رقم", when: beforeNumber }],
     "No.": [{ words: "رقم", when: beforeNumber }],
     "م": [{ words: "مئوية", when: afterDegree }],
     // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
@@ -693,7 +702,7 @@ export const TERMS: Terms = {
     // A volume, ranked the same: ج1, الجزء الأول
     "ج": [{ words: "الجزء", when: beforeNumber }],
   },
-  web: { dot: "نقطة", at: "آت", slash: "شرطة مائلة", hyphen: "شرطة", underscore: "شرطة سفلية",
+  web: { dot: "نقطة", at: "آت", slash: "شرطة مائلة", hyphen: "شرطة", underscore: "شرطة سفلية", backslash: "شرطة مائلة عكسية", colon: "نقطتان",
     digits: ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"],
   },
 };

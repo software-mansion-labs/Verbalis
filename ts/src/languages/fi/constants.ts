@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { isDigit, isSpace } from "../../text/unicode.ts";
 import type { Joiners } from "../grammar.ts";
@@ -88,6 +88,7 @@ export const CELSIUS = word("celsiusaste", "celsiusastee", "celsiusastee", "cels
 
 // Currencies, with the euro and the dollar read with their cents: viisi euroa viisikymmentä senttiä
 export const CURRENCIES: Readonly<Record<string, Word>> = {
+  "¢": CENT,
   "€":   word("euro", "euro", "euro", "euroa"),             "EUR": word("euro", "euro", "euro", "euroa"),
   "$":   word("dollari", "dollari", "dollari", "dollaria"), "USD": word("dollari", "dollari", "dollari", "dollaria"),
   "£":   word("punta", "punna", "punta", "puntaa"),         "GBP": word("punta", "punna", "punta", "puntaa"),
@@ -106,6 +107,7 @@ export const SCALES: Readonly<Record<string, Word>> = {
 };
 
 export const UNITS: Readonly<Record<string, Word>> = {
+  "mAh": word("milliampeeritunti", "milliampeeritunni", "milliampeeritunti", "milliampeerituntia"),
   "x": word("kerta", "kerra", "kerta", "kertaa"),
   "°F": word("fahrenheitaste", "fahrenheitastee", "fahrenheitastee", "fahrenheitastetta"),
   "km":  word("kilometri", "kilometri", "kilometri", "kilometriä"),
@@ -298,6 +300,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["numero", "id"],
+  durationCues: ["kest"],
+  minuteWords: ["minuuttia", "min"],
+  versions: new Set(["versio", "version", "versiota"]),
 });
 
 // Words between numbers: 2.0.1, 10.0.0.51, 1920x1080, 3–1, -5, 2 + 2, 3 1/2; ranges are read in their cases
@@ -345,15 +351,15 @@ export const SYMBOLS: Readings = {
   "§§": ["pykälät"],
   "&": ["ja"],      "€": ["euroa"],      "$": ["dollaria"],  "£": ["puntaa"],   "+": ["plus"],
   "=": ["on yhtä kuin"], "@": ["ät"],    "%": ["prosenttia"], "°": ["astetta"], "#": ["risuaita"],
-  "²": ["toiseen"], "π": ["pii"],        "×": ["kertaa"],     "½": ["puoli"],   "§": ["pykälä"],
+  "²": ["toiseen"], "π": ["pii"],        "×": ["kertaa"], "÷": ["jaettuna luvulla"],     "½": ["puoli"],   "§": ["pykälä"],
   "±": ["plus miinus"],
   "‰": ["promillea"],
   "+/-": ["plus miinus"],
   "≥": ["suurempi tai yhtä suuri kuin"],
   "≤": ["pienempi tai yhtä suuri kuin"],
   // Only before a number: p<0.05, ~€145
-  "<": [{ words: "alle", when: beforeValue }],
-  ">": [{ words: "yli", when: beforeValue }],
+  "<": [{ words: "pienempi kuin", when: comparesName }, { words: "alle", when: beforeValue }],
+  ">": [{ words: "suurempi kuin", when: comparesName }, { words: "yli", when: beforeValue }],
   "~": [{ words: "noin", when: beforeValue }],
   "≈": [{ words: "noin", when: beforeValue }],
   // Only between numbers: B*256
@@ -399,6 +405,7 @@ function beforeDate(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": [{ words: "versus", when: beforeName }, { words: "versus", when: beforeNumber }], // but vs. kaupunginjohtaja: virkaa tekevä
+    "#": [{ words: "numero", when: beforeNumber }],
     "No.": [{ words: "numero", when: beforeNumber }],
     // Before a number only: klo 8, n. 50, nro 5
     "klo": [{ words: "kello", when: beforeNumber }],
@@ -471,7 +478,7 @@ export const TERMS: Terms = {
     "huom.": ["huomaa"],
     "o.s.": ["omaa sukua"],
   },
-  web: { dot: "piste", at: "ät", slash: "kauttaviiva", hyphen: "viiva", underscore: "alaviiva",
+  web: { dot: "piste", at: "ät", slash: "kauttaviiva", hyphen: "viiva", underscore: "alaviiva", backslash: "kenoviiva", colon: "kaksoispiste",
     digits: ["nolla", "yksi", "kaksi", "kolme", "neljä", "viisi", "kuusi", "seitsemän", "kahdeksan", "yhdeksän"],
     www: "www",
   },

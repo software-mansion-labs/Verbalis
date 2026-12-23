@@ -73,6 +73,37 @@ REGISTER_TEST(numbers_ar_review_test) {
 // A range of clock times starts at its first time, not at the minutes beside the hyphen
 REGISTER_TEST(numbers_ar_time_range_test) {
   ASSERT_EQUALS(U"مفتوح الساعة الثامنة إلى الساعة السادسة عشرة والنصف.", verbalize("ar", U"مفتوح 8:00-16:30."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: الثالث والعشرين من سبتمبر, ثلثان.", verbalize("ar", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node عشرون نقطة أحد عشر, الإصدار اثنان نقطة أربعة, v اثنان نقطة أربعة نقطة واحد.",
+                verbalize("ar", U"Node 20.11, الإصدار 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_ar_symbol_test) {
+  // ≥ and ≤ before a value
+  ASSERT_EQUALS(U"x أكبر من أو يساوي خمسة", verbalize("ar", U"x ≥ 5"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_ar_code_test) {
+  ASSERT_EQUALS(U"CS ألفان وستة وعشرون صفر ثمانية واحد ثلاثة", verbalize("ar", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"ألفين وستة وعشرين مائة وثمانية عشر أربعة آلاف وأربعمائة وتسعة", verbalize("ar", U"2026-118-4409"));
+  ASSERT_EQUALS(U"رقم ألفين وستة وعشرين سبعة وسبعون", verbalize("ar", U"رقم 2026-77"));
+  ASSERT_EQUALS(U"من عشرة إلى خمسة عشر", verbalize("ar", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_ar_duration_test) {
+  ASSERT_EQUALS(U"استمرت المكالمة الساعة الواحدة واثنتان وأربعون دقيقة.", verbalize("ar", U"استمرت المكالمة 1:42."));
+  ASSERT_EQUALS(U"مدة التسجيل ثمانية وأربعون مقابل اثني عشر.", verbalize("ar", U"مدة التسجيل 48:12."));
+  ASSERT_EQUALS(U"الساعة الواحدة واثنتان وأربعون دقيقة", verbalize("ar", U"الساعة 1:42"));
   return true;
 }
 

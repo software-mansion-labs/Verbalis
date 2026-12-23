@@ -1,8 +1,19 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import {  afterAny,
+  afterDegrees,
+  afterDigit,
+  afterOrdinal,
+  afterPlural,
+  beforeName,
+  besideOther,
+  beforeNumber,
+  beforeValue,
+  comparesName,
+  type Readings,
+} from "../../text/readings.ts";
 import { size } from "../../text/strings.ts";
 import { isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -25,9 +36,12 @@ export const WEEKDAYS: ReadonlySet<string> = new Set([
 ]);
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "Md€": { one: "milliard d'euros", many: "milliards d'euros" }, "Mds€": { one: "milliard d'euros", many: "milliards d'euros" }, "Md$": { one: "milliard de dollars", many: "milliards de dollars" },
+  "¢": { one: "cent", many: "cents" },
   "€": { one: "euro", many: "euros" },    "$": { one: "dollar", many: "dollars" }, "£": { one: "livre", many: "livres" },
   "CHF": { one: "franc suisse", many: "francs suisses" }, "M€": { one: "million d'euros", many: "millions d'euros" },
-  "€uros": { one: "euro", many: "euros" },
+  "€uros": { one: "euro", many: "euros" }, "US$": { one: "dollar", many: "dollars" },
   "EUR": { one: "euro", many: "euros" }, "USD": { one: "dollar américain", many: "dollars américains" }, "GBP": { one: "livre", many: "livres" },
   "PLN": { one: "zloty", many: "zlotys" }, "CZK": { one: "couronne tchèque", many: "couronnes tchèques" },
   "M$": { one: "million de dollars", many: "millions de dollars" }, "G$": { one: "milliard de dollars", many: "milliards de dollars" },
@@ -46,6 +60,7 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliampère-heure", many: "milliampères-heures" },
   "x": { one: "fois", many: "fois" },
   "°F": { one: "degré Fahrenheit", many: "degrés Fahrenheit" },
   "″": { one: "pouce", many: "pouces" },
@@ -223,6 +238,10 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: "   .'’", decimalSeparators: ",.", timeSeparators: ":.hH", timeSuffixes: ["h", "H"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["numéro", "dossier", "facture", "paiement", "référence", "id"],
+  durationCues: ["dur"],
+  minuteWords: ["minutes", "min"],
+  versions: new Set(["version"]),
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -253,17 +272,19 @@ export const ORDINAL_SUFFIXES = [
 export const FEMININE_ORDINAL_SUFFIXES: ReadonlySet<string> = new Set(["re", "ère", "ere", "res", "ères"]);
 
 export const SYMBOLS: Readings = {
+  // millones de US$: the dollar a number doesn't read
+  "US$": ["dollars"],
   "§§": ["paragraphes"],
   "&": ["et"],       "+": ["plus"],    "=": ["égale"],   "@": ["arobase"], "%": ["pour cent"],
   "°": ["degrés"],   "§": ["paragraphe"], "#": ["hashtag"], "²": ["carré"], "³": ["cube"],
-  "π": ["pi"],       "×": ["fois"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
+  "π": ["pi"],       "×": ["fois"], "÷": ["divisé par"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
   "£": ["livres"],   "±": ["plus ou moins"], "+/-": ["plus ou moins"], "‰": ["pour mille"],
   "≤": ["inférieur ou égal à"],
   "≥": ["supérieur ou égal à"],
   "°C": ["degrés Celsius"], "M€": ["millions d'euros"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "moins de", when: beforeValue }],
-  ">": [{ words: "plus de", when: beforeValue }],
+  "<": [{ words: "inférieur à", when: comparesName }, { words: "moins de", when: beforeValue }],
+  ">": [{ words: "supérieur à", when: comparesName }, { words: "plus de", when: beforeValue }],
   "~": [{ words: "environ", when: beforeValue }],
   "≈": [{ words: "environ", when: beforeValue }],
 };
@@ -296,19 +317,55 @@ function beforeNameNotInitial(context: Context): boolean {
   return beforeName(context) && size(context.before()) !== 1;
 }
 
-export const TERMS: Terms = {
+// The weekdays, by their abbreviations; mar., mer., and jeu. alone are also words (mer, jeu), so they're read only in a
+// range
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["lun", "lundi"], ["mar", "mardi"], ["mer", "mercredi"], ["jeu", "jeudi"], ["ven", "vendredi"],
+  ["sam", "samedi"], ["dim", "dimanche"],
+];
+
+// A weekday after a preposition or an article, before a day, or beside another: jusqu'à ven., le lun. 5 mai,
+// lun.-ven. et sam.
+const afterWeekdayWord = afterAny(["jusqu'à", "jusqu'au", "dès", "avant", "après", "le", "au", "du", "chaque"]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+// Beside another weekday, but not after a number (le 6 mar.) or a word that makes it a noun (la mer., de jeu.): lun.,
+// mer. et ven.
+const afterNounWord = afterAny(["la", "de", "du", "des", "en", "un", "une"]);
+function besideWeekdayOnly(context: Context): boolean {
+  return besideWeekday(context) && !afterDigit(context) && !afterNounWord(context);
+}
+
+// After a feminine noun, by its ending: arrivée prév., livraison prév.
+// ponytail: guesses the gender from -e and -ion; a gender lexicon if masculine nouns in -e (horaire) matter
+function afterFeminine(context: Context): boolean {
+  const word = context.before();
+  return word.endsWith("e") || word.endsWith("ion");
+}
+
+const TERMS_BASE: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "nord", when: afterDegrees }],
+    S: [{ words: "sud", when: afterDegrees }],
+    E: [{ words: "est", when: afterDegrees }],
+    O: [{ words: "ouest", when: afterDegrees }],
+    W: [{ words: "ouest", when: afterDegrees }],
     "vs.": ["contre"],
+    "#": [{ words: "numéro", when: beforeNumber }],
     "No.": [{ words: "numéro", when: beforeNumber }],
-    // Before a number only: n° 5
-    "n°": [{ words: "numéro", when: beforeNumber }],
-    "N°": [{ words: "numéro", when: beforeNumber }],
-    "nº": [{ words: "numéro", when: beforeNumber }],
-    "n.°": [{ words: "numéro", when: beforeNumber }],
-    "N.°": [{ words: "numéro", when: beforeNumber }],
-    "Nº": [{ words: "numéro", when: beforeNumber }],
-    "n.º": [{ words: "numéro", when: beforeNumber }],
-    "N.º": [{ words: "numéro", when: beforeNumber }],
+    // n° 5, n° A12, le n° de réf.
+    "n°": ["numéro"],
+    "N°": ["numéro"],
+    "nº": ["numéro"],
+    "n.°": ["numéro"],
+    "N.°": ["numéro"],
+    "Nº": ["numéro"],
+    "n.º": ["numéro"],
+    "N.º": ["numéro"],
     "p.": [{ words: "page", when: beforeNumber }],
     "art.": [{ words: "article", when: beforeNumber }],
     "Art.": [{ words: "article", when: beforeNumber }],
@@ -316,6 +373,7 @@ export const TERMS: Terms = {
     "chap.": [{ words: "chapitre", when: beforeNumber }],
     "vol.": [{ words: "volume", when: beforeNumber }],
     "fig.": [{ words: "figure", when: beforeNumber }],
+    "Fig.": [{ words: "figure", when: beforeNumber }],
     "s.": [{ words: "siècle", when: afterRomanOrdinal }],
     // Before a name: M. Dupont, Dr Martin, St-Étienne
     "M.": [
@@ -364,9 +422,41 @@ export const TERMS: Terms = {
     "J.-C.": ["Jésus-Christ"],
     "av. J.-C.": ["avant Jésus-Christ"],
     "apr. J.-C.": ["après Jésus-Christ"],
+    "réf.": ["référence"],
+    "Réf.": ["référence"],
+    "prév.": [{ words: "prévue", when: afterFeminine }, "prévu"],
+    "c. à c.": [{ words: "cuillères à café", when: afterPlural }, "cuillère à café"],
+    "c. à s.": [{ words: "cuillères à soupe", when: afterPlural }, "cuillère à soupe"],
+    // In an address, before a name or after a number: av. Foch, 12 av. des Chênes, bd Gambetta
+    "av.": [{ words: "avenue", when: beforeName }, { words: "avenue", when: afterDigit }],
+    "Av.": [{ words: "avenue", when: beforeName }, { words: "avenue", when: afterDigit }],
+    bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    Bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    "imp.": [{ words: "impasse", when: beforeName }, { words: "impasse", when: afterDigit }],
+    Mt: [{ words: "mont", when: beforeName }],
+    "Mt.": [{ words: "mont", when: beforeName }],
+    sgt: [{ words: "sergent", when: beforeName }],
+    Sgt: [{ words: "sergent", when: beforeName }],
+    // After an ordinal: au 3e ét.
+    "ét.": [{ words: "étage", when: afterOrdinal }],
+    "lun.": [{ words: "lundi", when: weekday }],
+    // Also words (la mer., de jeu.): a weekday only beside another, lun., mer. et ven.
+    "mar.": [{ words: "mardi", when: besideWeekdayOnly }],
+    "mer.": [{ words: "mercredi", when: besideWeekdayOnly }],
+    "jeu.": [{ words: "jeudi", when: besideWeekdayOnly }],
+    "ven.": [{ words: "vendredi", when: weekday }],
+    "sam.": [{ words: "samedi", when: weekday }],
+    "dim.": [{ words: "dimanche", when: weekday }],
   },
-  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas",
+  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points",
     digits: ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"],
   },
   closing: new Set(["etc."]),
 };
+
+export const TERMS: Terms = (() => {
+  const abbreviations: Record<string, Readings[string]> = { ...TERMS_BASE.abbreviations };
+  const closing = new Set(TERMS_BASE.closing);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "du ", " au ");
+  return { ...TERMS_BASE, abbreviations, closing };
+})();

@@ -52,6 +52,32 @@ REGISTER_TEST(numbers_id_review_test) {
 REGISTER_TEST(numbers_id_prefixed_money_test) {
   ASSERT_EQUALS(U"minus lima puluh ribu rupiah", verbalize("id", U"-Rp 50.000"));
   ASSERT_EQUALS(U"sepuluh ribu sampai dua puluh ribu rupiah", verbalize("id", U"Rp 10.000-20.000"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dua puluh tiga September, dua pertiga.", verbalize("id", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dua puluh titik sebelas, versi dua titik empat, v dua titik empat titik satu.",
+                verbalize("id", U"Node 20.11, versi 2.4, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_id_code_test) {
+  ASSERT_EQUALS(U"CS dua ribu dua puluh enam nol delapan satu tiga", verbalize("id", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dua ribu dua puluh enam seratus delapan belas empat ribu empat ratus sembilan",
+                verbalize("id", U"2026-118-4409"));
+  ASSERT_EQUALS(U"nomor dua ribu dua puluh enam tujuh puluh tujuh", verbalize("id", U"nomor 2026-77"));
+  ASSERT_EQUALS(U"sepuluh sampai lima belas", verbalize("id", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_id_duration_test) {
+  ASSERT_EQUALS(U"Panggilan berlangsung satu menit empat puluh dua detik.",
+                verbalize("id", U"Panggilan berlangsung 1:42."));
+  ASSERT_EQUALS(U"pukul satu empat puluh dua", verbalize("id", U"pukul 1:42"));
   return true;
 }
 

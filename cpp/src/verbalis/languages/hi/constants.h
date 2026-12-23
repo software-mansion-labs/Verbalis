@@ -82,6 +82,7 @@ inline const std::map<std::int64_t, std::u32string> kLargeCardinals = {
 // Currencies. Hindi loanword currencies are invariable in form, so only the
 // singular noun is stored.
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"सेंट"},
   {U"$", U"डॉलर"}, {U"€", U"यूरो"}, {U"£", U"पाउंड"}, {U"₹", U"रुपये"}, {U"¥", U"येन"}, {U"₺", U"लीरा"},
   {U"₩", U"वॉन"},  {U"৳", U"टका"},  {U"₦", U"नाइरा"},
   {U"EUR", U"यूरो"}, {U"USD", U"अमेरिकी डॉलर"}, {U"GBP", U"पाउंड"}, {U"PLN", U"ज़्लॉटी"}, {U"CHF", U"स्विस फ़्रैंक"},
@@ -174,7 +175,11 @@ inline const std::unordered_map<std::u32string, size_t> kOrdinalSuffixes = {
 // --- Notation: how numbers are written ---
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .currencies = keys_of(kCurrencies),
-  .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false
+  .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false,
+  .code_cues = {U"नंबर", U"संख्या", U"id"},
+  .duration_cues = {U"चल", U"अवधि"},
+  .minute_words = {U"मिनट"},
+  .versions = {U"संस्करण", U"वर्ज़न", U"वर्जन"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -192,8 +197,13 @@ using ::verbalis::text::Readings;
 // TODO: not verified against a reference verbalizer yet
 inline const Readings kSymbols = {
   {U"§§", {U"धाराएँ"}}, {U"§", {U"धारा"}},
-  {U"&", {U"एंड"}},       {U"+", {U"प्लस"}},     {U"=", {U"बराबर"}},    {U"%", {U"प्रतिशत"}},  {U"@", {U"एट"}},
+  {U"&", {U"एंड"}},       {U"+", {U"प्लस"}},     {U"=", {U"बराबर"}}, {U"÷", {U"भाग"}},    {U"%", {U"प्रतिशत"}},  {U"@", {U"एट"}},
   {U"±", {U"प्लस माइनस"}}, {U"°", {U"डिग्री"}},    {U"$", {U"डॉलर"}},     {U"€", {U"यूरो"}},      {U"£", {U"पाउंड"}},    {U"₹", {U"रुपये"}}
+};
+
+// Comparison signs, said after their number: >50% -> पचास प्रतिशत से अधिक
+inline const std::unordered_map<char32_t, std::u32string> kComparisons = {
+  {U'>', U"से अधिक"}, {U'<', U"से कम"}, {U'≥', U"या उससे अधिक"}, {U'≤', U"या उससे कम"}
 };
 
 // Words which mark the number after them as a year: सन 1999, साल 1971, 31 मई 1990
@@ -321,6 +331,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"नंबर", text::before_number}}},
     {U"No.", {{U"नंबर", text::before_number}}},
     // Titles before a name: डॉ. अमित -> डॉक्टर अमित
     {U"डॉ.", {U"डॉक्टर"}},
@@ -366,7 +377,7 @@ inline const Terms kTerms = {
     {U"प्र.", {U"प्रतिशत"}}
   },
   .web = {.dot = U"डॉट", .at = U"एट", .slash = U"फॉरवर्ड स्लैश", .hyphen = U"हाइफ़न", .underscore = U"अंडरस्कोर", .backslash = U"बैकवर्ड स्लैश",
-          .colon = U"कोलन",
+          .colon = U"कोलन", .word_paths = true,
           .digits = {U"शून्य", U"एक", U"दो", U"तीन", U"चार", U"पाँच", U"छह", U"सात", U"आठ", U"नौ"}}
 };
 

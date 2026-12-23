@@ -230,24 +230,6 @@ std::u32string number_with(const Number& number, One one) {
 // ----- Context -----
 // -------------------
 
-bool feminine(std::u32string_view noun) {
-  std::u32string word = strings::to_lower(noun);
-  std::u32string singular = word;
-  if (word.ends_with(U"iones")) {
-    singular = word.substr(0, word.size() - 5) + U"ión";
-  } else if (word.ends_with(U"des")) { // unidades, actitudes
-    singular = word.substr(0, word.size() - 2);
-  } else if (word.ends_with(U"as") || word.ends_with(U"es")) {
-    singular.pop_back();
-  }
-
-  if (kFeminineNouns.contains(word) || kFeminineNouns.contains(singular)) {
-    return true;
-  }
-  bool feminine_ending = std::ranges::any_of(kFeminineEndings, [&](const auto& e) { return singular.ends_with(e); });
-  return !kMasculineInA.contains(singular) && feminine_ending;
-}
-
 // The form of "uno" from the noun after a number: veintiún años, veintiuna personas; a la 1
 One one_of(const Context& context) {
   std::u32string word = context.after();
@@ -577,7 +559,9 @@ public:
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(
         kNotation, PrimeFormat{.cues = kPrimeCues, .minutes = kMinuteCues, .heights = kHeightCues}));
+    add_pattern(std::make_unique<HourRangePattern>());
     add_pattern(std::make_unique<CompactTimePattern>());
+    add_pattern(std::make_unique<OrdinalRangePattern>(kOrdinalSigns));
     add_pattern(std::make_unique<GroupedOrdinalPattern>(kOrdinalSigns, U". \u00a0\u202f"));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSigns, kOrdinalSignFormat));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
@@ -596,7 +580,8 @@ protected:
     if (match.context.before() == U"extensión" && number.fraction.empty() && number.integer.size() > 1) {
       return digits(number.integer);
     }
-    return number_with(number, cues_of(match).one);
+    // macOS 15.1, la v2.4.1: a version counts no noun (quince punto uno)
+    return number_with(number, match.kind == Kind::VERSION ? One::UNO : cues_of(match).one);
   }
 
   // +593: a country code of three digits, digit by digit; +58: cincuenta y ocho
@@ -612,6 +597,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     // A law: Ley dos de dos mil dieciocho
     if (match.separator == 0) {
       return cardinal(value(match.numbers[0])) + U" de " + cardinal(value(match.numbers[1]));
@@ -652,9 +640,11 @@ protected:
   }
 
   std::optional<std::u32string> read_phone(const Match& match) const override {
-    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456), or it is a
+    // Spanish one, from 6 to 9: 677 900 123
     if (match.kind == Kind::PHONE && match.separator == U' ' && !match.text.starts_with(U'0') &&
-        !kPhoneWords.contains(match.context.before())) {
+        !kPhoneWords.contains(match.context.before()) &&
+        (!is_national_phone(match, U"6789") || next_to_amount(match))) {
       return std::nullopt;
     }
     // 1500-2500 euros, 500-1000 km: a range of amounts, not a phone number
@@ -751,6 +741,14 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 9h-17h (numbers::HourRangePattern): de nueve a diecisiete horas; entre 9h-17h: entre las nueve y las diecisiete
+    if (match.separator == U'-') {
+      uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
+      bool between = match.context.before() == U"entre";
+      std::u32string first = between ? (from == 1 ? U"la " : U"las ") : U"de ",
+                     second = between ? (to == 1 ? U" y la " : U" y las ") : U" a ";
+      return first + cardinal(from, One::UNA) + second + cardinal(to, One::UNA) + (to == 1 ? U" hora" : U" horas");
+    }
     bool hour = std::ranges::find(kHourSuffixes, match.suffix) != kHourSuffixes.end();
     bool morning = std::ranges::find(kMorningSuffixes, match.suffix) != kMorningSuffixes.end();
     bool evening = std::ranges::find(kEveningSuffixes, match.suffix) != kEveningSuffixes.end();
@@ -1056,7 +1054,20 @@ protected:
       return parse_value(digits).value_or(0);
     };
     bool falling = whole(tail.substr(0, end)) <= whole(head.substr(start));
-    return code || (falling && !is_score(match, kSportWords)) ? joiners().range : joiners().score;
+    if (code || (falling && !is_score(match, kSportWords))) {
+      return joiners().range;
+    }
+    return match.context.before(2) == U"del" ? U" al " :
+                                               joiners().score; // del 3-17 de noviembre: del tres al diecisiete
+  }
+
+  // 1.º-3.º: primero a tercero, as a range of numbers reads
+  std::optional<std::u32string> read_ordinal_range(const Match& match) const override {
+    Match first = match, second = match;
+    first.numbers.pop_back();
+    second.numbers.erase(second.numbers.begin());
+    auto from = read_ordinal(first), to = read_ordinal(second);
+    return from && to ? std::optional(*from + joiners().score + *to) : std::nullopt;
   }
 
 private:

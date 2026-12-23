@@ -167,24 +167,6 @@ std::u32string scaled(const Number& number, std::u32string_view scale, Gender ge
 // ----- Context -----
 // -------------------
 
-bool feminine(std::u32string_view noun) {
-  std::u32string word = strings::to_lower(noun);
-  std::u32string singular = word;
-  if (word.ends_with(U"ões") || word.ends_with(U"ães")) {
-    singular = word.substr(0, word.size() - 3) + U"ão";
-  } else if (word.ends_with(U"res") || word.ends_with(U"zes") || word.ends_with(U"les")) {
-    singular.resize(word.size() - 2);
-  } else if (word.ends_with(U's')) {
-    singular.pop_back();
-  }
-
-  if (kMasculineInA.contains(singular) || kMasculineInA.contains(word)) {
-    return false;
-  }
-  bool feminine_ending = std::ranges::any_of(kFeminineEndings, [&](const auto& e) { return singular.ends_with(e); });
-  return kFeminineNouns.contains(singular) || kFeminineNouns.contains(word) || feminine_ending;
-}
-
 // A dotted number which refers rather than measures, so its dot reads "ponto": Figura 3.18, Marcos 16.15, cláusula
 // 11.1. das, a quoted "11.1., 4.8 A aquisição, 3p25.3, f/1.6, 617/10.5BECBR, 10.4T2SNT, Android 16.2X (but 1.5x,
 // 2.5M, 1.6L)
@@ -509,6 +491,7 @@ public:
     add_pattern(std::make_unique<DatePattern>(kDotDateFormat));
     add_pattern(std::make_unique<ReorderedDatePattern>());
     add_pattern(std::make_unique<IsbnPattern>());
+    add_pattern(std::make_unique<HourRangePattern>());
     add_pattern(std::make_unique<DurationPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(
@@ -516,6 +499,7 @@ public:
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    add_pattern(std::make_unique<OrdinalRangePattern>(kOrdinalSigns));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSigns, kOrdinalSignFormat));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
     add_pattern(std::make_unique<RomanPattern>(false, kRomanMarkers));
@@ -569,6 +553,9 @@ protected:
   std::u32string month_before_year(uint64_t month) const override { return kMonths[month - 1] + U" de"; }
 
   std::optional<std::u32string> read_date(const Match& match) const override {
+    if (match.numbers.size() == 4) {
+      return read_date_range(match); // 21/11-18/12
+    }
     if (set_score(match)) {
       return read_set_score(match);
     }
@@ -578,12 +565,12 @@ protected:
       return words + U" de " + cardinal(value(match.numbers[2]));
     }
 
-    // Without a year, a zero-padded, marked or named date: 03/04, dia 15/9, quinta-feira (16/3), 19.ago; but 1/4 do
-    // salário, 3/4
+    // Without a year, a zero-padded, marked or named date, or a day above 12: 03/04, dia 15/9, quinta-feira (16/3),
+    // 19.ago, 16/10; but 1/4 do salário, 3/4
     bool padded = match.numbers[0].integer[0] == U'0' || match.numbers[1].integer[0] == U'0';
     bool named = std::ranges::any_of(match.text, unicode::isalpha);
-    if (!named &&
-        (match.separator != U'/' || (!padded && (is_marked_fraction(match, kFractionWords) || !dated(match))))) {
+    if (!named && (match.separator != U'/' ||
+                   (!padded && !is_day_month(match) && (is_marked_fraction(match, kFractionWords) || !dated(match))))) {
       return std::nullopt;
     }
     return words;
@@ -635,6 +622,14 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 9h-17h (numbers::HourRangePattern): das nove às dezessete horas; entre 9h-17h: entre as nove e as dezessete horas
+    if (match.separator == U'-') {
+      uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
+      bool between = match.context.before() == U"entre";
+      std::u32string first = between ? U"a" : U"da", second = between ? U" e a" : U" à";
+      return first + (from == 1 ? U" " : U"s ") + cardinal(from, Gender::FEMININE) + second + (to == 1 ? U" " : U"s ") +
+             cardinal(to, Gender::FEMININE) + (to == 1 ? U" hora" : U" horas");
+    }
     // A dot makes a time only after an hour word or before "h": às 21.30, 21.30h, but 1.71
     bool decimal = match.separator == U'.' && match.suffix.empty() && !kHourWords.contains(match.context.before());
     if (!fits_clock(match) || decimal) {

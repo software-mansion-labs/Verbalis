@@ -207,6 +207,7 @@ inline constexpr std::u32string_view kSquare = U"čtvereční čtverečního čt
 inline constexpr std::u32string_view kCubic = U"krychlový krychlového krychlovému krychlový krychlovým krychlovém krychlové krychlových krychlovým krychlové krychlovými krychlových";
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", kCent},
   {U"Kč", kKoruna}, {U"CZK", kKoruna}, {U"€", kEuro}, {U"EUR", kEuro}, {U"$", kDollar}, {U"US$", kDollar},
   {U"USD", kUsDollar}, {U"zl.", kZloty}, {U"£", kPound}, {U"GBP", kPound}, {U"CHF", masculine(U"frank")}, {U"¥", masculine(U"jen")},
   {U"JPY", masculine(U"jen")}
@@ -232,6 +233,7 @@ inline const std::unordered_map<std::u32string, Noun> kScaleWords = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", feminine(U"miliampérhodin")},
   {U"x", noun(U"krát krát krát krát krát krát krát krát krát krát krát krát", Gender::MASCULINE)},
   {U"km", masculine(U"kilometr")}, {U"m", masculine(U"metr")}, {U"cm", masculine(U"centimetr")},
   {U"mm", masculine(U"milimetr")}, {U"m²", qualified(masculine(U"metr"), kSquare)},
@@ -752,7 +754,11 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.",
   .time_suffixes = {U"hod.", U"hod"}, .currencies = keys_of(kCurrencies), .scales = keys_of(kScales),
-  .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false
+  .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false,
+  .code_cues = {U"číslo", U"id"},
+  .duration_cues = {U"trv"},
+  .minute_words = {U"minut", U"minuty", U"min"},
+  .versions = {U"verze", U"verzi", U"verzí"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
@@ -789,6 +795,7 @@ inline const SuffixFormat kDecadeFormat = {.apostrophes = true, .boundaries = U"
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Condition;
 using ::verbalis::text::Context;
@@ -848,15 +855,15 @@ inline bool after_amount(const Context& context) {
 inline const Readings kSymbols = {
   {U"§§", {U"paragrafy"}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná se"}},   {U"%", {U"procent"}},
-  {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}},
+  {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}}, {U"÷", {U"děleno"}},
   {U"€", {U"eur"}},           {U"$", {U"dolarů"}},          {U"£", {U"liber"}},      {U"²", {U"na druhou"}},
   {U"³", {U"na třetí"}},      {U"π", {U"pí"}},              {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}},
   {U"‰", {U"promile"}},       {U"½", {U"polovina"}},     {U"Kč", {U"korun"}},
   // Only before a number: p<0.05, ~€145
-  {U"<", {{U"méně než", before_value}}},
-  {U">", {{U"více než", before_value}}},
-  {U"≤", {{U"nejvýše", before_value}}},
-  {U"≥", {{U"nejméně", before_value}}},
+  {U"<", {{U"menší než", compares_name}, {U"méně než", before_value}}},
+  {U">", {{U"větší než", compares_name}, {U"více než", before_value}}},
+  {U"≤", {{U"menší nebo rovno", compares_name}, {U"nejvýše", before_value}}},
+  {U"≥", {{U"větší nebo rovno", compares_name}, {U"nejméně", before_value}}},
   {U"~", {{U"přibližně", before_value}}},
   {U"≈", {{U"přibližně", before_value}}},
   // Only between numbers: B*256, 15*$50
@@ -1006,6 +1013,7 @@ inline const std::vector<Reading> kSaint = {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"číslo", before_number}}},
     {U"No.", {{U"číslo", before_number}}},
     // Before a number only: č. 5
     {U"č.", {{U"číslo", before_number}}},
@@ -1091,7 +1099,7 @@ inline const Terms kTerms = {
     {U"s. r. o.", closing(U"společnost s ručením omezeným")},
     {U"spol. s r. o.", closing(U"společnost s ručením omezeným")},
   },
-  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko",
+  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko", .backslash = U"zpětné lomítko", .colon = U"dvojtečka",
           .digits = {U"nula", U"jedna", U"dva", U"tři", U"čtyři", U"pět", U"šest", U"sedm", U"osm", U"devět"},
           .cut = true, .www = U"www", .numbers = true},
   .closing = {U"atd.", U"apod.", U"aj.", U"př. n. l.", U"n. l.", U"n. m.", U"a. s.", U"s. r. o.", U"spol. s r. o."}

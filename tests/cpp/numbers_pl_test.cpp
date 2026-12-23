@@ -97,7 +97,7 @@ REGISTER_TEST(numbers_pl_test) {
 
   // Dates in more shapes: a day and a month in parentheses or zero-padded (not the version 1.10), a two-digit year,
   // slashes, a day glued to its month, and a day after its month
-  ASSERT_EQUALS(U"Wtorek (drugiego stycznia), dzień dwudziestego dziewiątego czerwca i wersja jeden dziesięć.",
+  ASSERT_EQUALS(U"Wtorek (drugiego stycznia), dzień dwudziestego dziewiątego czerwca i wersja jeden kropka dziesięć.",
                 verbalize("pl", U"Wtorek (2.01), dzień 29.06 i wersja 1.10."));
   ASSERT_EQUALS(
       U"Ukazał się trzydziestego maja dwa tysiące dwudziestego trzeciego roku, ważna do trzydziestego "
@@ -241,6 +241,63 @@ REGISTER_TEST(numbers_pl_time_range_test) {
   ASSERT_EQUALS(U"Otwarte od ósmej do szesnastej trzydzieści, od ósmej do szesnastej trzydzieści.",
                 verbalize("pl", U"Otwarte 8:00-16:30, od 8:00–16:30."));
   ASSERT_EQUALS(U"między ósmą a szesnastą", verbalize("pl", U"między 8:00-16:00"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: dwudziestego trzeciego września, dwie trzecie.", verbalize("pl", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node dwadzieścia kropka jedenaście, wersja dwa kropka cztery, v dwa kropka cztery kropka jeden.",
+                verbalize("pl", U"Node 20.11, wersja 2.4, v2.4.1."));
+
+  // 677 900 123: a country's own phone number reads as one without a word before it; Code 302 118
+  ASSERT_EQUALS(
+      U"Mój numer to sześćset sto dwadzieścia trzy czterysta pięćdziesiąt sześć, ale mamy sześćset milionów sto "
+      U"dwadzieścia trzy tysiące czterysta pięćdziesiąt sześć osób.",
+      verbalize("pl", U"Mój numer to 600 123 456, ale mamy 600 123 456 osób."));
+
+  // 677 900 123 before a currency or a unit is an amount, not a phone number
+  ASSERT_EQUALS(U"To kosztowało sześćset milionów sto dwadzieścia trzy tysiące czterysta pięćdziesiąt sześć złotych.",
+                verbalize("pl", U"To kosztowało 600 123 456 zł."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_symbol_test) {
+  // ¢ reads as cents, declined
+  ASSERT_EQUALS(U"pięćdziesiąt centów i jeden cent", verbalize("pl", U"50¢ i 1¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_virile_test) {
+  // A noun of men after an adjective makes the count virile
+  ASSERT_EQUALS(U"przez dziesięciu uzbrojonych bandytów i dziesięciu agentów",
+                verbalize("pl", U"przez 10 uzbrojonych bandytów i 10 agentów"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_pl_code_test) {
+  ASSERT_EQUALS(U"CS dwa tysiące dwadzieścia sześć zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć sto osiemnaście cztery tysiące czterysta dziewięć",
+                verbalize("pl", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
+  ASSERT_EQUALS(U"dziesięć do piętnastu", verbalize("pl", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_pl_duration_test) {
+  ASSERT_EQUALS(U"Rozmowa trwała jedną minutę czterdzieści dwie sekundy.", verbalize("pl", U"Rozmowa trwała 1:42."));
+  ASSERT_EQUALS(U"o pierwszej czterdzieści dwa", verbalize("pl", U"o 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_pl_duration_case_test) {
+  ASSERT_EQUALS(U"Mecz trwał jedną minutę czterdzieści dwie sekundy.", verbalize("pl", U"Mecz trwał 1:42."));
+  ASSERT_EQUALS(U"Rozmowa trwała jedną godzinę czterdzieści dwie minuty pięć sekund.",
+                verbalize("pl", U"Rozmowa trwała 1:42:05."));
+  ASSERT_EQUALS(U"czas jedna minuta czterdzieści dwie sekundy", verbalize("pl", U"czas 1:42 minuty"));
   return true;
 }
 

@@ -59,6 +59,31 @@ REGISTER_TEST(numbers_tr_signed_percent_test) {
 // The end of a range of dotted times is a time too
 REGISTER_TEST(numbers_tr_time_range_test) {
   ASSERT_EQUALS(U"saat on üç ile on yedi otuz arası", verbalize("tr", U"saat 13.00-17.30 arası"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: yirmi üç Eylül, üçte iki.", verbalize("tr", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node yirmi nokta on bir, sürüm iki nokta dört, v iki nokta dört nokta bir.",
+                verbalize("tr", U"Node 20.11, sürüm 2.4, v2.4.1."));
+  ASSERT_EQUALS(U"Python üç virgül bire.", verbalize("tr", U"Python 3.1'e."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_tr_code_test) {
+  ASSERT_EQUALS(U"CS iki bin yirmi altı sıfır sekiz bir üç", verbalize("tr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"iki bin yirmi altı yüz on sekiz dört bin dört yüz dokuz", verbalize("tr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numara iki bin yirmi altı yetmiş yedi", verbalize("tr", U"No. 2026-77"));
+  ASSERT_EQUALS(U"on ile on beş", verbalize("tr", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_tr_duration_test) {
+  ASSERT_EQUALS(U"Görüşme bir dakika kırk iki saniye sürdü.", verbalize("tr", U"Görüşme 1:42 sürdü."));
+  ASSERT_EQUALS(U"saat bir kırk iki", verbalize("tr", U"saat 1:42"));
   return true;
 }
 

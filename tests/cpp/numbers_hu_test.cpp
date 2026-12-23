@@ -150,6 +150,31 @@ REGISTER_TEST(numbers_hu_test) {
   // -el and -al for -vel and -val after a consonant; -s takes its link vowel after a unit too
   ASSERT_EQUALS(U"negyven-ötvennel, hárommal, hétkilométeres szakasz, ötös",
                 verbalize("hu", U"40-50-el, 3-al, 7 km-s szakasz, 5-s"));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: huszonhárom per kilenc, két harmad.", verbalize("hu", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node húsz pont tizenegy, verzió kettő pont négy, v kettő pont négy pont egy.",
+                verbalize("hu", U"Node 20.11, verzió 2.4, v2.4.1."));
+
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_hu_code_test) {
+  ASSERT_EQUALS(U"CS kétezer-huszonhat nulla nyolc egy három", verbalize("hu", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kétezer-huszonhat száztizennyolc négyezer-négyszázkilenc", verbalize("hu", U"2026-118-4409"));
+  ASSERT_EQUALS(U"kettőskereszt kétezer-huszonhat hetvenhét", verbalize("hu", U"#2026-77"));
+  ASSERT_EQUALS(U"tíz-tizenöt", verbalize("hu", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_hu_duration_test) {
+  ASSERT_EQUALS(U"A hívás egy perc negyvenkét másodperc ideig tartott.",
+                verbalize("hu", U"A hívás 1:42 ideig tartott."));
+  ASSERT_EQUALS(U"egy óra negyvenkettőkor", verbalize("hu", U"1:42-kor"));
   return true;
 }
 

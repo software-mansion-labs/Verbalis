@@ -48,6 +48,7 @@ inline const std::vector<std::u32string> kMonthKeys = {
 
 // Currencies: Turkish says them in the singular after any number (on lira, beş dolar)
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"sent"},
   {U"TL", U"lira"},     {U"₺", U"lira"},       {U"TRY", U"lira"},     {U"lira", U"lira"},
   {U"$", U"dolar"},     {U"USD", U"dolar"},    {U"dolar", U"dolar"},  {U"€", U"avro"},        {U"EUR", U"avro"},
   {U"avro", U"avro"},   {U"euro", U"euro"},    {U"Euro", U"euro"},    {U"tl", U"lira"},       {U"£", U"sterlin"},     {U"GBP", U"sterlin"},
@@ -142,7 +143,11 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {{U"kg", 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer, .whole_seconds = false
+  .per = kPer, .whole_seconds = false,
+  .code_cues = {U"numara", U"id"},
+  .duration_cues = {U"sür"},
+  .minute_words = {U"dakika", U"dk"},
+  .versions = {U"sürüm", U"sürümü", U"versiyon", U"versiyonu"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,
@@ -162,7 +167,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"paragraflar"}},
   {U"&", {U"ve"}},       {U"€", {U"avro"}},     {U"$", {U"dolar"}},    {U"£", {U"sterlin"}}, {U"₺", {U"lira"}},
   {U"+", {U"artı"}},     {U"=", {U"eşittir"}},  {U"@", {U"et"}},       {U"%", {U"yüzde"}},   {U"°", {U"derece"}},   {U"°C", {U"derece"}},
-  {U"#", {U"diyez"}},    {U"²", {U"kare"}},     {U"π", {U"pi"}},       {U"×", {U"çarpı"}},   {U"½", {U"yarım"}},
+  {U"#", {U"diyez"}},    {U"²", {U"kare"}},     {U"π", {U"pi"}},       {U"×", {U"çarpı"}}, {U"÷", {U"bölü"}},   {U"½", {U"yarım"}},
   {U"§", {U"paragraf"}},
   {U"≥", {U"büyük eşittir"}},
   {U"≤", {U"küçük eşittir"}},
@@ -185,6 +190,7 @@ inline bool before_name_or_end(const ::verbalis::text::Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     // Before a number only: No. 5, s. 12
+    {U"#", {{U"numara", before_number}}},
     {U"No.", {{U"numara", before_number}}},
     {U"no.", {{U"numara", before_number}}},
     {U"No:", {{U"numara", before_number}}},
@@ -235,7 +241,7 @@ inline const Terms kTerms = {
     {U"Mah.", {U"Mahallesi"}},
     {U"Bşk.", {U"Başkanı"}},
   },
-  .web = {.dot = U"nokta", .at = U"et", .slash = U"eğik çizgi", .hyphen = U"tire", .underscore = U"alt çizgi",
+  .web = {.dot = U"nokta", .at = U"et", .slash = U"eğik çizgi", .hyphen = U"tire", .underscore = U"alt çizgi", .backslash = U"ters eğik çizgi", .colon = U"iki nokta üst üste",
           .digits = {U"sıfır", U"bir", U"iki", U"üç", U"dört", U"beş", U"altı", U"yedi", U"sekiz", U"dokuz"}},
   .closing = {U"vb.", U"vs.", U"vd.", U"yy.", U"Şti."}
 };

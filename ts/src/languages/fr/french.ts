@@ -8,6 +8,7 @@ import {
   RomanPattern,
   SecondsPattern,
   SuffixPattern,
+  HourRangePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -30,6 +31,7 @@ import {
   RomanRole,
   unpaddedDay,
   isYearValue,
+  isDayMonth,
 } from "../../numbers/scanning.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import { digitsEnd, isClearAfter, isClearBefore, isDigitAfter, join, keysAt, skipSpace } from "../../text/scan.ts";
@@ -499,6 +501,7 @@ class French extends PatternLanguage {
     this.addPattern(new MetersPattern());
     this.addPattern(new HalfUnitPattern());
     this.addPattern(new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, heights: HEIGHT_CUES })));
+    this.addPattern(new HourRangePattern());
     this.addPattern(new MinutesPattern());
     this.addPattern(new GroupedOrdinalPattern(ORDINAL_SUFFIXES, " \u00a0\u202f"));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES));
@@ -588,17 +591,19 @@ class French extends PatternLanguage {
     // Without a year only a zero-padded day or month is a date, or a slashed one after "le" which no "de" follows:
     // 05/11, le 22/9, but not 3/4, nor le 1/3 des voix
     const next = match.context.after();
+    const previous = match.context.before();
     const tail = match.context.tail();
     const dated =
       match.separator === "/" &&
-      match.context.before() === "le" &&
+      (previous === "le" || WEEKDAYS.has(previous)) &&
       !FRACTION_WORDS.has(next) &&
       !(tail[0] === " " && tail[1] === "d" && tail[2] === "'");
     if (
       match.numbers.length !== 3 &&
       match.numbers[0].integer[0] !== "0" &&
       match.numbers[1].integer[0] !== "0" &&
-      !dated
+      !dated &&
+      !isDayMonth(match)
     ) {
       return undefined;
     }
@@ -644,6 +649,15 @@ class French extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 9h-17h (HourRangePattern): de neuf heures à dix-sept heures; entre 9h-17h: entre neuf heures et ...
+    if (match.separator === "-") {
+      const hour = (number: Numeral) => {
+        const n = value(number);
+        return cardinal(n, true) + (n < 2n ? " heure" : " heures");
+      };
+      const between = match.context.before() === "entre";
+      return (between ? "" : "de ") + hour(match.numbers[0]) + (between ? " et " : " à ") + hour(match.numbers[1]);
+    }
     if (match.numbers.length === 2) {
       // à 18.30, but à 0.40%
       const decimal =
@@ -657,7 +671,10 @@ class French extends PatternLanguage {
     const tail = match.context.tail();
     const cue = (word: Text): boolean => PRIME_CUES.has(bareWord(word));
     const race = match.context.anyWord(PRIME_CUES, cue);
-    if (match.separator === ":" && race && (tail.length === 0 || !isAlpha(tail[0]))) {
+    // ponytail: by the first number alone, 2:03:45 is a marathon's hours and 9:08:57 a steeplechase's minutes; a word
+    // for the event would tell them apart
+    const marathon = match.numbers.length === 3 && value(match.numbers[0]) < 5n;
+    if (match.separator === ":" && race && !marathon && (tail.length === 0 || !isAlpha(tail[0]))) {
       const seconds = match.numbers[1];
       const hundredths = match.numbers.length === 3 ? ` ${cardinal(value(match.numbers[2]), true)}` : "";
       return `${this.readPrime(match.numbers[0], Prime.MINUTE, match)} ${cardinal(value(seconds), true)} ${numberForm(seconds, PRIME_UNITS[Prime.SECOND])}${hundredths}`;

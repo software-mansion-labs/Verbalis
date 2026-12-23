@@ -67,6 +67,54 @@ REGISTER_TEST(numbers_nl_review_test) {
 // A date with slashes and a two-digit year, day first; dotted ones keep their four-digit year
 REGISTER_TEST(numbers_nl_slash_date_test) {
   ASSERT_EQUALS(U"Op twaalf mei tweeduizend twintig begon het.", verbalize("nl", U"Op 12/05/20 begon het."));
+
+  // 23/09: a slashed day above 12 and a two-digit month are a date without a year
+  ASSERT_EQUALS(U"A: drieëntwintig september, twee derde.", verbalize("nl", U"A: 23/09, 2/3."));
+
+  // Node 20.11, Version 2.4: a version reads its dots as points
+  ASSERT_EQUALS(U"Node twintig punt elf, versie twee punt vier, v twee punt vier punt één.",
+                verbalize("nl", U"Node 20.11, versie 2.4, v2.4.1."));
+
+  return true;
+}
+
+REGISTER_TEST(numbers_nl_symbol_test) {
+  // A minus sign between numbers is a minus, never a range; the min it leaves isn't minutes, unless seconds follow
+  ASSERT_EQUALS(U"zeven min drie en tien min twee, vijf minuten dertig seconden",
+                verbalize("nl", U"7 − 3 en 10−2, 5 min 30 s"));
+  // The minus of 7 − 3 isn't read as minutes
+  ASSERT_EQUALS(U"zeven min drie is vier", verbalize("nl", U"7 − 3 = 4"));
+  // min after a number written as such stays minutes
+  ASSERT_EQUALS(U"vijf minuten dertig", verbalize("nl", U"5 min 30"));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_nl_code_test) {
+  ASSERT_EQUALS(U"CS tweeduizend zesentwintig nul acht een drie", verbalize("nl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"tweeduizend zesentwintig honderdachttien vierduizend vierhonderdnegen",
+                verbalize("nl", U"2026-118-4409"));
+  ASSERT_EQUALS(U"nummer tweeduizend zesentwintig zevenenzeventig", verbalize("nl", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"tien tot vijftien", verbalize("nl", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_nl_duration_test) {
+  ASSERT_EQUALS(U"Het gesprek duurde één minuut tweeënveertig seconden.", verbalize("nl", U"Het gesprek duurde 1:42."));
+  ASSERT_EQUALS(U"om één uur tweeënveertig", verbalize("nl", U"om 1:42"));
+  return true;
+}
+
+// Figures
+REGISTER_TEST(numbers_nl_abbreviation_test) {
+  ASSERT_EQUALS(U"Zie figuur drie", verbalize("nl", U"Zie fig. 3"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_nl_compass_test) {
+  ASSERT_EQUALS(U"op vijfendertig graden noord en negen graden oost", verbalize("nl", U"op 35° N en 9° O"));
   return true;
 }
 

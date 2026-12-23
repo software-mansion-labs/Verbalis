@@ -68,15 +68,22 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
-// 3.8.10, 10.0.0.51; a chain of thousands groups (1.000.000) is left to numbers.
+// Whether a word before a number makes a two-part number a version: Node 20.11, Version 2.4 (see Notation::versions).
+bool is_version_word(std::u32string_view word, const Notation& notation);
+
+// 3.8.10, 10.0.0.51, and v2.4 or Node 20.11 after a version word; a chain of thousands groups (1.000.000) is left to
+// numbers.
 class VersionPattern : public Pattern {
 public:
-  VersionPattern() : Pattern(Kind::VERSION) {}
+  explicit VersionPattern(const Notation& notation) : Pattern(Kind::VERSION), notation_(notation) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Notation notation_;
 };
 
-// The " - " of 5 - 3.
+// The " - " of 5 - 3, and the minus sign of 7 − 3 and 7−3.
 class DifferencePattern : public Pattern {
 public:
   DifferencePattern() : Pattern(Kind::DIFFERENCE) {}
@@ -100,12 +107,34 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
+/**
+ * CS-2026-0813, 2026-118-4409, Nr. 2026-0417: groups of digits and Latin letters joined by hyphens, which make a code
+ * rather than a range: a group that starts with a capital or has one before a digit (HP-V2-114, ORD-9Q2-77L), three
+ * groups or more, or two groups of digits whose second has a leading zero and three digits or more, or whose first has
+ * three digits or more after a "#" or a cue word (Notation::code_cues); not a token that a word closes
+ * (14-29-jährigen), which stays a range. RangePattern leaves the hyphens of every such code; this one matches a code of
+ * digits only, whose numbers are its groups, and leaves one with letters to CodePattern.
+ */
+class HyphenCodePattern : public Pattern {
+public:
+  explicit HyphenCodePattern(const Notation& notation) : Pattern(Kind::CODE), cues_(notation.code_cues) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Keys cues_;
+};
+
 // The "-" of 10-15 and 2020-2022. Its numbers are the digits on both sides.
 class RangePattern : public Pattern {
 public:
-  RangePattern() : Pattern(Kind::RANGE) {}
+  // @param code_cues see Notation::code_cues: a range is never the hyphen of a code (see HyphenCodePattern)
+  explicit RangePattern(Keys code_cues = {}) : Pattern(Kind::RANGE), cues_(std::move(code_cues)) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Keys cues_;
 };
 
 // The "-" or " - " of 50%-70% and 50 % - 70 %: a range of percentages, not the sign of the second (but 5% -3% and
@@ -214,6 +243,32 @@ private:
   bool feet_;
   std::unordered_set<std::u32string> minutes_;
   std::unordered_set<std::u32string> heights_;
+};
+
+/**
+ * 1:42, 2:03:45, 48:12 Minuten: minutes and seconds, or hours, minutes and seconds, which a duration cue among the
+ * two words before or after makes a duration (Notation::duration_cues), or a word for minutes right after it
+ * (Notation::minute_words), which it takes. A TIME match with the separator ′, as PrimePattern makes; numbers which
+ * are zero at its end are left out, and leading zeros dropped: 2:05:00 is two hours five minutes.
+ */
+class DurationCuePattern : public Pattern {
+public:
+  explicit DurationCuePattern(const Notation& notation)
+      : Pattern(Kind::TIME), cues_(notation.duration_cues), minutes_(notation.minute_words) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Keys cues_;
+  Keys minutes_;
+};
+
+// 9h-17h, 9-17h: a range of whole hours, a TIME match with the separator '-' and the numbers of its two hours
+class HourRangePattern : public Pattern {
+public:
+  HourRangePattern() : Pattern(Kind::TIME) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
 // 07°19', 43°39'38": degrees with minutes, and maybe seconds. A TIME match with the separator °: its numbers are the
@@ -489,9 +544,13 @@ private:
 // 3.-4., 17. - 18.: a range of two ordinals of one or two digits. Its separator is '-'.
 class OrdinalRangePattern : public Pattern {
 public:
-  OrdinalRangePattern() : Pattern(Kind::ORDINAL) {}
+  // @param marks what follows each number, its suffix: the dot, or 1.º-3.º
+  explicit OrdinalRangePattern(Keys marks = {U"."}) : Pattern(Kind::ORDINAL), marks_(std::move(marks)) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
+
+private:
+  Keys marks_;
 };
 
 // 3. Platz, 55. sesję: an ordinal written as digits with a dot, followed by a word.

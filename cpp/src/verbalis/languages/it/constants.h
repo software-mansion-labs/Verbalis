@@ -46,6 +46,9 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"M€", {U"milione di euro", U"milioni di euro"}}, {U"Mld€", {U"miliardo di euro", U"miliardi di euro"}},
+  {U"¢", {U"centesimo", U"centesimi"}},
   {U"€", {U"euro", U"euro"}},          {U"EUR", {U"euro", U"euro"}},       {U"eur", {U"euro", U"euro"}},
   {U"euro", {U"euro", U"euro"}},       {U"Euro", {U"euro", U"euro"}},
   {U"$", {U"dollaro", U"dollari"}},    {U"US$", {U"dollaro", U"dollari"}}, {U"USD", {U"dollaro statunitense", U"dollari statunitensi"}},
@@ -197,7 +200,11 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".'’", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer, .whole_seconds = false
+  .per = kPer, .whole_seconds = false,
+  .code_cues = {U"numero", U"pratica", U"fattura", U"pagamento", U"riferimento", U"id"},
+  .duration_cues = {U"dur"},
+  .minute_words = {U"minuti", U"min"},
+  .versions = {U"versione", U"release", U"ver"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
@@ -329,10 +336,12 @@ using ::verbalis::text::Readings;
 using ::verbalis::text::before_value;
 
 inline const Readings kSymbols = {
+  // millones de US$: the dollar a number doesn't read
+  {U"US$", {U"dollari"}},
   {U"§§", {U"paragrafi"}},
   {U"&", {U"e"}},           {U"+", {U"più"}},       {U"=", {U"uguale a"}}, {U"@", {U"chiocciola"}}, {U"%", {U"per cento"}},
   {U"°", {U"gradi"}},       {U"#", {U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
-  {U"×", {U"per"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
+  {U"×", {U"per"}}, {U"÷", {U"diviso"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
   {U"±", {U"più o meno"}},  {U"+/-", {U"più o meno"}}, {U"‰", {U"per mille"}}, {U"∞", {U"infinito"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   {U"<", {{U"minore di", before_value}}},
@@ -349,22 +358,43 @@ using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::steps::Terms;
 
-inline const Terms kTerms = {
+// The weekdays, by their abbreviations
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"lun", U"lunedì"}, {U"mar", U"martedì"}, {U"mer", U"mercoledì"}, {U"gio", U"giovedì"}, {U"ven", U"venerdì"},
+  {U"sab", U"sabato"}, {U"dom", U"domenica"}
+};
+
+// A weekday after a preposition or an article, before a day, or beside another: fino a ven., lun. 5 maggio, lun.-ven.
+// e sab.; mar. alone is also March, so it's read only in a range
+inline bool weekday(const Context& context) {
+  static const auto after = ::verbalis::text::after_any({U"a", U"da", U"di", U"il", U"al", U"dal", U"entro", U"ogni"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+inline const Terms kTermsBase = {
   .abbreviations = {
+    // A compass point after degrees: 35° N
+    {U"N", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"sud", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"est", ::verbalis::text::after_degrees}}},
+    {U"O", {{U"ovest", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"ovest", ::verbalis::text::after_degrees}}},
     {U"vs.", {U"contro"}},
+    {U"#", {{U"numero", before_number}}},
     {U"No.", {{U"numero", before_number}}},
     // Before a number only: n. 5
     {U"n.", {{U"numero", before_number}}},
     {U"N.", {{U"numero", before_number}}},
     {U"nr.", {{U"numero", before_number}}},
-    {U"n°", {{U"numero", before_number}}},
-    {U"N°", {{U"numero", before_number}}},
-    {U"n.°", {{U"numero", before_number}}},
-    {U"N.°", {{U"numero", before_number}}},
-    {U"nº", {{U"numero", before_number}}},
-    {U"Nº", {{U"numero", before_number}}},
-    {U"n.º", {{U"numero", before_number}}},
-    {U"N.º", {{U"numero", before_number}}},
+    {U"n°", {U"numero"}},
+    {U"N°", {U"numero"}},
+    {U"n.°", {U"numero"}},
+    {U"N.°", {U"numero"}},
+    {U"nº", {U"numero"}},
+    {U"Nº", {U"numero"}},
+    {U"n.º", {U"numero"}},
+    {U"N.º", {U"numero"}},
     {U"art.", {{U"articolo", before_number}}},
     {U"Art.", {{U"articolo", before_number}}},
     {U"pag.", {{U"pagina", before_number}}},
@@ -465,11 +495,24 @@ inline const Terms kTerms = {
     {U"P.S.", {{U"post scriptum"}}},
     {U"q.tà", {{U"quantità"}}},
     {U"tot.", {{U"totale"}}},
+    {U"rif.", {{U"riferimento"}}},
+    {U"Rif.", {{U"riferimento"}}},
   },
-  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso",
+  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti",
           .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"},
           .numbers = true, .lone_numbers = true},
   .closing = {U"ecc.", U"etc."}
 };
+
+inline const Terms kTerms = [] {
+  Terms terms = kTermsBase;
+  for (const auto& [abbreviation, name] : kWeekdayAbbreviations) {
+    if (abbreviation != U"mar") {
+      terms.abbreviations[abbreviation + U"."] = {{name, weekday}};
+    }
+  }
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"da ", U" a ");
+  return terms;
+}();
 
 } // namespace verbalis::languages::it

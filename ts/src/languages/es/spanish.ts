@@ -2,6 +2,7 @@ import { Context, lastWords } from "../../text/context.ts";
 import {
   SecondsPattern,
   GroupedOrdinalPattern,
+  OrdinalRangePattern,
   DatePattern,
   FractionPattern as GenericFractionPattern,
   Pattern,
@@ -10,6 +11,7 @@ import {
   SuffixPattern,
   RomanPattern,
   PrimePattern,
+  HourRangePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -34,6 +36,7 @@ import {
   joinsClockTimes,
   mentions,
   isYearValue,
+  isNationalPhone,
 } from "../../numbers/scanning.ts";
 import {
   digitsEnd,
@@ -58,8 +61,6 @@ import {
   DECADE_FORMAT,
   DECADE_SUFFIXES,
   EVENING_SUFFIXES,
-  FEMININE_ENDINGS,
-  FEMININE_NOUNS,
   FRACTION_WORDS,
   DATE_WORDS,
   HOUR_SUFFIXES,
@@ -68,7 +69,6 @@ import {
   INCH_MARKS,
   JOINERS,
   LAWS,
-  MASCULINE_IN_A,
   MONTHS,
   MONTH_NUMBERS,
   MORNING_SUFFIXES,
@@ -103,6 +103,7 @@ import {
   MINUTE_CUES,
   PRIME_UNITS,
   IRREGULAR_PARTICIPLES,
+  feminine,
 } from "./constants.ts";
 
 // How "uno" ends a number: alone (veintiuno), before a masculine noun (veintiún años) or a feminine one (veintiuna)
@@ -306,25 +307,6 @@ function numberWith(number: Numeral, one: One): string {
 // -------------------
 // ----- Context -----
 // -------------------
-
-function feminine(noun: string): boolean {
-  const word = toLower(noun);
-  let singular = word;
-  if (word.endsWith("iones")) {
-    singular = `${word.slice(0, -5)}ión`;
-  } else if (word.endsWith("des")) {
-    // unidades, actitudes
-    singular = word.slice(0, -2);
-  } else if (word.endsWith("as") || word.endsWith("es")) {
-    singular = singular.slice(0, -1);
-  }
-
-  if (FEMININE_NOUNS.has(word) || FEMININE_NOUNS.has(singular)) {
-    return true;
-  }
-  const feminineEnding = FEMININE_ENDINGS.some((e) => singular.endsWith(e));
-  return !MASCULINE_IN_A.has(singular) && feminineEnding;
-}
 
 // The form of "uno" from the noun after a number: veintiún años, veintiuna personas; a la 1
 function oneOf(context: Context): One {
@@ -695,7 +677,9 @@ class Spanish extends PatternLanguage {
     this.addPattern(
       new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, minutes: MINUTE_CUES, heights: HEIGHT_CUES })),
     );
+    this.addPattern(new HourRangePattern());
     this.addPattern(new CompactTimePattern());
+    this.addPattern(new OrdinalRangePattern(ORDINAL_SIGNS));
     this.addPattern(new GroupedOrdinalPattern(ORDINAL_SIGNS, ". \u00a0\u202f"));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SIGNS, ORDINAL_SIGN_FORMAT));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
@@ -714,7 +698,8 @@ class Spanish extends PatternLanguage {
     if (match.context.before() === "extensión" && number.fraction === "" && number.integer.length > 1) {
       return digits(number.integer);
     }
-    return numberWith(number, cuesOf(match).one);
+    // macOS 15.1, la v2.4.1: a version counts no noun (quince punto uno)
+    return numberWith(number, match.kind === Kind.VERSION ? One.UNO : cuesOf(match).one);
   }
 
   protected override readCodeDigits(text: string): string {
@@ -727,6 +712,9 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readDate(match: Match): string | undefined {
+    if (match.numbers.length === 4) {
+      return this.readDateRange(match); // 21/11-18/12
+    }
     // A law: Ley dos de dos mil dieciocho
     if (match.separator === "") {
       return `${cardinal(value(match.numbers[0]))} de ${cardinal(value(match.numbers[1]))}`;
@@ -778,12 +766,14 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readPhone(match: Match): string | undefined {
-    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456)
+    // 600 123 456 is a count, unless a leading zero or a word says it is a phone number (0800 123 456), or it is a
+    // Spanish one, from 6 to 9: 677 900 123
     if (
       match.kind === Kind.PHONE &&
       match.separator === " " &&
       !match.text.startsWith("0") &&
-      !PHONE_WORDS.has(match.context.before())
+      !PHONE_WORDS.has(match.context.before()) &&
+      (!isNationalPhone(match, "6789") || this.nextToAmount(match))
     ) {
       return undefined;
     }
@@ -894,6 +884,15 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 9h-17h (HourRangePattern): de nueve a diecisiete horas; entre 9h-17h: entre las nueve y las diecisiete
+    if (match.separator === "-") {
+      const from = value(match.numbers[0]);
+      const to = value(match.numbers[1]);
+      const between = match.context.before() === "entre";
+      const first = between ? (from === 1n ? "la " : "las ") : "de ";
+      const second = between ? (to === 1n ? " y la " : " y las ") : " a ";
+      return first + cardinal(from, One.UNA) + second + cardinal(to, One.UNA) + (to === 1n ? " hora" : " horas");
+    }
     const hour = HOUR_SUFFIXES.includes(match.suffix);
     const morning = MORNING_SUFFIXES.includes(match.suffix);
     const evening = EVENING_SUFFIXES.includes(match.suffix);
@@ -1219,7 +1218,17 @@ class Spanish extends PatternLanguage {
     // whole (1.500-2.500 rises)
     const whole = (written: Text) => parseValue(written.filter((c) => isDigit(c)).join("")) ?? 0n;
     const falling = whole(tail.slice(0, end)) <= whole(head.slice(start));
-    return code || (falling && !isScore(match, SPORT_WORDS)) ? this.joiners().range : this.joiners().score;
+    if (code || (falling && !isScore(match, SPORT_WORDS))) {
+      return this.joiners().range;
+    }
+    return match.context.before(2) === "del" ? " al " : this.joiners().score; // del 3-17 de noviembre: del tres al diecisiete
+  }
+
+  // 1.º-3.º: primero a tercero, as a range of numbers reads
+  protected override readOrdinalRange(match: Match): string | undefined {
+    const from = this.readOrdinal({ ...match, numbers: [match.numbers[0]] });
+    const to = this.readOrdinal({ ...match, numbers: [match.numbers[1]] });
+    return from === undefined || to === undefined ? undefined : from + this.joiners().score + to;
   }
 
   // 1'34"704: un minuto treinta y cuatro segundos y setecientas cuatro milésimas; 2h 08'29": dos horas ocho minutos

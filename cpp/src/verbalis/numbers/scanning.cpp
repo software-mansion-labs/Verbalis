@@ -190,6 +190,21 @@ std::optional<Number> unpadded_day(const Number& number, const Match& match, std
   return day;
 }
 
+bool is_day_month(const Match& date) {
+  const auto& numbers = date.numbers;
+  return date.separator == U'/' && numbers.size() == 2 && value(numbers[0]) > 12 && value(numbers[0]) <= 31 &&
+         numbers[1].integer.size() == 2 && value(numbers[1]) >= 1 && value(numbers[1]) <= 12;
+}
+
+bool is_national_phone(const Match& phone, std::u32string_view first_digits) {
+  const auto& numbers = phone.numbers;
+  std::u32string next = phone.context.after();
+  bool counted = next.size() > 2 && std::ranges::all_of(next, unicode::islower);
+  return phone.separator == U' ' && numbers.size() == 3 &&
+         std::ranges::all_of(numbers, [](const Number& group) { return group.integer.size() == 3; }) &&
+         strings::contains(first_digits, numbers[0].integer[0]) && numbers[2].integer != U"000" && !counted;
+}
+
 bool is_year_value(uint64_t value, uint64_t from, uint64_t to) {
   return value >= from && value <= to;
 }
@@ -279,6 +294,11 @@ bool is_model_code(const Match& range) {
   bool word = start == 0 || unicode::isspace(head[start - 1]);
   std::u32string_view tail = range.context.tail();
   return word && name.size() >= 2 && unicode::isupper(name[0]) && !tail.substr(digits_end(tail, 0)).starts_with(U'/');
+}
+
+bool follows_stem(const Context& context, const Keys& stems) {
+  std::u32string before = context.before();
+  return std::ranges::any_of(stems, [&](const auto& stem) { return before.starts_with(stem); });
 }
 
 bool mentions(const Context& context, const Keys& stems) {
