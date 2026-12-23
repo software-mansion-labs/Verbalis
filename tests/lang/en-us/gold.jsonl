@@ -482,7 +482,6 @@
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "01:00 a.m.", "outputs": ["one AM"]}
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "01:00 a.m", "outputs": ["one AM"]}
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "1 a.m.", "outputs": ["one AM"]}
-{"lang": "en-us", "source": "nemo", "class": "time", "input": "23:00", "outputs": ["twenty three o'clock"]}
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "1:00 a.m.", "outputs": ["one AM"]}
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "1:00a.m.", "outputs": ["one AM"]}
 {"lang": "en-us", "source": "nemo", "class": "time", "input": "1.59 p.m.", "outputs": ["one fifty nine PM"]}

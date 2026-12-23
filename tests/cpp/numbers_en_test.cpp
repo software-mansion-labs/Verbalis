@@ -173,6 +173,18 @@ REGISTER_TEST(numbers_en_exponent_test) {
   return true;
 }
 
+// A clearly 24-hour time reads with a.m. or p.m.; one up to 12:59 stays as written
+REGISTER_TEST(numbers_en_clock_test) {
+  ASSERT_EQUALS(U"It leaves at two p.m. and arrives at two thirty p.m.",
+                verbalize("en", U"It leaves at 14:00 and arrives at 14:30."));
+  ASSERT_EQUALS(U"Open five p.m. to six p.m., at noon, at midnight, at twelve thirty a.m.",
+                verbalize("en", U"Open 17:00-18:00, at 12:00, at 00:00, at 00:30"));
+  ASSERT_EQUALS(U"at seven o'clock, at nine o'clock, at two thirty, at ten p.m., at twelve o'clock noon",
+                verbalize("en", U"at 7:00, at 09:00, at 2:30, at 10:00 p.m., at 12:00 noon"));
+  ASSERT_EQUALS(U"at two thirty-eight thirty-three p.m. today", verbalize("en", U"at 14:38:33 today"));
+  return true;
+}
+
 // An m after hours is minutes, but alone it stays meters
 REGISTER_TEST(numbers_en_duration_test) {
   ASSERT_EQUALS(U"one hour five minutes ten seconds, five meters", verbalize("en-us", U"1h 5m 10s, 5m"));
