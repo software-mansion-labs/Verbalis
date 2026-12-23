@@ -283,7 +283,10 @@ inline const RomanCues kRomanCues = {
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .time_suffixes = kTimeSuffixes,
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .whole_seconds = false
+  .whole_seconds = false,
+  .code_cues = {U"number", U"case", U"invoice", U"payment", U"ticket", U"reference", U"ref", U"id", U"pin"},
+  .duration_cues = {U"last", U"long", U"duration", U"took", U"runtime"},
+  .minute_words = {U"minutes", U"mins", U"min"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

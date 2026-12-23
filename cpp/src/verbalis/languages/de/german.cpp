@@ -568,10 +568,12 @@ protected:
       return read_seconds(match);
     }
     if (match.numbers.size() == 2) {
-      // 10.30/13.30 Uhr: a clock time before a slash and another
+      // 10.30/13.30 Uhr, 9.30 bis 11.30 Uhr: a clock time before a slash or "bis" and another
       std::u32string_view tail = match.context.tail();
       size_t next = skip_space(tail, 0);
-      next = next < tail.size() && tail[next] == U'/' ? skip_space(tail, next + 1) : tail.size();
+      next = next < tail.size() && tail[next] == U'/' ? skip_space(tail, next + 1) :
+             tail.substr(next).starts_with(U"bis ")   ? skip_space(tail, next + 4) :
+                                                        tail.size();
       size_t hours = digits_end(tail, next);
       size_t minutes = hours < tail.size() && tail[hours] == U'.' ? digits_end(tail, hours + 1) : hours;
       bool paired = hours > next && hours - next <= 2 && minutes == hours + 3 && match.numbers[1].integer.size() == 2 &&

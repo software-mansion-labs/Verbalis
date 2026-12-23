@@ -683,7 +683,10 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .per = kPer,
+  .code_cues = {U"numer", U"sprawa", U"faktura", U"płatność", U"id"},
+  .duration_cues = {U"trwa", U"trwał"},
+  .minute_words = {U"minut", U"minuty", U"min"}
 };
 
 // Words before the name of a street, after which a/b is a house number: ulica Marszałkowska 10/12

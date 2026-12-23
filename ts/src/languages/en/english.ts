@@ -181,6 +181,13 @@ function ampm(suffix: string): string {
   return suffix;
 }
 
+// Whether a word as written names a month: November, nov; a common word only capitalized (May, but may)
+function namesMonth(written: string): boolean {
+  const word = toLower(written);
+  const common = word === "may" || word === "march" || word === "mar";
+  return MONTH_WORDS.has(word) && (!common || isUpper(written[0]));
+}
+
 // What the words around a match say about reading its numbers
 interface Cues {
   afterMonth: boolean; // March 3: a day of the month, read as an ordinal
@@ -188,6 +195,7 @@ interface Cues {
   attributive: boolean; // a $5 bill: before a noun (not a verb in -ed or -ing, nor an adverb), the unit stays singular
   beforeMonth: boolean; // 25 July 2012: a day before the name of its month
   afterThe: boolean; // the 25th, 24/25 May: no article before it
+  rangeStart: boolean; // 3 to 17 November: the first day of a range before its month
   year: boolean; // in 1999: a year is expected
   era: boolean; // 340 AD: an era follows
   amount: boolean; // $2019, 1980 kg: an amount, never read as a year
@@ -261,6 +269,9 @@ function cuesOf(match: Match): Cues {
   // 24/25 May, 23-24 June: the article goes before the first day
   const head = match.context.head();
   const inRange = head.length > 0 && (head[head.length - 1] === "/" || head[head.length - 1] === "-");
+  // 3 to 17 November (a range read so before it): the first day, the third
+  const rangeStart =
+    nextLower === "to" && /^\d{1,2}$/.test(match.context.after(2)) && namesMonth(match.context.after(3));
 
   return {
     afterMonth,
@@ -275,6 +286,7 @@ function cuesOf(match: Match): Cues {
       !isAdverb(nextLower),
     beforeMonth: month,
     afterThe: previous === "the" || inRange,
+    rangeStart,
     year: yearCue,
     era: ERAS.has(nextLower),
     amount:
@@ -805,7 +817,15 @@ class PerUnitPattern extends Pattern {
       return undefined;
     }
     for (const number of numbersAt(text, position, NOTATION.groupSeparators, NOTATION.decimalSeparators)) {
-      let slash = number.span.end;
+      // 80-100 km/h: a range, which readUnit reads with "to"
+      const numbers = [number];
+      if (number.span.end + 1 < text.length && text[number.span.end] === "-") {
+        const last = numbersAt(text, number.span.end + 1, NOTATION.groupSeparators, NOTATION.decimalSeparators);
+        if (last.length > 0) {
+          numbers.push(last[0]!);
+        }
+      }
+      let slash = numbers[numbers.length - 1]!.span.end;
       let unit = "";
       for (const key of keysAt(text, skipSpace(text, slash), this.#units)) {
         const end = skipSpace(text, slash) + size(key);
@@ -824,7 +844,7 @@ class PerUnitPattern extends Pattern {
             return matchOf({
               kind: Kind.UNIT,
               span: { begin: position, end: slash + 1 + size(per) },
-              numbers: [number],
+              numbers,
               unit,
               suffix: per,
             });
@@ -1312,18 +1332,22 @@ class English extends PatternLanguage {
     if (b <= a && !code && !RECORD_WORDS.has(match.context.before(2)) && word !== "record") {
       return this.joiners().score;
     }
-    const season = from.integer.length === 2 && b === a + 1n;
+    // 3-17 November, 23-24 June: days before their month
+    const month = namesMonth(match.context.after(2));
+    const season = from.integer.length === 2 && b === a + 1n && !month;
     const decades = from.integer.length === 4 && to.integer.length === 2 && b > a % 100n;
     // 1-59 months, sizes 0-14, July 5-12, 5-10 times: rising across a digit, before a plural noun or an amount word,
-    // after a range word, or as days of a month; but bowling figures keep "-": took 3-53
+    // after a range word, as days of a month, or up to a round hundred (80-100, never eighty-one hundred); but bowling
+    // figures keep "-": took 3-53
     const longer =
       from.integer.length < to.integer.length &&
       b > a &&
       !glued &&
-      (isPluralNoun(word) ||
+      (b % 100n === 0n ||
+        isPluralNoun(word) ||
         AMOUNT_WORDS.has(word) ||
         RANGE_WORDS.has(match.context.before(2)) ||
-        (MONTH_WORDS.has(match.context.before(2)) && b <= 31n));
+        ((MONTH_WORDS.has(match.context.before(2)) || month) && b <= 31n));
     return ((from.integer.length === to.integer.length && b > a) || decades || longer) && !season
       ? this.joiners().range
       : "-";
@@ -1369,6 +1393,9 @@ class English extends PatternLanguage {
     }
     if (cues.beforeMonth && n >= 1n && n <= 31n && !number.grouped) {
       return dayOf(n, cues.afterThe);
+    }
+    if (cues.rangeStart && n >= 1n && n <= 31n && !number.grouped) {
+      return `${cues.afterThe ? "" : "the "}${ordinal(n)}`;
     }
     // 340 AD: a year of three digits
     if (cues.era && number.integer.length === 3 && !number.grouped && !cues.amount) {

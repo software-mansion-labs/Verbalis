@@ -229,6 +229,9 @@ export const NOTATION = notation({
   groupSeparators: ".   ", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
   shortSeasons: true, per: PER, wholeSeconds: false,
+  codeCues: ["szám", "id"],
+  durationCues: ["tart", "hossz"],
+  minuteWords: ["perc", "percig"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

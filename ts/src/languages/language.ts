@@ -428,8 +428,25 @@ export abstract class PatternLanguage extends Language {
         return this.readRoman(match);
       case Kind.COMPOUND:
         return this.readCompound(match);
-      case Kind.CODE:
-        return this.readCode(match);
+      case Kind.CODE: {
+        if (match.numbers.length === 0) {
+          return this.readCode(match);
+        }
+        // 2026-118-4409 (numbers.HyphenCodePattern): each group apart, as a number of its own
+        const words = match.numbers.map((number) => {
+          const begin = number.span.begin - match.span.begin;
+          const group: Match = {
+            ...match,
+            kind: Kind.NUMBER,
+            span: number.span,
+            text: match.text.slice(begin, begin + number.integer.length),
+            numbers: [number],
+            context: match.context.at(number.span),
+          };
+          return this.readPlain(group) ?? number.integer;
+        });
+        return join(words);
+      }
       case Kind.NUMBER:
         return this.readPlain(match);
     }

@@ -145,4 +145,40 @@ REGISTER_TEST(numbers_es_one_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_es_code_test) {
+  ASSERT_EQUALS(U"CS dos mil veintiséis cero ocho uno tres", verbalize("es", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dos cero dos seis uno uno ocho cuatro cuatro cero nueve", verbalize("es", U"2026-118-4409"));
+  ASSERT_EQUALS(U"El caso número dos mil veintiséis setenta y siete", verbalize("es", U"El caso #2026-77"));
+  ASSERT_EQUALS(U"diez a quince", verbalize("es", U"10-15"));
+  return true;
+}
+
+// Ranges of ordinals, and del ... al
+REGISTER_TEST(numbers_es_ordinal_range_test) {
+  ASSERT_EQUALS(U"La exposición va del tres al diecisiete de noviembre.",
+                verbalize("es", U"La exposición va del 3-17 de noviembre."));
+  ASSERT_EQUALS(U"Los alumnos de primero a tercero de ESO entran.",
+                verbalize("es", U"Los alumnos de 1.º-3.º de ESO entran."));
+  ASSERT_EQUALS(U"la primera a tercera planta", verbalize("es", U"la 1.ª-3.ª planta"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_es_hour_range_test) {
+  ASSERT_EQUALS(U"Abierto de nueve a diecisiete horas.", verbalize("es", U"Abierto 9h-17h."));
+  ASSERT_EQUALS(U"Llame entre las nueve y las diecisiete horas.", verbalize("es", U"Llame entre 9-17h."));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_es_duration_test) {
+  ASSERT_EQUALS(U"La llamada duró un minuto cuarenta y dos segundos.", verbalize("es", U"La llamada duró 1:42."));
+  ASSERT_EQUALS(U"La grabación dura cuarenta y ocho minutos doce segundos.",
+                verbalize("es", U"La grabación dura 48:12."));
+  ASSERT_EQUALS(U"a las una y cuarenta y dos", verbalize("es", U"a las 1:42"));
+  ASSERT_EQUALS(U"ganó dos a uno", verbalize("es", U"ganó 2:1"));
+  return true;
+}
+
 } // namespace verbalis::test

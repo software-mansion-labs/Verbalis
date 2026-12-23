@@ -157,4 +157,39 @@ REGISTER_TEST(numbers_de_number_sign_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_de_code_test) {
+  ASSERT_EQUALS(U"CS zweitausendsechsundzwanzig null acht eins drei", verbalize("de", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"HP V zwei einhundertvierzehn", verbalize("de", U"HP-V2-114"));
+  ASSERT_EQUALS(U"zweitausendsechsundzwanzig einhundertachtzehn viertausendvierhundertneun",
+                verbalize("de", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Fall Nummer zweitausendsechsundzwanzig siebenundsiebzig", verbalize("de", U"Fall Nr. 2026-77"));
+  ASSERT_EQUALS(U"Rechnung Nummer zweitausendsechsundzwanzig null vier eins sieben",
+                verbalize("de", U"Rechnung Nr. 2026-0417"));
+  ASSERT_EQUALS(U"zehn bis fünfzehn", verbalize("de", U"10-15"));
+  return true;
+}
+
+// A dotted time before bis and a time with Uhr
+REGISTER_TEST(numbers_de_dotted_time_range_test) {
+  ASSERT_EQUALS(U"Ihr Lieferzeitfenster ist neun Uhr dreißig bis elf Uhr dreißig.",
+                verbalize("de", U"Ihr Lieferzeitfenster ist 9.30 bis 11.30 Uhr."));
+  ASSERT_EQUALS(U"Der Kurs stieg von neun Komma drei null bis elf Komma drei null",
+                verbalize("de", U"Der Kurs stieg von 9.30 bis 11.30"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_de_duration_test) {
+  ASSERT_EQUALS(U"Das Gespräch dauerte eine Minute zweiundvierzig Sekunden.",
+                verbalize("de", U"Das Gespräch dauerte 1:42."));
+  ASSERT_EQUALS(U"Die Aufnahme ist achtundvierzig Minuten zwölf Sekunden lang.",
+                verbalize("de", U"Die Aufnahme ist 48:12 Minuten lang."));
+  ASSERT_EQUALS(U"achtundvierzig Minuten zwölf Sekunden.", verbalize("de", U"48:12 Min."));
+  ASSERT_EQUALS(U"achtundvierzig Minuten zwölf Sekunden später", verbalize("de", U"48:12 Min. später"));
+  ASSERT_EQUALS(U"um ein Uhr zweiundvierzig", verbalize("de", U"um 1:42 Uhr"));
+  ASSERT_EQUALS(U"Das Spiel endete zwei zu eins.", verbalize("de", U"Das Spiel endete 2:1."));
+  return true;
+}
+
 } // namespace verbalis::test

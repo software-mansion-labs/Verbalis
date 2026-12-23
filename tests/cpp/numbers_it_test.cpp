@@ -99,4 +99,23 @@ REGISTER_TEST(numbers_it_number_sign_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_it_code_test) {
+  ASSERT_EQUALS(U"CS duemilaventisei zero otto uno tre", verbalize("it", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"duemilaventisei centodiciotto quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
+  ASSERT_EQUALS(U"pratica numero duemilaventisei settantasette", verbalize("it", U"pratica n. 2026-77"));
+  ASSERT_EQUALS(U"dieci-quindici", verbalize("it", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_it_duration_test) {
+  ASSERT_EQUALS(U"La chiamata è durata un minuto e quarantadue secondi.",
+                verbalize("it", U"La chiamata è durata 1:42."));
+  ASSERT_EQUALS(U"La registrazione dura quarantotto minuti e dodici secondi.",
+                verbalize("it", U"La registrazione dura 48:12."));
+  ASSERT_EQUALS(U"alle una e quarantadue", verbalize("it", U"alle 1:42"));
+  return true;
+}
+
 } // namespace verbalis::test

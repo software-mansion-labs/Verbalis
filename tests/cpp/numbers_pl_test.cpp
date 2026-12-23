@@ -257,4 +257,30 @@ REGISTER_TEST(numbers_pl_virile_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_pl_code_test) {
+  ASSERT_EQUALS(U"CS dwa tysiące dwadzieścia sześć zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć sto osiemnaście cztery tysiące czterysta dziewięć",
+                verbalize("pl", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
+  ASSERT_EQUALS(U"dziesięć do piętnastu", verbalize("pl", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_pl_duration_test) {
+  ASSERT_EQUALS(U"Rozmowa trwała jedną minutę czterdzieści dwie sekundy.", verbalize("pl", U"Rozmowa trwała 1:42."));
+  ASSERT_EQUALS(U"o pierwszej czterdzieści dwa", verbalize("pl", U"o 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_pl_duration_case_test) {
+  ASSERT_EQUALS(U"Mecz trwał jedną minutę czterdzieści dwie sekundy.", verbalize("pl", U"Mecz trwał 1:42."));
+  ASSERT_EQUALS(U"Rozmowa trwała jedną godzinę czterdzieści dwie minuty pięć sekund.",
+                verbalize("pl", U"Rozmowa trwała 1:42:05."));
+  ASSERT_EQUALS(U"czas jedna minuta czterdzieści dwie sekundy", verbalize("pl", U"czas 1:42 minuty"));
+  return true;
+}
+
 } // namespace verbalis::test

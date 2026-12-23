@@ -1549,6 +1549,10 @@ protected:
     // pod -10 °C: below a temperature, an instrumental (but pod 150 dolarů)
     Case c = match.unit.starts_with(U'°') && governor(match.context) == U"pod" ? Case::INSTRUMENTAL :
                                                                                  amount_case(match.context);
+    // trval 1:42: jednu minutu, the accusative of a time a verb of duration governs
+    if (c == Case::NOMINATIVE && follows_stem(match.context, kNotation.duration_cues)) {
+      c = Case::ACCUSATIVE;
+    }
     return amount(number, kUnits.at(std::u32string(match.unit)), c);
   }
 

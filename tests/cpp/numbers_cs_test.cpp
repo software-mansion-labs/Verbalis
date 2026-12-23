@@ -140,4 +140,27 @@ REGISTER_TEST(numbers_cs_trillion_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_cs_code_test) {
+  ASSERT_EQUALS(U"CS dva tisíce dvacet šest nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dva tisíce dvacet šest sto osmnáct čtyři tisíce čtyři sta devět", verbalize("cs", U"2026-118-4409"));
+  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
+  ASSERT_EQUALS(U"deset až patnáct", verbalize("cs", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_cs_duration_test) {
+  ASSERT_EQUALS(U"Nahrávka má čtyřicet osm minut dvanáct sekund.", verbalize("cs", U"Nahrávka má 48:12 minut."));
+  ASSERT_EQUALS(U"v jednu čtyřicet dva", verbalize("cs", U"v 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_cs_duration_case_test) {
+  ASSERT_EQUALS(U"Hovor trval jednu minutu čtyřicet dva sekund.", verbalize("cs", U"Hovor trval 1:42."));
+  ASSERT_EQUALS(U"Hovor trval pět minut jednu sekundu.", verbalize("cs", U"Hovor trval 5:01."));
+  return true;
+}
+
 } // namespace verbalis::test

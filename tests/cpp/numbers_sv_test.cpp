@@ -71,4 +71,20 @@ REGISTER_TEST(numbers_sv_review_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_sv_code_test) {
+  ASSERT_EQUALS(U"CS tvåtusentjugosex noll åtta ett tre", verbalize("sv", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"tvåtusentjugosex etthundraarton fyratusenfyrahundranio", verbalize("sv", U"2026-118-4409"));
+  ASSERT_EQUALS(U"nummer tvåtusentjugosex sjuttiosju", verbalize("sv", U"nr 2026-77"));
+  ASSERT_EQUALS(U"tio till femton", verbalize("sv", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_sv_duration_test) {
+  ASSERT_EQUALS(U"Samtalet varade en minut fyrtiotvå sekunder.", verbalize("sv", U"Samtalet varade 1:42."));
+  ASSERT_EQUALS(U"klockan ett och fyrtiotvå", verbalize("sv", U"kl. 1:42"));
+  return true;
+}
+
 } // namespace verbalis::test

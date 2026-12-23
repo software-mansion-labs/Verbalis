@@ -175,7 +175,10 @@ inline const std::unordered_map<std::u32string, size_t> kOrdinalSuffixes = {
 // --- Notation: how numbers are written ---
 inline const Notation kNotation = {
   .group_separators = U",", .decimal_separators = U".", .time_separators = U":.", .currencies = keys_of(kCurrencies),
-  .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false
+  .scales = kScales, .units = keys_of(kUnits), .fractions = true, .short_seasons = true, .whole_seconds = false,
+  .code_cues = {U"नंबर", U"संख्या", U"id"},
+  .duration_cues = {U"चल", U"अवधि"},
+  .minute_words = {U"मिनट"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

@@ -200,7 +200,10 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U".'’", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer, .whole_seconds = false
+  .per = kPer, .whole_seconds = false,
+  .code_cues = {U"numero", U"pratica", U"fattura", U"pagamento", U"riferimento", U"id"},
+  .duration_cues = {U"dur"},
+  .minute_words = {U"minuti", U"min"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

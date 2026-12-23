@@ -595,7 +595,10 @@ inline const std::vector<PhoneFormat> kPhoneFormats = {
 inline const Notation kNotation = {
   .group_separators = U". ", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .short_seasons = true, .per = kPer, .dimension_signs = U"x×Χχ"
+  .short_seasons = true, .per = kPer, .dimension_signs = U"x×Χχ",
+  .code_cues = {U"αριθμός", U"νούμερο", U"χάσταγκ", U"id"},
+  .duration_cues = {U"διήρκ", U"διαρκ", U"διάρκ"},
+  .minute_words = {U"λεπτά"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

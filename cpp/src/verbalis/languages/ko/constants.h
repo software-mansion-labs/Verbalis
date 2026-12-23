@@ -133,6 +133,8 @@ struct NativeLimit {
   int up_to;
 };
 inline const auto kNativeLimits = std::to_array<NativeLimit>({{U"개국", 19}, {U"경기", 19}, {U"골", 19}, {U"가구", 19}});
+// Words before a hyphenated number that make it a code, digit by digit, not a range: "번호 2026-77", "#2026-77"
+inline const auto kCodeCues = std::to_array<std::u32string>({U"넘버", U"번호"});
 // Words after a spaced counter that keep 대 a count: "2대 이상"
 inline const auto kAmounts = std::to_array<std::u32string>({U"이상", U"이하", U"미만", U"이내", U"정도", U"가량"});
 // Words before a number that make 대 a count of vehicles or machines, never an age or a rank (K3.2): "자동차 3대" ->

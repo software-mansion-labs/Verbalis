@@ -119,4 +119,37 @@ REGISTER_TEST(numbers_fr_number_sign_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_fr_code_test) {
+  ASSERT_EQUALS(U"CS deux mille vingt-six zéro huit un trois", verbalize("fr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"deux mille vingt-six cent dix-huit quatre mille quatre cent neuf", verbalize("fr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Le dossier numéro deux mille vingt-six soixante-dix-sept", verbalize("fr", U"Le dossier #2026-77"));
+  ASSERT_EQUALS(U"La facture numéro deux mille vingt-six zéro quatre un sept",
+                verbalize("fr", U"La facture n° 2026-0417"));
+  ASSERT_EQUALS(U"dix à quinze", verbalize("fr", U"10-15"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_fr_hour_range_test) {
+  ASSERT_EQUALS(U"Ouvert de neuf heures à dix-sept heures.", verbalize("fr", U"Ouvert 9h-17h."));
+  ASSERT_EQUALS(U"Appelez entre neuf heures et dix-sept heures.", verbalize("fr", U"Appelez entre 9h-17h."));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_fr_duration_test) {
+  ASSERT_EQUALS(U"L'appel a duré une minute quarante-deux.", verbalize("fr", U"L'appel a duré 1:42."));
+  ASSERT_EQUALS(U"L'enregistrement dure quarante-huit minutes douze.",
+                verbalize("fr", U"L'enregistrement dure 48:12."));
+  ASSERT_EQUALS(U"Le temps de course était de deux heures trois minutes quarante-cinq.",
+                verbalize("fr", U"Le temps de course était de 2:03:45."));
+  ASSERT_EQUALS(U"à une heure quarante-deux", verbalize("fr", U"à 1:42"));
+  ASSERT_EQUALS(
+      U"Le record personnel de Milcah Chemos, signé en deux mille neuf à Berlin: neuf minutes huit secondes "
+      U"cinquante-sept.",
+      verbalize("fr", U"Le record personnel de Milcah Chemos, signé en 2009 à Berlin : 9:08:57."));
+  return true;
+}
+
 } // namespace verbalis::test

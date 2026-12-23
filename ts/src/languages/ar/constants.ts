@@ -603,6 +603,9 @@ export const NOTATION = notation({
   groupSeparators: ".,،", decimalSeparators: ".,،", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
   scales: keysOf(SCALES), units: [...keysOf(UNITS), "هـ", "ه", "ق.", "ق.م"], fractions: true, per: PER,
   wholeSeconds: false,
+  codeCues: ["رقم"],
+  durationCues: ["استمر", "استغرق", "مدة", "مدته"],
+  minuteWords: ["دقيقة", "دقائق"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4.5/5

@@ -300,7 +300,10 @@ inline const Notation kNotation = {
   .time_suffixes = {U"h", U"h.", U"hrs", U"hrs.", U"Hrs", U"Hrs.", U"hs", U"hs.", U"a. m.", U"a.m.", U"a.m", U"am",
                     U"p. m.", U"p.m.", U"p.m", U"pm"},
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true,
-  .per = kPer
+  .per = kPer,
+  .code_cues = {U"número", U"caso", U"factura", U"pago", U"referencia", U"id"},
+  .duration_cues = {U"dur", U"tardó"},
+  .minute_words = {U"minutos", U"min"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

@@ -40,7 +40,7 @@ import {
   skipSpace,
   type Keys,
 } from "../../text/scan.ts";
-import { contains, str, toLower, type Text } from "../../text/strings.ts";
+import { contains, startsWith, str, toLower, type Text } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isSpace, isUpper, toUpper } from "../../text/unicode.ts";
 import { Case, Gender, Prime } from "../grammar.ts";
 import { PatternLanguage, type LanguageHandle } from "../language.ts";
@@ -678,10 +678,15 @@ class German extends PatternLanguage {
       return this.#readSeconds(match);
     }
     if (match.numbers.length === 2) {
-      // 10.30/13.30 Uhr: a clock time before a slash and another
+      // 10.30/13.30 Uhr, 9.30 bis 11.30 Uhr: a clock time before a slash or "bis" and another
       const tail = match.context.tail();
       let next = skipSpace(tail, 0);
-      next = next < tail.length && tail[next] === "/" ? skipSpace(tail, next + 1) : tail.length;
+      next =
+        next < tail.length && tail[next] === "/"
+          ? skipSpace(tail, next + 1)
+          : startsWith(tail, next, "bis ")
+            ? skipSpace(tail, next + 4)
+            : tail.length;
       const hours = digitsEnd(tail, next);
       const minutes = hours < tail.length && tail[hours] === "." ? digitsEnd(tail, hours + 1) : hours;
       const paired =

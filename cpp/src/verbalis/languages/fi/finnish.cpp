@@ -1220,6 +1220,11 @@ private:
   std::u32string amount(const Number& number, const Match& match, const Word& noun) const {
     Case c = case_of(match);
     bool range = match.numbers.size() == 2;
+    // kesti 1:42: yhden minuutin, the accusative (a genitive) of one after a verb of duration (but kesto 1:42)
+    static const Keys kVerbs = {U"kesti", U"kestä"};
+    if (c == Case::NOMINATIVE && is_one(number) && !range && follows_stem(match.context, kVerbs)) {
+      c = Case::GENITIVE;
+    }
     std::u32string words = spoken(number, range && c == Case::NOMINATIVE ? Case::ILLATIVE : c, match);
     bool one = is_one(number) && number.fraction.empty() && !range;
     return words + U" " + form(noun, c != Case::NOMINATIVE ? c : one ? Case::NOMINATIVE : Case::PARTITIVE);

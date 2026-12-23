@@ -119,6 +119,9 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true,
   per: PER,
   wholeSeconds: false,
+  codeCues: ["numara", "id"],
+  durationCues: ["sür"],
+  minuteWords: ["dakika", "dk"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,

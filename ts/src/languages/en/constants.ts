@@ -266,6 +266,9 @@ export const NOTATION = notation({
   groupSeparators: ",", decimalSeparators: ".", timeSeparators: ":.", timeSuffixes: TIME_SUFFIXES,
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
   wholeSeconds: false,
+  codeCues: ["number", "case", "invoice", "payment", "ticket", "reference", "ref", "id", "pin"],
+  durationCues: ["last", "long", "duration", "took", "runtime"],
+  minuteWords: ["minutes", "mins", "min"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

@@ -199,4 +199,49 @@ REGISTER_TEST(numbers_en_measure_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_en_code_test) {
+  ASSERT_EQUALS(U"CS twenty twenty-six oh eight one three", verbalize("en", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"twenty twenty-six one hundred eighteen forty-four oh nine", verbalize("en", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Case number twenty twenty-six seventy-seven", verbalize("en", U"Case #2026-77"));
+  ASSERT_EQUALS(U"PIN one two three four fifty-six seventy-eight", verbalize("en", U"PIN 1234-5678"));
+  ASSERT_EQUALS(U"Payment thirty-three ninety-one eighty-eight twenty", verbalize("en", U"Payment 3391-8820"));
+  ASSERT_EQUALS(U"case twenty nineteen to twenty twenty", verbalize("en", U"case 2019-2020"));
+  ASSERT_EQUALS(U"ten to fifteen", verbalize("en", U"10-15"));
+  return true;
+}
+
+// A range of speeds, and of days before their month, reads "to"
+REGISTER_TEST(numbers_en_range_test) {
+  ASSERT_EQUALS(U"The speed limit is eighty to one hundred kilometers per hour on that road.",
+                verbalize("en", U"The speed limit is 80-100 km/h on that road."));
+  ASSERT_EQUALS(U"The exhibition runs the third to the seventeenth of November.",
+                verbalize("en", U"The exhibition runs 3-17 November."));
+  ASSERT_EQUALS(U"the twenty-third to the twenty-fourth of June", verbalize("en", U"23-24 June"));
+  ASSERT_EQUALS(U"went twenty-three-twenty-four in", verbalize("en", U"went 23-24 in"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_en_duration_cue_test) {
+  ASSERT_EQUALS(U"The call lasted one minute forty-two seconds.", verbalize("en", U"The call lasted 1:42."));
+  ASSERT_EQUALS(U"The recording is forty-eight minutes twelve seconds long.",
+                verbalize("en", U"The recording is 48:12 long."));
+  ASSERT_EQUALS(U"The call lasted one hour forty-two minutes and five seconds.",
+                verbalize("en", U"The call lasted 1:42:05."));
+  ASSERT_EQUALS(U"at one forty-two", verbalize("en", U"at 1:42"));
+  ASSERT_EQUALS(U"The film runs one hour and five minutes in total, lasting long.",
+                verbalize("en", U"The film runs 1:05:00 in total, lasting long."));
+  ASSERT_EQUALS(U"forty-eight minutes twelve seconds", verbalize("en", U"48:12 minutes"));
+  return true;
+}
+
+// A range up to a round hundred reads to
+REGISTER_TEST(numbers_en_round_range_test) {
+  ASSERT_EQUALS(U"See pages eighty to one hundred.", verbalize("en", U"See pages 80-100."));
+  ASSERT_EQUALS(U"Between fifty to two hundred guests came.", verbalize("en", U"Between 50-200 guests came."));
+  ASSERT_EQUALS(U"took three-fifty-three", verbalize("en", U"took 3-53"));
+  return true;
+}
+
 } // namespace verbalis::test

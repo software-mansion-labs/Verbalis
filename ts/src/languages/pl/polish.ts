@@ -25,6 +25,7 @@ import {
   isYearValue,
   mentions,
   joinsClockTimes,
+  followsStem,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil, wordsOf } from "../../text/context.ts";
 import type { Span } from "../../text/document.ts";
@@ -2248,9 +2249,13 @@ class Polish extends PatternLanguage {
 
   // The case of an amount, or of the end of its range after "do": 4-5 proc. cztery do pięciu procent
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  protected override readPrime(number: Numeral, unit: Prime, _match: Match): string {
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  protected override readPrime(number: Numeral, unit: Prime, match: Match): string {
     const whole = numeral({ span: { begin: 0, end: 0 }, integer: toDigits(value(number)) });
-    return amount(whole, PRIME_UNITS[unit], Case.NOMINATIVE);
+    const accusative =
+      match.kind === Kind.TIME &&
+      (fractionCase(match.context) === Case.ACCUSATIVE || followsStem(match.context, NOTATION.durationCues));
+    return amount(whole, PRIME_UNITS[unit], accusative ? Case.ACCUSATIVE : Case.NOMINATIVE);
   }
   protected override readPrimeFraction(digits: string, _match: Match): string | undefined {
     return cardinal(parseValue(digits) ?? 0n);

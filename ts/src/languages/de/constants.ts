@@ -292,6 +292,9 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: ".   '’", decimalSeparators: ",.", timeSeparators: ":.", timeSuffixes: ["Uhr"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
+  codeCues: ["nummer", "fall", "rechnung", "zahlung", "referenz", "id", "pin", "tan", "code"],
+  durationCues: ["dauer", "lang"],
+  minuteWords: ["Minuten", "Min", "min"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

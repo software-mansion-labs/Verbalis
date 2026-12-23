@@ -43,7 +43,7 @@ REGISTER_TEST(numbers_pt_test) {
   ASSERT_EQUALS(U"O segundo lugar, na quinta edição, artigo vinte e quatro, a primeira vez e trinta graus.",
                 verbalize("pt", U"O 2° lugar, na 5° edição, artigo 24.º, a 1.ª vez e 30°.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"Entre dois mil e dezesseis a dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro-três-três e o "
+      U"Entre dois mil e dezesseis a dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro três três e o "
       U"A trezentos e vinte duzentos.",
       verbalize("pt", U"Entre 2016-2022 e 10-15 km, o placar 4-3-3 e o A320-200.", only(&Options::numbers)));
   ASSERT_EQUALS(U"São três milhões de habitantes e um bilhão, quatro K e quinhentos mil seguidores.",
@@ -146,6 +146,44 @@ REGISTER_TEST(numbers_pt_number_sign_test) {
   ASSERT_EQUALS(
       U"A issue número quinze e o item número A doze. O número de referência é quatro mil quatrocentos e setenta e um.",
       verbalize("pt", U"A issue #15 e o item nº A12. O nº de ref. é 4471."));
+  return true;
+}
+
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_pt_code_test) {
+  ASSERT_EQUALS(U"CLM zero quatro oito mil oitocentos e doze", verbalize("pt", U"CLM-04-8812"));
+  ASSERT_EQUALS(U"MB onze quatro mil oitocentos e vinte", verbalize("pt", U"MB-11-4820"));
+  ASSERT_EQUALS(U"dois mil e vinte e seis cento e dezoito quatro mil quatrocentos e nove",
+                verbalize("pt", U"2026-118-4409"));
+  ASSERT_EQUALS(U"número dois mil e vinte e seis setenta e sete", verbalize("pt", U"nº 2026-77"));
+  ASSERT_EQUALS(U"dez a quinze", verbalize("pt", U"10-15"));
+  return true;
+}
+
+// Ranges of ordinals, and del ... al
+REGISTER_TEST(numbers_pt_ordinal_range_test) {
+  ASSERT_EQUALS(U"Os alunos do primeiro a terceiro ano entram.", verbalize("pt", U"Os alunos do 1.º-3.º ano entram."));
+  ASSERT_EQUALS(U"da primeira a terceira série", verbalize("pt", U"da 1.ª-3.ª série"));
+  return true;
+}
+
+// A range of whole hours written with h
+REGISTER_TEST(numbers_pt_hour_range_test) {
+  ASSERT_EQUALS(U"Funcionamos das nove às dezessete horas, de segunda a sexta.",
+                verbalize("pt", U"Funcionamos 9-17h, de segunda a sexta."));
+  ASSERT_EQUALS(U"Aberto das nove às dezessete horas.", verbalize("pt", U"Aberto 9h-17h."));
+  ASSERT_EQUALS(U"Ligue entre as nove e as dezessete horas para confirmar.",
+                verbalize("pt", U"Ligue entre 9h-17h para confirmar."));
+  ASSERT_EQUALS(U"Turno das treze à uma hora", verbalize("pt", U"Turno 13h-1h"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_pt_duration_test) {
+  ASSERT_EQUALS(U"A ligação durou um minuto e quarenta e dois segundos.", verbalize("pt", U"A ligação durou 1:42."));
+  ASSERT_EQUALS(U"A gravação tem quarenta e oito minutos e doze segundos de duração.",
+                verbalize("pt", U"A gravação tem 48:12 de duração."));
+  ASSERT_EQUALS(U"às uma hora e quarenta e dois", verbalize("pt", U"às 1:42"));
   return true;
 }
 

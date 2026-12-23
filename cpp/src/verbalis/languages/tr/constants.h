@@ -143,7 +143,10 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {{U"kg", 
 inline const Notation kNotation = {
   .group_separators = U". \u00a0\u202f", .decimal_separators = U",.", .time_separators = U":.",
   .currencies = keys_of(kCurrencies), .scales = keys_of(kScales), .units = keys_of(kUnits), .fractions = true, .short_seasons = true,
-  .per = kPer, .whole_seconds = false
+  .per = kPer, .whole_seconds = false,
+  .code_cues = {U"numara", U"id"},
+  .duration_cues = {U"sür"},
+  .minute_words = {U"dakika", U"dk"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1 (a hyphen: a space would group 125 118), -5,

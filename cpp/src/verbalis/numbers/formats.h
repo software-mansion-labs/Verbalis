@@ -110,6 +110,13 @@ struct Notation {
   // a decimal takes it (11.08 s)
   bool whole_seconds = true;
   std::u32string dimension_signs = U"x×"; // The signs between dimensions: 1920x1080, and in Greek 40 Χ 30
+  // Lowercase words before a pair of numbers which make it a code, not a range: number 2026-77 (see HyphenCodePattern)
+  Keys code_cues{};
+  // Starts of lowercase words, among the two before or after 1:42 or 2:03:45, which make it a duration (see
+  // DurationCuePattern): dauerte, lasted, durée
+  Keys duration_cues{};
+  // Words for minutes after 48:12 which make it a duration of minutes and seconds, and which it reads: 48:12 Minuten
+  Keys minute_words{};
 };
 
 // The keys of a table, for a Notation built out of a language's constants.

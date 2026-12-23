@@ -2,6 +2,7 @@ import { Context, lastWords } from "../../text/context.ts";
 import {
   SecondsPattern,
   GroupedOrdinalPattern,
+  OrdinalRangePattern,
   DatePattern,
   FractionPattern as GenericFractionPattern,
   Pattern,
@@ -10,6 +11,7 @@ import {
   SuffixPattern,
   RomanPattern,
   PrimePattern,
+  HourRangePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -695,7 +697,9 @@ class Spanish extends PatternLanguage {
     this.addPattern(
       new PrimePattern(NOTATION, primeFormat({ cues: PRIME_CUES, minutes: MINUTE_CUES, heights: HEIGHT_CUES })),
     );
+    this.addPattern(new HourRangePattern());
     this.addPattern(new CompactTimePattern());
+    this.addPattern(new OrdinalRangePattern(ORDINAL_SIGNS));
     this.addPattern(new GroupedOrdinalPattern(ORDINAL_SIGNS, ". \u00a0\u202f"));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SIGNS, ORDINAL_SIGN_FORMAT));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SUFFIXES));
@@ -894,6 +898,15 @@ class Spanish extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 9h-17h (HourRangePattern): de nueve a diecisiete horas; entre 9h-17h: entre las nueve y las diecisiete
+    if (match.separator === "-") {
+      const from = value(match.numbers[0]);
+      const to = value(match.numbers[1]);
+      const between = match.context.before() === "entre";
+      const first = between ? (from === 1n ? "la " : "las ") : "de ";
+      const second = between ? (to === 1n ? " y la " : " y las ") : " a ";
+      return first + cardinal(from, One.UNA) + second + cardinal(to, One.UNA) + (to === 1n ? " hora" : " horas");
+    }
     const hour = HOUR_SUFFIXES.includes(match.suffix);
     const morning = MORNING_SUFFIXES.includes(match.suffix);
     const evening = EVENING_SUFFIXES.includes(match.suffix);
@@ -1219,7 +1232,17 @@ class Spanish extends PatternLanguage {
     // whole (1.500-2.500 rises)
     const whole = (written: Text) => parseValue(written.filter((c) => isDigit(c)).join("")) ?? 0n;
     const falling = whole(tail.slice(0, end)) <= whole(head.slice(start));
-    return code || (falling && !isScore(match, SPORT_WORDS)) ? this.joiners().range : this.joiners().score;
+    if (code || (falling && !isScore(match, SPORT_WORDS))) {
+      return this.joiners().range;
+    }
+    return match.context.before(2) === "del" ? " al " : this.joiners().score; // del 3-17 de noviembre: del tres al diecisiete
+  }
+
+  // 1.º-3.º: primero a tercero, as a range of numbers reads
+  protected override readOrdinalRange(match: Match): string | undefined {
+    const from = this.readOrdinal({ ...match, numbers: [match.numbers[0]] });
+    const to = this.readOrdinal({ ...match, numbers: [match.numbers[1]] });
+    return from === undefined || to === undefined ? undefined : from + this.joiners().score + to;
   }
 
   // 1'34"704: un minuto treinta y cuatro segundos y setecientas cuatro milésimas; 2h 08'29": dos horas ocho minutos

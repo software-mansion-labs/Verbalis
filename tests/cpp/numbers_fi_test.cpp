@@ -115,4 +115,27 @@ REGISTER_TEST(numbers_fi_symbol_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_fi_code_test) {
+  ASSERT_EQUALS(U"CS kaksituhattakaksikymmentäkuusi nolla kahdeksan yksi kolme", verbalize("fi", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kaksituhattakaksikymmentäkuusi satakahdeksantoista neljätuhattaneljäsataayhdeksän",
+                verbalize("fi", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numero kaksituhattakaksikymmentäkuusi seitsemänkymmentäseitsemän", verbalize("fi", U"nro 2026-77"));
+  ASSERT_EQUALS(U"kymmenestä viiteentoista", verbalize("fi", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_fi_duration_test) {
+  ASSERT_EQUALS(U"kello yksi neljäkymmentäkaksi", verbalize("fi", U"klo 1:42"));
+  return true;
+}
+
+// A duration after a verb of duration is in the accusative
+REGISTER_TEST(numbers_fi_duration_case_test) {
+  ASSERT_EQUALS(U"Puhelu kesti yhden minuutin neljäkymmentäkaksi sekuntia.", verbalize("fi", U"Puhelu kesti 1:42."));
+  ASSERT_EQUALS(U"Kesto yksi minuutti neljäkymmentäkaksi sekuntia.", verbalize("fi", U"Kesto 1:42."));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -161,6 +161,9 @@ export const NOTATION = notation({
   groupSeparators: ",", decimalSeparators: ".", timeSeparators: ":.", currencies: keysOf(CURRENCIES),
   scales: SCALES, units: keysOf(UNITS), fractions: true, shortSeasons: true,
   wholeSeconds: false,
+  codeCues: ["नंबर", "संख्या", "id"],
+  durationCues: ["चल", "अवधि"],
+  minuteWords: ["मिनट"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

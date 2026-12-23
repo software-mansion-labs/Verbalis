@@ -47,4 +47,21 @@ REGISTER_TEST(numbers_ro_review_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_ro_code_test) {
+  ASSERT_EQUALS(U"CS două mii douăzeci și șase zero opt unu trei", verbalize("ro", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"două mii douăzeci și șase o sută optsprezece patru mii patru sute nouă",
+                verbalize("ro", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numărul două mii douăzeci și șase șaptezeci și șapte", verbalize("ro", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"zece – cincisprezece", verbalize("ro", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_ro_duration_test) {
+  ASSERT_EQUALS(U"Apelul a durat un minut patruzeci și două de secunde.", verbalize("ro", U"Apelul a durat 1:42."));
+  ASSERT_EQUALS(U"la unu și patruzeci și două", verbalize("ro", U"la 1:42"));
+  return true;
+}
+
 } // namespace verbalis::test

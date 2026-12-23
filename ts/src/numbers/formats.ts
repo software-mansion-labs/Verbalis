@@ -131,6 +131,13 @@ export interface Notation {
   // decimal takes it (11.08 s)
   wholeSeconds: boolean;
   dimensionSigns: string; // The signs between dimensions: 1920x1080, and in Greek 40 Χ 30
+  // Lowercase words before a pair of numbers which make it a code, not a range: number 2026-77 (see HyphenCodePattern)
+  codeCues: Keys;
+  // Starts of lowercase words, among the two before or after 1:42 or 2:03:45, which make it a duration (see
+  // DurationCuePattern): dauerte, lasted, durée
+  durationCues: Keys;
+  // Words for minutes after 48:12 which make it a duration of minutes and seconds, and which it reads: 48:12 Minuten
+  minuteWords: Keys;
 }
 
 export function notation(fields: Partial<Notation> = {}): Notation {
@@ -147,6 +154,9 @@ export function notation(fields: Partial<Notation> = {}): Notation {
     per: {},
     wholeSeconds: true,
     dimensionSigns: "x×",
+    codeCues: [],
+    durationCues: [],
+    minuteWords: [],
     ...fields,
   };
 }

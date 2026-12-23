@@ -77,6 +77,9 @@ bool joins_clock_times(const Match& range, std::u32string_view separators = U":"
 bool mentions(const text::Context& context, const text::Keys& stems);
 bool mentions(const text::Context& context, text::Keys&& stems) = delete; // a temporary's address can recur
 
+// Whether the word right before a match starts with one of the stems: trval 1:42 (see Notation::duration_cues)
+bool follows_stem(const text::Context& context, const text::Keys& stems);
+
 // A word as cues are matched: lowercase, without punctuation, and after an elision: "D'avance," -> "avance".
 std::u32string bare_word(std::u32string_view word);
 

@@ -249,6 +249,9 @@ export const NOTATION = notation({
   groupSeparators: ".'’", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   wholeSeconds: false,
+  codeCues: ["numero", "pratica", "fattura", "pagamento", "riferimento", "id"],
+  durationCues: ["dur"],
+  minuteWords: ["minuti", "min"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

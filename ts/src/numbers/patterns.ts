@@ -8,7 +8,7 @@ import {
   skipSpace,
   type Keys,
 } from "../text/scan.ts";
-import { wordsOf } from "../text/context.ts";
+import { firstWords, lastWords, wordsOf } from "../text/context.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
 import type { DateFormat, Notation, PhoneFormat, PrimeFormat, SuffixFormat } from "./formats.ts";
@@ -217,7 +217,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new SeasonPattern(notation),
     ...(contains(notation.groupSeparators, " ") ? [] : [new GroupedRangePattern()]),
     new PercentRangePattern(notation),
-    new RangePattern(),
+    new RangePattern(notation.codeCues),
     new DimensionPattern(notation),
   ];
   patterns.push(new SignPattern(prefixCurrencies(notation)));
@@ -225,6 +225,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
   if (notation.fractions) {
     patterns.push(new FractionPattern());
   }
+  patterns.push(new DurationCuePattern(notation));
   patterns.push(new TimePattern(notation));
   if (notation.timeSuffixes.length > 0) {
     patterns.push(new HourPattern(notation));
@@ -237,6 +238,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new PercentPattern(notation),
     new UnitPattern(notation),
     new CompoundPattern(notation),
+    new HyphenCodePattern(notation),
     new CodePattern(notation),
     new NumberPattern(notation),
   );
@@ -410,10 +412,105 @@ class SumPattern extends Pattern {
   }
 }
 
+function isCodePart(c: string | undefined): boolean {
+  return isDigit(c) || isLatin(c);
+}
+
+// A code of hyphenated groups starting at a position (see HyphenCodePattern): its end, and whether a group has letters
+function hyphenCodeAt(text: Text, position: number, cues: Keys): [number, boolean] | undefined {
+  if (position >= text.length || !isCodePart(text[position]) || !isClearBefore(text, position, "'.,-/:")) {
+    return undefined;
+  }
+
+  // The groups, and whether a hyphen joins two digits, as in a range
+  const groups: string[] = [];
+  let linked = false;
+  let end = position;
+  for (;;) {
+    const start = end;
+    while (end < text.length && isCodePart(text[end])) {
+      end++;
+    }
+    groups.push(str(text, start, end));
+    if (end + 1 >= text.length || text[end] !== "-" || !isCodePart(text[end + 1])) {
+      break;
+    }
+    linked ||= isDigit(text[end - 1]) && isDigit(text[end + 1]);
+    end++;
+  }
+  const last = [...groups[groups.length - 1]!];
+  const word = !last.some((c) => isDigit(c)) && last.some((c) => isAlpha(c) && !isUpper(c));
+  if (!linked || word || !isClearAfter(text, end) || isDigitAfter(text, end, ".,/:")) {
+    return undefined;
+  }
+
+  // A capital starting a group, or before a digit: CS-, V2, 9Q2
+  const letters = groups.some((group) =>
+    [...group].some((c, i) => isLatin(c) && isUpper(c) && (i === 0 || (i + 1 < group.length && isDigit(group[i + 1])))),
+  );
+  if (letters || groups.length >= 3) {
+    return [end, letters];
+  }
+  const [first, second] = [groups[0]!, groups[1]!];
+  if (![...first].every((c) => isDigit(c)) || ![...second].every((c) => isDigit(c))) {
+    return undefined;
+  }
+  // The word before: #2026-77, number 2026-77; but a cue doesn't make a span of years a code: case 2019-2020
+  const before = position > 0 && isSpace(text[position - 1]) ? position - 1 : position;
+  let start = before;
+  while (start > 0 && !isSpace(text[start - 1])) {
+    start--;
+  }
+  const cued = (position > 0 && text[position - 1] === "#") || cues.includes(toLower(str(text, start, before)));
+  const years = isYearValue(parseValue(first) ?? 0n) && isYearValue(parseValue(second) ?? 0n);
+  if ((second.length >= 3 && second[0] === "0" && first[0] !== "0") || (cued && first.length >= 3 && !years)) {
+    return [end, false];
+  }
+  return undefined;
+}
+
+/**
+ * CS-2026-0813, 2026-118-4409, Nr. 2026-0417: groups of digits and Latin letters joined by hyphens, which make a code
+ * rather than a range: a group that starts with a capital or has one before a digit (HP-V2-114, ORD-9Q2-77L), three
+ * groups or more, or two groups of digits whose second has a leading zero and three digits or more, or whose first has
+ * three digits or more after a "#" or a cue word (Notation.codeCues); not a token that a word closes
+ * (14-29-jährigen), which stays a range. RangePattern leaves the hyphens of every such code; this one matches a code of
+ * digits only, whose numbers are its groups, and leaves one with letters to CodePattern.
+ */
+export class HyphenCodePattern extends Pattern {
+  readonly #cues: Keys;
+
+  constructor(notation: Notation) {
+    super(Kind.CODE);
+    this.#cues = notation.codeCues;
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    // One with letters is left to CodePattern, which reads the letters around it too
+    const code = hyphenCodeAt(text, position, this.#cues);
+    if (code === undefined || code[1]) {
+      return undefined;
+    }
+    const numbers: Numeral[] = [];
+    for (let p = position; p < code[0]; p = numbers[numbers.length - 1]!.span.end + 1) {
+      numbers.push(digitsAt(text, p));
+      const end = numbers[numbers.length - 1]!.span.end;
+      if (end !== code[0] && text[end] !== "-") {
+        return undefined; // Not only digits: 12-34-56a
+      }
+    }
+    return match({ kind: Kind.CODE, span: { begin: position, end: code[0] }, numbers, separator: "-" });
+  }
+}
+
 // The "-" of 10-15 and 2020-2022. Its numbers are the digits on both sides.
 export class RangePattern extends Pattern {
-  constructor() {
+  readonly #cues: Keys;
+
+  // @param codeCues see Notation.codeCues: a range is never the hyphen of a code (see HyphenCodePattern)
+  constructor(codeCues: Keys = []) {
     super(Kind.RANGE);
+    this.#cues = codeCues;
   }
 
   match(text: Text, position: number): Match | undefined {
@@ -438,6 +535,18 @@ export class RangePattern extends Pattern {
     const after = digitsEnd(text, end);
     if (afterCurrency(text, start)) {
       return undefined; // $600-700 million: the range of an amount, read by PrefixedMoneyPattern
+    }
+    // Nor a hyphen of a code, which HyphenCodePattern or CodePattern reads: CS-2026-0813, Nr. 2026-0417
+    let token = start;
+    while (token > 0 && (isCodePart(text[token - 1]) || text[token - 1] === "-")) {
+      token--;
+    }
+    while (token < start && !isCodePart(text[token])) {
+      token++;
+    }
+    const code = hyphenCodeAt(text, token, this.#cues);
+    if (code !== undefined && code[0] > position) {
+      return undefined;
     }
     if (
       (start > 1 && text[start - 1] === "-" && link(start - 2, start - 2 > 0 ? start - 3 : text.length)) ||
@@ -786,6 +895,125 @@ function around(text: Text, begin: number, end: number, before: number, after: n
     spaces += isSpace(text[end]) ? 1 : 0;
   }
   return text.slice(begin, end);
+}
+
+/**
+ * 1:42, 2:03:45, 48:12 Minuten: minutes and seconds, or hours, minutes and seconds, which a duration cue among the
+ * two words before or after makes a duration (Notation.durationCues), or a word for minutes right after it
+ * (Notation.minuteWords), which it takes. A TIME match with the separator ′, as PrimePattern makes; numbers which
+ * are zero at its end are left out, and leading zeros dropped: 2:05:00 is two hours five minutes.
+ */
+export class DurationCuePattern extends Pattern {
+  readonly #cues: Keys;
+  readonly #minutes: Keys;
+
+  constructor(notation: Notation) {
+    super(Kind.TIME);
+    this.#cues = notation.durationCues;
+    this.#minutes = notation.minuteWords;
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (this.#cues.length === 0 || !isClearBefore(text, position, ".,:/-")) {
+      return undefined;
+    }
+    const numbers = [];
+    let end = position;
+    for (let i = 0; i < 3 && (i === 0 || (end + 1 < text.length && text[end] === ":")); ++i) {
+      const start = i === 0 ? end : end + 1;
+      const digits = digitsEnd(text, start);
+      if (digits === start || (i === 0 ? digits - start > 2 : digits - start !== 2)) {
+        return undefined;
+      }
+      let first = start;
+      while (first + 1 < digits && text[first] === "0") {
+        first++;
+      }
+      numbers.push(digitsAt(text, first));
+      end = digits;
+    }
+    const count = numbers.length;
+    if (
+      count < 2 ||
+      isDigitAfter(text, end, ".,:") ||
+      !isClearAfter(text, end) ||
+      numbers.slice(1).some((n) => value(n) > 59n)
+    ) {
+      return undefined;
+    }
+    // 48:12 Minuten: minutes and seconds, with their word
+    const next = skipSpace(text, end);
+    const minutes = count === 2 ? keysAt(text, next, this.#minutes) : [];
+    const unit = minutes.length > 0 && isClearAfter(text, next + size(minutes[0]!));
+    // dauerte 1:42, 48:12 long: a cue right before it, or among the two words after it short of a mark; but not trvat
+    // do 13:00 (until), nor 9:14 SEČ (trval 5 hodin)
+    const cue = (word: Text) => {
+      const bare = bareWord(word);
+      return this.#cues.some((key) => bare.startsWith(key));
+    };
+    const before = lastWords(text.slice(0, position), 1);
+    let cued = position > 0 && isSpace(text[position - 1]!) && before.length > 0 && cue(before[0]!);
+    for (const word of firstWords(text.slice(end), 2)) {
+      if (cued || !isAlnum(word[0]!)) {
+        break;
+      }
+      cued = cue(word);
+      if (!isAlnum(word[word.length - 1]!)) {
+        break;
+      }
+    }
+    if (!unit && !cued) {
+      return undefined;
+    }
+    while (numbers.length > 1 && value(numbers[numbers.length - 1]!) === 0n) {
+      numbers.pop();
+    }
+    // 48:12 Min. später: the abbreviation's dot is the word's, unless it also ends the sentence
+    let stop = unit ? next + size(minutes[0]!) : end;
+    if (unit && stop < text.length && text[stop] === "." && !isSentenceEnd(text, stop + 1, true)) {
+      stop++;
+    }
+    return match({
+      kind: Kind.TIME,
+      span: { begin: position, end: stop },
+      numbers,
+      unit: count === 3 ? "h" : "min",
+      separator: "′",
+    });
+  }
+}
+
+// 9h-17h, 9-17h: a range of whole hours, a TIME match with the separator '-' and the numbers of its two hours
+export class HourRangePattern extends Pattern {
+  constructor() {
+    super(Kind.TIME);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (!isClearBefore(text, position, ".,:-/")) {
+      return undefined;
+    }
+    const numbers = [];
+    let end = position;
+    for (let i = 0; i < 2; i++) {
+      const digits = digitsEnd(text, end);
+      if (digits === end || digits - end > 2 || value(digitsAt(text, end)) > 24n) {
+        return undefined;
+      }
+      numbers.push(digitsAt(text, end));
+      const hour = digits < text.length && text[digits] === "h";
+      end = digits + (hour ? 1 : 0);
+      // 9h-17h, 9-17h: the second hour has its h
+      if (i === 0 ? end >= text.length || text[end] !== "-" : !hour) {
+        return undefined;
+      }
+      end += i === 0 ? 1 : 0;
+    }
+    if (!isClearAfter(text, end)) {
+      return undefined;
+    }
+    return match({ kind: Kind.TIME, span: { begin: position, end }, numbers, suffix: "h", separator: "-" });
+  }
 }
 
 // 07°19', 43°39'38": degrees with minutes, and maybe seconds. A TIME match with the separator °: its numbers are the
@@ -2240,23 +2468,22 @@ export class RomanPattern extends Pattern {
 
 // 3.-4., 17. - 18.: a range of two ordinals of one or two digits. Its separator is '-'.
 export class OrdinalRangePattern extends Pattern {
-  constructor() {
+  readonly #marks: Keys;
+
+  // @param marks what follows each number, its suffix: the dot, or 1.º-3.º
+  constructor(marks: Keys = ["."]) {
     super(Kind.ORDINAL);
+    this.#marks = marks;
   }
 
   match(text: Text, position: number): Match | undefined {
     const dot = digitsEnd(text, position);
-    if (
-      !isClearBefore(text, position) ||
-      dot === position ||
-      dot - position > 2 ||
-      dot >= text.length ||
-      text[dot] !== "."
-    ) {
+    const marks = keysAt(text, dot, this.#marks);
+    if (!isClearBefore(text, position) || dot === position || dot - position > 2 || marks.length === 0) {
       return undefined;
     }
     // Normalize leaves a dash after a dot spaced: 17.–18. is 17. - 18. here
-    let second = dot + 1;
+    let second = dot + size(marks[0]!);
     for (const part of [" ", "-", " "]) {
       if (startsWith(text, second, part)) {
         second += part.length;
@@ -2265,14 +2492,15 @@ export class OrdinalRangePattern extends Pattern {
       }
     }
     const end = digitsEnd(text, second);
-    if (end === second || end - second > 2 || end >= text.length || text[end] !== ".") {
+    const last = keysAt(text, end, this.#marks);
+    if (end === second || end - second > 2 || last.length === 0) {
       return undefined;
     }
     return match({
       kind: Kind.ORDINAL,
-      span: { begin: position, end: end + 1 },
+      span: { begin: position, end: end + size(last[0]!) },
       numbers: [digitsAt(text, position), digitsAt(text, second)],
-      suffix: ".",
+      suffix: marks[0]!,
       separator: "-",
     });
   }

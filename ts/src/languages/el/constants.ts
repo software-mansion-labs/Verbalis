@@ -564,6 +564,9 @@ export const NOTATION = notation({
   groupSeparators: ". ", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true,
   shortSeasons: true, per: PER, dimensionSigns: "x×Χχ",
+  codeCues: ["αριθμός", "νούμερο", "χάσταγκ", "id"],
+  durationCues: ["διήρκ", "διαρκ", "διάρκ"],
+  minuteWords: ["λεπτά"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5

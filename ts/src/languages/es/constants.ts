@@ -321,6 +321,9 @@ export const NOTATION = notation({
   timeSuffixes: ["h", "h.", "hrs", "hrs.", "Hrs", "Hrs.", "hs", "hs.", "a. m.", "a.m.", "a.m", "am",
     "p. m.", "p.m.", "p.m", "pm"],
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["número", "caso", "factura", "pago", "referencia", "id"],
+  durationCues: ["dur", "tardó"],
+  minuteWords: ["minutos", "min"],
 });
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2

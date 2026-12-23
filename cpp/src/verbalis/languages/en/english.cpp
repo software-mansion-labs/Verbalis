@@ -100,6 +100,13 @@ std::u32string ampm(std::u32string_view suffix) {
   return std::u32string(suffix);
 }
 
+// Whether a word as written names a month: November, nov; a common word only capitalized (May, but may)
+bool names_month(std::u32string_view written) {
+  std::u32string word = strings::to_lower(written);
+  bool common = word == U"may" || word == U"march" || word == U"mar";
+  return kMonthWords.contains(word) && (!common || unicode::isupper(written[0]));
+}
+
 // What the words around a match say about reading its numbers
 struct Cues {
   bool after_month = false; // March 3: a day of the month, read as an ordinal
@@ -108,6 +115,7 @@ struct Cues {
       false; // a $5 bill: before a noun (not a verb in -ed or -ing, nor an adverb), the unit stays singular
   bool before_month = false; // 25 July 2012: a day before the name of its month
   bool after_the = false;    // the 25th, 24/25 May: no article before it
+  bool range_start = false;  // 3 to 17 November: the first day of a range before its month
   bool year = false;         // in 1999: a year is expected
   bool era = false;          // 340 AD: an era follows
   bool amount = false;       // $2019, 1980 kg: an amount, never read as a year
@@ -165,6 +173,11 @@ Cues cues_of(const Match& match) {
   std::u32string_view head = match.context.head();
   bool in_range = !head.empty() && (head.back() == U'/' || head.back() == U'-');
 
+  // 3 to 17 November (a range read so before it): the first day, the third
+  std::u32string end = match.context.after(2);
+  bool range_start = next_lower == U"to" && !end.empty() && end.size() <= 2 &&
+                     std::ranges::all_of(end, unicode::isdigit) && names_month(match.context.after(3));
+
   return {.after_month = after_month,
           .counted = plural_noun && !year_cue,
           .attributive = !next.empty() && unicode::isalpha(next[0]) && !kStopWords.contains(next_lower) &&
@@ -172,6 +185,7 @@ Cues cues_of(const Match& match) {
                          !is_adverb(next_lower),
           .before_month = month,
           .after_the = previous == U"the" || in_range,
+          .range_start = range_start,
           .year = year_cue,
           .era = kEras.contains(next_lower),
           .amount = match.kind == Kind::MONEY || match.kind == Kind::SCALE || match.kind == Kind::PERCENT ||
@@ -624,7 +638,15 @@ public:
       return std::nullopt;
     }
     for (auto& number : numbers_at(text, position, kNotation.group_separators, kNotation.decimal_separators)) {
-      size_t slash = number.span.end;
+      // 80-100 km/h: a range, which read_unit reads with "to"
+      std::vector<Number> numbers = {number};
+      if (number.span.end + 1 < text.size() && text[number.span.end] == U'-') {
+        auto last = numbers_at(text, number.span.end + 1, kNotation.group_separators, kNotation.decimal_separators);
+        if (!last.empty()) {
+          numbers.push_back(last.front());
+        }
+      }
+      size_t slash = numbers.back().span.end;
       std::u32string_view unit;
       for (auto key : keys_at(text, skip_space(text, slash), units_)) {
         if (size_t end = skip_space(text, slash) + key.size(); end < text.size() && text[end] == U'/') {
@@ -641,7 +663,7 @@ public:
           if (is_clear_after(text, slash + 1 + per.size())) {
             return Match{.kind = Kind::UNIT,
                          .span = {position, slash + 1 + per.size()},
-                         .numbers = {number},
+                         .numbers = numbers,
                          .unit = unit,
                          .suffix = per};
           }
@@ -1089,14 +1111,17 @@ protected:
     if (b <= a && !code && !kRecordWords.contains(match.context.before(2)) && word != U"record") {
       return joiners().score;
     }
-    bool season = from.integer.size() == 2 && b == a + 1;
+    // 3-17 November, 23-24 June: days before their month
+    bool month = names_month(match.context.after(2));
+    bool season = from.integer.size() == 2 && b == a + 1 && !month;
     bool decades = from.integer.size() == 4 && to.integer.size() == 2 && b > a % 100;
     // 1-59 months, sizes 0-14, July 5-12, 5-10 times: rising across a digit, before a plural noun or an amount word,
-    // after a range word, or as days of a month; but bowling figures keep "-": took 3-53
-    bool longer =
-        from.integer.size() < to.integer.size() && b > a && !glued &&
-        (is_plural_noun(word) || kAmountWords.contains(word) || kRangeWords.contains(match.context.before(2)) ||
-         (kMonthWords.contains(match.context.before(2)) && b <= 31));
+    // after a range word, as days of a month, or up to a round hundred (80-100, never eighty-one hundred); but bowling
+    // figures keep "-": took 3-53
+    bool longer = from.integer.size() < to.integer.size() && b > a && !glued &&
+                  (b % 100 == 0 || is_plural_noun(word) || kAmountWords.contains(word) ||
+                   kRangeWords.contains(match.context.before(2)) ||
+                   ((kMonthWords.contains(match.context.before(2)) || month) && b <= 31));
     return ((from.integer.size() == to.integer.size() && b > a) || decades || longer) && !season ? joiners().range :
                                                                                                    U"-";
   }
@@ -1135,6 +1160,9 @@ private:
     }
     if (cues.before_month && *n >= 1 && *n <= 31 && !number.grouped) {
       return day_of(*n, cues.after_the);
+    }
+    if (cues.range_start && *n >= 1 && *n <= 31 && !number.grouped) {
+      return (cues.after_the ? U"" : U"the ") + ordinal(*n);
     }
     // 340 AD: a year of three digits
     if (cues.era && number.integer.size() == 3 && !number.grouped && !cues.amount) {

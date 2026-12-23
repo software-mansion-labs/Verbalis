@@ -659,6 +659,9 @@ export const PER: Readonly<Record<string, string>> = {
 export const NOTATION = notation({
   groupSeparators: "   .'", decimalSeparators: ",.", timeSeparators: ":.",
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
+  codeCues: ["numer", "sprawa", "faktura", "płatność", "id"],
+  durationCues: ["trwa", "trwał"],
+  minuteWords: ["minut", "minuty", "min"],
 });
 
 // Words before the name of a street, after which a/b is a house number: ulica Marszałkowska 10/12

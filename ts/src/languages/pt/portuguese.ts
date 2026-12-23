@@ -5,8 +5,10 @@ import {
   Pattern,
   PhonePattern,
   SuffixPattern,
+  OrdinalRangePattern,
   RomanPattern,
   PrimePattern,
+  HourRangePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -607,6 +609,7 @@ class Portuguese extends PatternLanguage {
     this.addPattern(new DatePattern(DOT_DATE_FORMAT));
     this.addPattern(new ReorderedDatePattern());
     this.addPattern(new IsbnPattern());
+    this.addPattern(new HourRangePattern());
     this.addPattern(new DurationPattern());
     this.addPattern(new SecondsPattern());
     this.addPattern(
@@ -615,6 +618,7 @@ class Portuguese extends PatternLanguage {
     for (const format of PHONE_FORMATS) {
       this.addPattern(new PhonePattern(format));
     }
+    this.addPattern(new OrdinalRangePattern(ORDINAL_SIGNS));
     this.addPattern(new SuffixPattern(Kind.ORDINAL, ORDINAL_SIGNS, ORDINAL_SIGN_FORMAT));
     this.addPattern(new SuffixPattern(Kind.DECADE, DECADE_SUFFIXES, DECADE_FORMAT));
     this.addPattern(new RomanPattern(false, ROMAN_MARKERS));
@@ -766,6 +770,23 @@ class Portuguese extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
+    // 9h-17h (HourRangePattern): das nove às dezessete horas; entre 9h-17h: entre as nove e as dezessete horas
+    if (match.separator === "-") {
+      const from = value(match.numbers[0]);
+      const to = value(match.numbers[1]);
+      const between = match.context.before() === "entre";
+      const first = between ? "a" : "da";
+      const second = between ? " e a" : " à";
+      return (
+        first +
+        (from === 1n ? " " : "s ") +
+        cardinal(from, Gender.FEMININE) +
+        second +
+        (to === 1n ? " " : "s ") +
+        cardinal(to, Gender.FEMININE) +
+        (to === 1n ? " hora" : " horas")
+      );
+    }
     // A dot makes a time only after an hour word or before "h": às 21.30, 21.30h, but 1.71
     const decimal = match.separator === "." && match.suffix === "" && !HOUR_WORDS.has(match.context.before());
     if (!fitsClock(match) || decimal) {

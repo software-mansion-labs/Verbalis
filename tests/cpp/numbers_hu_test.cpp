@@ -153,4 +153,21 @@ REGISTER_TEST(numbers_hu_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_hu_code_test) {
+  ASSERT_EQUALS(U"CS kétezer-huszonhat nulla nyolc egy három", verbalize("hu", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kétezer-huszonhat száztizennyolc négyezer-négyszázkilenc", verbalize("hu", U"2026-118-4409"));
+  ASSERT_EQUALS(U"kettőskereszt kétezer-huszonhat hetvenhét", verbalize("hu", U"#2026-77"));
+  ASSERT_EQUALS(U"tíz-tizenöt", verbalize("hu", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_hu_duration_test) {
+  ASSERT_EQUALS(U"A hívás egy perc negyvenkét másodperc ideig tartott.",
+                verbalize("hu", U"A hívás 1:42 ideig tartott."));
+  ASSERT_EQUALS(U"egy óra negyvenkettőkor", verbalize("hu", U"1:42-kor"));
+  return true;
+}
+
 } // namespace verbalis::test

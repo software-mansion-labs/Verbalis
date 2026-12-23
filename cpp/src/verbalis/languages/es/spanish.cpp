@@ -577,7 +577,9 @@ public:
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(
         kNotation, PrimeFormat{.cues = kPrimeCues, .minutes = kMinuteCues, .heights = kHeightCues}));
+    add_pattern(std::make_unique<HourRangePattern>());
     add_pattern(std::make_unique<CompactTimePattern>());
+    add_pattern(std::make_unique<OrdinalRangePattern>(kOrdinalSigns));
     add_pattern(std::make_unique<GroupedOrdinalPattern>(kOrdinalSigns, U". \u00a0\u202f"));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSigns, kOrdinalSignFormat));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSuffixes));
@@ -751,6 +753,14 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 9h-17h (numbers::HourRangePattern): de nueve a diecisiete horas; entre 9h-17h: entre las nueve y las diecisiete
+    if (match.separator == U'-') {
+      uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
+      bool between = match.context.before() == U"entre";
+      std::u32string first = between ? (from == 1 ? U"la " : U"las ") : U"de ",
+                     second = between ? (to == 1 ? U" y la " : U" y las ") : U" a ";
+      return first + cardinal(from, One::UNA) + second + cardinal(to, One::UNA) + (to == 1 ? U" hora" : U" horas");
+    }
     bool hour = std::ranges::find(kHourSuffixes, match.suffix) != kHourSuffixes.end();
     bool morning = std::ranges::find(kMorningSuffixes, match.suffix) != kMorningSuffixes.end();
     bool evening = std::ranges::find(kEveningSuffixes, match.suffix) != kEveningSuffixes.end();
@@ -1056,7 +1066,20 @@ protected:
       return parse_value(digits).value_or(0);
     };
     bool falling = whole(tail.substr(0, end)) <= whole(head.substr(start));
-    return code || (falling && !is_score(match, kSportWords)) ? joiners().range : joiners().score;
+    if (code || (falling && !is_score(match, kSportWords))) {
+      return joiners().range;
+    }
+    return match.context.before(2) == U"del" ? U" al " :
+                                               joiners().score; // del 3-17 de noviembre: del tres al diecisiete
+  }
+
+  // 1.º-3.º: primero a tercero, as a range of numbers reads
+  std::optional<std::u32string> read_ordinal_range(const Match& match) const override {
+    Match first = match, second = match;
+    first.numbers.pop_back();
+    second.numbers.erase(second.numbers.begin());
+    auto from = read_ordinal(first), to = read_ordinal(second);
+    return from && to ? std::optional(*from + joiners().score + *to) : std::nullopt;
   }
 
 private:

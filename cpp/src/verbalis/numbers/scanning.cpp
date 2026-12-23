@@ -281,6 +281,11 @@ bool is_model_code(const Match& range) {
   return word && name.size() >= 2 && unicode::isupper(name[0]) && !tail.substr(digits_end(tail, 0)).starts_with(U'/');
 }
 
+bool follows_stem(const Context& context, const Keys& stems) {
+  std::u32string before = context.before();
+  return std::ranges::any_of(stems, [&](const auto& stem) { return before.starts_with(stem); });
+}
+
 bool mentions(const Context& context, const Keys& stems) {
   if (stems.empty()) {
     return false;

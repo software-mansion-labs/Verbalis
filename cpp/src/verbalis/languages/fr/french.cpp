@@ -392,6 +392,7 @@ public:
     add_pattern(std::make_unique<MetersPattern>());
     add_pattern(std::make_unique<HalfUnitPattern>());
     add_pattern(std::make_unique<PrimePattern>(kNotation, PrimeFormat{.cues = kPrimeCues, .heights = kHeightCues}));
+    add_pattern(std::make_unique<HourRangePattern>());
     add_pattern(std::make_unique<MinutesPattern>());
     add_pattern(std::make_unique<GroupedOrdinalPattern>(kOrdinalSuffixes, U" \u00a0\u202f"));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes));
@@ -511,6 +512,15 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 9h-17h (numbers::HourRangePattern): de neuf heures à dix-sept heures; entre 9h-17h: entre neuf heures et ...
+    if (match.separator == U'-') {
+      auto hour = [](const Number& number) {
+        uint64_t n = value(number);
+        return cardinal(n, true) + (n < 2 ? U" heure" : U" heures");
+      };
+      bool between = match.context.before() == U"entre";
+      return (between ? U"" : U"de ") + hour(match.numbers[0]) + (between ? U" et " : U" à ") + hour(match.numbers[1]);
+    }
     if (match.numbers.size() == 2) {
       // à 18.30, but à 0.40%
       bool decimal = match.separator == U'.' &&
@@ -524,7 +534,10 @@ protected:
     std::u32string_view tail = match.context.tail();
     auto cue = [](std::u32string_view word) { return kPrimeCues.contains(bare_word(word)); };
     bool race = match.context.any_word(&kPrimeCues, cue);
-    if (match.separator == U':' && race && (tail.empty() || !unicode::isalpha(tail[0]))) {
+    // ponytail: by the first number alone, 2:03:45 is a marathon's hours and 9:08:57 a steeplechase's minutes; a word
+    // for the event would tell them apart
+    bool marathon = match.numbers.size() == 3 && value(match.numbers[0]) < 5;
+    if (match.separator == U':' && race && !marathon && (tail.empty() || !unicode::isalpha(tail[0]))) {
       const Number& seconds = match.numbers[1];
       std::u32string hundredths = match.numbers.size() == 3 ? U" " + cardinal(value(match.numbers[2]), true) : U"";
       return read_prime(match.numbers[0], Prime::MINUTE, match) + U" " + cardinal(value(seconds), true) + U" " +

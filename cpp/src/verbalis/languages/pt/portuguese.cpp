@@ -509,6 +509,7 @@ public:
     add_pattern(std::make_unique<DatePattern>(kDotDateFormat));
     add_pattern(std::make_unique<ReorderedDatePattern>());
     add_pattern(std::make_unique<IsbnPattern>());
+    add_pattern(std::make_unique<HourRangePattern>());
     add_pattern(std::make_unique<DurationPattern>());
     add_pattern(std::make_unique<SecondsPattern>());
     add_pattern(std::make_unique<PrimePattern>(
@@ -516,6 +517,7 @@ public:
     for (const auto& format : kPhoneFormats) {
       add_pattern(std::make_unique<PhonePattern>(format));
     }
+    add_pattern(std::make_unique<OrdinalRangePattern>(kOrdinalSigns));
     add_pattern(std::make_unique<SuffixPattern>(Kind::ORDINAL, kOrdinalSigns, kOrdinalSignFormat));
     add_pattern(std::make_unique<SuffixPattern>(Kind::DECADE, kDecadeSuffixes, kDecadeFormat));
     add_pattern(std::make_unique<RomanPattern>(false, kRomanMarkers));
@@ -635,6 +637,14 @@ protected:
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {
+    // 9h-17h (numbers::HourRangePattern): das nove às dezessete horas; entre 9h-17h: entre as nove e as dezessete horas
+    if (match.separator == U'-') {
+      uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
+      bool between = match.context.before() == U"entre";
+      std::u32string first = between ? U"a" : U"da", second = between ? U" e a" : U" à";
+      return first + (from == 1 ? U" " : U"s ") + cardinal(from, Gender::FEMININE) + second + (to == 1 ? U" " : U"s ") +
+             cardinal(to, Gender::FEMININE) + (to == 1 ? U" hora" : U" horas");
+    }
     // A dot makes a time only after an hour word or before "h": às 21.30, 21.30h, but 1.71
     bool decimal = match.separator == U'.' && match.suffix.empty() && !kHourWords.contains(match.context.before());
     if (!fits_clock(match) || decimal) {

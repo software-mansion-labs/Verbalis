@@ -1845,9 +1845,12 @@ public:
 
 private:
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  std::u32string read_prime(const Number& number, Prime unit, const Match& /*match*/) const override {
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  std::u32string read_prime(const Number& number, Prime unit, const Match& match) const override {
     Number whole{.integer = to_digits(value(number))};
-    return amount(whole, kPrimeUnits.at(unit), Case::NOMINATIVE);
+    bool accusative = match.kind == Kind::TIME && (fraction_case(match.context) == Case::ACCUSATIVE ||
+                                                   follows_stem(match.context, kNotation.duration_cues));
+    return amount(whole, kPrimeUnits.at(unit), accusative ? Case::ACCUSATIVE : Case::NOMINATIVE);
   }
   std::optional<std::u32string> read_prime_fraction(std::u32string_view digits, const Match& /*match*/) const override {
     return cardinal(parse_value(digits).value_or(0));

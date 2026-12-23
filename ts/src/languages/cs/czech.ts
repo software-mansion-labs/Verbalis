@@ -28,6 +28,7 @@ import {
   RomanRole,
   spacedSuffix,
   value,
+  followsStem,
 } from "../../numbers/scanning.ts";
 import { Context, PUNCTUATION, stripped, firstWords, lastWords, wordsUntil } from "../../text/context.ts";
 import {
@@ -1819,8 +1820,12 @@ class Czech extends PatternLanguage {
       return Czech.#glued(value(number), match.unit); // 5x: five times, one word
     }
     // pod -10 °C: below a temperature, an instrumental (but pod 150 dolarů)
-    const c =
+    let c =
       match.unit.startsWith("°") && governor(match.context) === "pod" ? Case.INSTRUMENTAL : amountCase(match.context);
+    // trval 1:42: jednu minutu, the accusative of a time a verb of duration governs
+    if (c === Case.NOMINATIVE && followsStem(match.context, NOTATION.durationCues)) {
+      c = Case.ACCUSATIVE;
+    }
     return amount(number, UNITS[match.unit], c);
   }
 

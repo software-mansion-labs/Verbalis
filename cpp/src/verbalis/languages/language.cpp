@@ -174,8 +174,22 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
       return read_roman(match);
     case Kind::COMPOUND:
       return read_compound(match);
-    case Kind::CODE:
-      return read_code(match);
+    case Kind::CODE: {
+      if (match.numbers.empty()) {
+        return read_code(match);
+      }
+      // 2026-118-4409 (numbers::HyphenCodePattern): each group apart, as a number of its own
+      std::vector<std::u32string> words;
+      for (const Number& number : match.numbers) {
+        Match group{.kind = Kind::NUMBER,
+                    .span = number.span,
+                    .text = match.text.substr(number.span.begin - match.span.begin, number.integer.size()),
+                    .numbers = {number},
+                    .context = match.context.at(number.span)};
+        words.push_back(read_plain(group).value_or(number.integer));
+      }
+      return join(words);
+    }
     case Kind::NUMBER:
       return read_plain(match);
   }

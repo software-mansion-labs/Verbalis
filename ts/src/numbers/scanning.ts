@@ -248,6 +248,12 @@ export function isModelCode(range: Match): boolean {
 
 // Whether a word of the text around a match starts with one of the stems: a lasting table, which keys the words the
 // context's index finds.
+// Whether the word right before a match starts with one of the stems: trval 1:42 (see Notation.durationCues)
+export function followsStem(context: Context, stems: Keys): boolean {
+  const before = context.before();
+  return stems.some((stem) => before.startsWith(stem));
+}
+
 export function mentions(context: Context, stems: Keys): boolean {
   if (stems.length === 0) {
     return false;

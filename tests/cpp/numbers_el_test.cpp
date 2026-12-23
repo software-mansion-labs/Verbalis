@@ -220,4 +220,23 @@ REGISTER_TEST(numbers_el_test) {
   return true;
 }
 
+// A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
+REGISTER_TEST(numbers_el_code_test) {
+  ASSERT_EQUALS(U"CS δύο χιλιάδες είκοσι έξι μηδέν οκτώ ένα τρία", verbalize("el", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"δύο χιλιάδες είκοσι έξι εκατόν δεκαοκτώ τέσσερις χιλιάδες τετρακόσια εννέα",
+                verbalize("el", U"2026-118-4409"));
+  ASSERT_EQUALS(U"νούμερο δύο χιλιάδες είκοσι έξι εβδομήντα επτά", verbalize("el", U"#2026-77"));
+  ASSERT_EQUALS(U"δέκα έως δεκαπέντε", verbalize("el", U"10-15"));
+  return true;
+}
+
+// Minutes and seconds after a duration cue, or before a word for minutes
+REGISTER_TEST(numbers_el_duration_test) {
+  ASSERT_EQUALS(U"Η κλήση διήρκεσε ένα λεπτό σαράντα δύο δευτερόλεπτα.", verbalize("el", U"Η κλήση διήρκεσε 1:42."));
+  ASSERT_EQUALS(U"Η εγγραφή διαρκεί σαράντα οκτώ λεπτά δώδεκα δευτερόλεπτα.",
+                verbalize("el", U"Η εγγραφή διαρκεί 48:12."));
+  ASSERT_EQUALS(U"στις μία και σαράντα δύο", verbalize("el", U"στις 1:42"));
+  return true;
+}
+
 } // namespace verbalis::test

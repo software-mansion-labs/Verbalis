@@ -754,7 +754,10 @@ inline const std::unordered_map<std::u32string, std::u32string> kPer = {
 inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.",
   .time_suffixes = {U"hod.", U"hod"}, .currencies = keys_of(kCurrencies), .scales = keys_of(kScales),
-  .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false
+  .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false,
+  .code_cues = {U"číslo", U"id"},
+  .duration_cues = {U"trv"},
+  .minute_words = {U"minut", U"minuty", U"min"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
