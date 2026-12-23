@@ -112,6 +112,7 @@ struct Currency {
   std::u32string name;
 };
 inline const auto kCurrencies = std::to_array<Currency>({
+  {U"¢", U"美分"},
   {U"US$", U"美元"}, {U"HK$", U"港元"}, {U"NT$", U"新台币"}, {U"C$", U"加元"}, {U"A$", U"澳元"}, {U"S$", U"新加坡元"},
   {U"$", U"美元"}, {U"￥", U"元"}, {U"¥", U"元"}, {U"€", U"欧元"}, {U"£", U"英镑"}, {U"₩", U"韩元"}, {U"₹", U"卢比"},
   {U"CNY", U"人民币"}, {U"RMB", U"人民币"}, {U"USD", U"美元"}, {U"HKD", U"港元"}, {U"EUR", U"欧元"},
@@ -202,7 +203,8 @@ inline const ::verbalis::text::Readings kSymbols = {
   {U"+", {{U"加", lone_plus}}}, {U"＋", {{U"加", lone_plus}}}, {U"≈", {{U"约", before_numeral}}}, {U"±", {U"正负"}}, {U"=", {U"等于"}},
   {U"&", {{U"和", spaced}}}, {U"<", {{U"小于", ::verbalis::text::before_value}}},
   {U">", {{U"大于", ::verbalis::text::before_value}}}, {U"≤", {{U"小于等于", ::verbalis::text::before_value}}},
-  {U"≥", {{U"大于等于", ::verbalis::text::before_value}}}, {U"~", {{U"到", after_date}}}, {U"～", {{U"到", after_date}}}
+  {U"≥", {{U"大于等于", ::verbalis::text::before_value}}}, {U"~", {{U"到", after_date}}}, {U"～", {{U"到", after_date}}},
+  {U"#", {{U"编号", ::verbalis::text::before_number}}}
 };
 
 // Words before a Roman numeral: a regnal name, read with 世 ("Napoleon III" -> "Napoleon 三世"), or a noun it numbers
@@ -220,7 +222,7 @@ inline const std::u32string kReign = U"世";
 
 // Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
 inline const ::verbalis::steps::Terms kTerms = {
-  .web = {.dot = U"点", .at = U"艾特", .slash = U"斜杠", .hyphen = U"杠", .underscore = U"下划线",
+  .web = {.dot = U"点", .at = U"艾特", .slash = U"斜杠", .hyphen = U"杠", .underscore = U"下划线", .backslash = U"反斜杠", .colon = U"冒号",
           .digits = {U"零", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"}}
 };
 

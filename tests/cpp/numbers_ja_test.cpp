@@ -163,4 +163,20 @@ REGISTER_TEST(numbers_ja_percent_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_ja_symbol_test) {
+  // Comparison signs after a name, as in an equation
+  ASSERT_EQUALS(U"x 大なり五", verbalize("ja", U"x > 5"));
+  // ¢ after a number reads as セント
+  ASSERT_EQUALS(U"五十セントです", verbalize("ja", U"50¢です"));
+  return true;
+}
+
+REGISTER_TEST(numbers_ja_number_sign_test) {
+  // # before a number reads as ナンバー
+  ASSERT_EQUALS(U"チケットナンバー千二百三十四", verbalize("ja", U"チケット#1234"));
+  // A hyphenated code after it reads digit by digit, not as a minus
+  ASSERT_EQUALS(U"ナンバー二ゼロ二六の七七", verbalize("ja", U"#2026-77"));
+  return true;
+}
+
 } // namespace verbalis::test

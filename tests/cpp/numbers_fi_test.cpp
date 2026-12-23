@@ -109,4 +109,10 @@ REGISTER_TEST(numbers_fi_time_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_fi_symbol_test) {
+  // ÷ reads as division, with the number after it named so that it needn't decline
+  ASSERT_EQUALS(U"neljäkymmentäkahdeksan jaettuna luvulla kuusi", verbalize("fi", U"48 ÷ 6"));
+  return true;
+}
+
 } // namespace verbalis::test

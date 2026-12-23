@@ -149,4 +149,10 @@ REGISTER_TEST(numbers_hi_iso_date_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_hi_symbol_test) {
+  // Comparison signs, said after their number
+  ASSERT_EQUALS(U"x पाँच से कम, x पाँच या उससे अधिक", verbalize("hi", U"x < 5, x ≥ 5"));
+  return true;
+}
+
 } // namespace verbalis::test

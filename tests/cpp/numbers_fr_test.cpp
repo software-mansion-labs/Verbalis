@@ -98,4 +98,25 @@ REGISTER_TEST(numbers_fr_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_fr_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sept moins trois égale quatre, et dix moins deux", verbalize("fr", U"7 − 3 = 4, et 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divisez quarante-huit divisé par six.", verbalize("fr", U"Divisez 48 ÷ 6."));
+  // A comparison after a name says supérieur à
+  ASSERT_EQUALS(U"P supérieur à dix secondes, plus de soixante pour cent", verbalize("fr", U"P > 10 secondes, > 60 %"));
+  // Md€ is billions of euros; mAh, milliampere-hours
+  ASSERT_EQUALS(
+      U"trois virgule cinq milliards d'euros, un milliard d'euros, cinq mille milliampères-heures, cinquante cents",
+      verbalize("fr", U"3,5 Md€, 1 Md€, 5 000 mAh, 50¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_fr_number_sign_test) {
+  // n° before a code or de reads as numéro
+  ASSERT_EQUALS(U"L'article numéro A douze, le numéro de référence et le ticket numéro quatre",
+                verbalize("fr", U"L'article n° A12, le n° de réf. et le ticket #4"));
+  return true;
+}
+
 } // namespace verbalis::test

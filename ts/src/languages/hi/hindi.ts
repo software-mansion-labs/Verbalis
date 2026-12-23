@@ -37,6 +37,7 @@ import {
   CHARACTERS,
   CLASS_CUES,
   CODE_CUES,
+  COMPARISONS,
   COMPASS,
   COUNT_CUES,
   SIGN_CUES,
@@ -230,7 +231,8 @@ class PowerPattern extends Pattern {
   }
 }
 
-// >50%, > 6: more than a number, which Hindi says after it (only the sign, the number, and a percent sign are matched)
+// >50%, < 6: more or less than a number, which Hindi says after it (only the sign, the number, and a percent sign are
+// matched)
 class MoreThanPattern extends Pattern {
   constructor() {
     super(Kind.SCORE);
@@ -239,7 +241,7 @@ class MoreThanPattern extends Pattern {
   match(text: Text, position: number): Match | undefined {
     const start = skipSpace(text, position + 1);
     const word = position > 0 && isAlnum(text[position - 1]);
-    if (text[position] !== ">" || word || !isDigitAfter(text, start)) {
+    if (!COMPARISONS.has(text[position]) || word || !isDigitAfter(text, start)) {
       return undefined;
     }
     for (const number of numbersAt(text, start, NOTATION.groupSeparators, NOTATION.decimalSeparators)) {
@@ -253,7 +255,7 @@ class MoreThanPattern extends Pattern {
           span: { begin: position, end },
           numbers: [number],
           suffix: percent ? "%" : "",
-          separator: ">",
+          separator: text[position],
         });
       }
     }
@@ -548,8 +550,9 @@ class Hindi extends PatternLanguage {
       return n === 2n ? " स्क्वेर्ड" : n === 3n ? " क्यूब" : ` टु द पावर ${cardinal(n)}`;
     }
     // >50%: पचास प्रतिशत से अधिक
-    if (match.separator === ">") {
-      return `${this.readNumber(match.numbers[0], match)}${match.suffix === "" ? "" : " प्रतिशत"} से अधिक`;
+    const comparison = COMPARISONS.get(match.separator);
+    if (comparison !== undefined) {
+      return `${this.readNumber(match.numbers[0], match)}${match.suffix === "" ? "" : " प्रतिशत"} ${comparison}`;
     }
     // कोविड -19, डीजेएम -800: a hyphen after a word joins it to the number, unless the word cues a minus (तापमान -7)
     // or a temperature follows (Moscow -15 °C)

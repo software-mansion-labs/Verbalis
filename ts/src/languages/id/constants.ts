@@ -36,6 +36,7 @@ export const WEEKDAYS: ReadonlySet<string> = new Set([
 
 // Currencies, said after the amount: Rp 10.000, sepuluh ribu rupiah
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "sen",
   "Rp": "rupiah",        "Rp.": "rupiah",      "IDR": "rupiah",     "$": "dolar",
   "US$": "dolar AS",     "AS$": "dolar AS",    "USD": "dolar AS",    "S$": "dolar Singapura", "SGD": "dolar Singapura",
   "A$": "dolar Australia", "AUD": "dolar Australia", "HKD": "dolar Hong Kong", "€": "euro",
@@ -192,7 +193,7 @@ export const SYMBOLS: Readings = {
   "&": ["dan"],      "€": ["euro"],      "$": ["dolar"],     "£": ["pound sterling"],
   "+": ["plus"],     "=": ["sama dengan"], "@": ["et"],      "%": ["persen"],
   "°": ["derajat"],  "#": ["tagar"],     "²": ["kuadrat"],   "π": ["pi"],
-  "×": ["kali"],     "½": ["setengah"],  "§": ["pasal"],
+  "×": ["kali"], "÷": ["dibagi"],     "½": ["setengah"],  "§": ["pasal"],
   "≥": ["lebih dari atau sama dengan"],
   "≤": ["kurang dari atau sama dengan"],
   "±": ["kurang lebih"],
@@ -223,6 +224,7 @@ function beforeFullName(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     // Before a number only: No. 5, KM 57
+    "#": [{ words: "nomor", when: beforeNumber }],
     "No.": [{ words: "nomor", when: beforeNumber }],
     "no.": [{ words: "nomor", when: beforeNumber }],
     "No": [{ words: "nomor", when: beforeNumber }],
@@ -289,7 +291,7 @@ export const TERMS: Terms = {
     "wita": ["Waktu Indonesia Tengah"],
     "WIT": ["Waktu Indonesia Timur"],
   },
-  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah",
+  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah", backslash: "garis miring terbalik", colon: "titik dua",
     digits: ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan"],
     www: "we-we-we",
   },

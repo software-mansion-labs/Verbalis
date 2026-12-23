@@ -87,4 +87,16 @@ REGISTER_TEST(numbers_it_percent_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_it_symbol_test) {
+  // M€ and Mld€ read as millions and billions of euros
+  ASSERT_EQUALS(U"tre virgola cinque milioni di euro e due miliardi di euro", verbalize("it", U"3,5 M€ e 2 Mld€"));
+  return true;
+}
+
+REGISTER_TEST(numbers_it_number_sign_test) {
+  // n° before a code reads as numero
+  ASSERT_EQUALS(U"Il numero A dodici", verbalize("it", U"Il n° A12"));
+  return true;
+}
+
 } // namespace verbalis::test

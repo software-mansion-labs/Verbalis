@@ -89,14 +89,12 @@ export function beforeValue(context: Context): boolean {
       return false;
     }
   }
-  // A space after only without one before: THI< 84, (< 60%), but not "octobre > 9h", "ME ~ 8pm"; a spaced <, ≤, ≥,
-  // or ≈ only compares: creatinina < 30
-  let i = 0;
-  if (i < tail.length && isSpace(tail[i])) {
-    if (head.length > 0 && isSpace(last) && (str(context.text()) === ">" || str(context.text()) === "~")) {
-      return false;
-    }
-    i++;
+  // A space after only without one before: THI< 84, (< 60%), but not "ME ~ 8pm"; a spaced <, >, ≤, ≥, or ≈ compares
+  // (creatinina < 30, x > 5), but a spaced > before a time is a separator (see below)
+  let i = skipSpace(tail, 0);
+  const spaced = i > 0 && head.length > 0 && isSpace(last);
+  if (spaced && str(context.text()) === "~") {
+    return false;
   }
   if (i < tail.length && contains("$€£", tail[i])) {
     i++;
@@ -108,10 +106,20 @@ export function beforeValue(context: Context): boolean {
   ) {
     i++;
   }
-  // Not a tag or a citation (<27>), nor a heart (<3, but x < 3 compares)
+  // Not a tag or a citation (<27>), a heart (<3, but x < 3 compares), nor a separator before a time (octobre > 9h)
   const closed = i < tail.length && tail[i] === ">";
   const heart = str(context.text()) === "<" && number === 0 && str(tail, number, i) === "3";
-  return i > number && !closed && !heart;
+  const time = spaced && str(context.text()) === ">" && i < tail.length && (isAlpha(tail[i]) || tail[i] === ":");
+  return i > number && !closed && !heart && !time;
+}
+
+// A comparison of a name with a value: a letter right before, a space on both sides or neither, then beforeValue:
+// x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
+export function comparesName(context: Context): boolean {
+  const head = context.head();
+  const spaced = head.length > 0 && isSpace(head[head.length - 1]);
+  const end = head.length - (spaced ? 1 : 0);
+  return end > 0 && isAlpha(head[end - 1]) && spaced === skipSpace(context.tail(), 0) > 0 && beforeValue(context);
 }
 
 // A capitalized word after: St. Louis

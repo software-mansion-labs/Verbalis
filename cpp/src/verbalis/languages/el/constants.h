@@ -167,6 +167,7 @@ inline const std::unordered_set<std::u32string> kMonthWords = {
 // --------------------------
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", fixed(Gender::NEUTER, U"σεντ")},
   {U"€", fixed(Gender::NEUTER, U"ευρώ")},
   {U"ευρώ", fixed(Gender::NEUTER, U"ευρώ")},
   {U"$", {Gender::NEUTER, {U"δολάριο", U"δολάριο", U"δολαρίου"}, {U"δολάρια", U"δολάρια", U"δολαρίων"}}},
@@ -247,6 +248,7 @@ inline const Noun kStremma = {Gender::NEUTER, {U"στρέμμα", U"στρέμμ
                               {U"στρέμματα", U"στρέμματα", U"στρεμμάτων"}};
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", {Gender::NEUTER, {U"μιλιαμπερώριο", U"μιλιαμπερώριο", U"μιλιαμπερωρίου"}, {U"μιλιαμπερώρια", U"μιλιαμπερώρια", U"μιλιαμπερωρίων"}}},
   {U"km", kKilometre},        {U"χλμ.", kKilometre},       {U"χλμ", kKilometre},        {U"χιλμ.", kKilometre},
   {U"Km", kKilometre},        {U"Χμ", kKilometre},         {U"μ", kMetre},        {U"m", kMetre},              {U"μ.", kMetre},             {U"cm", kCentimetre},
   {U"mm", kMillimetre},       {U"kg", kKilo},              {U"κιλ.", kKilo},            {U"Kg", kKilo},
@@ -610,6 +612,7 @@ using ::verbalis::text::after_digit;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
@@ -637,8 +640,8 @@ inline const Readings kSymbols = {
   {U"≤", {U"μικρότερο ή ίσο από"}},
   {U"#", {{U"χάσταγκ", [](const Context& context) { return !context.after().empty(); }}}},
   // Only before a number: p<0.05, ~145 ευρώ
-  {U"<", {{U"μικρότερο από", between_numbers}, {U"λιγότερο από", before_value}}},
-  {U">", {{U"μεγαλύτερο από", between_numbers}, {U"περισσότερο από", before_value}}},
+  {U"<", {{U"μικρότερο από", compares_name}, {U"μικρότερο από", between_numbers}, {U"λιγότερο από", before_value}}},
+  {U">", {{U"μεγαλύτερο από", compares_name}, {U"μεγαλύτερο από", between_numbers}, {U"περισσότερο από", before_value}}},
   {U"<=", {{U"μικρότερο ή ίσο από", between_numbers}, {U"μικρότερο ή ίσο από", before_value}}},
   {U">=", {{U"μεγαλύτερο ή ίσο από", between_numbers}, {U"μεγαλύτερο ή ίσο από", before_value}}},
   {U"≠", {{U"διάφορο από", between_numbers}}},
@@ -771,6 +774,7 @@ inline const Terms kTerms = {
              {U"Νόμος", before_number}}},
     {U"Νο", {{U"νούμερο", before_number}}},
     {U"No", {{U"νούμερο", before_number}}},
+    {U"#", {{U"νούμερο", before_number}}},
     {U"No.", {{U"νούμερο", before_number}}},
     {U"Νο.", {{U"νούμερο", before_number}}},
     {U"no", {{U"νούμερο", before_number}}},
@@ -817,7 +821,7 @@ inline const Terms kTerms = {
     {U"πμ", {{U"προ μεσημβρίας", after_digit}}},
     {U"μμ", {{U"μετά μεσημβρίας", after_digit}}},
   },
-  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα",
+  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα", .backslash = U"ανάποδη κάθετος", .colon = U"άνω και κάτω τελεία",
           .digits = {U"μηδέν", U"ένα", U"δύο", U"τρία", U"τέσσερα", U"πέντε", U"έξι", U"επτά", U"οκτώ", U"εννέα"},
           .www = U"www", .domains = {U"gr", U"cy"}},
   .closing = {U"κ.λπ.", U"κλπ.", U"κτλ.", U"κ.ά.", U"κ.ο.κ.", U"κ.ε.", U"π.Χ.", U"μ.Χ.", U"π.μ.", U"μ.μ."}

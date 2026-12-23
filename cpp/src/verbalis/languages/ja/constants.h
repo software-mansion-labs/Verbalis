@@ -187,7 +187,7 @@ inline const auto kUnits = std::to_array<Unit>({
   {U"KiB", U"キビバイト"}, {U"MiB", U"メビバイト"}, {U"GiB", U"ギビバイト"}, {U"TiB", U"テビバイト"}, {U"PB", U"ペタバイト"},
   {U"bit", U"ビット"}, {U"kbps", U"キロビーピーエス"}, {U"Mbps", U"メガビーピーエス"}, {U"Gbps", U"ギガビーピーエス"},
   {U"Mbit", U"メガビット"}, {U"Gbit", U"ギガビット"},
-  {U"kDa", U"キロダルトン"}, {U"%", U"パーセント"}, {U"€", U"ユーロ"}, {U"x", U"倍"}
+  {U"kDa", U"キロダルトン"}, {U"%", U"パーセント"}, {U"€", U"ユーロ"}, {U"¢", U"セント"}, {U"x", U"倍"}
 });
 // A unit per another: "60€/m²" -> "六十ユーロ毎平方メートル"
 inline const std::u32string kPer = U"毎";
@@ -258,13 +258,16 @@ inline const ::verbalis::text::Readings kSymbols = {
   {U"+", {{U"プラス", before_numeral}}}, {U"=", {{U"イコール", equals_word}}}, {U"≈", {{U"約", before_numeral}}}, {U"±", {U"プラスマイナス"}},
   {U"@", {U"アットマーク"}}, // Outside a web address: "nikkansport.com @ mobile"
   {U"♯", {U"シャープ"}},     // A number sign: "♯2"
-  {U"×", {U"かける"}}         // Between words: "VR×3D"
+  {U"×", {U"かける"}},        // Between words: "VR×3D"
+  // After a name, as in an equation: "x > 5" -> "x 大なり五"
+  {U"<", {{U"小なり", ::verbalis::text::compares_name}}}, {U">", {{U"大なり", ::verbalis::text::compares_name}}},
+  {U"≤", {{U"小なりイコール", ::verbalis::text::compares_name}}}, {U"≥", {{U"大なりイコール", ::verbalis::text::compares_name}}}
 };
 
 inline const Terms kTerms = {
   .abbreviations = {},
   .web = {.dot = U"ドット", .at = U"アットマーク", .slash = U"スラッシュ", .hyphen = U"ハイフン",
-          .underscore = U"アンダーバー", .backslash = U"", .colon = U"",
+          .underscore = U"アンダーバー", .backslash = U"バックスラッシュ", .colon = U"コロン",
           .digits = {U"ゼロ", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"},
           .cut = true, .numbers = true},
   .closing = {}

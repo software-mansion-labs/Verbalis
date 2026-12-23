@@ -17,9 +17,9 @@ namespace {
 // Whether the labels of a host end with a top-level domain, which makes a bare host an address: example.com, gov.in
 bool is_domain(const std::vector<std::u32string_view>& labels, const WebWords& web) {
   static const std::unordered_set<std::u32string> domains = {
-      U"com", U"org", U"net", U"edu", U"gov", U"io",   U"pl", U"de", U"fr", U"es", U"it",
-      U"pt",  U"uk",  U"eu",  U"at",  U"ch",  U"info", U"tv", U"co", U"br", U"me", U"mx",
-      U"us",  U"ru",  U"nl",  U"dk",  U"no",  U"jp",   U"is", U"cz", U"sk", U"ro"};
+      U"com", U"org", U"net", U"edu", U"gov",  U"io", U"pl", U"de", U"fr", U"es", U"it", U"pt",
+      U"uk",  U"eu",  U"at",  U"ch",  U"info", U"tv", U"co", U"br", U"me", U"mx", U"us", U"ru",
+      U"nl",  U"dk",  U"no",  U"jp",  U"is",   U"cz", U"sk", U"ro", U"sh", U"ly", U"ai", U"dev"};
   // India's only under its second-level domains: rbi.org.in, but not the Polish m.in.
   static const std::unordered_set<std::u32string> indian = {U"gov", U"nic", U"org", U"co", U"ac", U"edu", U"net"};
   size_t n = labels.size();
@@ -36,8 +36,9 @@ bool is_domain(const std::vector<std::u32string_view>& labels, const WebWords& w
 // Whether a part of a path is a file name, by its extension: report.pdf
 bool is_file(std::u32string_view part) {
   static const std::unordered_set<std::u32string> extensions = {
-      U"pdf",  U"jpg", U"jpeg", U"png", U"gif",  U"csv", U"txt", U"doc", U"docx", U"xls", U"xlsx", U"ppt",
-      U"pptx", U"zip", U"mp3",  U"mp4", U"html", U"htm", U"php", U"js",  U"py",   U"exe", U"json", U"xml"};
+      U"pdf",  U"jpg", U"jpeg", U"png", U"gif",  U"csv", U"txt",  U"doc",  U"docx", U"xls",
+      U"xlsx", U"ppt", U"pptx", U"zip", U"mp3",  U"mp4", U"html", U"htm",  U"php",  U"js",
+      U"py",   U"exe", U"json", U"xml", U"conf", U"sh",  U"log",  U"yaml", U"yml",  U"md"};
   size_t dot = part.rfind(U'.');
   return dot != std::u32string_view::npos && dot > 0 && extensions.contains(strings::to_lower(part.substr(dot + 1)));
 }
@@ -290,14 +291,15 @@ std::optional<TermReader::Term> TermReader::read_path(std::u32string_view text, 
     return std::nullopt;
   }
 
-  // upgrade / update: two lowercase words with a spaced slash between them
+  // upgrade / update: two lowercase words with a spaced slash between them, with WebWords::word_paths
   auto word_end = [&](size_t i) {
     while (i < text.size() && text[i] >= U'a' && text[i] <= U'z') {
       i++;
     }
     return i;
   };
-  if (size_t first = word_end(position); first - position >= 3 && text.substr(first).starts_with(U" / ") &&
+  if (size_t first = word_end(position); web.word_paths && first - position >= 3 &&
+                                         text.substr(first).starts_with(U" / ") &&
                                          (position == 0 || unicode::isspace(text[position - 1]))) {
     size_t second = word_end(first + 3);
     if (second - first - 3 >= 3 && is_clear_after(text, second)) {
@@ -341,15 +343,19 @@ std::optional<TermReader::Term> TermReader::read_path(std::u32string_view text, 
     start = next + 1;
   }
 
-  // 3. A path from the root (/etc/apache), a drive, or from a folder of lowercase words (home/desktop, but not
-  // PCB/PCM or km/h); or a file name
+  // 3. A path from the root (/etc/apache) or a drive; a relative path to a file name (docs/notes.txt) or, with
+  // WebWords::word_paths, of lowercase words (home/desktop, but not PCB/PCM or km/h); or a file name
   bool rooted = parts[0].empty() || !words.empty();
   bool valid = std::ranges::all_of(parts, [](auto part) { return std::ranges::all_of(part, is_path); });
   auto named = [](std::u32string_view part) {
     return part.size() >= 3 && std::ranges::all_of(part, [](char32_t c) { return c >= U'a' && c <= U'z'; });
   };
-  auto named_parts = static_cast<size_t>(std::ranges::count_if(parts, [](auto part) { return !part.empty(); }));
-  bool path = rooted ? named_parts >= 2 : parts.size() >= 2 && std::ranges::all_of(parts, named);
+  // A part that starts with a letter: Users, but not the 6 of /6/10
+  auto folder = [](std::u32string_view part) { return !part.empty() && unicode::is_latin(part[0]); };
+  auto named_parts = static_cast<size_t>(std::ranges::count_if(parts, folder));
+  bool to_file = is_file(parts.back()) && std::all_of(parts.begin(), parts.end() - 1, folder);
+  bool relative = parts.size() >= 2 && (to_file || (web.word_paths && std::ranges::all_of(parts, named)));
+  bool path = rooted ? named_parts >= 2 : relative;
   bool file = parts.size() == 1 && is_file(parts[0]) && unicode::is_latin(parts[0][0]);
   if (!valid || !(path || file)) {
     return std::nullopt;

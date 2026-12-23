@@ -76,4 +76,10 @@ REGISTER_TEST(numbers_ar_time_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_ar_symbol_test) {
+  // ≥ and ≤ before a value
+  ASSERT_EQUALS(U"x أكبر من أو يساوي خمسة", verbalize("ar", U"x ≥ 5"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -115,10 +115,10 @@ struct Cues {
   bool alone = false;        // the whole text: 10111 or 31/32 alone is a number, not a code or a date
 };
 
-// Whether a word is an adverb by its ending: $60 million annually, -7.3°C respectively; not rally, family
+// Whether a word is an adverb by its ending: $60 million annually, -7.3°C respectively, 90° clockwise; not rally, family
 bool is_adverb(std::u32string_view word) {
   return word.size() > 6 && (word.ends_with(U"ally") || word.ends_with(U"ively") || word.ends_with(U"fully") ||
-                             word.ends_with(U"ously") || word.ends_with(U"ately"));
+                             word.ends_with(U"ously") || word.ends_with(U"ately") || word.ends_with(U"wise"));
 }
 
 // A plural noun, lowercased: people, months

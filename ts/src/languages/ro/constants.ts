@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { Gender, type Joiners } from "../grammar.ts";
 
 // A noun a number counts, with its gender: un leu, doi lei; o tonă, două tone; un kilogram, două kilograme
@@ -39,6 +39,7 @@ export const MONTHS = [
 ] as const;
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": { one: "cent", many: "cenți", gender: Gender.MASCULINE },
   "lei": { one: "leu", many: "lei", gender: Gender.MASCULINE },
   "leu": { one: "leu", many: "lei", gender: Gender.MASCULINE },
   "RON": { one: "leu", many: "lei", gender: Gender.MASCULINE },
@@ -84,6 +85,7 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 };
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": { one: "miliamper-oră", many: "miliamperi-oră", gender: Gender.MASCULINE },
   "x": { one: "dată", many: "ori", gender: Gender.FEMININE },
   "km": { one: "kilometru", many: "kilometri", gender: Gender.MASCULINE },
   "m": { one: "metru", many: "metri", gender: Gender.MASCULINE },
@@ -353,15 +355,15 @@ export const SYMBOLS: Readings = {
   "§§": ["paragrafele"],
   "&": ["și"],      "€": ["euro"],       "$": ["dolari"],     "£": ["lire sterline"], "+": ["plus"],
   "=": ["egal"],    "@": ["at"],         "%": ["la sută"],    "‰": ["la mie"],  "°": ["grade"],
-  "#": ["diez"],    "²": ["la pătrat"],  "π": ["pi"],         "×": ["ori"],     "½": ["o jumătate"],
+  "#": ["diez"],    "²": ["la pătrat"],  "π": ["pi"],         "×": ["ori"], "÷": ["împărțit la"],     "½": ["o jumătate"],
   "§": ["paragraful"],
   "≥": ["mai mare sau egal cu"],
   "≤": ["mai mic sau egal cu"],
   "±": ["plus minus"],
   "+/-": ["plus minus"],
   // Only before a number: p<0.05, ~145 lei
-  "<": [{ words: "mai puțin de", when: beforeValue }],
-  ">": [{ words: "mai mult de", when: beforeValue }],
+  "<": [{ words: "mai mic decât", when: comparesName }, { words: "mai puțin de", when: beforeValue }],
+  ">": [{ words: "mai mare decât", when: comparesName }, { words: "mai mult de", when: beforeValue }],
   "~": [{ words: "aproximativ", when: beforeValue }],
   "≈": [{ words: "aproximativ", when: beforeValue }],
   // Only between numbers: B*256
@@ -384,6 +386,7 @@ function endsText(context: Context): boolean {
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "numărul", when: beforeNumber }],
     "No.": [{ words: "numărul", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [
@@ -515,7 +518,7 @@ export const TERMS: Terms = {
     "km²": ["kilometri pătrați"],
     "m²": ["metri pătrați"],
   },
-  web: { dot: "punct", at: "at", slash: "slash", hyphen: "cratimă", underscore: "underscore",
+  web: { dot: "punct", at: "at", slash: "slash", hyphen: "cratimă", underscore: "underscore", backslash: "backslash", colon: "două puncte",
     digits: ["zero", "unu", "doi", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă"],
   },
   closing: new Set(["etc.", "ș.a.", "ş.a.", "ș.a.m.d.", "ş.a.m.d."]),

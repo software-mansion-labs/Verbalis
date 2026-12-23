@@ -886,7 +886,7 @@ function inflectionOf(
     result.grammaticalCase = Case.LOCATIVE;
   } else if (cased.endsWith("om") && size(cased) > 4 && !decimal) {
     result.grammaticalCase = Case.DATIVE; // pomogliśmy czterem rodzinom
-  } else if (nominative && n >= 2n && n % 1000n !== 0n && VIRILE_NOUNS.has(noun)) {
+  } else if (nominative && n >= 2n && n % 1000n !== 0n && VIRILE_NOUNS.has(headNoun)) {
     result.grammaticalCase = Case.GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
   } else if (nominative && few && n < 1000n && !name && counted(noun) && !SAME_IN_BOTH_CASES.has(noun)) {
     result.grammaticalCase = Case.GENITIVE; // trzech osób: the noun is genitive, so the number is too

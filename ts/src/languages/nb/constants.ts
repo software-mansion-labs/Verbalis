@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 // The modern counting, which Språkrådet recommends: sju, tjue, tjueen
@@ -35,6 +35,7 @@ const DOLLAR: Currency = { noun: { one: "dollar", many: "dollar" }, hundredth: "
 const POUND: Currency = { noun: { one: "pund", many: "pund" }, hundredth: "" };
 
 export const CURRENCIES: Readonly<Record<string, Currency>> = {
+  "¢": { noun: { one: "cent", many: "cent" }, hundredth: "" },
   "kr": KRONE,      "kr.": KRONE,      "kroner": KRONE,   "NOK": KRONE,
   "€": EURO,        "euro": EURO,      "EUR": EURO,       "$": DOLLAR,
   "dollar": DOLLAR, "USD": DOLLAR,     "£": POUND,        "GBP": POUND,
@@ -53,6 +54,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliamperetime", many: "milliamperetimer" },
   "x": { one: "gang", many: "ganger" },
   "s": { one: "sekund", many: "sekunder" },
   "h": { one: "time", many: "timer" },
@@ -221,7 +223,7 @@ export const SYMBOLS: Readings = {
   ",-": [{ words: "", when: afterDigit }],
   "&": ["og"],       "€": ["euro"],      "$": ["dollar"],  "£": ["pund"],     "+": ["pluss"],
   "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": ["emneknagg"],
-  "²": ["i andre"],  "π": ["pi"],        "×": ["ganger"],  "½": ["en halv"],  "§": ["paragraf"],
+  "²": ["i andre"],  "π": ["pi"],        "×": ["ganger"], "÷": ["minus"],  "½": ["en halv"],  "§": ["paragraf"],
   "≥": ["større enn eller lik"],
   "≤": ["mindre enn eller lik"],
   "±": ["pluss minus"],
@@ -229,7 +231,7 @@ export const SYMBOLS: Readings = {
   "*": [{ words: "ganger", when: betweenNumbers }],
   // Only before a number: p<0.05, ~145 kr
   "<": [{ words: "mindre enn", when: beforeValue }],
-  ">": [{ words: "mer enn", when: beforeValue }],
+  ">": [{ words: "større enn", when: comparesName }, { words: "mer enn", when: beforeValue }],
   "~": [{ words: "cirka", when: beforeValue }],
   "≈": [{ words: "cirka", when: beforeValue }],
 };
@@ -239,6 +241,7 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "nummer", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     "kr.": [{ words: "kroner", when: (context) => !beforeNumber(context) }],
@@ -329,7 +332,7 @@ export const TERMS: Terms = {
     "pers.": [{ words: "person", when: afterAny(["per", "pr"]) }],
   },
   web: {
-    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek",
+    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek", backslash: "omvendt skråstrek", colon: "kolon",
     digits: ["null", "en", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni"],
   },
   closing: new Set(["osv.", "etc.", "m.m.", "mv.", "o.l."]),

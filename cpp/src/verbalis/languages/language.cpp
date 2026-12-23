@@ -63,6 +63,11 @@ void PatternLanguage::read_numbers(Document& document) const {
         position++;
         continue;
       }
+      // A unit is never the words of an earlier pattern: the Dutch minus of 7 − 3 (zeven min drie) isn't minutes
+      if (match->kind == Kind::UNIT && draft.written({match->span.end - match->unit.size(), match->span.end})) {
+        position = match->span.end;
+        continue;
+      }
       match->text = text.substr(match->span.begin, match->span.end - match->span.begin);
       match->context = Context(text, match->span, &index);
 

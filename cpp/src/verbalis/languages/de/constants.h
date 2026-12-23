@@ -46,6 +46,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kOrdinalStems = 
 
 // Currencies, and prices per unit (12 €/m²): their reading after "pro" follows the whole price
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"Cent"},
   {U"€", U"Euro"}, {U"Euro", U"Euro"}, {U"EUR", U"Euro"}, {U"$", U"Dollar"}, {U"Dollar", U"Dollar"}, {U"£", U"Pfund"},
   {U"CHF", U"Franken"}, {U"USD", U"US-Dollar"}, {U"GBP", U"Pfund"}, {U"PLN", U"Złoty"},
   {U"€/m²", U"Euro pro Quadratmeter"},
@@ -356,19 +357,20 @@ inline const std::unordered_set<std::u32string> kParagraphPlurals = {
 };
 
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 
 inline const Readings kSymbols = {
   {U"&", {U"und"}},       {U"€", {U"Euro"}},      {U"$", {U"Dollar"}},    {U"£", {U"Pfund"}},    {U"+", {U"plus"}},
   {U"=", {U"gleich"}},    {U"@", {U"at"}},        {U"%", {U"Prozent"}},   {U"°", {U"Grad"}},     {U"#", {U"Hashtag"}},
-  {U"²", {U"Quadrat"}},   {U"³", {U"hoch drei"}}, {U"¹", {U"hoch eins"}}, {U"π", {U"Pi"}},       {U"×", {U"mal"}},
+  {U"²", {U"Quadrat"}},   {U"³", {U"hoch drei"}}, {U"¹", {U"hoch eins"}}, {U"π", {U"Pi"}},       {U"×", {U"mal"}}, {U"÷", {U"geteilt durch"}},
   {U"½", {U"ein halb"}},  {U"§§", {U"Paragrafen"}}, {U"§", {{U"Paragrafen", after_any(kParagraphPlurals)}, U"Paragraf"}},
   {U"≥", {U"größer oder gleich"}},
   {U"≤", {U"kleiner oder gleich"}},
   {U"±", {U"plus minus"}},
   {U"+/-", {U"plus minus"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"weniger als", before_value}}},
-  {U">", {{U"mehr als", before_value}}},
+  {U"<", {{U"kleiner als", compares_name}, {U"weniger als", before_value}}},
+  {U">", {{U"größer als", compares_name}, {U"mehr als", before_value}}},
   {U"~", {{U"ungefähr", before_value}}},
   {U"≈", {{U"ungefähr", before_value}}}
 };
@@ -405,6 +407,7 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {U"gegen"}},
+    {U"#", {{U"Nummer", before_number}}},
     {U"No.", {{U"Nummer", before_number}}},
     // Before a number only: Abs. 5
     {U"Abs.", {{U"Absatz", before_number}}},
@@ -482,7 +485,7 @@ inline const Terms kTerms = {
     {U"Tbl.", {U"Tablette"}},
     {U"tgl.", {U"täglich"}},
   },
-  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich",
+  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich", .backslash = U"Backslash", .colon = U"Doppelpunkt",
           .digits = {U"null", U"eins", U"zwei", U"drei", U"vier", U"fünf", U"sechs", U"sieben", U"acht", U"neun"}},
   .closing = {U"usw.", U"etc."}
 };

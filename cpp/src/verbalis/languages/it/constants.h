@@ -46,6 +46,9 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"M€", {U"milione di euro", U"milioni di euro"}}, {U"Mld€", {U"miliardo di euro", U"miliardi di euro"}},
+  {U"¢", {U"centesimo", U"centesimi"}},
   {U"€", {U"euro", U"euro"}},          {U"EUR", {U"euro", U"euro"}},       {U"eur", {U"euro", U"euro"}},
   {U"euro", {U"euro", U"euro"}},       {U"Euro", {U"euro", U"euro"}},
   {U"$", {U"dollaro", U"dollari"}},    {U"US$", {U"dollaro", U"dollari"}}, {U"USD", {U"dollaro statunitense", U"dollari statunitensi"}},
@@ -332,7 +335,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"paragrafi"}},
   {U"&", {U"e"}},           {U"+", {U"più"}},       {U"=", {U"uguale a"}}, {U"@", {U"chiocciola"}}, {U"%", {U"per cento"}},
   {U"°", {U"gradi"}},       {U"#", {U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
-  {U"×", {U"per"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
+  {U"×", {U"per"}}, {U"÷", {U"diviso"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"US$", {U"dollari"}}, {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
   {U"±", {U"più o meno"}},  {U"+/-", {U"più o meno"}}, {U"‰", {U"per mille"}}, {U"∞", {U"infinito"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   {U"<", {{U"minore di", before_value}}},
@@ -352,19 +355,21 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {U"contro"}},
+    {U"#", {{U"numero", before_number}}},
     {U"No.", {{U"numero", before_number}}},
+    {U"rif.", {U"riferimento"}},
     // Before a number only: n. 5
     {U"n.", {{U"numero", before_number}}},
     {U"N.", {{U"numero", before_number}}},
     {U"nr.", {{U"numero", before_number}}},
-    {U"n°", {{U"numero", before_number}}},
-    {U"N°", {{U"numero", before_number}}},
-    {U"n.°", {{U"numero", before_number}}},
-    {U"N.°", {{U"numero", before_number}}},
-    {U"nº", {{U"numero", before_number}}},
-    {U"Nº", {{U"numero", before_number}}},
-    {U"n.º", {{U"numero", before_number}}},
-    {U"N.º", {{U"numero", before_number}}},
+    {U"n°", {U"numero"}},
+    {U"N°", {U"numero"}},
+    {U"n.°", {U"numero"}},
+    {U"N.°", {U"numero"}},
+    {U"nº", {U"numero"}},
+    {U"Nº", {U"numero"}},
+    {U"n.º", {U"numero"}},
+    {U"N.º", {U"numero"}},
     {U"art.", {{U"articolo", before_number}}},
     {U"Art.", {{U"articolo", before_number}}},
     {U"pag.", {{U"pagina", before_number}}},
@@ -466,7 +471,7 @@ inline const Terms kTerms = {
     {U"q.tà", {{U"quantità"}}},
     {U"tot.", {{U"totale"}}},
   },
-  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso",
+  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti",
           .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"},
           .numbers = true, .lone_numbers = true},
   .closing = {U"ecc.", U"etc."}

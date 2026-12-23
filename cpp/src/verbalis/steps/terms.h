@@ -28,6 +28,8 @@ struct WebWords {
   // C colon backslash Users: paths (/home/desktop, C:\Users) and file names (report.pdf) stay as written if empty
   std::u32string backslash{};
   std::u32string colon{};
+  // Also read a relative path of lowercase words (home/desktop, upgrade / update), not only one to a file name
+  bool word_paths = false;
   std::vector<std::u32string> digits; // The names of the digits 0-9, read one by one: covid one nine dot gov
   bool cut = false; // Read an address cut at its first dot, as sentence splitters leave it: https://www. -> w w w dot
   bool cut_bare = false;         // With cut, leave that dot as written, a full stop: https://mlb. -> mlb.

@@ -1,7 +1,7 @@
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { beforeValue, type Readings } from "../../text/readings.ts";
+import { beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 
 // Full-width punctuation in the forms Mandarin speech models expect; it replaces the default classes
@@ -103,6 +103,7 @@ export interface Currency {
   name: string;
 }
 export const CURRENCIES: readonly Currency[] = [
+  { symbol: "¢", name: "美分" },
   { symbol: "US$", name: "美元" }, { symbol: "HK$", name: "港元" }, { symbol: "NT$", name: "新台币" },
   { symbol: "C$", name: "加元" }, { symbol: "A$", name: "澳元" }, { symbol: "S$", name: "新加坡元" },
   { symbol: "$", name: "美元" }, { symbol: "￥", name: "元" }, { symbol: "¥", name: "元" },
@@ -208,6 +209,7 @@ export const SYMBOLS: Readings = {
   "&": [{ words: "和", when: spaced }], "<": [{ words: "小于", when: beforeValue }],
   ">": [{ words: "大于", when: beforeValue }], "≤": [{ words: "小于等于", when: beforeValue }],
   "≥": [{ words: "大于等于", when: beforeValue }], "~": [{ words: "到", when: afterDate }], "～": [{ words: "到", when: afterDate }],
+  "#": [{ words: "编号", when: beforeNumber }],
 };
 
 // Words before a Roman numeral: a regnal name, read with 世 ("Napoleon III" -> "Napoleon 三世"), or a noun it numbers
@@ -226,7 +228,7 @@ export const REIGN = "世";
 // Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
 export const TERMS: Terms = {
   abbreviations: {},
-  web: { dot: "点", at: "艾特", slash: "斜杠", hyphen: "杠", underscore: "下划线",
+  web: { dot: "点", at: "艾特", slash: "斜杠", hyphen: "杠", underscore: "下划线", backslash: "反斜杠", colon: "冒号",
     digits: ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
   },
 };

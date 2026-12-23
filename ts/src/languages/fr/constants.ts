@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCu
 import type { Terms } from "../../steps/terms.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, type Readings } from "../../text/readings.ts";
 import { size } from "../../text/strings.ts";
 import { isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -25,6 +25,9 @@ export const WEEKDAYS: ReadonlySet<string> = new Set([
 ]);
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "Md€": { one: "milliard d'euros", many: "milliards d'euros" }, "Mds€": { one: "milliard d'euros", many: "milliards d'euros" }, "Md$": { one: "milliard de dollars", many: "milliards de dollars" },
+  "¢": { one: "cent", many: "cents" },
   "€": { one: "euro", many: "euros" },    "$": { one: "dollar", many: "dollars" }, "£": { one: "livre", many: "livres" },
   "CHF": { one: "franc suisse", many: "francs suisses" }, "M€": { one: "million d'euros", many: "millions d'euros" },
   "€uros": { one: "euro", many: "euros" },
@@ -46,6 +49,7 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliampère-heure", many: "milliampères-heures" },
   "x": { one: "fois", many: "fois" },
   "°F": { one: "degré Fahrenheit", many: "degrés Fahrenheit" },
   "″": { one: "pouce", many: "pouces" },
@@ -256,14 +260,14 @@ export const SYMBOLS: Readings = {
   "§§": ["paragraphes"],
   "&": ["et"],       "+": ["plus"],    "=": ["égale"],   "@": ["arobase"], "%": ["pour cent"],
   "°": ["degrés"],   "§": ["paragraphe"], "#": ["hashtag"], "²": ["carré"], "³": ["cube"],
-  "π": ["pi"],       "×": ["fois"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
+  "π": ["pi"],       "×": ["fois"], "÷": ["divisé par"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"], "US$": ["dollars américains"],
   "£": ["livres"],   "±": ["plus ou moins"], "+/-": ["plus ou moins"], "‰": ["pour mille"],
   "≤": ["inférieur ou égal à"],
   "≥": ["supérieur ou égal à"],
   "°C": ["degrés Celsius"], "M€": ["millions d'euros"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "moins de", when: beforeValue }],
-  ">": [{ words: "plus de", when: beforeValue }],
+  "<": [{ words: "inférieur à", when: comparesName }, { words: "moins de", when: beforeValue }],
+  ">": [{ words: "supérieur à", when: comparesName }, { words: "plus de", when: beforeValue }],
   "~": [{ words: "environ", when: beforeValue }],
   "≈": [{ words: "environ", when: beforeValue }],
 };
@@ -299,16 +303,18 @@ function beforeNameNotInitial(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": ["contre"],
+    "#": [{ words: "numéro", when: beforeNumber }],
     "No.": [{ words: "numéro", when: beforeNumber }],
-    // Before a number only: n° 5
-    "n°": [{ words: "numéro", when: beforeNumber }],
-    "N°": [{ words: "numéro", when: beforeNumber }],
-    "nº": [{ words: "numéro", when: beforeNumber }],
-    "n.°": [{ words: "numéro", when: beforeNumber }],
-    "N.°": [{ words: "numéro", when: beforeNumber }],
-    "Nº": [{ words: "numéro", when: beforeNumber }],
-    "n.º": [{ words: "numéro", when: beforeNumber }],
-    "N.º": [{ words: "numéro", when: beforeNumber }],
+    "réf.": ["référence"],
+    // n° 5, n° A12, le n° de réf.
+    "n°": ["numéro"],
+    "N°": ["numéro"],
+    "nº": ["numéro"],
+    "n.°": ["numéro"],
+    "N.°": ["numéro"],
+    "Nº": ["numéro"],
+    "n.º": ["numéro"],
+    "N.º": ["numéro"],
     "p.": [{ words: "page", when: beforeNumber }],
     "art.": [{ words: "article", when: beforeNumber }],
     "Art.": [{ words: "article", when: beforeNumber }],
@@ -365,7 +371,7 @@ export const TERMS: Terms = {
     "av. J.-C.": ["avant Jésus-Christ"],
     "apr. J.-C.": ["après Jésus-Christ"],
   },
-  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas",
+  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points",
     digits: ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"],
   },
   closing: new Set(["etc."]),

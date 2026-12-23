@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTERS, type Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
-import type { Readings } from "../../text/readings.ts";
+import { beforeNumber, type Readings } from "../../text/readings.ts";
 
 // The default classes, full-width ASCII as ASCII (１２３ -> 123), and units written as one square character
 export const CHARACTERS: Characters = [
@@ -210,7 +210,7 @@ export const UNITS: readonly Unit[] = [
   unit("MB", "메가바이트"), unit("GB", "기가바이트"), unit("TB", "테라바이트"), unit("Mbps", "메가비피에스"),
   unit("Gbps", "기가비피에스"), unit("ppm", "피피엠"), unit("dB", "데시벨"), unit("ms", "밀리초"),
   unit("%p", "퍼센트포인트"), unit("%P", "퍼센트포인트"), unit("%", "퍼센트"), unit("p", "포인트"), unit("kg·m", "킬로그램미터"), unit("kg∙m", "킬로그램미터"),
-  unit("rpm", "알피엠"), unit("μg", "마이크로그램"), unit("µg", "마이크로그램"), unit("‰", "퍼밀"), unit("€", "유로"),
+  unit("rpm", "알피엠"), unit("μg", "마이크로그램"), unit("µg", "마이크로그램"), unit("‰", "퍼밀"), unit("€", "유로"), unit("¢", "센트"),
   unit("K", "켈빈"), // Only apart from its number: "273 K", but "4K"
 ];
 
@@ -219,10 +219,10 @@ export const SYMBOLS: Readings = {
 };
 
 export const TERMS: Terms = {
-  abbreviations: {},
+  abbreviations: { "#": [{ words: "넘버", when: beforeNumber }] },
   // The scheme read, the hyphen and www as written (K11.1): "https://www.event-us.kr" -> "https 콜론 슬래시 슬래시 www
   // 점 event-us 점 kr"
-  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", colon: "콜론",
+  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", backslash: "백슬래시", colon: "콜론",
     digits: ["공", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
     cut: true,
     www: "www",

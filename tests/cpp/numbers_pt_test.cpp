@@ -129,4 +129,24 @@ REGISTER_TEST(numbers_pt_signed_prefixed_money_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_pt_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sete menos três igual a quatro, e dez menos dois", verbalize("pt", U"7 − 3 = 4, e 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divida quarenta e oito dividido por seis.", verbalize("pt", U"Divida 48 ÷ 6."));
+  // A comparison sign after a name
+  ASSERT_EQUALS(U"x maior que cinco", verbalize("pt", U"x > 5"));
+  // ¢ reads as centavos; M€ as millions of euros
+  ASSERT_EQUALS(U"cinquenta centavos, três vírgula cinco milhões de euros", verbalize("pt", U"50¢, 3,5 M€"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pt_number_sign_test) {
+  // # before a number reads as número; nº before a code too
+  ASSERT_EQUALS(
+      U"A issue número quinze e o item número A doze. O número de referência é quatro mil quatrocentos e setenta e um.",
+      verbalize("pt", U"A issue #15 e o item nº A12. O nº de ref. é 4471."));
+  return true;
+}
+
 } // namespace verbalis::test

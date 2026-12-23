@@ -179,4 +179,24 @@ REGISTER_TEST(numbers_en_duration_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_en_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"seven minus three equals four, and ten minus two", verbalize("en", U"7 − 3 = 4, and 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divide forty-eight divided by six.", verbalize("en", U"Divide 48 ÷ 6."));
+  // A comparison sign after a name reads like one before a value; a spaced > before a time is a separator
+  ASSERT_EQUALS(U"x greater than five, x less than five, x greater than or equal to five, a > nine hours",
+                verbalize("en", U"x > 5, x < 5, x ≥ 5, a > 9h"));
+  // ¢ reads as cents
+  ASSERT_EQUALS(U"It costs fifty cents, plus thirty cents.", verbalize("en", U"It costs 50¢, plus 30¢."));
+  return true;
+}
+
+REGISTER_TEST(numbers_en_measure_test) {
+  // A unit before an adverb in -wise stays plural
+  ASSERT_EQUALS(U"Rotate by ninety degrees clockwise, a ninety degree angle.",
+                verbalize("en", U"Rotate by 90° clockwise, a 90° angle."));
+  return true;
+}
+
 } // namespace verbalis::test

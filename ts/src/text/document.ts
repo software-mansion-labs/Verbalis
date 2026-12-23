@@ -197,6 +197,18 @@ export class Document {
     return changes;
   }
 
+  // Whether a span of the current text overlaps text that a committed edit wrote.
+  written(span: Span): boolean {
+    let position = 0;
+    for (const piece of this.#pieces) {
+      if (piece.replaced && position < span.end && span.begin < position + piece.size) {
+        return true;
+      }
+      position += piece.size;
+    }
+    return false;
+  }
+
   // The span of the current text an edit really changes: widened to whole replaced pieces it touches.
   #widen(span: Span, starts: readonly number[]): Span {
     const widened = { ...span };

@@ -224,7 +224,7 @@ inline const auto kUnits = std::to_array<Unit>({
   {U"MB", U"메가바이트"}, {U"GB", U"기가바이트"}, {U"TB", U"테라바이트"}, {U"Mbps", U"메가비피에스"},
   {U"Gbps", U"기가비피에스"}, {U"ppm", U"피피엠"}, {U"dB", U"데시벨"}, {U"ms", U"밀리초"},
   {U"%p", U"퍼센트포인트"}, {U"%P", U"퍼센트포인트"}, {U"%", U"퍼센트"}, {U"p", U"포인트"}, {U"kg·m", U"킬로그램미터"}, {U"kg∙m", U"킬로그램미터"}, {U"rpm", U"알피엠"},
-  {U"μg", U"마이크로그램"}, {U"µg", U"마이크로그램"}, {U"‰", U"퍼밀"}, {U"€", U"유로"},
+  {U"μg", U"마이크로그램"}, {U"µg", U"마이크로그램"}, {U"‰", U"퍼밀"}, {U"€", U"유로"}, {U"¢", U"센트"},
   {U"K", U"켈빈"} // Only apart from its number: "273 K", but "4K"
 });
 
@@ -235,11 +235,11 @@ inline const ::verbalis::text::Readings kSymbols = {
 };
 
 inline const Terms kTerms = {
-  .abbreviations = {},
+  .abbreviations = {{U"#", {{U"넘버", ::verbalis::text::before_number}}}},
   // The scheme read, the hyphen and www as written (K11.1): "https://www.event-us.kr" -> "https 콜론 슬래시 슬래시 www
   // 점 event-us 점 kr"
   .web = {.dot = U"점", .at = U"골뱅이", .slash = U"슬래시", .hyphen = U"", .underscore = U"언더바",
-          .backslash = U"", .colon = U"콜론", .digits = {U"공", U"일", U"이", U"삼", U"사", U"오", U"육", U"칠", U"팔", U"구"},
+          .backslash = U"백슬래시", .colon = U"콜론", .digits = {U"공", U"일", U"이", U"삼", U"사", U"오", U"육", U"칠", U"팔", U"구"},
           .cut = true, .www = U"www", .numbers = true, .scheme = true},
   .closing = {}
 };

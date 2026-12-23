@@ -88,6 +88,7 @@ export const MONTHS = [
 
 // Currencies, said after the amount wherever the symbol stands: €500, ötszáz euró
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "cent",
   "Ft": "forint",       "ft": "forint",       "HUF": "forint",      "forint": "forint",   "€": "euró",
   "EUR": "euró",        "euró": "euró",       "euro": "euró",       "$": "dollár",
   "USD": "dollár",      "dollár": "dollár",   "£": "font",          "GBP": "font",
@@ -392,7 +393,7 @@ export const TERMS: Terms = {
     "nov.": ["november"],
     "dec.": ["december"],
   }),
-  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás",
+  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás", backslash: "fordított perjel", colon: "kettőspont",
     digits: ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc"],
     cut: true, cutBare: true, www: "vévévé", numbers: true, loneNumbers: true, domains: new Set(["hu"]),
   },

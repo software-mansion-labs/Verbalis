@@ -38,6 +38,9 @@ export const MONTHS: readonly string[] = [
 ];
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "M€": { one: "milhão de euros", many: "milhões de euros" }, "M$": { one: "milhão de dólares", many: "milhões de dólares" },
+  "¢": { one: "centavo", many: "centavos" },
   "R$": { one: "real", many: "reais" }, "US$": { one: "dólar", many: "dólares" }, "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },  "£": { one: "libra", many: "libras" }, EUR: { one: "euro", many: "euros" },
   USD: { one: "dólar americano", many: "dólares americanos" }, GBP: { one: "libra", many: "libras" }, PLN: { one: "zloty", many: "zlotys" },
@@ -57,6 +60,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "miliampere-hora", many: "miliamperes-hora" },
   "x": { one: "vez", many: "vezes" },
   "″": { one: "polegada", many: "polegadas" },
   "km":   { one: "quilômetro", many: "quilômetros" },        "m":    { one: "metro", many: "metros" },
@@ -296,7 +300,7 @@ export const SYMBOLS: Readings = {
   "§§": ["parágrafos"],
   "&": ["e"],         "+": ["mais"],    "=": ["igual a"],     "@": ["arroba"],   "%": ["por cento"],
   "°": ["graus"],     "#": ["hashtag"], "²": ["ao quadrado"], "³": ["ao cubo"],  "π": ["pi"],
-  "×": ["vezes"],     "€": ["euros"],   "$": ["dólares"],     "£": ["libras"],   "§": ["parágrafo"],
+  "×": ["vezes"], "÷": ["dividido por"],     "€": ["euros"],   "$": ["dólares"], "US$": ["dólares"], "£": ["libras"],   "§": ["parágrafo"],
   "±": ["mais ou menos"], "+/-": ["mais ou menos"], "‰": ["por mil"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   "<": [{ words: "menor que", when: beforeValue }],
@@ -310,16 +314,18 @@ export const SYMBOLS: Readings = {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": [{ words: "versus", when: beforeName }, { words: "versus", when: beforeNumber }], // but a title cut after it: "Batman vs.
+    "#": [{ words: "número", when: beforeNumber }],
     "No.": [{ words: "número", when: beforeNumber }],
-    // Before a number only: nº 5
-    nº: [{ words: "número", when: beforeNumber }],
-    Nº: [{ words: "número", when: beforeNumber }],
-    "n.º": [{ words: "número", when: beforeNumber }],
-    "N.º": [{ words: "número", when: beforeNumber }],
-    "n°": [{ words: "número", when: beforeNumber }],
-    "N°": [{ words: "número", when: beforeNumber }],
-    "n.°": [{ words: "número", when: beforeNumber }],
-    "N.°": [{ words: "número", when: beforeNumber }],
+    "ref.": ["referência"],
+    // nº 5, nº A12, o nº de ref.
+    nº: ["número"],
+    Nº: ["número"],
+    "n.º": ["número"],
+    "N.º": ["número"],
+    "n°": ["número"],
+    "N°": ["número"],
+    "n.°": ["número"],
+    "N.°": ["número"],
     "núm.": [{ words: "número", when: beforeNumber }],
     "art.": [{ words: "artigo", when: beforeNumber }],
     "Art.": [{ words: "artigo", when: beforeNumber }],
@@ -346,7 +352,7 @@ export const TERMS: Terms = {
     Tlm: ["telemóvel"],
     "Arq.": ["arquiteto"],
   },
-  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado",
+  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos",
     digits: ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"],
   },
 };

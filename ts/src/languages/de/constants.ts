@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, suffixFormat, type Fractions, type RomanC
 import type { Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Gender, Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -25,6 +25,7 @@ export const ORDINAL_STEMS: Readonly<Record<string, string>> = {
 
 // Currencies, and prices per unit (12 €/m²): their reading after "pro" follows the whole price
 export const CURRENCIES: Readonly<Record<string, string>> = {
+  "¢": "Cent",
   "€": "Euro", "Euro": "Euro", "EUR": "Euro", "$": "Dollar", "Dollar": "Dollar", "£": "Pfund",
   "CHF": "Franken", "USD": "US-Dollar", "GBP": "Pfund", "PLN": "Złoty",
   "€/m²": "Euro pro Quadratmeter",
@@ -329,15 +330,15 @@ const PARAGRAPH_PLURALS: ReadonlySet<string> = new Set([
 export const SYMBOLS: Readings = {
   "&": ["und"],       "€": ["Euro"],      "$": ["Dollar"],    "£": ["Pfund"],    "+": ["plus"],
   "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": ["Hashtag"],
-  "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"],
+  "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"], "÷": ["geteilt durch"],
   "½": ["ein halb"],  "§§": ["Paragrafen"], "§": [{ words: "Paragrafen", when: afterAny([...PARAGRAPH_PLURALS]) }, "Paragraf"],
   "≥": ["größer oder gleich"],
   "≤": ["kleiner oder gleich"],
   "±": ["plus minus"],
   "+/-": ["plus minus"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "weniger als", when: beforeValue }],
-  ">": [{ words: "mehr als", when: beforeValue }],
+  "<": [{ words: "kleiner als", when: comparesName }, { words: "weniger als", when: beforeValue }],
+  ">": [{ words: "größer als", when: comparesName }, { words: "mehr als", when: beforeValue }],
   "~": [{ words: "ungefähr", when: beforeValue }],
   "≈": [{ words: "ungefähr", when: beforeValue }],
 };
@@ -362,6 +363,7 @@ function saint(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": ["gegen"],
+    "#": [{ words: "Nummer", when: beforeNumber }],
     "No.": [{ words: "Nummer", when: beforeNumber }],
     // Before a number only: Abs. 5
     "Abs.": [{ words: "Absatz", when: beforeNumber }],
@@ -439,7 +441,7 @@ export const TERMS: Terms = {
     "Tbl.": ["Tablette"],
     "tgl.": ["täglich"],
   },
-  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich",
+  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt",
     digits: ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"],
   },
   closing: new Set(["usw.", "etc."]),

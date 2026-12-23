@@ -47,6 +47,10 @@ bool before_name(const Context& context);   // A capitalized word after: St. Lou
 // spaced as a separator (a > 9h).
 bool before_value(const Context& context);
 
+// A comparison of a name with a value: a letter right before, a space on both sides or neither, then before_value:
+// x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
+bool compares_name(const Context& context);
+
 // A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing
 // parenthesis before it, with a space on both sides or neither: B*256, 15*$50, 2 * (28 - 18); but not (*1954), nr *3450,
 // nor a list mark after a word (Breiðskífur * 1994)

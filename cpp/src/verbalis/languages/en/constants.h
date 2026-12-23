@@ -59,6 +59,7 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  {U"¢", {U"cent", U"cents"}},
   {U"$", {U"dollar", U"dollars"}}, {U"€", {U"euro", U"euros"}}, {U"£", {U"pound", U"pounds"}}, {U"¥", {U"yen", U"yen"}},
   {U"₩", {U"won", U"won"}},        {U"US$", {U"US dollar", U"US dollars"}}, {U"$US", {U"US dollar", U"US dollars"}},
   {U"C$", {U"Canadian dollar", U"Canadian dollars"}}, {U"A$", {U"Australian dollar", U"Australian dollars"}},
@@ -321,7 +322,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
   {U"°", {U"degrees"}},  {U"#", {U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
-  {U"×", {U"times"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
+  {U"×", {U"times"}}, {U"÷", {U"divided by"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
   {U"§", {U"section"}},    {U"$", {U"dollar"}}, {U"€", {U"euro"}},
   {U"£", {U"pound"}},      {U"¥", {U"yen"}},      {U"₩", {U"won"}},
   {U"+/-", {U"plus or minus"}},
@@ -551,7 +552,7 @@ inline const Terms kTermsBase = {
     {U"A", {{U"An", before_approximately}}},
   },
   .web = {.dot = U"dot", .at = U"at", .slash = U"slash", .hyphen = U"dash", .underscore = U"underscore",
-          .backslash = U"backslash", .colon = U"colon",
+          .backslash = U"backslash", .colon = U"colon", .word_paths = true,
           .digits = {U"zero", U"one", U"two", U"three", U"four", U"five", U"six", U"seven", U"eight", U"nine"}}
 };
 

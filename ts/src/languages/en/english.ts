@@ -195,7 +195,7 @@ interface Cues {
   alone: boolean; // the whole text: 10111 or 31/32 alone is a number, not a code or a date
 }
 
-// Whether a word is an adverb by its ending: $60 million annually, -7.3°C respectively; not rally, family
+// Whether a word is an adverb by its ending: $60 million annually, -7.3°C respectively, 90° clockwise; not rally, family
 function isAdverb(word: string): boolean {
   return (
     [...word].length > 6 &&
@@ -203,7 +203,8 @@ function isAdverb(word: string): boolean {
       word.endsWith("ively") ||
       word.endsWith("fully") ||
       word.endsWith("ously") ||
-      word.endsWith("ately"))
+      word.endsWith("ately") ||
+      word.endsWith("wise"))
   );
 }
 

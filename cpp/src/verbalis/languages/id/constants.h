@@ -50,6 +50,7 @@ inline const std::unordered_set<std::u32string> kWeekdays = {
 
 // Currencies, said after the amount: Rp 10.000, sepuluh ribu rupiah
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"sen"},
   {U"Rp", U"rupiah"},        {U"Rp.", U"rupiah"},      {U"IDR", U"rupiah"},     {U"$", U"dolar"},
   {U"US$", U"dolar AS"}, {U"AS$", U"dolar AS"},     {U"USD", U"dolar AS"},    {U"S$", U"dolar Singapura"}, {U"SGD", U"dolar Singapura"},
   {U"A$", U"dolar Australia"}, {U"AUD", U"dolar Australia"}, {U"HKD", U"dolar Hong Kong"}, {U"€", U"euro"},
@@ -210,7 +211,7 @@ inline const Readings kSymbols = {
   {U"&", {U"dan"}},      {U"€", {U"euro"}},      {U"$", {U"dolar"}},     {U"£", {U"pound sterling"}},
   {U"+", {U"plus"}},     {U"=", {U"sama dengan"}}, {U"@", {U"et"}},      {U"%", {U"persen"}},
   {U"°", {U"derajat"}},  {U"#", {U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},
-  {U"×", {U"kali"}},     {U"½", {U"setengah"}},  {U"§", {U"pasal"}},
+  {U"×", {U"kali"}}, {U"÷", {U"dibagi"}},     {U"½", {U"setengah"}},  {U"§", {U"pasal"}},
   {U"≥", {U"lebih dari atau sama dengan"}},
   {U"≤", {U"kurang dari atau sama dengan"}},
   {U"±", {U"kurang lebih"}},
@@ -244,6 +245,7 @@ inline bool before_full_name(const ::verbalis::text::Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     // Before a number only: No. 5, KM 57
+    {U"#", {{U"nomor", before_number}}},
     {U"No.", {{U"nomor", before_number}}},
     {U"no.", {{U"nomor", before_number}}},
     {U"No", {{U"nomor", before_number}}},
@@ -310,7 +312,7 @@ inline const Terms kTerms = {
     {U"wita", {U"Waktu Indonesia Tengah"}},
     {U"WIT", {U"Waktu Indonesia Timur"}},
   },
-  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah",
+  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah", .backslash = U"garis miring terbalik", .colon = U"titik dua",
           .digits = {U"nol", U"satu", U"dua", U"tiga", U"empat", U"lima", U"enam", U"tujuh", U"delapan", U"sembilan"},
           .www = U"we-we-we"},
   .closing = {U"dll.", U"dsb.", U"dst.", U"dkk.", U"tsb."}

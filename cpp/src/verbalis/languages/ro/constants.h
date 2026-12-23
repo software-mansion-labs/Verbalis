@@ -60,6 +60,7 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", {U"cent", U"cenți", Gender::MASCULINE}},
   {U"lei", {U"leu", U"lei", Gender::MASCULINE}},        {U"leu", {U"leu", U"lei", Gender::MASCULINE}},
   {U"RON", {U"leu", U"lei", Gender::MASCULINE}},        {U"MDL", {U"leu", U"lei", Gender::MASCULINE}},
   {U"bani", {U"ban", U"bani", Gender::MASCULINE}},
@@ -92,6 +93,7 @@ inline const std::unordered_map<std::u32string, Noun> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", {U"miliamper-oră", U"miliamperi-oră", Gender::MASCULINE}},
   {U"x", {U"dată", U"ori", Gender::FEMININE}},
   {U"km", {U"kilometru", U"kilometri", Gender::MASCULINE}},
   {U"m", {U"metru", U"metri", Gender::MASCULINE}},
@@ -376,6 +378,7 @@ using ::verbalis::text::after_any;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
@@ -384,15 +387,15 @@ inline const Readings kSymbols = {
   {U"§§", {U"paragrafele"}},
   {U"&", {U"și"}},      {U"€", {U"euro"}},       {U"$", {U"dolari"}},     {U"£", {U"lire sterline"}}, {U"+", {U"plus"}},
   {U"=", {U"egal"}},    {U"@", {U"at"}},         {U"%", {U"la sută"}},    {U"‰", {U"la mie"}},  {U"°", {U"grade"}},
-  {U"#", {U"diez"}},    {U"²", {U"la pătrat"}},  {U"π", {U"pi"}},         {U"×", {U"ori"}},     {U"½", {U"o jumătate"}},
+  {U"#", {U"diez"}},    {U"²", {U"la pătrat"}},  {U"π", {U"pi"}},         {U"×", {U"ori"}}, {U"÷", {U"împărțit la"}},     {U"½", {U"o jumătate"}},
   {U"§", {U"paragraful"}},
   {U"≥", {U"mai mare sau egal cu"}},
   {U"≤", {U"mai mic sau egal cu"}},
   {U"±", {U"plus minus"}},
   {U"+/-", {U"plus minus"}},
   // Only before a number: p<0.05, ~145 lei
-  {U"<", {{U"mai puțin de", before_value}}},
-  {U">", {{U"mai mult de", before_value}}},
+  {U"<", {{U"mai mic decât", compares_name}, {U"mai puțin de", before_value}}},
+  {U">", {{U"mai mare decât", compares_name}, {U"mai mult de", before_value}}},
   {U"~", {{U"aproximativ", before_value}}},
   {U"≈", {{U"aproximativ", before_value}}},
   // Only between numbers: B*256
@@ -424,6 +427,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"numărul", before_number}}},
     {U"No.", {{U"numărul", before_number}}},
     // Before a number only: nr. 5
     {U"nr.", {{U"numărul", before_number}, {U"numărul", ends_text}}},
@@ -522,7 +526,7 @@ inline const Terms kTerms = {
     {U"km²", {U"kilometri pătrați"}},
     {U"m²", {U"metri pătrați"}},
   },
-  .web = {.dot = U"punct", .at = U"at", .slash = U"slash", .hyphen = U"cratimă", .underscore = U"underscore",
+  .web = {.dot = U"punct", .at = U"at", .slash = U"slash", .hyphen = U"cratimă", .underscore = U"underscore", .backslash = U"backslash", .colon = U"două puncte",
           .digits = {U"zero", U"unu", U"doi", U"trei", U"patru", U"cinci", U"șase", U"șapte", U"opt", U"nouă"}},
   .closing = {U"etc.", U"ș.a.", U"ş.a.", U"ș.a.m.d.", U"ş.a.m.d."}
 };

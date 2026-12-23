@@ -309,6 +309,7 @@ inline const std::vector<Noun> kNouns = {
 inline const std::unordered_set<std::u32string> kSubjectPronouns = {U"ég", U"þú", U"hann", U"hún", U"það", U"við", U"þið", U"þeir", U"þær", U"þau"};
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", {NEUTER, {U"sent", U"sents", U"senti", U"sent", U"sent", U"senta", U"sentum", U"sent"}}},
   {U"kr.", kKrona}, {U"kr", kKrona}, {U"ISK", kKrona}, {U"€", kEuro}, {U"EUR", kEuro},
   {U"$", kDollar},  {U"US$", kUsDollar}, {U"USD", kDollar}, {U"£", kPound}, {U"GBP", kPound}
 };
@@ -330,6 +331,7 @@ inline const std::unordered_map<std::u32string, Noun> kScales = [] {
 
 // °C is said "gráður", without "á Celsíus", as the blind readers say it
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", {FEMININE, {U"milliamperstund", U"milliamperstundar", U"milliamperstund", U"milliamperstund", U"milliamperstundir", U"milliamperstunda", U"milliamperstundum", U"milliamperstundir"}}},
   {U"x", {NEUTER, {U"sinni", U"sinni", U"sinni", U"sinni", U"sinnum", U"sinnum", U"sinnum", U"sinnum"}}},
   {U"km", kKilometre}, {U"m", kMetre}, {U"cm", kCentimetre}, {U"sm", kCentimetre}, {U"mm", kMillimetre},
   {U"m²", kSquareMetre}, {U"m2", kSquareMetre}, {U"fm", kSquareMetre}, {U"km²", kSquareKilometre}, {U"km2", kSquareKilometre},
@@ -481,6 +483,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::Readings;
 
 // (e. gothic metal): the language a word is given in, which the blind readers say "enska"
@@ -501,7 +504,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"greinar"}},
   {U"&", {{U"and", english_name}, U"og"}},       {U"€", {U"evrur"}},     {U"$", {U"dollarar"}},  {U"£", {U"pund"}},     {U"+", {U"plús"}},
   {U"=", {U"jafnt og"}}, {U"@", {U"hjá"}},       {U"%", {U"prósent"}},   {U"°", {U"gráður"}},   {U"#", {U"myllumerki"}},
-  {U"²", {U"í öðru veldi"}}, {U"π", {U"pí"}},    {U"×", {U"sinnum"}},    {U"½", {U"hálfur"}},   {U"§", {U"grein"}},
+  {U"²", {U"í öðru veldi"}}, {U"π", {U"pí"}},    {U"×", {U"sinnum"}}, {U"÷", {U"deilt með"}},    {U"½", {U"hálfur"}},   {U"§", {U"grein"}},
   {U"≥", {U"stærra en eða jafnt og"}},
   {U"≤", {U"minna en eða jafnt og"}},
   {U"±", {U"plús mínus"}},
@@ -509,7 +512,7 @@ inline const Readings kSymbols = {
   {U"*", {{U"sinnum", between_numbers}}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"minna en", before_value}}},
-  {U">", {{U"meira en", before_value}}},
+  {U">", {{U"stærra en", compares_name}, {U"meira en", before_value}}},
   {U"~", {{U"um það bil", before_value}}},
   {U"≈", {{U"um það bil", before_value}}}
 };
@@ -570,6 +573,7 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {U"gegn"}},
+    {U"#", {{U"númer", before_number}}},
     {U"No.", {{U"númer", before_number}}},
     // Before a number only: nr. 5, bls. 110
     {U"nr.", {{U"númer", before_number}}},
@@ -661,7 +665,7 @@ inline const Terms kTerms = {
     {U"kvk", {U"kvenna"}},
     {U"Sr.", {{U"Séra", before_name}}},
   },
-  .web = {.dot = U"punktur", .at = U"hjá", .slash = U"skástrik", .hyphen = U"bandstrik", .underscore = U"undirstrik",
+  .web = {.dot = U"punktur", .at = U"hjá", .slash = U"skástrik", .hyphen = U"bandstrik", .underscore = U"undirstrik", .backslash = U"öfugt skástrik", .colon = U"tvípunktur",
           .digits = {U"núll", U"eitt", U"tvö", U"þrjú", U"fjögur", U"fimm", U"sex", U"sjö", U"átta", U"níu"},
           .www = U"www"},
   .closing = {U"o.s.frv.", U"o.fl.", U"ofl.", U"o.þ.h.", U"f.Kr.", U"e.Kr.", U"f. Kr.", U"e. Kr.", U"hf.", U"ehf."}

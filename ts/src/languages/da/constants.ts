@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { str } from "../../text/strings.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -53,6 +53,7 @@ export interface Currency {
 }
 
 export const CURRENCIES: Readonly<Record<string, Currency>> = {
+  "¢": { name: { one: "cent", many: "cent" }, cents: "" },
   "kr.": { name: { one: "krone", many: "kroner" }, cents: "øre" },
   "kr": { name: { one: "krone", many: "kroner" }, cents: "øre" },
   "kroner": { name: { one: "krone", many: "kroner" }, cents: "øre" },
@@ -90,6 +91,7 @@ export const SCALES: Readonly<Record<string, Forms>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "milliamperetime", many: "milliamperetimer" },
   "x": { one: "gang", many: "gange" },
   "h": { one: "time", many: "timer" },
   "°F": { one: "grad fahrenheit", many: "grader fahrenheit" },
@@ -256,7 +258,7 @@ export const SYMBOLS: Readings = {
   "÷": ["minus"],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "mindre end", when: beforeValue }],
-  ">": [{ words: "mere end", when: beforeValue }],
+  ">": [{ words: "større end", when: comparesName }, { words: "mere end", when: beforeValue }],
   "~": [{ words: "cirka", when: beforeValue }],
   "≈": [{ words: "cirka", when: beforeValue }],
 };
@@ -281,6 +283,7 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    "#": [{ words: "nummer", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: f. 1957, s. 12, stk. 2
     "f.": [{ words: "født", when: beforeNumber }],
@@ -398,7 +401,7 @@ export const TERMS: Terms = {
     "etc.": ["et cetera"],
     "vs.": ["versus"],
   },
-  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg",
+  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg", backslash: "omvendt skråstreg", colon: "kolon",
     digits: ["nul", "en", "to", "tre", "fire", "fem", "seks", "syv", "otte", "ni"],
   },
   closing: new Set(["osv.", "mv.", "m.v.", "m.m.", "mfl.", "m.fl.", "etc.", "pct.", "o.l.", "mm.", "mdr.", "Div.", "årh.", "Ca.", "S.", "N.", "Ø.", "V.", "f.Kr.", "e.Kr.", "f.v.t.", "e.v.t."]),

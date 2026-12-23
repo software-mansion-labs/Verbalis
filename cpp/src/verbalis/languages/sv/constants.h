@@ -86,6 +86,7 @@ inline const std::unordered_set<std::u32string> kDatePrepositions = {
 inline const std::unordered_set<std::u32string> kDateWords = {U"den", U"från", U"med", U"till", U"sedan", U"före"};
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  {U"¢", {U"cent", U"cent"}},
   {U"kr", {U"krona", U"kronor"}},       {U"kronor", {U"krona", U"kronor"}},
   {U"SEK", {U"krona", U"kronor"}},      {U"€", {U"euro", U"euro"}},          {U"euro", {U"euro", U"euro"}},
   {U"EUR", {U"euro", U"euro"}},         {U"$", {U"dollar", U"dollar"}},      {U"dollar", {U"dollar", U"dollar"}},
@@ -124,6 +125,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliamperetimme", U"milliamperetimmar"}},
   {U"x", {U"gång", U"gånger"}},
   {U"km", {U"kilometer", U"kilometer"}},     {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},   {U"mm", {U"millimeter", U"millimeter"}},
@@ -243,6 +245,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
@@ -251,14 +254,14 @@ inline const Readings kSymbols = {
   {U":-", {{U"kronor", after_digit}}},
   {U"&", {U"och"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},      {U"£", {U"pund"}},   {U"+", {U"plus"}},
   {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {U"hashtagg"}},
-  {U"²", {U"i kvadrat"}}, {U"π", {U"pi"}},        {U"×", {U"gånger"}},      {U"½", {U"en halv"}}, {U"§", {U"paragraf"}},
+  {U"²", {U"i kvadrat"}}, {U"π", {U"pi"}},        {U"×", {U"gånger"}}, {U"÷", {U"delat med"}},      {U"½", {U"en halv"}}, {U"§", {U"paragraf"}},
   {U"≥", {U"större än eller lika med"}},
   {U"≤", {U"mindre än eller lika med"}},
   {U"±", {U"plus minus"}},
   {U"+/-", {U"plus minus"}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"mindre än", before_value}}},
-  {U">", {{U"mer än", before_value}}},
+  {U">", {{U"större än", compares_name}, {U"mer än", before_value}}},
   {U"~", {{U"cirka", before_value}}},
   {U"≈", {{U"cirka", before_value}}}
 };
@@ -291,6 +294,7 @@ inline bool before_common_noun(const ::verbalis::text::Context& context) {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"nummer", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: nr 5, kl. 14.30
     {U"nr", {{U"nummer", before_number}}},
@@ -377,7 +381,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punkt", .at = U"snabel-a", .slash = U"snedstreck", .hyphen = U"bindestreck",
-          .underscore = U"understreck",
+          .underscore = U"understreck", .backslash = U"omvänt snedstreck", .colon = U"kolon",
           .digits = {U"noll", U"ett", U"två", U"tre", U"fyra", U"fem", U"sex", U"sju", U"åtta", U"nio"},
           .domains = {U"se"}},
   .closing = {U"osv.", U"o.s.v.", U"etc.", U"m.m.", U"m.fl.", U"mfl."}

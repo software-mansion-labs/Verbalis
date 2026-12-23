@@ -48,14 +48,12 @@ bool before_value(const Context& context) {
       return false;
     }
   }
-  // A space after only without one before: THI< 84, (< 60%), but not "octobre > 9h", "ME ~ 8pm"; a spaced <, ≤, ≥,
-  // or ≈ only compares: creatinina < 30
-  size_t i = 0;
-  if (i < tail.size() && unicode::isspace(tail[i])) {
-    if (!head.empty() && unicode::isspace(head.back()) && (context.text() == U">" || context.text() == U"~")) {
-      return false;
-    }
-    i++;
+  // A space after only without one before: THI< 84, (< 60%), but not "ME ~ 8pm"; a spaced <, >, ≤, ≥, or ≈ compares
+  // (creatinina < 30, x > 5), but a spaced > before a time is a separator (see below)
+  size_t i = skip_space(tail, 0);
+  bool spaced = i > 0 && !head.empty() && unicode::isspace(head.back());
+  if (spaced && context.text() == U"~") {
+    return false;
   }
   if (i < tail.size() && strings::contains(std::u32string_view(U"$€£"), tail[i])) {
     i++;
@@ -66,10 +64,19 @@ bool before_value(const Context& context) {
                                         i + 1 < tail.size() && unicode::isdigit(tail[i + 1])))) {
     i++;
   }
-  // Not a tag or a citation (<27>), nor a heart (<3, but x < 3 compares)
+  // Not a tag or a citation (<27>), a heart (<3, but x < 3 compares), nor a separator before a time (octobre > 9h)
   bool closed = i < tail.size() && tail[i] == U'>';
   bool heart = context.text() == U"<" && number == 0 && tail.substr(number, i - number) == U"3";
-  return i > number && !closed && !heart;
+  bool time = spaced && context.text() == U">" && i < tail.size() && (unicode::isalpha(tail[i]) || tail[i] == U':');
+  return i > number && !closed && !heart && !time;
+}
+
+bool compares_name(const Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  bool spaced = !head.empty() && unicode::isspace(head.back());
+  size_t end = head.size() - (spaced ? 1 : 0);
+  return end > 0 && unicode::isalpha(head[end - 1]) && spaced == (skip_space(tail, 0) > 0) && before_value(context);
 }
 
 bool between_numbers(const Context& context) {

@@ -50,4 +50,10 @@ REGISTER_TEST(numbers_nb_review_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_nb_symbol_test) {
+  // ÷ is a minus in Norway, as in Denmark
+  ASSERT_EQUALS(U"førtiåtte minus seks", verbalize("nb", U"48 ÷ 6"));
+  return true;
+}
+
 } // namespace verbalis::test

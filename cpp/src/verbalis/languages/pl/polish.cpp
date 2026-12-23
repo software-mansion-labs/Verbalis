@@ -704,7 +704,7 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
     result.grammatical_case = Case::LOCATIVE;
   } else if (cased.ends_with(U"om") && cased.size() > 4 && !decimal) {
     result.grammatical_case = Case::DATIVE; // pomogliśmy czterem rodzinom
-  } else if (nominative && n >= 2 && n % 1000 != 0 && kVirileNouns.contains(noun)) {
+  } else if (nominative && n >= 2 && n % 1000 != 0 && kVirileNouns.contains(head_noun)) {
     result.grammatical_case = Case::GENITIVE; // piętnastu pracowników, but trzydzieści osiem milionów mieszkańców
   } else if (nominative && few && n < 1000 && !name && counted(noun) && !kSameInBothCases.contains(noun)) {
     result.grammatical_case = Case::GENITIVE; // trzech osób: the noun is genitive, so the number is too

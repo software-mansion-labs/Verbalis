@@ -54,6 +54,7 @@ struct Currency {
 };
 
 inline const std::unordered_map<std::u32string, Currency> kCurrencies = {
+  {U"¢", {{U"cent", U"cent"}, U""}},
   {U"kr", {{U"krone", U"kroner"}, U"øre"}},    {U"kr.", {{U"krone", U"kroner"}, U"øre"}},
   {U"kroner", {{U"krone", U"kroner"}, U"øre"}}, {U"NOK", {{U"krone", U"kroner"}, U"øre"}},
   {U"€", {{U"euro", U"euro"}, U"cent"}},       {U"euro", {{U"euro", U"euro"}, U"cent"}},
@@ -74,6 +75,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliamperetime", U"milliamperetimer"}},
   {U"x", {U"gang", U"ganger"}},
   {U"km", {U"kilometer", U"kilometer"}},     {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},   {U"mm", {U"millimeter", U"millimeter"}},
@@ -242,6 +244,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
@@ -252,7 +255,7 @@ inline const Readings kSymbols = {
   {U",-", {{U"", after_digit}}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},      {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"pluss"}},
   {U"=", {U"er lik"}},   {U"@", {U"krøllalfa"}}, {U"%", {U"prosent"}}, {U"°", {U"grader"}},   {U"#", {U"emneknagg"}},
-  {U"²", {U"i andre"}},  {U"π", {U"pi"}},        {U"×", {U"ganger"}},  {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
+  {U"²", {U"i andre"}},  {U"π", {U"pi"}},        {U"×", {U"ganger"}}, {U"÷", {U"minus"}},  {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
   {U"≥", {U"større enn eller lik"}},
   {U"≤", {U"mindre enn eller lik"}},
   {U"±", {U"pluss minus"}},
@@ -260,7 +263,7 @@ inline const Readings kSymbols = {
   {U"*", {{U"ganger", between_numbers}}},
   // Only before a number: p<0.05, ~145 kr
   {U"<", {{U"mindre enn", before_value}}},
-  {U">", {{U"mer enn", before_value}}},
+  {U">", {{U"større enn", compares_name}, {U"mer enn", before_value}}},
   {U"~", {{U"cirka", before_value}}},
   {U"≈", {{U"cirka", before_value}}}
 };
@@ -279,6 +282,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"nummer", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     {U"kr.", {{U"kroner", [](const Context& context) { return !before_number(context); }}}},
@@ -368,7 +372,7 @@ inline const Terms kTerms = {
     // per pers.: per person
     {U"pers.", {{U"person", after_any({U"per", U"pr"})}}},
   },
-  .web = {.dot = U"punktum", .at = U"krøllalfa", .slash = U"skråstrek", .hyphen = U"bindestrek", .underscore = U"understrek",
+  .web = {.dot = U"punktum", .at = U"krøllalfa", .slash = U"skråstrek", .hyphen = U"bindestrek", .underscore = U"understrek", .backslash = U"omvendt skråstrek", .colon = U"kolon",
           .digits = {U"null", U"en", U"to", U"tre", U"fire", U"fem", U"seks", U"sju", U"åtte", U"ni"}},
   .closing = {U"osv.", U"etc.", U"m.m.", U"mv.", U"o.l."}
 };

@@ -244,4 +244,17 @@ REGISTER_TEST(numbers_pl_time_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_pl_symbol_test) {
+  // ¢ reads as cents, declined
+  ASSERT_EQUALS(U"pięćdziesiąt centów i jeden cent", verbalize("pl", U"50¢ i 1¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_pl_virile_test) {
+  // A noun of men after an adjective makes the count virile
+  ASSERT_EQUALS(U"przez dziesięciu uzbrojonych bandytów i dziesięciu agentów",
+                verbalize("pl", U"przez 10 uzbrojonych bandytów i 10 agentów"));
+  return true;
+}
+
 } // namespace verbalis::test

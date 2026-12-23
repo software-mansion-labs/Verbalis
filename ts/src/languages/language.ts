@@ -120,6 +120,14 @@ export abstract class PatternLanguage extends Language {
           position++;
           continue;
         }
+        // A unit is never the words of an earlier pattern: the Dutch minus of 7 − 3 (zeven min drie) isn't minutes
+        if (
+          match.kind === Kind.UNIT &&
+          draft.written({ begin: match.span.end - [...match.unit].length, end: match.span.end })
+        ) {
+          position = match.span.end;
+          continue;
+        }
         match.text = str(text, match.span.begin, match.span.end);
         match.context = new Context(text, match.span, index);
 

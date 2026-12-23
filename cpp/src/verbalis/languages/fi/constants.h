@@ -105,6 +105,7 @@ inline constexpr Word kCelsius = {U"celsiusaste", U"celsiusastee", U"celsiusaste
 
 // Currencies, with the euro and the dollar read with their cents: viisi euroa viisikymmentä senttiä
 inline const std::unordered_map<std::u32string, Word> kCurrencies = {
+  {U"¢", kCent},
   {U"€",   {U"euro", U"euro", U"euro", U"euroa"}},             {U"EUR", {U"euro", U"euro", U"euro", U"euroa"}},
   {U"$",   {U"dollari", U"dollari", U"dollari", U"dollaria"}}, {U"USD", {U"dollari", U"dollari", U"dollari", U"dollaria"}},
   {U"£",   {U"punta", U"punna", U"punta", U"puntaa"}},         {U"GBP", {U"punta", U"punna", U"punta", U"puntaa"}},
@@ -123,6 +124,7 @@ inline const std::unordered_map<std::u32string, Word> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Word> kUnits = {
+  {U"mAh", {U"milliampeeritunti", U"milliampeeritunni", U"milliampeeritunti", U"milliampeerituntia"}},
   {U"x", {U"kerta", U"kerra", U"kerta", U"kertaa"}},
   {U"km",  {U"kilometri", U"kilometri", U"kilometri", U"kilometriä"}},
   {U"m",   {U"metri", U"metri", U"metri", U"metriä"}},
@@ -334,6 +336,7 @@ inline const std::map<std::pair<uint64_t, uint64_t>, std::u32string> kFractions 
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
@@ -361,15 +364,15 @@ inline const Readings kSymbols = {
   {U"§§", {U"pykälät"}},
   {U"&", {U"ja"}},      {U"€", {U"euroa"}},      {U"$", {U"dollaria"}},  {U"£", {U"puntaa"}},   {U"+", {U"plus"}},
   {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {U"risuaita"}},
-  {U"²", {U"toiseen"}}, {U"π", {U"pii"}},        {U"×", {U"kertaa"}},     {U"½", {U"puoli"}},   {U"§", {U"pykälä"}},
+  {U"²", {U"toiseen"}}, {U"π", {U"pii"}},        {U"×", {U"kertaa"}}, {U"÷", {U"jaettuna luvulla"}},     {U"½", {U"puoli"}},   {U"§", {U"pykälä"}},
   {U"±", {U"plus miinus"}},
   {U"‰", {U"promillea"}},
   {U"+/-", {U"plus miinus"}},
   {U"≥", {U"suurempi tai yhtä suuri kuin"}},
   {U"≤", {U"pienempi tai yhtä suuri kuin"}},
   // Only before a number: p<0.05, ~€145
-  {U"<", {{U"alle", before_value}}},
-  {U">", {{U"yli", before_value}}},
+  {U"<", {{U"pienempi kuin", compares_name}, {U"alle", before_value}}},
+  {U">", {{U"suurempi kuin", compares_name}, {U"yli", before_value}}},
   {U"~", {{U"noin", before_value}}},
   {U"≈", {{U"noin", before_value}}},
   // Only between numbers: B*256
@@ -414,6 +417,7 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {{U"versus", before_name}, {U"versus", before_number}}}, // but vs. kaupunginjohtaja: virkaa tekevä
+    {U"#", {{U"numero", before_number}}},
     {U"No.", {{U"numero", before_number}}},
     // Before a number only: klo 8, n. 50, nro 5
     {U"klo", {{U"kello", before_number}}},
@@ -486,7 +490,7 @@ inline const Terms kTerms = {
     {U"huom.", {U"huomaa"}},
     {U"o.s.", {U"omaa sukua"}},
   },
-  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva",
+  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva", .backslash = U"kenoviiva", .colon = U"kaksoispiste",
           .digits = {U"nolla", U"yksi", U"kaksi", U"kolme", U"neljä", U"viisi", U"kuusi", U"seitsemän", U"kahdeksan",
                      U"yhdeksän"},
           .www = U"www"},

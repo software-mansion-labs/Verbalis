@@ -138,4 +138,23 @@ REGISTER_TEST(numbers_de_percent_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_de_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"sieben minus drei gleich vier, und zehn minus zwei", verbalize("de", U"7 − 3 = 4, und 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Rechne achtundvierzig geteilt durch sechs.", verbalize("de", U"Rechne 48 ÷ 6."));
+  // A comparison after a name says größer als; before a value after a word, mehr als
+  ASSERT_EQUALS(U"Werte größer als fünfzig, x kleiner als fünf, auch mehr als einhundert Kilometer pro Stunde",
+                verbalize("de", U"Werte > 50, x<5, auch >100 km/h"));
+  // ¢ reads as Cent
+  ASSERT_EQUALS(U"fünfzig Cent", verbalize("de", U"50¢"));
+  return true;
+}
+
+REGISTER_TEST(numbers_de_number_sign_test) {
+  // # before a number reads as Nummer, before a word as Hashtag
+  ASSERT_EQUALS(U"Bug Nummer zweitausenddreiundneunzig und Hashtag Berlin", verbalize("de", U"Bug #2093 und #Berlin"));
+  return true;
+}
+
 } // namespace verbalis::test

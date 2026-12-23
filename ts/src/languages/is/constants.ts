@@ -10,7 +10,7 @@ import {
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../../text/scan.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { toLower } from "../../text/strings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
@@ -293,6 +293,7 @@ export const NOUNS: readonly Noun[] = [
 export const SUBJECT_PRONOUNS: ReadonlySet<string> = new Set(["ég", "þú", "hann", "hún", "það", "við", "þið", "þeir", "þær", "þau"]);
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": { gender: Gender.NEUTER, forms: ["sent", "sents", "senti", "sent", "sent", "senta", "sentum", "sent"] },
   "kr.": KRONA, "kr": KRONA, "ISK": KRONA, "€": EURO, "EUR": EURO,
   "$": DOLLAR,  "US$": US_DOLLAR, "USD": DOLLAR, "£": POUND, "GBP": POUND,
 };
@@ -308,6 +309,7 @@ export const SCALES: Readonly<Record<string, Noun>> = {
 
 // °C is said "gráður", without "á Celsíus", as the blind readers say it
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": { gender: Gender.FEMININE, forms: ["milliamperstund", "milliamperstundar", "milliamperstund", "milliamperstund", "milliamperstundir", "milliamperstunda", "milliamperstundum", "milliamperstundir"] },
   "x": { gender: Gender.NEUTER, forms: ["sinni", "sinni", "sinni", "sinni", "sinnum", "sinnum", "sinnum", "sinnum"] },
   "s": SECOND_NOUN, "h": HOUR, "min": MINUTE,
   "km": KILOMETRE, "m": METRE, "cm": CENTIMETRE, "sm": CENTIMETRE, "mm": MILLIMETRE,
@@ -467,7 +469,7 @@ export const SYMBOLS: Readings = {
   "§§": ["greinar"],
   "&": [{ words: "and", when: englishName }, "og"],       "€": ["evrur"],     "$": ["dollarar"],  "£": ["pund"],     "+": ["plús"],
   "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": ["myllumerki"],
-  "²": ["í öðru veldi"], "π": ["pí"],    "×": ["sinnum"],    "½": ["hálfur"],   "§": ["grein"],
+  "²": ["í öðru veldi"], "π": ["pí"],    "×": ["sinnum"], "÷": ["deilt með"],    "½": ["hálfur"],   "§": ["grein"],
   "≥": ["stærra en eða jafnt og"],
   "≤": ["minna en eða jafnt og"],
   "±": ["plús mínus"],
@@ -475,7 +477,7 @@ export const SYMBOLS: Readings = {
   "*": [{ words: "sinnum", when: betweenNumbers }],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "minna en", when: beforeValue }],
-  ">": [{ words: "meira en", when: beforeValue }],
+  ">": [{ words: "stærra en", when: comparesName }, { words: "meira en", when: beforeValue }],
   "~": [{ words: "um það bil", when: beforeValue }],
   "≈": [{ words: "um það bil", when: beforeValue }],
 };
@@ -528,6 +530,7 @@ function beforeRange(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": ["gegn"],
+    "#": [{ words: "númer", when: beforeNumber }],
     "No.": [{ words: "númer", when: beforeNumber }],
     // Before a number only: nr. 5, bls. 110
     "nr.": [{ words: "númer", when: beforeNumber }],
@@ -636,7 +639,7 @@ export const TERMS: Terms = {
     "kvk": ["kvenna"],
     "Sr.": [{ words: "Séra", when: beforeName }],
   },
-  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", www: "www",
+  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", backslash: "öfugt skástrik", colon: "tvípunktur", www: "www",
     digits: ["núll", "eitt", "tvö", "þrjú", "fjögur", "fimm", "sex", "sjö", "átta", "níu"],
   },
   closing: new Set(["o.s.frv.", "o.fl.", "ofl.", "o.þ.h.", "f.Kr.", "e.Kr.", "f. Kr.", "e. Kr.", "hf.", "ehf."]),

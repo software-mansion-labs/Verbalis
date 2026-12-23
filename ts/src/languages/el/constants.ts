@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { lastWords, type Context } from "../../text/context.ts";
-import { afterDigit, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
 import { Gender, type Joiners } from "../grammar.ts";
@@ -158,6 +158,7 @@ const DOLLAR = noun(Gender.NEUTER, ["δολάριο", "δολάριο", "δολ�
 const DRACHMA = noun(Gender.FEMININE, ["δραχμή", "δραχμή", "δραχμής"], ["δραχμές", "δραχμές", "δραχμών"]);
 
 export const CURRENCIES: Readonly<Record<string, Noun>> = {
+  "¢": fixed(Gender.NEUTER, "σεντ"),
   "€": EURO,
   "ευρώ": EURO,
   "$": DOLLAR,
@@ -238,6 +239,7 @@ const STREMMA = noun(Gender.NEUTER, ["στρέμμα", "στρέμμα", "στρ
 const RICHTER = fixed(Gender.NEUTER, "Ρίχτερ");
 
 export const UNITS: Readonly<Record<string, Noun>> = {
+  "mAh": noun(Gender.NEUTER, ["μιλιαμπερώριο", "μιλιαμπερώριο", "μιλιαμπερωρίου"], ["μιλιαμπερώρια", "μιλιαμπερώρια", "μιλιαμπερωρίων"]),
   "km": KILOMETRE,        "χλμ.": KILOMETRE,       "χλμ": KILOMETRE,        "χιλμ.": KILOMETRE,
   "Km": KILOMETRE,        "Χμ": KILOMETRE,         "μ": METRE,              "m": METRE,              "μ.": METRE,             "cm": CENTIMETRE,
   "mm": MILLIMETRE,       "kg": KILO,              "κιλ.": KILO,            "Kg": KILO,
@@ -596,8 +598,8 @@ export const SYMBOLS: Readings = {
   "≤": ["μικρότερο ή ίσο από"],
   "#": [{ words: "χάσταγκ", when: (context: Context) => context.after() !== "" }],
   // Only before a number: p<0.05, ~145 ευρώ
-  "<": [{ words: "μικρότερο από", when: betweenNumbers }, { words: "λιγότερο από", when: beforeValue }],
-  ">": [{ words: "μεγαλύτερο από", when: betweenNumbers }, { words: "περισσότερο από", when: beforeValue }],
+  "<": [{ words: "μικρότερο από", when: comparesName }, { words: "μικρότερο από", when: betweenNumbers }, { words: "λιγότερο από", when: beforeValue }],
+  ">": [{ words: "μεγαλύτερο από", when: comparesName }, { words: "μεγαλύτερο από", when: betweenNumbers }, { words: "περισσότερο από", when: beforeValue }],
   "<=": [{ words: "μικρότερο ή ίσο από", when: betweenNumbers }, { words: "μικρότερο ή ίσο από", when: beforeValue }],
   ">=": [{ words: "μεγαλύτερο ή ίσο από", when: betweenNumbers }, { words: "μεγαλύτερο ή ίσο από", when: beforeValue }],
   "≠": [{ words: "διάφορο από", when: betweenNumbers }],
@@ -750,6 +752,7 @@ export const TERMS: Terms = {
     ],
     "Νο": [{ words: "νούμερο", when: beforeNumber }],
     "No": [{ words: "νούμερο", when: beforeNumber }],
+    "#": [{ words: "νούμερο", when: beforeNumber }],
     "No.": [{ words: "νούμερο", when: beforeNumber }],
     "Νο.": [{ words: "νούμερο", when: beforeNumber }],
     "no": [{ words: "νούμερο", when: beforeNumber }],
@@ -798,7 +801,7 @@ export const TERMS: Terms = {
     "πμ": [{ words: "προ μεσημβρίας", when: afterDigit }],
     "μμ": [{ words: "μετά μεσημβρίας", when: afterDigit }],
   },
-  web: { dot: "τελεία", at: "παπάκι", slash: "κάθετος", hyphen: "παύλα", underscore: "κάτω παύλα",
+  web: { dot: "τελεία", at: "παπάκι", slash: "κάθετος", hyphen: "παύλα", underscore: "κάτω παύλα", backslash: "ανάποδη κάθετος", colon: "άνω και κάτω τελεία",
     digits: ["μηδέν", "ένα", "δύο", "τρία", "τέσσερα", "πέντε", "έξι", "επτά", "οκτώ", "εννέα"],
     www: "www", domains: new Set(["gr", "cy"]),
   },

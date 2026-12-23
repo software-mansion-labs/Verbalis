@@ -339,13 +339,19 @@ class VersionPattern extends Pattern {
   }
 }
 
-// The " - " of 5 - 3.
+// The " - " of 5 - 3, and the minus sign of 7 − 3 and 7−3.
 class DifferencePattern extends Pattern {
   constructor() {
     super(Kind.DIFFERENCE);
   }
 
   match(text: Text, position: number): Match | undefined {
+    // A minus sign between numbers, spaced or not, is always a minus, never a range: 7 − 3, 7−3
+    const sign = skipSpace(text, position);
+    const number = skipSpace(text, sign + 1);
+    if (position > 0 && isDigit(text[position - 1]) && text[sign] === "−" && isDigit(text[number])) {
+      return match({ kind: Kind.DIFFERENCE, span: { begin: position, end: number }, separator: "-" });
+    }
     if (
       position === 0 ||
       position + 3 >= text.length ||

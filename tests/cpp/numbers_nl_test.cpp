@@ -70,4 +70,15 @@ REGISTER_TEST(numbers_nl_slash_date_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_nl_symbol_test) {
+  // A minus sign between numbers is a minus, never a range; the min it leaves isn't minutes, unless seconds follow
+  ASSERT_EQUALS(U"zeven min drie en tien min twee, vijf minuten dertig seconden",
+                verbalize("nl", U"7 − 3 en 10−2, 5 min 30 s"));
+  // The minus of 7 − 3 isn't read as minutes
+  ASSERT_EQUALS(U"zeven min drie is vier", verbalize("nl", U"7 − 3 = 4"));
+  // min after a number written as such stays minutes
+  ASSERT_EQUALS(U"vijf minuten dertig", verbalize("nl", U"5 min 30"));
+  return true;
+}
+
 } // namespace verbalis::test

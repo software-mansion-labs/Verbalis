@@ -255,6 +255,7 @@ inline constexpr std::u32string_view kSquare = U"štvorcový štvorcového štvo
 inline constexpr std::u32string_view kCubic = U"kubický kubického kubickému kubický kubickým kubickom kubické kubických kubickým kubické kubickými kubických";
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", kCent},
   {U"€", kEuro}, {U"EUR", kEuro}, {U"$", kDollar}, {U"USD", kDollar}, {U"Kč", kKoruna}, {U"CZK", kKoruna},
   {U"£", kPound}, {U"GBP", kPound}, {U"CHF", kFrank}, {U"¥", kYen}, {U"JPY", kYen}, {U"HUF", kForint}
 };
@@ -269,6 +270,7 @@ inline const std::unordered_map<std::u32string, Noun> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", feminine(U"miliampérhodin", U"miliampérhodín")},
   {U"x", noun(U"krát krát krát krát krát krát krát krát krát krát krát krát", Gender::MASCULINE)},
   {U"km", prefixed(U"kilo", kMeter)}, {U"m", kMeter}, {U"cm", prefixed(U"centi", kMeter)},
   {U"mm", prefixed(U"mili", kMeter)}, {U"m²", qualified(kMeter, kSquare)}, {U"m2", qualified(kMeter, kSquare)},
@@ -725,6 +727,7 @@ inline const SuffixFormat kDecadeFormat = {.apostrophes = true, .boundaries = U"
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_name;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Condition;
 using ::verbalis::text::Context;
@@ -748,17 +751,17 @@ inline const std::vector<Reading> kParagraph = {
 inline const Readings kSymbols = {
   {U"§§", {U"paragrafy"}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná sa"}},   {U"%", {U"percent"}},
-  {U"°", {U"stupňov"}},       {U"@", {U"zavináč"}},         {U"§", kParagraph},     {U"×", {U"krát"}},
+  {U"°", {U"stupňov"}},       {U"@", {U"zavináč"}},         {U"§", kParagraph},     {U"×", {U"krát"}}, {U"÷", {U"delené"}},
   {U"€", {U"eur"}},           {U"$", {U"dolárov"}},         {U"£", {U"libier"}},     {U"²", {U"na druhú"}},
   {U"³", {U"na tretiu"}},     {U"π", {U"pí"}},              {U"±", {U"plus mínus"}}, {U"+/-", {U"plus mínus"}},
   {U"‰", {U"promile"}},       {U"½", {U"polovica"}},        {U"Kč", {U"korún"}},
   // Per unit after a word: osôb/km²
   {U"/km²", {U"na kilometer štvorcový"}},
   // Only before a number: p<0.05, ~€145
-  {U"<", {{U"menej ako", before_value}}},
-  {U">", {{U"viac ako", before_value}}},
-  {U"≤", {{U"najviac", before_value}}},
-  {U"≥", {{U"najmenej", before_value}}},
+  {U"<", {{U"menšie ako", compares_name}, {U"menej ako", before_value}}},
+  {U">", {{U"väčšie ako", compares_name}, {U"viac ako", before_value}}},
+  {U"≤", {{U"menšie alebo rovné", compares_name}, {U"najviac", before_value}}},
+  {U"≥", {{U"väčšie alebo rovné", compares_name}, {U"najmenej", before_value}}},
   {U"~", {{U"približne", before_value}}},
   {U"≈", {{U"približne", before_value}}},
   // Only between numbers: B*256, 15*$50
@@ -963,6 +966,7 @@ inline std::vector<Reading> page_readings() {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"číslo", before_number}}},
     {U"No.", {{U"číslo", before_number}}},
     // Before a number only: č. 5
     {U"č.", {{U"číslo", before_number}}},
@@ -1056,7 +1060,7 @@ inline const Terms kTerms = {
     {U"s. r. o.", closing(U"spoločnosť s ručením obmedzeným")},
     {U"spol. s r. o.", closing(U"spoločnosť s ručením obmedzeným")},
   },
-  .web = {.dot = U"bodka", .at = U"zavináč", .slash = U"lomka", .hyphen = U"pomlčka", .underscore = U"podčiarkovník",
+  .web = {.dot = U"bodka", .at = U"zavináč", .slash = U"lomka", .hyphen = U"pomlčka", .underscore = U"podčiarkovník", .backslash = U"spätná lomka", .colon = U"dvojbodka",
           .digits = {U"nula", U"jeden", U"dva", U"tri", U"štyri", U"päť", U"šesť", U"sedem", U"osem", U"deväť"},
           .domains = {U"sk", U"cz"}},
   .closing = {U"atď.", U"a pod.", U"pred n. l.", U"pr. n. l.", U"n. l.", U"pred Kr.", U"pr. Kr.", U"po Kr.", U"a. s.",

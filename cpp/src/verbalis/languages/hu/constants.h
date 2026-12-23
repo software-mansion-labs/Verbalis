@@ -116,6 +116,7 @@ inline const std::vector<std::u32string> kMonths = {
 
 // Currencies, said after the amount wherever the symbol stands: €500, ötszáz euró
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"cent"},
   {U"Ft", U"forint"},       {U"ft", U"forint"},       {U"HUF", U"forint"},      {U"forint", U"forint"},   {U"€", U"euró"},
   {U"EUR", U"euró"},        {U"euró", U"euró"},       {U"euro", U"euró"},       {U"$", U"dollár"},
   {U"USD", U"dollár"},      {U"dollár", U"dollár"},   {U"£", U"font"},          {U"GBP", U"font"},
@@ -426,7 +427,7 @@ inline const Terms kTerms = {
     {U"nov.", {U"november"}},
     {U"dec.", {U"december"}},
   }),
-  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás",
+  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás", .backslash = U"fordított perjel", .colon = U"kettőspont",
           .digits = {U"nulla", U"egy", U"kettő", U"három", U"négy", U"öt", U"hat", U"hét", U"nyolc", U"kilenc"},
           .cut = true, .cut_bare = true, .www = U"vévévé", .numbers = true, .lone_numbers = true, .domains = {U"hu"}},
   .closing = {U"stb.", U"kb.", U"pl.", U"ill.", U"Kft.", U"Zrt.", U"Nyrt.", U"Bt."}

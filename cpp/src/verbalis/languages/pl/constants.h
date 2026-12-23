@@ -191,6 +191,7 @@ inline Noun followed(const Noun& base, std::u32string_view words) {
 }
 
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", kCent},
   {U"zł", kZloty}, {U"PLN", kZloty}, {U"pln", kZloty}, {U"€", kEuro}, {U"EUR", kEuro}, {U"$", kDollar}, {U"USD", kDollar},
   {U"£", masculine(U"funt", U"funcie")}, {U"GBP", masculine(U"funt", U"funcie")}, {U"gr", kGrosz},
   {U"CHF", noun(U"frank szwajcarski|franka szwajcarskiego|frankowi szwajcarskiemu|frank szwajcarski|frankiem szwajcarskim|franku szwajcarskim|franki szwajcarskie|franków szwajcarskich|frankom szwajcarskim|franki szwajcarskie|frankami szwajcarskimi|frankach szwajcarskich")},
@@ -431,7 +432,7 @@ inline const std::unordered_set<std::u32string> kVirileNouns = {
   U"więźniów", U"zakładników", U"pracowników", U"robotników", U"sportowców", U"trenerów", U"graczy", U"chłopaków",
   U"panów", U"emerytów", U"rodziców", U"ojców", U"dziadków", U"wnuków", U"sąsiadów", U"świadków", U"podejrzanych",
   U"zatrzymanych", U"rannych", U"zabitych", U"cywilów", U"powstańców", U"deputowanych", U"parlamentarzystów",
-  U"europosłów", U"wyborców", U"demonstrantów"
+  U"europosłów", U"wyborców", U"demonstrantów", U"bandytów", U"agentów"
 };
 
 // Counted nouns whose nominative plural is also their genitive: trzy razy, cztery dni
@@ -767,6 +768,7 @@ inline const Characters kCharacters = {
 };
 
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 
 // (+1668), (+ 1986): a cross before the year of a death, in parentheses after a name (but 1136 (+309) is a difference)
 inline bool before_death_year(const ::verbalis::text::Context& context) {
@@ -793,13 +795,13 @@ inline bool before_death_year(const ::verbalis::text::Context& context) {
 inline const Readings kSymbols = {
   {U"&", {U"end"}},        {U"+", {{U"zmarły w roku", before_death_year}, {U"plus"}}},         {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
   {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
-  {U"π", {U"pi"}},         {U"×", {U"razy"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
+  {U"π", {U"pi"}},         {U"×", {U"razy"}}, {U"÷", {U"podzielić przez"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
   {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}}, {U"+-", {U"plus minus"}}, {U"‰", {U"promili"}},        {U"§", {U"paragraf"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"mniej niż", before_value}}},
-  {U">", {{U"powyżej", before_value}}},
-  {U"≤", {{U"nie więcej niż", before_value}}},
-  {U"≥", {{U"co najmniej", before_value}}},
+  {U"<", {{U"mniejsze niż", compares_name}, {U"mniej niż", before_value}}},
+  {U">", {{U"większe niż", compares_name}, {U"powyżej", before_value}}},
+  {U"≤", {{U"mniejsze lub równe", compares_name}, {U"nie więcej niż", before_value}}},
+  {U"≥", {{U"większe lub równe", compares_name}, {U"co najmniej", before_value}}},
   // około ~180: "około" once
   {U"~", {{U"", [](const ::verbalis::text::Context& context) { return before_value(context) && context.before() == U"około"; }},
           {U"około", before_value}}},
@@ -1236,7 +1238,7 @@ inline const Terms kTerms = {
     {U"z o.o.", closing(U"z ograniczoną odpowiedzialnością")},
     {U"S.A.", closing(U"Spółka Akcyjna")},
   },
-  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik",
+  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik", .backslash = U"ukośnik wsteczny", .colon = U"dwukropek",
           .digits = {U"zero", U"jeden", U"dwa", U"trzy", U"cztery", U"pięć", U"sześć", U"siedem", U"osiem", U"dziewięć"},
           .cut = true, .cut_bare = true, .www = U"wu wu wu", .labels = {{U"pl", U"pe el"}, {U"lt", U"el te"}}}
 };

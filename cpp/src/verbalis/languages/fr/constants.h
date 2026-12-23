@@ -45,6 +45,9 @@ inline const std::unordered_set<std::u32string> kWeekdays = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"Md€", {U"milliard d'euros", U"milliards d'euros"}}, {U"Mds€", {U"milliard d'euros", U"milliards d'euros"}}, {U"Md$", {U"milliard de dollars", U"milliards de dollars"}},
+  {U"¢", {U"cent", U"cents"}},
   {U"€", {U"euro", U"euros"}},    {U"$", {U"dollar", U"dollars"}}, {U"£", {U"livre", U"livres"}},
   {U"CHF", {U"franc suisse", U"francs suisses"}}, {U"M€", {U"million d'euros", U"millions d'euros"}},
   {U"€uros", {U"euro", U"euros"}},
@@ -66,6 +69,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliampère-heure", U"milliampères-heures"}},
   {U"x", {U"fois", U"fois"}},
   {U"″", {U"pouce", U"pouces"}},
   {U"km", {U"kilomètre", U"kilomètres"}},           {U"m", {U"mètre", U"mètres"}},
@@ -278,19 +282,20 @@ inline const std::unordered_set<std::u32string_view> kFeminineOrdinalSuffixes = 
 using ::verbalis::text::Readings;
 
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 
 inline const Readings kSymbols = {
   {U"§§", {U"paragraphes"}},
   {U"&", {U"et"}},       {U"+", {U"plus"}},    {U"=", {U"égale"}}, {U"@", {U"arobase"}}, {U"%", {U"pour cent"}},
   {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
-  {U"π", {U"pi"}},       {U"×", {U"fois"}},    {U"½", {U"un demi"}}, {U"€", {U"euros"}},  {U"$", {U"dollars"}},
+  {U"π", {U"pi"}},       {U"×", {U"fois"}}, {U"÷", {U"divisé par"}},    {U"½", {U"un demi"}}, {U"€", {U"euros"}},  {U"$", {U"dollars"}}, {U"US$", {U"dollars américains"}},
   {U"£", {U"livres"}},   {U"±", {U"plus ou moins"}}, {U"+/-", {U"plus ou moins"}}, {U"‰", {U"pour mille"}},
   {U"≤", {U"inférieur ou égal à"}},
   {U"≥", {U"supérieur ou égal à"}},
   {U"°C", {U"degrés Celsius"}}, {U"M€", {U"millions d'euros"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"moins de", before_value}}},
-  {U">", {{U"plus de", before_value}}},
+  {U"<", {{U"inférieur à", compares_name}, {U"moins de", before_value}}},
+  {U">", {{U"supérieur à", compares_name}, {U"plus de", before_value}}},
   {U"~", {{U"environ", before_value}}},
   {U"≈", {{U"environ", before_value}}}
 };
@@ -338,16 +343,18 @@ inline bool before_name_not_initial(const ::verbalis::text::Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {U"contre"}},
+    {U"#", {{U"numéro", before_number}}},
     {U"No.", {{U"numéro", before_number}}},
-    // Before a number only: n° 5
-    {U"n°", {{U"numéro", before_number}}},
-    {U"N°", {{U"numéro", before_number}}},
-    {U"nº", {{U"numéro", before_number}}},
-    {U"n.°", {{U"numéro", before_number}}},
-    {U"N.°", {{U"numéro", before_number}}},
-    {U"Nº", {{U"numéro", before_number}}},
-    {U"n.º", {{U"numéro", before_number}}},
-    {U"N.º", {{U"numéro", before_number}}},
+    {U"réf.", {U"référence"}},
+    // n° 5, n° A12, le n° de réf.
+    {U"n°", {U"numéro"}},
+    {U"N°", {U"numéro"}},
+    {U"nº", {U"numéro"}},
+    {U"n.°", {U"numéro"}},
+    {U"N.°", {U"numéro"}},
+    {U"Nº", {U"numéro"}},
+    {U"n.º", {U"numéro"}},
+    {U"N.º", {U"numéro"}},
     {U"p.", {{U"page", before_number}}},
     {U"art.", {{U"article", before_number}}},
     {U"Art.", {{U"article", before_number}}},
@@ -401,7 +408,7 @@ inline const Terms kTerms = {
     {U"av. J.-C.", {U"avant Jésus-Christ"}},
     {U"apr. J.-C.", {U"après Jésus-Christ"}},
   },
-  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas",
+  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas", .backslash = U"antislash", .colon = U"deux-points",
           .digits = {U"zéro", U"un", U"deux", U"trois", U"quatre", U"cinq", U"six", U"sept", U"huit", U"neuf"}},
   .closing = {U"etc."}
 };

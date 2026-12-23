@@ -99,6 +99,7 @@ inline const Noun kCent = {U"سنت", U"سنتان", U"سنتات", U"سنتا",
 
 // Currencies: symbols, codes, and the nouns of the common ones in the forms written after a number
 inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
+  {U"¢", kCent},
   {U"$", kDollar}, {U"USD", kDollar}, {U"€", kEuro}, {U"EUR", kEuro}, {U"£", kPound}, {U"GBP", kPound},
   {U"دولار", kDollar}, {U"دولارات", kDollar}, {U"دولارا", kDollar}, {U"دولارًا", kDollar}, {U"دولاراً", kDollar},
   {U"يورو", kEuro},
@@ -135,6 +136,7 @@ inline const Noun kMillilitre = {U"مليلتر", U"مليلتران", U"ملي�
 inline const Noun kMercury = {U"مليمتر زئبق", U"مليمتر زئبق", U"مليمتر زئبق", U"مليمتر زئبق", false};
 
 inline const std::unordered_map<std::u32string, Noun> kUnits = {
+  {U"mAh", {U"ميلي أمبير ساعة", U"ميلي أمبير ساعة", U"ميلي أمبير ساعة", U"ميلي أمبير ساعة", false}},
   {U"x", {U"مرة", U"مرتان", U"مرات", U"مرة", true}},
   {U"كم", kKilometre},      {U"كلم", kKilometre},      {U"km", kKilometre},
   {U"م", kMetre},           {U"m", kMetre},
@@ -668,11 +670,13 @@ inline const Readings kSymbols = {
   {U"§§", {U"الفقرات"}}, {U"§", {U"الفقرة"}},
   {U"&", {U"و"}},          {U"€", {U"يورو"}},      {U"$", {U"دولار"}},     {U"£", {U"جنيه إسترليني"}},
   {U"+", {U"زائد"}},       {U"=", {U"يساوي"}},     {U"@", {U"آت"}},        {U"%", {U"في المائة"}},
-  {U"°", {U"درجة"}},       {U"×", {U"ضرب"}},       {U"±", {U"زائد أو ناقص"}},
+  {U"°", {U"درجة"}},       {U"×", {U"ضرب"}}, {U"÷", {U"مقسوما على"}},       {U"±", {U"زائد أو ناقص"}},
   {U"^", {U"أس"}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"أقل من", before_value}, {U"أصغر من", between_letters}}},
   {U">", {{U"أكبر من", before_value}, {U"أكبر من", between_letters}}},
+  {U"≤", {{U"أصغر من أو يساوي", before_value}}},
+  {U"≥", {{U"أكبر من أو يساوي", before_value}}},
   {U"~", {{U"حوالي", before_value}}},
   {U"≈", {{U"حوالي", before_value}}},
   {U"/", {{U"الموافق", after_hijri_year}}},
@@ -712,6 +716,7 @@ inline bool after_degree(const Context& context) {
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"رقم", before_number}}},
     {U"No.", {{U"رقم", before_number}}},
     {U"م", {{U"مئوية", after_degree}}},
     // After a year, the era is the terms' to read, not the numbers' (which would take ق. and leave م)
@@ -732,7 +737,7 @@ inline const Terms kTerms = {
     // A volume, ranked the same: ج1, الجزء الأول
     {U"ج", {{U"الجزء", before_number}}},
   },
-  .web = {.dot = U"نقطة", .at = U"آت", .slash = U"شرطة مائلة", .hyphen = U"شرطة", .underscore = U"شرطة سفلية",
+  .web = {.dot = U"نقطة", .at = U"آت", .slash = U"شرطة مائلة", .hyphen = U"شرطة", .underscore = U"شرطة سفلية", .backslash = U"شرطة مائلة عكسية", .colon = U"نقطتان",
           .digits = {U"صفر", U"واحد", U"اثنان", U"ثلاثة", U"أربعة", U"خمسة", U"ستة", U"سبعة", U"ثمانية", U"تسعة"}}
 };
 

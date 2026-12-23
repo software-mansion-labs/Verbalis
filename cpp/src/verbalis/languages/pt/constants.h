@@ -59,6 +59,9 @@ inline const std::vector<std::u32string> kMonths = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"M€", {U"milhão de euros", U"milhões de euros"}}, {U"M$", {U"milhão de dólares", U"milhões de dólares"}},
+  {U"¢", {U"centavo", U"centavos"}},
   {U"R$", {U"real", U"reais"}}, {U"US$", {U"dólar", U"dólares"}}, {U"$", {U"dólar", U"dólares"}},
   {U"€", {U"euro", U"euros"}},  {U"£", {U"libra", U"libras"}}, {U"EUR", {U"euro", U"euros"}},
   {U"USD", {U"dólar americano", U"dólares americanos"}}, {U"GBP", {U"libra", U"libras"}}, {U"PLN", {U"zloty", U"zlotys"}},
@@ -78,6 +81,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"miliampere-hora", U"miliamperes-hora"}},
   {U"x", {U"vez", U"vezes"}},
   {U"″", {U"polegada", U"polegadas"}},
   {U"km", {U"quilômetro", U"quilômetros"}},        {U"m", {U"metro", U"metros"}},
@@ -328,7 +332,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"parágrafos"}},
   {U"&", {U"e"}},         {U"+", {U"mais"}},    {U"=", {U"igual a"}},     {U"@", {U"arroba"}},   {U"%", {U"por cento"}},
   {U"°", {U"graus"}},     {U"#", {U"hashtag"}}, {U"²", {U"ao quadrado"}}, {U"³", {U"ao cubo"}},  {U"π", {U"pi"}},
-  {U"×", {U"vezes"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
+  {U"×", {U"vezes"}}, {U"÷", {U"dividido por"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"US$", {U"dólares"}}, {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
   {U"±", {U"mais ou menos"}}, {U"+/-", {U"mais ou menos"}}, {U"‰", {U"por mil"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   {U"<", {{U"menor que", before_value}}},
@@ -346,16 +350,18 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"vs.", {{U"versus", before_name}, {U"versus", before_number}}}, // but a title cut after it: "Batman vs.
+    {U"#", {{U"número", before_number}}},
     {U"No.", {{U"número", before_number}}},
-    // Before a number only: nº 5
-    {U"nº", {{U"número", before_number}}},
-    {U"Nº", {{U"número", before_number}}},
-    {U"n.º", {{U"número", before_number}}},
-    {U"N.º", {{U"número", before_number}}},
-    {U"n°", {{U"número", before_number}}},
-    {U"N°", {{U"número", before_number}}},
-    {U"n.°", {{U"número", before_number}}},
-    {U"N.°", {{U"número", before_number}}},
+    {U"ref.", {U"referência"}},
+    // nº 5, nº A12, o nº de ref.
+    {U"nº", {U"número"}},
+    {U"Nº", {U"número"}},
+    {U"n.º", {U"número"}},
+    {U"N.º", {U"número"}},
+    {U"n°", {U"número"}},
+    {U"N°", {U"número"}},
+    {U"n.°", {U"número"}},
+    {U"N.°", {U"número"}},
     {U"núm.", {{U"número", before_number}}},
     {U"art.", {{U"artigo", before_number}}},
     {U"Art.", {{U"artigo", before_number}}},
@@ -382,7 +388,7 @@ inline const Terms kTerms = {
     {U"Tlm", {U"telemóvel"}},
     {U"Arq.", {U"arquiteto"}},
   },
-  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado",
+  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado", .backslash = U"barra invertida", .colon = U"dois pontos",
           .digits = {U"zero", U"um", U"dois", U"três", U"quatro", U"cinco", U"seis", U"sete", U"oito", U"nove"}}
 };
 

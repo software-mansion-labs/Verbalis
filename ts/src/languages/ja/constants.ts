@@ -1,7 +1,7 @@
 import { DEFAULT_CHARACTERS, type Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import type { Readings } from "../../text/readings.ts";
+import { comparesName, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 
 // The default classes, full-width ASCII as ASCII (１２，３４５円 -> 12,345円, ＮＨＫ -> NHK), and the units written as
@@ -167,7 +167,7 @@ export const UNITS: readonly Unit[] = [
   unit("KiB", "キビバイト"), unit("MiB", "メビバイト"), unit("GiB", "ギビバイト"), unit("TiB", "テビバイト"), unit("PB", "ペタバイト"),
   unit("bit", "ビット"), unit("kbps", "キロビーピーエス"), unit("Mbps", "メガビーピーエス"), unit("Gbps", "ギガビーピーエス"),
   unit("Mbit", "メガビット"), unit("Gbit", "ギガビット"),
-  unit("kDa", "キロダルトン"), unit("%", "パーセント"), unit("€", "ユーロ"), unit("x", "倍"),
+  unit("kDa", "キロダルトン"), unit("%", "パーセント"), unit("€", "ユーロ"), unit("¢", "セント"), unit("x", "倍"),
 ];
 // A unit per another: "60€/m²" -> "六十ユーロ毎平方メートル"
 export const PER = "毎";
@@ -247,11 +247,14 @@ export const SYMBOLS: Readings = {
   "@": ["アットマーク"], // Outside a web address: "nikkansport.com @ mobile"
   "♯": ["シャープ"], // A number sign: "♯2"
   "×": ["かける"], // Between words: "VR×3D"
+  // After a name, as in an equation: "x > 5" -> "x 大なり五"
+  "<": [{ words: "小なり", when: comparesName }], ">": [{ words: "大なり", when: comparesName }],
+  "≤": [{ words: "小なりイコール", when: comparesName }], "≥": [{ words: "大なりイコール", when: comparesName }],
 };
 
 export const TERMS: Terms = {
   abbreviations: {},
-  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー",
+  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー", backslash: "バックスラッシュ", colon: "コロン",
     digits: ["ゼロ", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
     cut: true,
     numbers: true,

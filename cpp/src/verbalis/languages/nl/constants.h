@@ -48,6 +48,7 @@ inline const std::vector<std::u32string> kMonths = {
 
 // Currencies: Dutch says them in the singular after any number (tien euro, vijf dollar)
 inline const std::unordered_map<std::u32string, std::u32string> kCurrencies = {
+  {U"¢", U"cent"},
   {U"€", U"euro"},    {U"euro", U"euro"},     {U"EUR", U"euro"},  {U"$", U"dollar"}, {U"dollar", U"dollar"},
   {U"USD", U"dollar"}, {U"£", U"pond"},        {U"GBP", U"pond"},  {U"CHF", U"Zwitserse frank"},
   {U"¥", U"yen"},     {U"JPY", U"yen"}
@@ -61,6 +62,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliampère-uur", U"milliampère-uur"}},
   {U"km", {U"kilometer", U"kilometer"}},     {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},   {U"mm", {U"millimeter", U"millimeter"}},
   {U"m²", {U"vierkante meter", U"vierkante meter"}}, {U"m2", {U"vierkante meter", U"vierkante meter"}},
@@ -183,6 +185,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 using ::verbalis::text::after_digit;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::Readings;
 
@@ -192,14 +195,14 @@ inline const Readings kSymbols = {
   {U",-", {{U"", after_digit}}},
   {U"&", {U"en"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},     {U"£", {U"pond"}},    {U"+", {U"plus"}},
   {U"=", {U"is"}},      {U"@", {U"apenstaartje"}}, {U"%", {U"procent"}},  {U"°", {U"graden"}},  {U"#", {U"hekje"}},
-  {U"²", {U"kwadraat"}}, {U"π", {U"pi"}},        {U"×", {U"keer"}},       {U"½", {U"een half"}}, {U"§", {U"paragraaf"}},
+  {U"²", {U"kwadraat"}}, {U"π", {U"pi"}},        {U"×", {U"keer"}}, {U"÷", {U"gedeeld door"}},       {U"½", {U"een half"}}, {U"§", {U"paragraaf"}},
   {U"≥", {U"groter dan of gelijk aan"}},
   {U"≤", {U"kleiner dan of gelijk aan"}},
   {U"±", {U"plusminus"}},
   {U"+/-", {U"plusminus"}},
   // Only before a number: p<0.05, ~€145
-  {U"<", {{U"minder dan", before_value}}},
-  {U">", {{U"meer dan", before_value}}},
+  {U"<", {{U"kleiner dan", compares_name}, {U"minder dan", before_value}}},
+  {U">", {{U"groter dan", compares_name}, {U"meer dan", before_value}}},
   {U"~", {{U"ongeveer", before_value}}},
   {U"≈", {{U"ongeveer", before_value}}},
   // Only between numbers: B*256, 15*$50
@@ -230,6 +233,7 @@ inline const Terms kTerms = {
     {U"art.", {{U"artikel", before_number}}},
     {U"Art.", {{U"artikel", before_number}}},
     {U"hfst.", {{U"hoofdstuk", before_number}}},
+    {U"#", {{U"nummer", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     {U"ca", {{U"circa", before_number}}},
     // Before a name: dhr. Jansen, St. Maarten
@@ -299,7 +303,7 @@ inline const Terms kTerms = {
     {U"m²", {U"vierkante meter"}},
     {U"m2", {{U"vierkante meter", after_any({U"per", U"de"})}}},
   },
-  .web = {.dot = U"punt", .at = U"apenstaartje", .slash = U"slash", .hyphen = U"streepje", .underscore = U"underscore",
+  .web = {.dot = U"punt", .at = U"apenstaartje", .slash = U"slash", .hyphen = U"streepje", .underscore = U"underscore", .backslash = U"backslash", .colon = U"dubbele punt",
           .digits = {U"nul", U"een", U"twee", U"drie", U"vier", U"vijf", U"zes", U"zeven", U"acht", U"negen"}},
   .closing = {U"enz.", U"etc."}
 };

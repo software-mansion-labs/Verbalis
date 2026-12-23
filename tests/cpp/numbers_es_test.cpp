@@ -117,4 +117,32 @@ REGISTER_TEST(numbers_es_time_range_test) {
   return true;
 }
 
+REGISTER_TEST(numbers_es_symbol_test) {
+  // A minus sign between numbers is a minus, never a range
+  ASSERT_EQUALS(U"siete menos tres igual a cuatro, y diez menos dos", verbalize("es", U"7 − 3 = 4, y 10−2"));
+  // ÷ reads as division
+  ASSERT_EQUALS(U"Divide cuarenta y ocho entre seis.", verbalize("es", U"Divide 48 ÷ 6."));
+  // A comparison sign after a name
+  ASSERT_EQUALS(U"x mayor que cinco", verbalize("es", U"x > 5"));
+  // ¢ stays the colón; M€ is millions of euros; US$ after de is dollars
+  ASSERT_EQUALS(
+      U"cincuenta colones, tres coma cinco millones de euros, un millón de euros, cuatro coma dos millones de dólares",
+      verbalize("es", U"50¢, 3,5 M€, 1 M€, 4,2 millones de US$"));
+  // + between keys reads más; ending a name, plus
+  ASSERT_EQUALS(U"Pulsa Ctrl más C en Google plus.", verbalize("es", U"Pulsa Ctrl+C en Google+."));
+  return true;
+}
+
+REGISTER_TEST(numbers_es_number_sign_test) {
+  // # before a number reads as número
+  ASSERT_EQUALS(U"La incidencia número quince", verbalize("es", U"La incidencia #15"));
+  return true;
+}
+
+REGISTER_TEST(numbers_es_one_test) {
+  // 1 before gratis is the pronoun uno
+  ASSERT_EQUALS(U"Compra dos, llévate uno gratis.", verbalize("es", U"Compra 2, llévate 1 gratis."));
+  return true;
+}
+
 } // namespace verbalis::test

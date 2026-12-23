@@ -288,6 +288,12 @@ size_t digits_start(std::u32string_view text, size_t end) {
 } // namespace
 
 std::optional<Match> DifferencePattern::match(std::u32string_view text, size_t position) const {
+  // A minus sign between numbers, spaced or not, is always a minus, never a range: 7 − 3, 7−3
+  if (size_t sign = skip_space(text, position), number = skip_space(text, sign + 1);
+      position > 0 && unicode::isdigit(text[position - 1]) && sign < text.size() && text[sign] == U'−' &&
+      number < text.size() && unicode::isdigit(text[number])) {
+    return Match{.kind = Kind::DIFFERENCE, .span = {position, number}, .separator = U'-'};
+  }
   if (position == 0 || position + 3 >= text.size() || text.substr(position, 3) != U" - " ||
       !unicode::isdigit(text[position - 1]) || !unicode::isdigit(text[position + 3]) ||
       after_currency(text, digits_start(text, position))) {

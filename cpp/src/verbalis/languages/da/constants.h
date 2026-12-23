@@ -76,6 +76,7 @@ struct Currency {
 };
 
 inline const std::unordered_map<std::u32string, Currency> kCurrencies = {
+  {U"¢", {{U"cent", U"cent"}, U""}},
   {U"kr.", {{U"krone", U"kroner"}, U"øre"}},        {U"kr", {{U"krone", U"kroner"}, U"øre"}},
   {U"kroner", {{U"krone", U"kroner"}, U"øre"}},     {U"DKK", {{U"krone", U"kroner"}, U"øre"}},
   {U",-", {{U"krone", U"kroner"}, U"øre"}},         {U",- kr.", {{U"krone", U"kroner"}, U"øre"}},
@@ -100,6 +101,7 @@ inline const std::unordered_map<std::u32string, Forms> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"milliamperetime", U"milliamperetimer"}},
   {U"x", {U"gang", U"gange"}},
   {U"km", {U"kilometer", U"kilometer"}},        {U"m", {U"meter", U"meter"}},
   {U"cm", {U"centimeter", U"centimeter"}},      {U"mm", {U"millimeter", U"millimeter"}},
@@ -226,6 +228,7 @@ using ::verbalis::text::before_name;
 using ::verbalis::text::between_numbers;
 using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
+using ::verbalis::text::compares_name;
 using ::verbalis::text::Readings;
 
 // (*1954): a star before a year in brackets marks a birth
@@ -248,7 +251,7 @@ inline const Readings kSymbols = {
   {U"÷", {U"minus"}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"mindre end", before_value}}},
-  {U">", {{U"mere end", before_value}}},
+  {U">", {{U"større end", compares_name}, {U"mere end", before_value}}},
   {U"~", {{U"cirka", before_value}}},
   {U"≈", {{U"cirka", before_value}}}
 };
@@ -287,6 +290,7 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    {U"#", {{U"nummer", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: f. 1957, s. 12, stk. 2
     {U"f.", {{U"født", before_number}}},
@@ -402,7 +406,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punktum", .at = U"snabel-a", .slash = U"skråstreg", .hyphen = U"bindestreg",
-          .underscore = U"understreg", .backslash = U"", .colon = U"",
+          .underscore = U"understreg", .backslash = U"omvendt skråstreg", .colon = U"kolon",
           .digits = {U"nul", U"en", U"to", U"tre", U"fire", U"fem", U"seks", U"syv", U"otte", U"ni"}},
   .closing = {U"osv.", U"mv.", U"m.v.", U"m.m.", U"mfl.", U"m.fl.", U"etc.", U"pct.", U"o.l.", U"mm.", U"mdr.",
               U"Div.", U"årh.", U"Ca.", U"S.", U"N.", U"Ø.", U"V.", U"f.Kr.", U"e.Kr.", U"f.v.t.", U"e.v.t."}

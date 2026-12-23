@@ -25,6 +25,9 @@ export const MONTHS: readonly string[] = [
 ];
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "M€": { one: "milione di euro", many: "milioni di euro" }, "Mld€": { one: "miliardo di euro", many: "miliardi di euro" },
+  "¢": { one: "centesimo", many: "centesimi" },
   "€": { one: "euro", many: "euro" },          "EUR": { one: "euro", many: "euro" },       "eur": { one: "euro", many: "euro" },
   "euro": { one: "euro", many: "euro" },       "Euro": { one: "euro", many: "euro" },
   "$": { one: "dollaro", many: "dollari" },    "US$": { one: "dollaro", many: "dollari" }, "USD": { one: "dollaro statunitense", many: "dollari statunitensi" },
@@ -302,7 +305,7 @@ export const SYMBOLS: Readings = {
   "§§": ["paragrafi"],
   "&": ["e"],       "+": ["più"],     "=": ["uguale a"],    "@": ["chiocciola"], "%": ["per cento"],
   "°": ["gradi"],   "#": ["hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
-  "×": ["per"],     "€": ["euro"],    "$": ["dollari"],     "£": ["sterline"],   "§": ["paragrafo"],
+  "×": ["per"], "÷": ["diviso"],     "€": ["euro"],    "$": ["dollari"], "US$": ["dollari"],     "£": ["sterline"],   "§": ["paragrafo"],
   "±": ["più o meno"], "+/-": ["più o meno"], "‰": ["per mille"], "∞": ["infinito"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   "<": [{ words: "minore di", when: beforeValue }],
@@ -316,19 +319,21 @@ export const SYMBOLS: Readings = {
 export const TERMS: Terms = {
   abbreviations: {
     "vs.": ["contro"],
+    "#": [{ words: "numero", when: beforeNumber }],
     "No.": [{ words: "numero", when: beforeNumber }],
+    "rif.": ["riferimento"],
     // Before a number only: n. 5
     "n.": [{ words: "numero", when: beforeNumber }],
     "N.": [{ words: "numero", when: beforeNumber }],
     "nr.": [{ words: "numero", when: beforeNumber }],
-    "n°": [{ words: "numero", when: beforeNumber }],
-    "N°": [{ words: "numero", when: beforeNumber }],
-    "n.°": [{ words: "numero", when: beforeNumber }],
-    "N.°": [{ words: "numero", when: beforeNumber }],
-    "nº": [{ words: "numero", when: beforeNumber }],
-    "Nº": [{ words: "numero", when: beforeNumber }],
-    "n.º": [{ words: "numero", when: beforeNumber }],
-    "N.º": [{ words: "numero", when: beforeNumber }],
+    "n°": ["numero"],
+    "N°": ["numero"],
+    "n.°": ["numero"],
+    "N.°": ["numero"],
+    "nº": ["numero"],
+    "Nº": ["numero"],
+    "n.º": ["numero"],
+    "N.º": ["numero"],
     "art.": [{ words: "articolo", when: beforeNumber }],
     "Art.": [{ words: "articolo", when: beforeNumber }],
     "pag.": [{ words: "pagina", when: beforeNumber }],
@@ -430,7 +435,7 @@ export const TERMS: Terms = {
     "q.tà": ["quantità"],
     "tot.": ["totale"],
   },
-  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso",
+  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti",
     digits: ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"],
     numbers: true,
     loneNumbers: true,

@@ -3,6 +3,7 @@ import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { afterName, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
+import { isAlnum } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 // Up to 29, each a single word
@@ -52,6 +53,8 @@ export const MONTH_NUMBERS: ReadonlyMap<string, bigint> = new Map([
 
 // Currencies by symbol and by code, as written: upper case, or lower case after a number (5 usd)
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  // Millions and billions written with the currency: 3,5 M€
+  "M€": { one: "millón de euros", many: "millones de euros" }, "M$": { one: "millón de dólares", many: "millones de dólares" },
   "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },
   "£": { one: "libra", many: "libras" },
@@ -185,6 +188,7 @@ export const SCALES: Readonly<Record<string, string>> = {
 };
 
 export const UNITS: Readonly<Record<string, Forms>> = {
+  "mAh": { one: "miliamperio hora", many: "miliamperios hora" },
   "x": { one: "vez", many: "veces" },
   "″": INCH,
   "km":   { one: "kilómetro", many: "kilómetros" },         "m":    { one: "metro", many: "metros" },
@@ -269,7 +273,7 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   "más", "menos", "hasta", "desde", "entre", "sobre", "contra", "hacia", "tras", "ante", "según", "durante",
   "mediante", "cada", "toda", "todas", "todo", "todos", "esta", "estas", "este", "estos", "esa",
   "esas", "ese", "esos", "otra", "otras", "otro", "otros", "nada", "ya", "ahora", "cuando", "donde",
-  "mientras", "muy", "casi", "también", "así", "se", "le", "les", "me", "te", "nos", "esquina",
+  "mientras", "muy", "casi", "también", "así", "se", "le", "les", "me", "te", "nos", "esquina", "gratis",
 ]);
 
 // Felipe VI (sexto), Alfonso XIII (trece), siglo XXI (veintiuno), capítulo IV (cuatro), la II Guerra (Segunda)
@@ -388,11 +392,16 @@ export const DECADE_SUFFIXES: Keys = ["s"];
 export const DECADE_FORMAT = suffixFormat({ apostrophes: true, boundaries: ".,-" });
 
 // "+" is "plus" after a name (Google+), "más" otherwise (C++)
+// "+" is "plus" ending a name (Google+), "más" otherwise (C++, Ctrl+C)
+function endsName(context: Context): boolean {
+  return afterName(context) && !isAlnum(context.tail()[0]);
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["párrafos"], "§": ["párrafo"],
   "&": ["y"],       "=": ["igual a"],     "@": ["arroba"],  "%": ["por ciento"], "°": ["grados"],
-  "#": ["numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"],
-  "€": ["euros"],   "$": ["dólares"],     "£": ["libras"],  "+": [{ words: "plus", when: afterName }, "más"],
+  "#": ["numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"], "÷": ["entre"],
+  "€": ["euros"],   "$": ["dólares"], "US$": ["dólares"], "£": ["libras"],  "+": [{ words: "plus", when: endsName }, "más"],
   "⅓": ["un tercio"],   "⅔": ["dos tercios"],   "¼": ["un cuarto"],
   "¾": ["tres cuartos"], "⅕": ["un quinto"], "⅖": ["dos quintos"], "⅗": ["tres quintos"],
   "⅘": ["cuatro quintos"], "⅙": ["un sexto"], "⅚": ["cinco sextos"], "⅛": ["un octavo"],
@@ -443,16 +452,16 @@ const TERMS_BASE: Terms = {
   abbreviations: {
     "vs.": ["versus"],
     // Before a number only: Nº 5
-    "Nº": [{ words: "número", when: beforeNumber }],
+    "Nº": ["número"],
     "ext.": [{ words: "extensión", when: beforeNumber }],
     "Ext.": [{ words: "extensión", when: beforeNumber }],
-    "nº": [{ words: "número", when: beforeNumber }],
-    "N°": [{ words: "número", when: beforeNumber }],
-    "n°": [{ words: "número", when: beforeNumber }],
-    "n.°": [{ words: "número", when: beforeNumber }],
-    "N.°": [{ words: "número", when: beforeNumber }],
-    "n.º": [{ words: "número", when: beforeNumber }],
-    "N.º": [{ words: "número", when: beforeNumber }],
+    "nº": ["número"],
+    "N°": ["número"],
+    "n°": ["número"],
+    "n.°": ["número"],
+    "N.°": ["número"],
+    "n.º": ["número"],
+    "N.º": ["número"],
     "núm.": [{ words: "número", when: beforeNumber }],
     "pág.": [{ words: "página", when: beforeNumber }],
     "art.": [{ words: "artículo", when: beforeNumber }],
@@ -461,7 +470,9 @@ const TERMS_BASE: Terms = {
     pp: [{ words: "páginas", when: beforeNumber }],
     "Km.": [{ words: "kilómetro", when: beforeNumber }],
     "Tel.": [{ words: "teléfono", when: beforeNumber }],
+    "#": [{ words: "número", when: beforeNumber }],
     "No.": [{ words: "número", when: beforeNumber }],
+    "ref.": ["referencia"],
     "p.": [{ words: "página", when: beforeNumber }],
     "Av.": [{ words: "avenida", when: beforeName }, { words: "avenida", when: beforeNumber }],
     "Col.": [{ words: "colonia", when: beforeName }],
@@ -515,7 +526,7 @@ const TERMS_BASE: Terms = {
     "etc.": ["etcétera"],
     "aprox.": ["aproximadamente"],
   },
-  web: { dot: "punto", at: "arroba", slash: "barra", hyphen: "guion", underscore: "guion bajo",
+  web: { dot: "punto", at: "arroba", slash: "barra", hyphen: "guion", underscore: "guion bajo", backslash: "barra invertida", colon: "dos puntos",
     digits: ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"],
   },
   closing: new Set(["etc."]),

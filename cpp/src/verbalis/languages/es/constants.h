@@ -4,6 +4,7 @@
 #include <verbalis/numbers/formats.h>
 #include <verbalis/steps/terms.h>
 #include <verbalis/text/readings.h>
+#include <verbalis/text/unicode.h>
 
 #include <array>
 #include <cstdint>
@@ -72,6 +73,8 @@ inline const std::unordered_map<std::u32string, uint64_t> kMonthNumbers = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
+  // Millions and billions written with the currency: 3,5 M€
+  {U"M€", {U"millón de euros", U"millones de euros"}}, {U"M$", {U"millón de dólares", U"millones de dólares"}},
   {U"$", {U"dólar", U"dólares"}},           {U"€", {U"euro", U"euros"}},          {U"£", {U"libra", U"libras"}},
   {U"¥", {U"yen", U"yenes"}},               {U"₩", {U"won", U"wones"}},           {U"₡", {U"colón", U"colones"}},
   {U"₧", {U"peseta", U"pesetas"}},          {U"R$", {U"real", U"reales"}},        {U"r$", {U"real", U"reales"}},
@@ -135,6 +138,7 @@ inline const std::unordered_map<std::u32string, std::u32string> kScales = {
 };
 
 inline const std::unordered_map<std::u32string, Forms> kUnits = {
+  {U"mAh", {U"miliamperio hora", U"miliamperios hora"}},
   {U"x", {U"vez", U"veces"}},
   {U"″", {U"pulgada", U"pulgadas"}},
   {U"km", {U"kilómetro", U"kilómetros"}},         {U"m", {U"metro", U"metros"}},
@@ -248,7 +252,7 @@ inline const std::unordered_set<std::u32string> kStopWords = {
   U"más", U"menos", U"hasta", U"desde", U"entre", U"sobre", U"contra", U"hacia", U"tras", U"ante", U"según", U"durante",
   U"mediante", U"cada", U"toda", U"todas", U"todo", U"todos", U"esta", U"estas", U"este", U"estos", U"esa",
   U"esas", U"ese", U"esos", U"otra", U"otras", U"otro", U"otros", U"nada", U"ya", U"ahora", U"cuando", U"donde",
-  U"mientras", U"muy", U"casi", U"también", U"así", U"se", U"le", U"les", U"me", U"te", U"nos", U"esquina"
+  U"mientras", U"muy", U"casi", U"también", U"así", U"se", U"le", U"les", U"me", U"te", U"nos", U"esquina", U"gratis"
 };
 
 // Felipe VI (sexto), Alfonso XIII (trece), siglo XXI (veintiuno), capítulo IV (cuatro), la II Guerra (Segunda)
@@ -371,14 +375,19 @@ inline const SuffixFormat kDecadeFormat = {.apostrophes = true, .boundaries = U"
 using ::verbalis::text::Readings;
 using ::verbalis::text::after_name;
 
-// "+" is "plus" after a name (Google+), "más" otherwise (C++)
 using ::verbalis::text::before_value;
+
+// "+" is "plus" ending a name (Google+), "más" otherwise (C++, Ctrl+C)
+inline bool ends_name(const ::verbalis::text::Context& context) {
+  std::u32string_view tail = context.tail();
+  return after_name(context) && (tail.empty() || !::verbalis::text::unicode::isalnum(tail[0]));
+}
 
 inline const Readings kSymbols = {
   {U"§§", {U"párrafos"}}, {U"§", {U"párrafo"}},
   {U"&", {U"y"}},       {U"=", {U"igual a"}},     {U"@", {U"arroba"}},  {U"%", {U"por ciento"}}, {U"°", {U"grados"}},
-  {U"#", {U"numeral"}}, {U"²", {U"al cuadrado"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi"}},         {U"×", {U"por"}},
-  {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},  {U"+", {{U"plus", after_name}, U"más"}},
+  {U"#", {U"numeral"}}, {U"²", {U"al cuadrado"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi"}},         {U"×", {U"por"}}, {U"÷", {U"entre"}},
+  {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"US$", {U"dólares"}}, {U"£", {U"libras"}},  {U"+", {{U"plus", ends_name}, U"más"}},
   {U"⅓", {U"un tercio"}},   {U"⅔", {U"dos tercios"}},   {U"¼", {U"un cuarto"}},
   {U"¾", {U"tres cuartos"}}, {U"⅕", {U"un quinto"}}, {U"⅖", {U"dos quintos"}}, {U"⅗", {U"tres quintos"}},
   {U"⅘", {U"cuatro quintos"}}, {U"⅙", {U"un sexto"}}, {U"⅚", {U"cinco sextos"}}, {U"⅛", {U"un octavo"}},
@@ -434,16 +443,16 @@ inline const Terms kTermsBase = {
   .abbreviations = {
     {U"vs.", {U"versus"}},
     // Before a number only: Nº 5
-    {U"Nº", {{U"número", before_number}}},
+    {U"Nº", {U"número"}},
     {U"ext.", {{U"extensión", before_number}}},
     {U"Ext.", {{U"extensión", before_number}}},
-    {U"nº", {{U"número", before_number}}},
-    {U"N°", {{U"número", before_number}}},
-    {U"n°", {{U"número", before_number}}},
-    {U"n.°", {{U"número", before_number}}},
-    {U"N.°", {{U"número", before_number}}},
-    {U"n.º", {{U"número", before_number}}},
-    {U"N.º", {{U"número", before_number}}},
+    {U"nº", {U"número"}},
+    {U"N°", {U"número"}},
+    {U"n°", {U"número"}},
+    {U"n.°", {U"número"}},
+    {U"N.°", {U"número"}},
+    {U"n.º", {U"número"}},
+    {U"N.º", {U"número"}},
     {U"núm.", {{U"número", before_number}}},
     {U"pág.", {{U"página", before_number}}},
     {U"art.", {{U"artículo", before_number}}},
@@ -452,7 +461,9 @@ inline const Terms kTermsBase = {
     {U"pp", {{U"páginas", before_number}}},
     {U"Km.", {{U"kilómetro", before_number}}},
     {U"Tel.", {{U"teléfono", before_number}}},
+    {U"#", {{U"número", before_number}}},
     {U"No.", {{U"número", before_number}}},
+    {U"ref.", {U"referencia"}},
     {U"p.", {{U"página", before_number}}},
     {U"Av.", {{U"avenida", before_name}, {U"avenida", before_number}}},
     {U"Col.", {{U"colonia", before_name}}},
@@ -506,7 +517,7 @@ inline const Terms kTermsBase = {
     {U"etc.", {U"etcétera"}},
     {U"aprox.", {U"aproximadamente"}},
   },
-  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo",
+  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo", .backslash = U"barra invertida", .colon = U"dos puntos",
           .digits = {U"cero", U"uno", U"dos", U"tres", U"cuatro", U"cinco", U"seis", U"siete", U"ocho", U"nueve"}},
   .closing = {U"etc."}
 };

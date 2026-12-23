@@ -36,6 +36,7 @@ export const MONTHS = [
 ] as const;
 
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
+  "¢": { one: "cent", many: "cents" },
   "$": { one: "dollar", many: "dollars" }, "€": { one: "euro", many: "euros" },
   "£": { one: "pound", many: "pounds" },   "¥": { one: "yen", many: "yen" },
   "₩": { one: "won", many: "won" },        "US$": { one: "US dollar", many: "US dollars" },
@@ -299,7 +300,7 @@ export const SYMBOLS: Readings = {
   "§§": ["sections"],
   "&": ["and"],      "+": ["plus"],    "=": ["equals"],  "@": ["at"],      "%": ["percent"],
   "°": ["degrees"],  "#": ["hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
-  "×": ["times"],    "±": ["plus or minus"], "½": ["one half"],
+  "×": ["times"], "÷": ["divided by"],    "±": ["plus or minus"], "½": ["one half"],
   "§": ["section"],    "$": ["dollar"], "€": ["euro"],
   "£": ["pound"],      "¥": ["yen"],      "₩": ["won"],
   "+/-": ["plus or minus"],
@@ -525,7 +526,7 @@ const TERMS_BASE: Terms = {
     a: [{ words: "an", when: beforeApproximately }],
     A: [{ words: "An", when: beforeApproximately }],
   },
-  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon",
+  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon", wordPaths: true,
     digits: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"],
   },
 };

@@ -146,6 +146,17 @@ std::vector<Document::Edit> Document::changes() const {
   return changes;
 }
 
+bool Document::written(Span span) const {
+  size_t position = 0;
+  for (const auto& piece : pieces_) {
+    if (piece.replaced && position < span.end && span.begin < position + piece.size) {
+      return true;
+    }
+    position += piece.size;
+  }
+  return false;
+}
+
 Span Document::widen(Span span, std::span<const size_t> starts) const {
   // An edge falling strictly inside a replaced piece moves to that piece's edge
   for (size_t i = 0; i < pieces_.size(); ++i) {

@@ -76,7 +76,7 @@ public:
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
-// The " - " of 5 - 3.
+// The " - " of 5 - 3, and the minus sign of 7 − 3 and 7−3.
 class DifferencePattern : public Pattern {
 public:
   DifferencePattern() : Pattern(Kind::DIFFERENCE) {}
