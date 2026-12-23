@@ -244,6 +244,7 @@ REGISTER_TEST(numbers_de_weekday_test) {
 
 // Fig. before a number, and an amount before mehr as a measure in the accusative
 REGISTER_TEST(numbers_de_reverb_pass_test) {
+  ASSERT_EQUALS(U"Ich programmiere in C Sharp und F Sharp.", verbalize("de", U"Ich programmiere in C# und F#."));
   ASSERT_EQUALS(U"Die Herleitung steht in Figur vier des Anhangs.",
                 verbalize("de", U"Die Herleitung steht in Fig. 4 des Anhangs."));
   ASSERT_EQUALS(U"Sie kostete in den USA einen Cent mehr als heute.",

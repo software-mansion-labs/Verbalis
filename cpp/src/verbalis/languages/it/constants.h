@@ -343,7 +343,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dollari"}},
   {U"§§", {U"paragrafi"}},
   {U"&", {U"e"}},           {U"+", {U"più"}},       {U"=", {U"uguale a"}}, {U"@", {U"chiocciola"}}, {U"%", {U"per cento"}},
-  {U"°", {U"gradi"}},       {U"#", {U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
+  {U"°", {U"gradi"}},       {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
   {U"×", {U"per"}}, {U"÷", {U"diviso"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
   {U"±", {U"più o meno"}},  {U"+/-", {U"più o meno"}}, {U"‰", {U"per mille"}}, {U"∞", {U"infinito"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~

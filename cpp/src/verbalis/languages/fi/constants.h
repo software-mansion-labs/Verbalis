@@ -368,7 +368,7 @@ inline bool after_decimal_minutes(const Context& context) {
 inline const Readings kSymbols = {
   {U"§§", {U"pykälät"}},
   {U"&", {U"ja"}},      {U"€", {U"euroa"}},      {U"$", {U"dollaria"}},  {U"£", {U"puntaa"}},   {U"+", {U"plus"}},
-  {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {U"risuaita"}},
+  {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"risuaita"}},
   {U"²", {U"toiseen"}}, {U"π", {U"pii"}},        {U"×", {U"kertaa"}}, {U"÷", {U"jaettuna luvulla"}},     {U"½", {U"puoli"}},   {U"§", {U"pykälä"}},
   {U"±", {U"plus miinus"}},
   {U"‰", {U"promillea"}},

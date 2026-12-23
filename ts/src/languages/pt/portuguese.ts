@@ -9,6 +9,7 @@ import {
   RomanPattern,
   PrimePattern,
   HourRangePattern,
+  SpacedCodePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -729,13 +730,14 @@ class Portuguese extends PatternLanguage {
     }
 
     // Digit by digit, but an area code is a number: (77) 99855-9114, setenta e sete, nove nove oito cinco cinco; not
-    // after a country code: +55 (11) 3333-4444
+    // after a country code: +55 (11) 3333-4444; nor in a spaced code: 20 4471 0092, dois zero
     const numbers = match.numbers;
     const area =
       match.kind === Kind.PHONE &&
       numbers.length === 3 &&
       numbers[0].integer.length === 2 &&
-      numbers[0].integer[0] !== "0";
+      numbers[0].integer[0] !== "0" &&
+      !new SpacedCodePattern().match([...match.text], 0);
     const groups = numbers.map((group, i) => (area && i === 0 ? cardinal(value(group)) : digits(group.integer)));
     return join(groups, ", ");
   }

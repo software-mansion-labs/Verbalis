@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -250,7 +250,7 @@ const born = (context: Context): boolean => {
 export const SYMBOLS: Readings = {
   "§§": ["paragraffer"],
   "&": ["og"], "€": ["euro"], "$": ["dollar"], "£": ["pund"], "+": ["plus"],
-  "=": ["er lig med"], "@": ["snabel-a"], "%": ["procent"], "°": ["grader"], "#": ["havelåge"],
+  "=": ["er lig med"], "@": ["snabel-a"], "%": ["procent"], "°": ["grader"], "#": [{ words: "sharp", when: afterNote }, "havelåge"],
   "²": ["i anden"], "π": ["pi"], "×": ["gange"], "½": ["en halv"], "§": ["paragraf"],
   "≥": ["større end eller lig med"],
   "≤": ["mindre end eller lig med"],

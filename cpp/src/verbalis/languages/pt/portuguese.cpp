@@ -597,10 +597,10 @@ protected:
     }
 
     // Digit by digit, but an area code is a number: (77) 99855-9114, setenta e sete, nove nove oito cinco cinco; not
-    // after a country code: +55 (11) 3333-4444
+    // after a country code: +55 (11) 3333-4444; nor in a spaced code: 20 4471 0092, dois zero
     const auto& numbers = match.numbers;
     bool area = match.kind == Kind::PHONE && numbers.size() == 3 && numbers[0].integer.size() == 2 &&
-                numbers[0].integer[0] != U'0';
+                numbers[0].integer[0] != U'0' && !SpacedCodePattern().match(match.text, 0);
     std::vector<std::u32string> groups;
     for (const auto& group : numbers) {
       groups.push_back(area && groups.empty() ? cardinal(value(group)) : digits(group.integer));

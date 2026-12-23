@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../n
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { type Context, firstWords } from "../../text/context.ts";
-import { beforeName, beforeNumber, beforeValue, comparesName, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, comparesName, type Condition, type Reading, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
@@ -784,7 +784,7 @@ function comparesSymbol(context: Context): boolean {
 
 export const SYMBOLS: Readings = {
   "&": ["end"],        "+": [{ words: "zmarły w roku", when: beforeDeathYear }, "plus"],       "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
-  "#": [""],           "/": [""],               "/km²": ["na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
+  "#": [{ words: "sharp", when: afterNote }, ""],           "/": [""],               "/km²": ["na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
   "π": ["pi"],         "×": ["razy"], "÷": ["podzielić przez"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
   "±": ["plus minus"], "+/-": ["plus minus"], "+-": ["plus minus"], "‰": ["promili"],        "§": ["paragraf"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~

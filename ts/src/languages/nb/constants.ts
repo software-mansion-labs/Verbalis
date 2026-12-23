@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 // The modern counting, which Språkrådet recommends: sju, tjue, tjueen
@@ -229,7 +229,7 @@ export const SYMBOLS: Readings = {
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["og"],       "€": ["euro"],      "$": ["dollar"],  "£": ["pund"],     "+": ["pluss"],
-  "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": ["emneknagg"],
+  "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": [{ words: "sharp", when: afterNote }, "emneknagg"],
   "²": ["i andre"],  "π": ["pi"],        "×": ["ganger"], "÷": ["minus"],  "½": ["en halv"],  "§": ["paragraf"],
   "≥": ["større enn eller lik"],
   "≤": ["mindre enn eller lik"],

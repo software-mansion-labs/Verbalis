@@ -1,7 +1,7 @@
 import { firstWords, lastWords, type Context } from "./context.ts";
 import { isDigitAfter, skipSpace } from "./scan.ts";
 import { contains, str } from "./strings.ts";
-import { isAlnum, isAlpha, isCjk, isDigit, isSpace, isUpper } from "./unicode.ts";
+import { isAlnum, isAlpha, isCjk, isDigit, isSpace, isUpper, isWord } from "./unicode.ts";
 
 // A condition on the context of a written phrase, which decides between its readings.
 export type Condition = (context: Context) => boolean;
@@ -164,6 +164,20 @@ export function afterDegrees(context: Context): boolean {
     end--;
   }
   return end > 0 && contains("°′″", head[end - 1]);
+}
+
+// A capital from A to G alone right before, and no word after: C#, F#
+export function afterNote(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  const n = head.length;
+  return (
+    n > 0 &&
+    head[n - 1] >= "A" &&
+    head[n - 1] <= "G" &&
+    (n === 1 || !isWord(head[n - 2])) &&
+    (tail.length === 0 || !isWord(tail[0]))
+  );
 }
 
 // The word before is one of given words: im § 5

@@ -261,7 +261,7 @@ inline const Readings kSymbols = {
   // €5,-, 249,-: a round price, its ",-" unsaid
   {U",-", {{U"", after_digit}}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},      {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"pluss"}},
-  {U"=", {U"er lik"}},   {U"@", {U"krøllalfa"}}, {U"%", {U"prosent"}}, {U"°", {U"grader"}},   {U"#", {U"emneknagg"}},
+  {U"=", {U"er lik"}},   {U"@", {U"krøllalfa"}}, {U"%", {U"prosent"}}, {U"°", {U"grader"}},   {U"#", {{U"sharp", ::verbalis::text::after_note}, U"emneknagg"}},
   {U"²", {U"i andre"}},  {U"π", {U"pi"}},        {U"×", {U"ganger"}}, {U"÷", {U"minus"}},  {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
   {U"≥", {U"større enn eller lik"}},
   {U"≤", {U"mindre enn eller lik"}},

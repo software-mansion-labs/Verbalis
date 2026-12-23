@@ -516,7 +516,7 @@ inline bool compares_symbol(const ::verbalis::text::Context& context) {
 inline const Readings kSymbols = {
   {U"§§", {U"greinar"}},
   {U"&", {{U"and", english_name}, U"og"}},       {U"€", {U"evrur"}},     {U"$", {U"dollarar"}},  {U"£", {U"pund"}},     {U"+", {U"plús"}},
-  {U"=", {U"jafnt og"}}, {U"@", {U"hjá"}},       {U"%", {U"prósent"}},   {U"°", {U"gráður"}},   {U"#", {U"myllumerki"}},
+  {U"=", {U"jafnt og"}}, {U"@", {U"hjá"}},       {U"%", {U"prósent"}},   {U"°", {U"gráður"}},   {U"#", {{U"sharp", ::verbalis::text::after_note}, U"myllumerki"}},
   {U"²", {U"í öðru veldi"}}, {U"π", {U"pí"}},    {U"×", {U"sinnum"}}, {U"÷", {U"deilt með"}},    {U"½", {U"hálfur"}},   {U"§", {U"grein"}},
   {U"≥", {U"stærra en eða jafnt og"}},
   {U"≤", {U"minna en eða jafnt og"}},

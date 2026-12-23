@@ -80,6 +80,11 @@ REGISTER_TEST(numbers_pt_test) {
       U"Ligue onze, três três três três, quatro quatro quatro quatro extensão doze, cinco cinco cinco, um "
       U"dois três quatro ou zero oito zero zero, sete seis cinco quatro três dois um; quinhentos a mil.",
       verbalize("pt", U"Ligue 11 3333-4444 ext. 12, 555-1234 ou 0800-7654321; 500-1000."));
+  // A spaced code reads its first group digit by digit too, unlike the area code of a phone number
+  ASSERT_EQUALS(
+      U"A remessa dois zero, quatro quatro sete um, zero zero nove dois foi liberada; ligue para onze, nove "
+      U"oito sete seis cinco, quatro três dois um.",
+      verbalize("pt", U"A remessa 20 4471 0092 foi liberada; ligue para (11) 98765-4321."));
   ASSERT_EQUALS(
       U"Em dois mil e vinte havia cento e nove mil trezentos e noventa e nove nados vivos, duas irmãs e um "
       U"milhão oitocentos e onze mil seiscentos e cinco reais; ligue através do sete zero sete, dois quatro "

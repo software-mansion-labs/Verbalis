@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
-import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, besideOther, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, besideOther, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -314,7 +314,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dollari"],
   "§§": ["paragrafi"],
   "&": ["e"],       "+": ["più"],     "=": ["uguale a"],    "@": ["chiocciola"], "%": ["per cento"],
-  "°": ["gradi"],   "#": ["hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
+  "°": ["gradi"],   "#": [{ words: "sharp", when: afterNote }, "hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
   "×": ["per"], "÷": ["diviso"],     "€": ["euro"],    "$": ["dollari"], "£": ["sterline"],   "§": ["paragrafo"],
   "±": ["più o meno"], "+/-": ["più o meno"], "‰": ["per mille"], "∞": ["infinito"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~

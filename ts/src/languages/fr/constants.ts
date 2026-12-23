@@ -2,18 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCu
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import {  afterAny,
-  afterDegrees,
-  afterDigit,
-  afterOrdinal,
-  afterPlural,
-  beforeName,
-  besideOther,
-  beforeNumber,
-  beforeValue,
-  comparesName,
-  type Readings,
-} from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterDigit, afterOrdinal, afterPlural, beforeName, besideOther, beforeNumber, beforeValue, comparesName, type Readings, afterNote } from "../../text/readings.ts";
 import { size } from "../../text/strings.ts";
 import { isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -278,7 +267,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dollars"],
   "§§": ["paragraphes"],
   "&": ["et"],       "+": ["plus"],    "=": ["égale"],   "@": ["arobase"], "%": ["pour cent"],
-  "°": ["degrés"],   "§": ["paragraphe"], "#": ["hashtag"], "²": ["carré"], "³": ["cube"],
+  "°": ["degrés"],   "§": ["paragraphe"], "#": [{ words: "sharp", when: afterNote }, "hashtag"], "²": ["carré"], "³": ["cube"],
   "π": ["pi"],       "×": ["fois"], "÷": ["divisé par"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
   "£": ["livres"],   "±": ["plus ou moins"], "+/-": ["plus ou moins"], "‰": ["pour mille"],
   "≤": ["inférieur ou égal à"],

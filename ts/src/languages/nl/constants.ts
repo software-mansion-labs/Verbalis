@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings, afterNote } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -166,7 +166,7 @@ export const SYMBOLS: Readings = {
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["en"],      "€": ["euro"],       "$": ["dollar"],     "£": ["pond"],    "+": ["plus"],
-  "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": ["hekje"],
+  "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": [{ words: "sharp", when: afterNote }, "hekje"],
   "²": ["kwadraat"], "π": ["pi"],        "×": ["keer"], "÷": ["gedeeld door"],       "½": ["een half"], "§": ["paragraaf"],
   "≥": ["groter dan of gelijk aan"],
   "≤": ["kleiner dan of gelijk aan"],

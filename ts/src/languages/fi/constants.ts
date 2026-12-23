@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { isDigit, isSpace } from "../../text/unicode.ts";
 import type { Joiners } from "../grammar.ts";
@@ -351,7 +351,7 @@ function afterDecimalMinutes(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "§§": ["pykälät"],
   "&": ["ja"],      "€": ["euroa"],      "$": ["dollaria"],  "£": ["puntaa"],   "+": ["plus"],
-  "=": ["on yhtä kuin"], "@": ["ät"],    "%": ["prosenttia"], "°": ["astetta"], "#": ["risuaita"],
+  "=": ["on yhtä kuin"], "@": ["ät"],    "%": ["prosenttia"], "°": ["astetta"], "#": [{ words: "sharp", when: afterNote }, "risuaita"],
   "²": ["toiseen"], "π": ["pii"],        "×": ["kertaa"], "÷": ["jaettuna luvulla"],     "½": ["puoli"],   "§": ["pykälä"],
   "±": ["plus miinus"],
   "‰": ["promillea"],

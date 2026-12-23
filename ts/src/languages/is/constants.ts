@@ -10,7 +10,7 @@ import {
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../../text/scan.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import { toLower } from "../../text/strings.ts";
 import { isDigit, isLower } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
@@ -480,7 +480,7 @@ function comparesSymbol(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "§§": ["greinar"],
   "&": [{ words: "and", when: englishName }, "og"],       "€": ["evrur"],     "$": ["dollarar"],  "£": ["pund"],     "+": ["plús"],
-  "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": ["myllumerki"],
+  "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": [{ words: "sharp", when: afterNote }, "myllumerki"],
   "²": ["í öðru veldi"], "π": ["pí"],    "×": ["sinnum"], "÷": ["deilt með"],    "½": ["hálfur"],   "§": ["grein"],
   "≥": ["stærra en eða jafnt og"],
   "≤": ["minna en eða jafnt og"],

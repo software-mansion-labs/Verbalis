@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../n
 import type { Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, toLower } from "../../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isUpper, isWord } from "../../text/unicode.ts";
@@ -823,7 +823,7 @@ function beforeTag(context: Context): boolean {
 
 export const SYMBOLS: Readings = {
   "§§": ["paragrafy"],
-  "#": [{ words: "hashtag", when: beforeTag }],
+  "#": [{ words: "sharp", when: afterNote }, { words: "hashtag", when: beforeTag }],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná se"],   "%": ["procent"],
   "°": ["stupňů"],        "@": ["zavináč"],         "§": PARAGRAPH,   "×": ["krát"], "÷": ["děleno"],
   "€": ["eur"],           "$": ["dolarů"],          "£": ["liber"],      "²": ["na druhou"],

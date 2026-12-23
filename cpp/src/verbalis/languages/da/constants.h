@@ -248,7 +248,7 @@ inline const ::verbalis::text::Condition kBorn = [](const ::verbalis::text::Cont
 inline const Readings kSymbols = {
   {U"§§", {U"paragraffer"}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},        {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"plus"}},
-  {U"=", {U"er lig med"}}, {U"@", {U"snabel-a"}},  {U"%", {U"procent"}}, {U"°", {U"grader"}},   {U"#", {U"havelåge"}},
+  {U"=", {U"er lig med"}}, {U"@", {U"snabel-a"}},  {U"%", {U"procent"}}, {U"°", {U"grader"}},   {U"#", {{U"sharp", ::verbalis::text::after_note}, U"havelåge"}},
   {U"²", {U"i anden"}},  {U"π", {U"pi"}},          {U"×", {U"gange"}},   {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
   {U"≥", {U"større end eller lig med"}},
   {U"≤", {U"mindre end eller lig med"}},

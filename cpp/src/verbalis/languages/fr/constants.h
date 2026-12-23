@@ -295,7 +295,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dollars"}},
   {U"§§", {U"paragraphes"}},
   {U"&", {U"et"}},       {U"+", {U"plus"}},    {U"=", {U"égale"}}, {U"@", {U"arobase"}}, {U"%", {U"pour cent"}},
-  {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
+  {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
   {U"π", {U"pi"}},       {U"×", {U"fois"}}, {U"÷", {U"divisé par"}},    {U"½", {U"un demi"}}, {U"€", {U"euros"}},  {U"$", {U"dollars"}},
   {U"£", {U"livres"}},   {U"±", {U"plus ou moins"}}, {U"+/-", {U"plus ou moins"}}, {U"‰", {U"pour mille"}},
   {U"≤", {U"inférieur ou égal à"}},

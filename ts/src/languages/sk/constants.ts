@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { type Context, lastWords } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, str, toLower } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
@@ -719,7 +719,7 @@ function beforeTag(context: Context): boolean {
 
 export const SYMBOLS: Readings = {
   "§§": ["paragrafy"],
-  "#": [{ words: "hashtag", when: beforeTag }],
+  "#": [{ words: "sharp", when: afterNote }, { words: "hashtag", when: beforeTag }],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná sa"],   "%": ["percent"],
   "°": ["stupňov"],       "@": ["zavináč"],         "§": PARAGRAPH,     "×": ["krát"], "÷": ["delené"],
   "€": ["eur"],           "$": ["dolárov"],         "£": ["libier"],     "²": ["na druhú"],

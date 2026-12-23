@@ -214,6 +214,7 @@ REGISTER_TEST(numbers_fr_probe_fixes_test) {
   ASSERT_EQUALS(U"Le sergent Harris", verbalize("fr", U"Le Sgt. Harris"));
   ASSERT_EQUALS(U"Horaire prévu, arrivée prévue.", verbalize("fr", U"Horaire prév., arrivée prév."));
   ASSERT_EQUALS(U"de neuf heures à dix-sept heures", verbalize("fr", U"de 9h-17h"));
+  ASSERT_EQUALS(U"Je code en C sharp, pas en hashtag sharp.", verbalize("fr", U"Je code en C#, pas en #sharp."));
   return true;
 }
 

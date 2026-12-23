@@ -303,7 +303,7 @@ inline bool per_unit(const ::verbalis::text::Context& context) {
 inline const Readings kSymbols = {
   {U"&", {U"és"}},         {U"€", {U"euró"}},          {U"$", {U"dollár"}},     {U"£", {U"font"}},
   {U"+", {U"plusz"}},      {U"=", {U"egyenlő"}},       {U"@", {U"kukac"}},      {U"%", {U"százalék"}},
-  {U"‰", {U"ezrelék"}},    {U"°", {U"fok"}},           {U"°C", {U"Celsius-fok"}}, {U"#", {U"kettőskereszt"}},
+  {U"‰", {U"ezrelék"}},    {U"°", {U"fok"}},           {U"°C", {U"Celsius-fok"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"kettőskereszt"}},
   {U"²", {U"négyzet"}},    {U"π", {U"pí"}},            {U"×", {U"szor"}},       {U"½", {U"fél"}},
   {U"§", {U"paragrafus"}}, {U"§§", {U"paragrafusok"}}, {U"±", {U"plusz-mínusz"}}, {U"+/-", {U"plusz-mínusz"}},
   {U"≥", {U"nagyobb vagy egyenlő"}}, {U"≤", {U"kisebb vagy egyenlő"}},

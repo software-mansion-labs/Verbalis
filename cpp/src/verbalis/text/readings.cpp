@@ -130,6 +130,13 @@ bool after_degrees(const Context& context) {
   return !head.empty() && strings::contains(std::u32string_view(U"°′″"), head.back());
 }
 
+bool after_note(const Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t n = head.size();
+  return n > 0 && head[n - 1] >= U'A' && head[n - 1] <= U'G' && (n == 1 || !unicode::isword(head[n - 2])) &&
+         (tail.empty() || !unicode::isword(tail[0]));
+}
+
 Condition after_any(std::unordered_set<std::u32string> words) {
   return [words = std::move(words)](const Context& context) { return words.contains(context.before()); };
 }

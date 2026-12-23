@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import { Context, lastWords } from "../../text/context.ts";
-import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings, afterNote } from "../../text/readings.ts";
 import { contains, startsWith, str } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -322,7 +322,7 @@ function beforeTag(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "§§": ["sections"],
   "&": ["and"],      "+": ["plus"],    "=": ["equals"],  "@": ["at"],      "%": ["percent"],
-  "°": ["degrees"],  "#": [{ words: "hashtag", when: beforeTag }, "hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
+  "°": ["degrees"],  "#": [{ words: "sharp", when: afterNote }, { words: "hashtag", when: beforeTag }, "hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
   "×": ["times"], "÷": ["divided by"],    "±": ["plus or minus"], "½": ["one half"],
   "§": ["section"],    "$": ["dollar"], "€": ["euro"],
   "£": ["pound"],      "¥": ["yen"],      "₩": ["won"],

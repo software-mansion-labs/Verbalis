@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, suffixFormat, type Fractions, type RomanC
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, besideOther, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, besideOther, type Readings, afterNote } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Gender, Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -338,7 +338,7 @@ const PARAGRAPH_PLURALS: ReadonlySet<string> = new Set([
 
 export const SYMBOLS: Readings = {
   "&": ["und"],       "€": ["Euro"],      "$": ["Dollar"],    "£": ["Pfund"],    "+": ["plus"],
-  "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": ["Hashtag"],
+  "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": [{ words: "Sharp", when: afterNote }, "Hashtag"],
   "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"], "÷": ["geteilt durch"],
   "½": ["ein halb"],  "§§": ["Paragrafen"], "§": [{ words: "Paragrafen", when: afterAny([...PARAGRAPH_PLURALS]) }, "Paragraf"],
   "≥": ["größer oder gleich"],

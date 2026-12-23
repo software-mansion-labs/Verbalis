@@ -214,7 +214,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"pasal"}},
   {U"&", {U"dan"}},      {U"€", {U"euro"}},      {U"$", {U"dolar"}},     {U"£", {U"pound sterling"}},
   {U"+", {U"plus"}},     {U"=", {U"sama dengan"}}, {U"@", {U"et"}},      {U"%", {U"persen"}},
-  {U"°", {U"derajat"}},  {U"#", {U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},
+  {U"°", {U"derajat"}},  {U"#", {{U"sharp", ::verbalis::text::after_note}, U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},
   {U"×", {U"kali"}}, {U"÷", {U"dibagi"}},     {U"½", {U"setengah"}},  {U"§", {U"pasal"}},
   {U"≥", {U"lebih dari atau sama dengan"}},
   {U"≤", {U"kurang dari atau sama dengan"}},

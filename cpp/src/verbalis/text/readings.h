@@ -44,6 +44,7 @@ bool before_name(const Context& context);   // A capitalized word after: St. Lou
 bool after_ordinal(const Context& context); // A digit, then a suffix, right before: 3rd fl., 3e ét., 3º and.
 bool after_plural(const Context& context);  // A whole number above one right before: 2 c. à c.
 bool after_degrees(const Context& context); // Degrees, minutes, or seconds right before: 83° S, 30″ W
+bool after_note(const Context& context);    // A capital from A to G alone right before, and no word after: C#, F#
 
 // A number after a comparison or approximation sign, maybe after a currency sign: p<0.05, ~$145, (< 60%).
 // Not between numbers (2018~2019), in an arrow (->), a tag (<27>, <sup>2), a chain (100<P<250), or a heart (<3), nor

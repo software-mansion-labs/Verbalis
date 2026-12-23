@@ -259,7 +259,7 @@ inline const Readings kSymbols = {
   // 25:-: a round price in crowns
   {U":-", {{U"kronor", after_digit}}},
   {U"&", {U"och"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},      {U"£", {U"pund"}},   {U"+", {U"plus"}},
-  {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {U"hashtagg"}},
+  {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtagg"}},
   {U"²", {U"i kvadrat"}}, {U"π", {U"pi"}},        {U"×", {U"gånger"}}, {U"÷", {U"delat med"}},      {U"½", {U"en halv"}}, {U"§", {U"paragraf"}},
   {U"≥", {U"större än eller lika med"}},
   {U"≤", {U"mindre än eller lika med"}},

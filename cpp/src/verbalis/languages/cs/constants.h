@@ -866,7 +866,7 @@ inline bool before_tag(const ::verbalis::text::Context& context) {
 
 inline const Readings kSymbols = {
   {U"§§", {U"paragrafy"}},
-  {U"#", {{U"hashtag", before_tag}}},
+  {U"#", {{U"sharp", ::verbalis::text::after_note}, {U"hashtag", before_tag}}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná se"}},   {U"%", {U"procent"}},
   {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}}, {U"÷", {U"děleno"}},
   {U"€", {U"eur"}},           {U"$", {U"dolarů"}},          {U"£", {U"liber"}},      {U"²", {U"na druhou"}},

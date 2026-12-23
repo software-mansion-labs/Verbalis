@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type RomanCues } from "../../numbers/formats.ts";
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, afterDegrees, afterName, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterName, beforeName, besideOther, beforeNumber, beforeValue, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
 import { isAlnum } from "../../text/unicode.ts";
@@ -441,7 +441,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dólares"],
   "§§": ["párrafos"], "§": ["párrafo"],
   "&": ["y"],       "=": ["igual a"],     "@": ["arroba"],  "%": ["por ciento"], "°": ["grados"],
-  "#": ["numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"], "÷": ["entre"],
+  "#": [{ words: "sharp", when: afterNote }, "numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"], "÷": ["entre"],
   "€": ["euros"],   "$": ["dólares"], "£": ["libras"],  "+": [{ words: "plus", when: endsName }, "más"],
   "⅓": ["un tercio"],   "⅔": ["dos tercios"],   "¼": ["un cuarto"],
   "¾": ["tres cuartos"], "⅕": ["un quinto"], "⅖": ["dos quintos"], "⅗": ["tres quintos"],

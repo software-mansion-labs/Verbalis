@@ -345,7 +345,7 @@ inline bool before_tag(const ::verbalis::text::Context& context) {
 inline const Readings kSymbols = {
   {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
-  {U"°", {U"degrees"}},  {U"#", {{U"hashtag", before_tag}, U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
+  {U"°", {U"degrees"}},  {U"#", {{U"sharp", ::verbalis::text::after_note}, {U"hashtag", before_tag}, U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
   {U"×", {U"times"}}, {U"÷", {U"divided by"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
   {U"§", {U"section"}},    {U"$", {U"dollar"}}, {U"€", {U"euro"}},
   {U"£", {U"pound"}},      {U"¥", {U"yen"}},      {U"₩", {U"won"}},
