@@ -1,10 +1,10 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import { Context, lastWords } from "../../text/context.ts";
-import { beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { contains, startsWith, str } from "../../text/strings.ts";
-import { isDigit, isUpper, isWord } from "../../text/unicode.ts";
+import { isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -487,6 +487,27 @@ const MONTH_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
   ["Sept", "September"], ["Oct", "October"], ["Nov", "November"], ["Dec", "December"],
 ];
 
+// The weekdays, by their abbreviations
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["Mon", "Monday"], ["Tue", "Tuesday"], ["Tues", "Tuesday"], ["Wed", "Wednesday"], ["Thu", "Thursday"],
+  ["Thur", "Thursday"], ["Thurs", "Thursday"], ["Fri", "Friday"], ["Sat", "Saturday"], ["Sun", "Sunday"],
+];
+
+// A weekday after a preposition, before a date, or beside another: until Fri., on Mon. 5 May, Mon.-Fri., closed Sat.
+const afterWeekdayWord = afterAny([
+  "until", "till", "on", "by", "from", "through", "thru", "to", "before", "after", "every", "next", "last",
+]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+// A lowercase word after: Est. arrival
+function beforeWord(context: Context): boolean {
+  const word = context.after();
+  return word !== "" && isLower(String.fromCodePoint(word.codePointAt(0)!));
+}
+
 const TERMS_BASE: Terms = {
   abbreviations: {
     // Before a number only: No. 5, #5
@@ -533,6 +554,19 @@ const TERMS_BASE: Terms = {
     "&c": ["et cetera"],
     "No": [{ words: "number", when: beforeNumber }],
     "approx.": ["approximately"],
+    // After an ordinal: the 3rd fl.
+    "fl.": [{ words: "floor", when: afterOrdinal }],
+    "Fl.": [{ words: "floor", when: afterOrdinal }],
+    "ref. no.": ["reference number"],
+    "Ref. no.": ["reference number"],
+    "Ref. No.": ["reference number"],
+    "ref.": [{ words: "reference", when: beforeNumber }],
+    "Ref.": [{ words: "reference", when: beforeNumber }],
+    // Est. 1990, but Est. arrival
+    "Est.": [{ words: "Established", when: beforeNumber }, { words: "Estimated", when: beforeWord }],
+    "est.": [{ words: "estimated", when: beforeWord }],
+    "Mt.": [{ words: "Mount", when: beforeName }],
+    Mt: [{ words: "Mount", when: beforeName }],
     a: [{ words: "an", when: beforeApproximately }],
     A: [{ words: "An", when: beforeApproximately }],
   },
@@ -556,6 +590,9 @@ export const TERMS: Terms = (() => {
       abbreviations[`${form}-`] = [{ words: name, when: beforeYear }];
     }
   }
+  for (const [abbreviation, name] of WEEKDAY_ABBREVIATIONS) {
+    abbreviations[`${abbreviation}.`] = [{ words: name, when: weekday }];
+  }
   for (const [code, state] of STATES) {
     abbreviations[code] = [
       { words: state, when: beforeZip },
@@ -574,6 +611,7 @@ export const TERMS: Terms = (() => {
         ...(abbreviations[key] ?? []),
         { words: name, when: betweenNumberAndStreet },
         { words: name, when: aroundStreet },
+        { words: name, when: afterDegrees },
       ];
     }
   }
@@ -588,5 +626,6 @@ export const TERMS: Terms = (() => {
     "Inc.",
     ...STREET_TYPES.map(([abbreviation]) => `${abbreviation}.`),
   ]);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "", " to ");
   return { abbreviations, web: TERMS_BASE.web, closing };
 })();

@@ -227,6 +227,15 @@ using ::verbalis::steps::Terms;
 
 inline const Terms kTerms = {
   .abbreviations = {
+    // A compass point after degrees: 35° N
+    {U"N", {{U"noord", ::verbalis::text::after_degrees}}},
+    {U"Z", {{U"zuid", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"zuid", ::verbalis::text::after_degrees}}},
+    {U"O", {{U"oost", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"oost", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"west", ::verbalis::text::after_degrees}}},
+    {U"fig.", {{U"figuur", before_number}}},
+    {U"Fig.", {{U"figuur", before_number}}},
     // Before a number only: nr. 5
     {U"nr.", {{U"nummer", before_number}}},
     {U"Nr.", {{U"nummer", before_number}}},

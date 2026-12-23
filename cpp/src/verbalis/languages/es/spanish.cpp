@@ -230,24 +230,6 @@ std::u32string number_with(const Number& number, One one) {
 // ----- Context -----
 // -------------------
 
-bool feminine(std::u32string_view noun) {
-  std::u32string word = strings::to_lower(noun);
-  std::u32string singular = word;
-  if (word.ends_with(U"iones")) {
-    singular = word.substr(0, word.size() - 5) + U"ión";
-  } else if (word.ends_with(U"des")) { // unidades, actitudes
-    singular = word.substr(0, word.size() - 2);
-  } else if (word.ends_with(U"as") || word.ends_with(U"es")) {
-    singular.pop_back();
-  }
-
-  if (kFeminineNouns.contains(word) || kFeminineNouns.contains(singular)) {
-    return true;
-  }
-  bool feminine_ending = std::ranges::any_of(kFeminineEndings, [&](const auto& e) { return singular.ends_with(e); });
-  return !kMasculineInA.contains(singular) && feminine_ending;
-}
-
 // The form of "uno" from the noun after a number: veintiún años, veintiuna personas; a la 1
 One one_of(const Context& context) {
   std::u32string word = context.after();

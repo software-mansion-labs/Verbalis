@@ -72,4 +72,22 @@ REGISTER_TEST(numbers_ro_duration_test) {
   return true;
 }
 
+// Figures
+REGISTER_TEST(numbers_ro_abbreviation_test) {
+  ASSERT_EQUALS(U"Vezi figura trei", verbalize("ro", U"Vezi fig. 3"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_ro_compass_test) {
+  ASSERT_EQUALS(U"la treizeci și cinci de grade nord și nouă grade vest", verbalize("ro", U"la 35° N și 9° V"));
+  return true;
+}
+
+// US$, with or without a number
+REGISTER_TEST(numbers_ro_dollar_test) {
+  ASSERT_EQUALS(U"milioane de dolari, cincisprezece dolari", verbalize("ro", U"milioane de US$, US$ 15"));
+  return true;
+}
+
 } // namespace verbalis::test

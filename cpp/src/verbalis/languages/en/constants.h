@@ -512,6 +512,27 @@ inline const std::vector<std::pair<std::u32string, std::u32string>> kMonthAbbrev
   {U"Sept", U"September"}, {U"Oct", U"October"}, {U"Nov", U"November"}, {U"Dec", U"December"}
 };
 
+// The weekdays, by their abbreviations
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"Mon", U"Monday"}, {U"Tue", U"Tuesday"}, {U"Tues", U"Tuesday"}, {U"Wed", U"Wednesday"}, {U"Thu", U"Thursday"},
+  {U"Thur", U"Thursday"}, {U"Thurs", U"Thursday"}, {U"Fri", U"Friday"}, {U"Sat", U"Saturday"}, {U"Sun", U"Sunday"}
+};
+
+// A weekday after a preposition, before a date, or beside another: until Fri., on Mon. 5 May, Mon.-Fri., closed Sat.
+inline bool weekday(const ::verbalis::text::Context& context) {
+  static const auto after = ::verbalis::text::after_any(
+      {U"until", U"till", U"on", U"by", U"from", U"through", U"thru", U"to", U"before", U"after", U"every", U"next",
+       U"last"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+// A lowercase word after: Est. arrival
+inline bool before_word(const ::verbalis::text::Context& context) {
+  std::u32string word = context.after();
+  return !word.empty() && ::verbalis::text::unicode::islower(word[0]);
+}
+
 inline const Terms kTermsBase = {
   .abbreviations = {
     // Before a number only: No. 5, #5
@@ -558,6 +579,19 @@ inline const Terms kTermsBase = {
     {U"&c", {U"et cetera"}},
     {U"No", {{U"number", before_number}}},
     {U"approx.", {U"approximately"}},
+    // After an ordinal: the 3rd fl.
+    {U"fl.", {{U"floor", ::verbalis::text::after_ordinal}}},
+    {U"Fl.", {{U"floor", ::verbalis::text::after_ordinal}}},
+    {U"ref. no.", {U"reference number"}},
+    {U"Ref. no.", {U"reference number"}},
+    {U"Ref. No.", {U"reference number"}},
+    {U"ref.", {{U"reference", before_number}}},
+    {U"Ref.", {{U"reference", before_number}}},
+    // Est. 1990, but Est. arrival
+    {U"Est.", {{U"Established", before_number}, {U"Estimated", before_word}}},
+    {U"est.", {{U"estimated", before_word}}},
+    {U"Mt.", {{U"Mount", before_name}}},
+    {U"Mt", {{U"Mount", before_name}}},
     {U"a", {{U"an", before_approximately}}},
     {U"A", {{U"An", before_approximately}}},
   },
@@ -586,6 +620,10 @@ inline const Terms kTerms = [] {
       terms.abbreviations[form + U"-"] = {{name, before_year}};
     }
   }
+  for (const auto& [abbreviation, name] : kWeekdayAbbreviations) {
+    terms.abbreviations[abbreviation + U"."] = {{name, weekday}};
+  }
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"", U" to ");
   for (const auto& [code, state] : kStates) {
     terms.abbreviations[code] = {{state, before_zip}, {state, after_town}};
   }
@@ -609,6 +647,7 @@ inline const Terms kTerms = [] {
       auto& readings = terms.abbreviations[key];
       readings.push_back({name, between_number_and_street});
       readings.push_back({name, around_street});
+      readings.push_back({name, ::verbalis::text::after_degrees});
     }
   }
   return terms;

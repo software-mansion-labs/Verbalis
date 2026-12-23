@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings } from "../../text/readings.ts";
 import { Gender, type Joiners } from "../grammar.ts";
 
 // A noun a number counts, with its gender: un leu, doi lei; o tonă, două tone; un kilogram, două kilograme
@@ -51,6 +51,7 @@ export const CURRENCIES: Readonly<Record<string, Noun>> = {
   "$": { one: "dolar", many: "dolari", gender: Gender.MASCULINE },
   "USD": { one: "dolar", many: "dolari", gender: Gender.MASCULINE },
   "dolari": { one: "dolar", many: "dolari", gender: Gender.MASCULINE },
+  "US$": { one: "dolar", many: "dolari", gender: Gender.MASCULINE },
   "£": { one: "liră sterlină", many: "lire sterline", gender: Gender.FEMININE },
   "GBP": { one: "liră sterlină", many: "lire sterline", gender: Gender.FEMININE },
   "CHF": { one: "franc elvețian", many: "franci elvețieni", gender: Gender.MASCULINE },
@@ -356,6 +357,8 @@ export const JOINERS: Joiners = {
 };
 
 export const SYMBOLS: Readings = {
+  // millones de US$: the dollar a number doesn't read
+  "US$": ["dolari"],
   "§§": ["paragrafele"],
   "&": ["și"],      "€": ["euro"],       "$": ["dolari"],     "£": ["lire sterline"], "+": ["plus"],
   "=": ["egal"],    "@": ["at"],         "%": ["la sută"],    "‰": ["la mie"],  "°": ["grade"],
@@ -391,6 +394,14 @@ function endsText(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "#": [{ words: "numărul", when: beforeNumber }],
+    // A compass point after degrees: 35° N
+    N: [{ words: "nord", when: afterDegrees }],
+    S: [{ words: "sud", when: afterDegrees }],
+    E: [{ words: "est", when: afterDegrees }],
+    V: [{ words: "vest", when: afterDegrees }],
+    W: [{ words: "vest", when: afterDegrees }],
+    "fig.": [{ words: "figura", when: beforeNumber }],
+    "Fig.": [{ words: "figura", when: beforeNumber }],
     "No.": [{ words: "numărul", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [

@@ -160,4 +160,40 @@ REGISTER_TEST(numbers_fr_duration_test) {
   return true;
 }
 
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_fr_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"Mettez deux cuillères à café de sel, avenue Foch, au douze avenue des Chênes, boulevard Gambetta, au huit "
+      U"impasse de l'Église",
+      verbalize("fr", U"Mettez 2 c. à c. de sel, av. Foch, au 12 av. des Chênes, bd Gambetta, au 8 imp. de l'Église"));
+  ASSERT_EQUALS(
+      U"le mont Everest, au troisième étage, le sergent Harris, la référence, en cinquante avant Jésus-Christ.",
+      verbalize("fr", U"le Mt Everest, au 3e ét., le sgt Harris, la réf., en 50 av. J.-C."));
+  ASSERT_EQUALS(U"Arrivée prévue, départ prévu.", verbalize("fr", U"Arrivée prév., départ prév."));
+  ASSERT_EQUALS(U"Livraison du lundi au vendredi, jusqu'à vendredi, la mer., de jeu.",
+                verbalize("fr", U"Livraison lun.-ven., jusqu'à ven., la mer., de jeu."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_fr_compass_test) {
+  ASSERT_EQUALS(U"à dix-sept degrés sud et trente-cinq degrés ouest", verbalize("fr", U"à 17° S et 35° O"));
+  return true;
+}
+
+// US$, with or without a number
+REGISTER_TEST(numbers_fr_dollar_test) {
+  ASSERT_EQUALS(U"millions de dollars, quinze dollars", verbalize("fr", U"millions de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_fr_weekday_test) {
+  ASSERT_EQUALS(U"Fermé lundi, mercredi et vendredi.", verbalize("fr", U"Fermé lun., mer. et ven."));
+  ASSERT_EQUALS(U"Ouvert du lundi au vendredi. Vue sur la mer. Le samedi on ferme.",
+                verbalize("fr", U"Ouvert lun.-ven. Vue sur la mer. Le sam. on ferme."));
+  ASSERT_EQUALS(U"Le six mar., vendredi soir.", verbalize("fr", U"Le 6 mar., ven. soir."));
+  return true;
+}
+
 } // namespace verbalis::test

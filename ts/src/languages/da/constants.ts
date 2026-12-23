@@ -1,8 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { str } from "../../text/strings.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -276,18 +275,14 @@ const notAfterNumber = (context: Context): boolean => {
   return !counted(word) && !(SCALE_WORDS.has(word) && counted(context.before(2)));
 };
 
-// 83° S, 30″ V.: a compass point after degrees, minutes, or seconds
-const afterDegrees = (context: Context): boolean => {
-  const head = str(context.head()).trimEnd();
-  return head.length > 0 && "°′″".includes(head[head.length - 1]);
-};
-
 // Days of a month, the word before a month abbreviation in a date: 2. jan. 2003
 const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
 export const TERMS: Terms = {
   abbreviations: {
     "#": [{ words: "nummer", when: beforeNumber }],
+    "fig.": [{ words: "figur", when: beforeNumber }],
+    "Fig.": [{ words: "figur", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: f. 1957, s. 12, stk. 2
     "f.": [{ words: "født", when: beforeNumber }],

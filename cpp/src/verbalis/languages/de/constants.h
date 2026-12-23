@@ -381,6 +381,7 @@ inline const Readings kSymbols = {
   {U"≈", {{U"ungefähr", before_value}}}
 };
 
+using ::verbalis::text::before_name;
 using ::verbalis::text::before_number;
 
 // Places and saints after St., read Sankt even after a number: 3 St. Gallen
@@ -410,14 +411,33 @@ inline const std::unordered_set<std::u32string> kDays = [] {
 }();
 using ::verbalis::steps::Terms;
 
-inline const Terms kTerms = {
+// The weekdays, by their abbreviations
+inline const std::vector<std::pair<std::u32string, std::u32string>> kWeekdayAbbreviations = {
+  {U"Mo", U"Montag"}, {U"Di", U"Dienstag"}, {U"Mi", U"Mittwoch"}, {U"Do", U"Donnerstag"}, {U"Fr", U"Freitag"},
+  {U"Sa", U"Samstag"}, {U"So", U"Sonntag"}
+};
+
+// A weekday after bis, ab, am, or seit, before a date, or beside another: bis Fr., am Mo. 5. Mai, Mo.-Fr., Sa.
+inline bool weekday(const ::verbalis::text::Context& context) {
+  static const auto after = after_any({U"bis", U"ab", U"am", U"seit"});
+  static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
+  return after(context) || before_number(context) || beside(context);
+}
+
+inline const Terms kTermsBase = {
   .abbreviations = {
+    // A compass point after degrees: 35° N
+    {U"N", {{U"Nord", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"Süd", ::verbalis::text::after_degrees}}},
+    {U"O", {{U"Ost", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"Ost", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"West", ::verbalis::text::after_degrees}}},
     {U"vs.", {U"gegen"}},
     {U"#", {{U"Nummer", before_number}}},
     {U"No.", {{U"Nummer", before_number}}},
     // Before a number only: Abs. 5
     {U"Abs.", {{U"Absatz", before_number}}},
-    {U"Nr.", {{U"Nummer", before_number}}},
+    {U"Nr.", {U"Nummer"}},
     {U"Tel.", {U"Telefon"}},
     {U"i.V.m.", {U"in Verbindung mit"}},
     {U"incl.", {U"inklusive"}},
@@ -490,10 +510,32 @@ inline const Terms kTerms = {
     {U"Jg.", {U"Jahrgang"}},
     {U"Tbl.", {U"Tablette"}},
     {U"tgl.", {U"täglich"}},
+    {U"Str.", {U"Straße"}},
+    {U"Hr.", {U"Herr"}},
+    {U"Kpt.", {U"Kapitän"}},
+    {U"Vorauss.", {{U"Voraussichtliche", before_name}, {U"Voraussichtlich"}}},
+    {U"vorauss.", {{U"voraussichtliche", before_name}, {U"voraussichtlich"}}},
+    // Before a name: Mt. Everest
+    {U"Mt.", {{U"Mount", before_name}}},
+    // Freitag after bis, Frau before a name: Fr. Lopez ist bis Fr. im Urlaub
+    {U"Mo.", {{U"Montag", weekday}}},
+    {U"Di.", {{U"Dienstag", weekday}}},
+    {U"Mi.", {{U"Mittwoch", weekday}}},
+    {U"Do.", {{U"Donnerstag", weekday}}},
+    {U"Fr.", {{U"Freitag", weekday}, {U"Frau", before_name}}},
+    {U"Sa.", {{U"Samstag", weekday}}},
+    {U"So.", {{U"Sonntag", weekday}}},
   },
   .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich", .backslash = U"Backslash", .colon = U"Doppelpunkt",
           .digits = {U"null", U"eins", U"zwei", U"drei", U"vier", U"fünf", U"sechs", U"sieben", U"acht", U"neun"}},
-  .closing = {U"usw.", U"etc."}
+  .closing = {U"usw.", U"etc."},
+  .suffixes = {{U"str.", U"straße"}, {U"pl.", U"platz"}}
 };
+
+inline const Terms kTerms = [] {
+  Terms terms = kTermsBase;
+  ::verbalis::steps::add_weekdays(terms, kWeekdayAbbreviations, U"", U" bis ");
+  return terms;
+}();
 
 } // namespace verbalis::languages::de

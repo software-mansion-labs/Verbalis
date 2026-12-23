@@ -61,8 +61,6 @@ import {
   DECADE_FORMAT,
   DECADE_SUFFIXES,
   EVENING_SUFFIXES,
-  FEMININE_ENDINGS,
-  FEMININE_NOUNS,
   FRACTION_WORDS,
   DATE_WORDS,
   HOUR_SUFFIXES,
@@ -71,7 +69,6 @@ import {
   INCH_MARKS,
   JOINERS,
   LAWS,
-  MASCULINE_IN_A,
   MONTHS,
   MONTH_NUMBERS,
   MORNING_SUFFIXES,
@@ -106,6 +103,7 @@ import {
   MINUTE_CUES,
   PRIME_UNITS,
   IRREGULAR_PARTICIPLES,
+  feminine,
 } from "./constants.ts";
 
 // How "uno" ends a number: alone (veintiuno), before a masculine noun (veintiún años) or a feminine one (veintiuna)
@@ -309,25 +307,6 @@ function numberWith(number: Numeral, one: One): string {
 // -------------------
 // ----- Context -----
 // -------------------
-
-function feminine(noun: string): boolean {
-  const word = toLower(noun);
-  let singular = word;
-  if (word.endsWith("iones")) {
-    singular = `${word.slice(0, -5)}ión`;
-  } else if (word.endsWith("des")) {
-    // unidades, actitudes
-    singular = word.slice(0, -2);
-  } else if (word.endsWith("as") || word.endsWith("es")) {
-    singular = singular.slice(0, -1);
-  }
-
-  if (FEMININE_NOUNS.has(word) || FEMININE_NOUNS.has(singular)) {
-    return true;
-  }
-  const feminineEnding = FEMININE_ENDINGS.some((e) => singular.endsWith(e));
-  return !MASCULINE_IN_A.has(singular) && feminineEnding;
-}
 
 // The form of "uno" from the noun after a number: veintiún años, veintiuna personas; a la 1
 function oneOf(context: Context): One {

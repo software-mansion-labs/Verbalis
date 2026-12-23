@@ -95,4 +95,16 @@ REGISTER_TEST(numbers_sv_duration_test) {
   return true;
 }
 
+// Figures
+REGISTER_TEST(numbers_sv_abbreviation_test) {
+  ASSERT_EQUALS(U"Se figur tre", verbalize("sv", U"Se fig. 3"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_sv_compass_test) {
+  ASSERT_EQUALS(U"vid trettiofem grader nord och nio grader väst", verbalize("sv", U"vid 35° N och 9° V"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -255,4 +255,30 @@ REGISTER_TEST(numbers_en_round_range_test) {
   return true;
 }
 
+// Floor, reference, estimate, mount, and weekday abbreviations
+REGISTER_TEST(numbers_en_abbreviation_test) {
+  ASSERT_EQUALS(U"The meeting is on the third floor.", verbalize("en", U"The meeting is on the 3rd fl."));
+  ASSERT_EQUALS(U"The reference number is forty-four seventy-one.", verbalize("en", U"The ref. no. is 4471."));
+  ASSERT_EQUALS(U"Estimated arrival, Established nineteen ninety, the estimated cost, Mount Everest",
+                verbalize("en", U"Est. arrival, Est. 1990, the est. cost, Mt. Everest"));
+  ASSERT_EQUALS(U"Delivery Monday to Friday, on leave until Friday. He sat.",
+                verbalize("en", U"Delivery Mon.-Fri., on leave until Fri. He sat."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_en_compass_test) {
+  ASSERT_EQUALS(U"at thirty-five degrees North, nine degrees West", verbalize("en", U"at 35° N, 9° W"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_en_weekday_test) {
+  ASSERT_EQUALS(U"Open Monday to Friday, closed Saturday and Sunday.",
+                verbalize("en", U"Open Mon.-Fri., closed Sat. and Sun."));
+  ASSERT_EQUALS(U"Tuesday, Thursday and Sunday only.", verbalize("en", U"Tue., Thur. and Sun. only."));
+  ASSERT_EQUALS(U"Read The Sun. Open Monday.", verbalize("en", U"Read The Sun. Open Mon."));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -67,7 +67,7 @@ inline const std::unordered_map<std::u32string, Noun> kCurrencies = {
   {U"€", {U"euro", U"euro", Gender::MASCULINE}},        {U"euro", {U"euro", U"euro", Gender::MASCULINE}},
   {U"EUR", {U"euro", U"euro", Gender::MASCULINE}},
   {U"$", {U"dolar", U"dolari", Gender::MASCULINE}},     {U"USD", {U"dolar", U"dolari", Gender::MASCULINE}},
-  {U"dolari", {U"dolar", U"dolari", Gender::MASCULINE}},
+  {U"dolari", {U"dolar", U"dolari", Gender::MASCULINE}}, {U"US$", {U"dolar", U"dolari", Gender::MASCULINE}},
   {U"£", {U"liră sterlină", U"lire sterline", Gender::FEMININE}},
   {U"GBP", {U"liră sterlină", U"lire sterline", Gender::FEMININE}},
   {U"CHF", {U"franc elvețian", U"franci elvețieni", Gender::MASCULINE}},
@@ -388,6 +388,8 @@ using ::verbalis::text::Context;
 using ::verbalis::text::Readings;
 
 inline const Readings kSymbols = {
+  // millones de US$: the dollar a number doesn't read
+  {U"US$", {U"dolari"}},
   {U"§§", {U"paragrafele"}},
   {U"&", {U"și"}},      {U"€", {U"euro"}},       {U"$", {U"dolari"}},     {U"£", {U"lire sterline"}}, {U"+", {U"plus"}},
   {U"=", {U"egal"}},    {U"@", {U"at"}},         {U"%", {U"la sută"}},    {U"‰", {U"la mie"}},  {U"°", {U"grade"}},
@@ -432,6 +434,14 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"#", {{U"numărul", before_number}}},
+    // A compass point after degrees: 35° N
+    {U"N", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"sud", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"est", ::verbalis::text::after_degrees}}},
+    {U"V", {{U"vest", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"vest", ::verbalis::text::after_degrees}}},
+    {U"fig.", {{U"figura", before_number}}},
+    {U"Fig.", {{U"figura", before_number}}},
     {U"No.", {{U"numărul", before_number}}},
     // Before a number only: nr. 5
     {U"nr.", {{U"numărul", before_number}, {U"numărul", ends_text}}},

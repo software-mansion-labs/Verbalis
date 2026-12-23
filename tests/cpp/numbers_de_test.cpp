@@ -207,4 +207,31 @@ REGISTER_TEST(numbers_de_duration_test) {
   return true;
 }
 
+// Street, title, and weekday abbreviations: Hauptstr., Hr., Fr. (Frau before a name, Freitag after bis), Mo.-Fr.
+REGISTER_TEST(numbers_de_abbreviation_test) {
+  ASSERT_EQUALS(U"Gate Nummer B sieben, die Hauptstraße und der Schlossplatz fünf, Berliner Straße drei",
+                verbalize("de", U"Gate Nr. B7, die Hauptstr. und der Schlosspl. 5, Berliner Str. 3"));
+  ASSERT_EQUALS(U"Frau Lopez ist bis Freitag im Urlaub, Herr und Frau Clarke auch.",
+                verbalize("de", U"Fr. Lopez ist bis Fr. im Urlaub, Hr. und Fr. Clarke auch."));
+  ASSERT_EQUALS(U"Voraussichtliche Ankunft, Kapitän Lewis, der Mount Everest",
+                verbalize("de", U"Vorauss. Ankunft, Kpt. Lewis, der Mt. Everest"));
+  ASSERT_EQUALS(U"Geöffnet Montag bis Freitag und Montag bis Freitag, das Expl.",
+                verbalize("de", U"Geöffnet Mo.-Fr. und Mo-Fr, das Expl."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_de_compass_test) {
+  ASSERT_EQUALS(U"bei fünfunddreißig Grad Nord und neun Grad West", verbalize("de", U"bei 35° N und 9° W"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_de_weekday_test) {
+  ASSERT_EQUALS(U"Montag bis Freitag offen, Samstag und Sonntag zu.",
+                verbalize("de", U"Mo.-Fr. offen, Sa. und So. zu."));
+  ASSERT_EQUALS(U"Er kam So. Es war so.", verbalize("de", U"Er kam So. Es war so."));
+  return true;
+}
+
 } // namespace verbalis::test

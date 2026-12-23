@@ -66,4 +66,10 @@ REGISTER_TEST(numbers_da_duration_test) {
   return true;
 }
 
+// Figures
+REGISTER_TEST(numbers_da_abbreviation_test) {
+  ASSERT_EQUALS(U"Se figur tre", verbalize("da", U"Se fig. 3"));
+  return true;
+}
+
 } // namespace verbalis::test

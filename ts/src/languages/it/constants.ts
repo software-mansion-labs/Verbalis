@@ -1,7 +1,8 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
-import { beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, besideOther, betweenNumbers, type Readings } from "../../text/readings.ts";
+import type { Context } from "../../text/context.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -306,10 +307,12 @@ export const AGE_SUFFIXES: Keys = ["enne", "enni"];
 
 // "&" reads as "e", in names too: Gratta&Vinci, H&M
 export const SYMBOLS: Readings = {
+  // millones de US$: the dollar a number doesn't read
+  "US$": ["dollari"],
   "§§": ["paragrafi"],
   "&": ["e"],       "+": ["più"],     "=": ["uguale a"],    "@": ["chiocciola"], "%": ["per cento"],
   "°": ["gradi"],   "#": ["hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
-  "×": ["per"], "÷": ["diviso"],     "€": ["euro"],    "$": ["dollari"], "US$": ["dollari"],     "£": ["sterline"],   "§": ["paragrafo"],
+  "×": ["per"], "÷": ["diviso"],     "€": ["euro"],    "$": ["dollari"], "£": ["sterline"],   "§": ["paragrafo"],
   "±": ["più o meno"], "+/-": ["più o meno"], "‰": ["per mille"], "∞": ["infinito"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
   "<": [{ words: "minore di", when: beforeValue }],
@@ -320,12 +323,31 @@ export const SYMBOLS: Readings = {
   "≈": [{ words: "circa", when: beforeValue }],
 };
 
-export const TERMS: Terms = {
+// The weekdays, by their abbreviations
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["lun", "lunedì"], ["mar", "martedì"], ["mer", "mercoledì"], ["gio", "giovedì"], ["ven", "venerdì"],
+  ["sab", "sabato"], ["dom", "domenica"],
+];
+
+// A weekday after a preposition or an article, before a day, or beside another: fino a ven., lun. 5 maggio, lun.-ven.
+// e sab.; mar. alone is also March, so it's read only in a range
+const afterWeekdayWord = afterAny(["a", "da", "di", "il", "al", "dal", "entro", "ogni"]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+const TERMS_BASE: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "nord", when: afterDegrees }],
+    S: [{ words: "sud", when: afterDegrees }],
+    E: [{ words: "est", when: afterDegrees }],
+    O: [{ words: "ovest", when: afterDegrees }],
+    W: [{ words: "ovest", when: afterDegrees }],
     "vs.": ["contro"],
     "#": [{ words: "numero", when: beforeNumber }],
     "No.": [{ words: "numero", when: beforeNumber }],
-    "rif.": ["riferimento"],
     // Before a number only: n. 5
     "n.": [{ words: "numero", when: beforeNumber }],
     "N.": [{ words: "numero", when: beforeNumber }],
@@ -438,6 +460,8 @@ export const TERMS: Terms = {
     "P.S.": ["post scriptum"],
     "q.tà": ["quantità"],
     "tot.": ["totale"],
+    "rif.": ["riferimento"],
+    "Rif.": ["riferimento"],
   },
   web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti",
     digits: ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"],
@@ -446,3 +470,15 @@ export const TERMS: Terms = {
   },
   closing: new Set(["ecc.", "etc."]),
 };
+
+export const TERMS: Terms = (() => {
+  const abbreviations: Record<string, Readings[string]> = { ...TERMS_BASE.abbreviations };
+  for (const [abbreviation, name] of WEEKDAY_ABBREVIATIONS) {
+    if (abbreviation !== "mar") {
+      abbreviations[`${abbreviation}.`] = [{ words: name, when: weekday }];
+    }
+  }
+  const closing = new Set(TERMS_BASE.closing);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "da ", " a ");
+  return { ...TERMS_BASE, abbreviations, closing };
+})();

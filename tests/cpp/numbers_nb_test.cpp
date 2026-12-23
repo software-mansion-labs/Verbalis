@@ -80,4 +80,10 @@ REGISTER_TEST(numbers_nb_duration_test) {
   return true;
 }
 
+// Figures
+REGISTER_TEST(numbers_nb_abbreviation_test) {
+  ASSERT_EQUALS(U"Se figur tre", verbalize("nb", U"Se fig. 3"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -195,4 +195,39 @@ REGISTER_TEST(numbers_pt_duration_test) {
   return true;
 }
 
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_pt_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"O senhor e a senhora Clarke, aproximadamente vinte, o departamento de RH, o Professor Nguyen, Santo Amaro",
+      verbalize("pt", U"O Sr. e a Sra. Clarke, aprox. 20, o depto. de RH, o Prof. Nguyen, Sto. Amaro"));
+  ASSERT_EQUALS(
+      U"isto é, o Monte Everest, no terceiro andar, o sargento Harris, o comandante Lewis, o volume dois, a figura "
+      U"três, a referência.",
+      verbalize("pt", U"i.e., o Mte. Everest, no 3º and., o Sgt. Harris, o Cmte. Lewis, o vol. 2, a fig. 3, a ref."));
+  ASSERT_EQUALS(U"A carga máxima, duas colheres de chá e uma colher de sopa",
+                verbalize("pt", U"A carga máx., 2 col. (chá) e 1 col. (sopa)"));
+  ASSERT_EQUALS(U"Entregas de segunda a sexta, até sexta-feira.", verbalize("pt", U"Entregas seg.-sex., até sex."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_pt_compass_test) {
+  ASSERT_EQUALS(U"o meridiano trinta e cinco graus oeste, nove graus leste",
+                verbalize("pt", U"o meridiano 35° O, 9° L"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_pt_dollar_test) {
+  ASSERT_EQUALS(U"milhões de dólares, quinze dólares", verbalize("pt", U"milhões de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_pt_weekday_test) {
+  ASSERT_EQUALS(U"Entregas de segunda a sexta, fechado sábado e domingo.",
+                verbalize("pt", U"Entregas seg.-sex., fechado sáb. e dom."));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -99,6 +99,22 @@ std::u32string dotted(std::u32string_view part, const WebWords& web) {
 }
 } // namespace
 
+void add_weekdays(Terms& terms, const std::vector<std::pair<std::u32string, std::u32string>>& days,
+                  std::u32string_view from, std::u32string_view to) {
+  for (const auto& [first, start] : days) {
+    terms.closing.insert(first + U".");
+    for (const auto& [last, end] : days) {
+      if (first != last) {
+        std::u32string words = std::u32string(from) + start + std::u32string(to) + end;
+        for (const auto& key : {first + U".-" + last + U".", first + U". - " + last + U".", first + U"-" + last}) {
+          terms.abbreviations[key] = {words};
+          terms.closing.insert(key);
+        }
+      }
+    }
+  }
+}
+
 TermReader::TermReader(Terms terms) : terms_(std::move(terms)) {
   for (const auto& [abbreviation, readings] : terms_.abbreviations) {
     keys_.push_back(abbreviation);
@@ -136,6 +152,9 @@ void TermReader::apply(Document& document) const {
       }
       if (!term) {
         term = read_abbreviation(text, position);
+      }
+      if (!term) {
+        term = read_suffix(text, position);
       }
     }
 
@@ -412,6 +431,27 @@ std::optional<TermReader::Term> TermReader::read_abbreviation(std::u32string_vie
       *words += U" ";
     }
     return Term{.span = {position, end}, .words = *words};
+  }
+  return std::nullopt;
+}
+
+std::optional<TermReader::Term> TermReader::read_suffix(std::u32string_view text, size_t position) const {
+  if (terms_.suffixes.empty() || !unicode::isupper(text[position])) {
+    return std::nullopt;
+  }
+  size_t end = position;
+  while (end < text.size() && unicode::isalpha(text[end])) {
+    end++;
+  }
+  std::u32string_view word = text.substr(position, end - position + (end < text.size() ? 1 : 0));
+  for (const auto& [suffix, reading] : terms_.suffixes) {
+    if (word.ends_with(suffix) && word.size() >= suffix.size() + 4) {
+      std::u32string words = std::u32string(word.substr(0, word.size() - suffix.size())) + reading;
+      if (suffix.ends_with(U'.') && is_sentence_end(text, position + word.size())) {
+        words += U".";
+      }
+      return Term{.span = {position, position + word.size()}, .words = words};
+    }
   }
   return std::nullopt;
 }

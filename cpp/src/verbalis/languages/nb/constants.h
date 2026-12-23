@@ -287,6 +287,8 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"#", {{U"nummer", before_number}}},
+    {U"fig.", {{U"figur", before_number}}},
+    {U"Fig.", {{U"figur", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     {U"kr.", {{U"kroner", [](const Context& context) { return !before_number(context); }}}},

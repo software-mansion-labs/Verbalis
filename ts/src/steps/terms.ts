@@ -1,6 +1,6 @@
 import { Context, PUNCTUATION } from "../text/context.ts";
 import type { Document, Span } from "../text/document.ts";
-import { beforeName, read, type Readings } from "../text/readings.ts";
+import { beforeName, read, type Reading, type Readings } from "../text/readings.ts";
 import { isClearAfter, isClearBefore, isSentenceEnd, join, keysAt, type Keys } from "../text/scan.ts";
 import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
@@ -39,6 +39,32 @@ export interface Terms {
   // a slash (1 m², 10 €/m², 12 kr./stk.), for the numbers step to read with its number
   readonly units?: Keys;
   readonly per?: Readonly<Record<string, string>>;
+  // Abbreviations which end a capitalized compound of at least 4 more letters: Hauptstr. -> Hauptstraße
+  readonly suffixes?: readonly (readonly [string, string])[];
+}
+
+// Adds the ranges of weekdays, by their abbreviations with or without dots (Mon.-Fri., Mon. - Fri., Mon-Fri -> from
+// Monday to Friday), and lets the dot of a weekday or a range close a sentence: until Fri. He left. days pairs each
+// abbreviation, without its dot, with the name it takes in a range.
+export function addWeekdays(
+  abbreviations: Record<string, readonly Reading[]>,
+  closing: Set<string>,
+  days: readonly (readonly [string, string])[],
+  from: string,
+  to: string,
+): void {
+  for (const [first, start] of days) {
+    closing.add(`${first}.`);
+    for (const [last, end] of days) {
+      if (first !== last) {
+        const words = from + start + to + end;
+        for (const key of [`${first}.-${last}.`, `${first}. - ${last}.`, `${first}-${last}`]) {
+          abbreviations[key] = [words];
+          closing.add(key);
+        }
+      }
+    }
+  }
 }
 
 // A term found in a text, with its words
@@ -187,7 +213,8 @@ export class TermReader {
           this.#readAddress(text, position) ??
           this.#readPath(text, position) ??
           this.#readHandle(text, position) ??
-          this.#readAbbreviation(text, position);
+          this.#readAbbreviation(text, position) ??
+          this.#readSuffix(text, position);
       }
 
       if (!term) {
@@ -469,6 +496,28 @@ export class TermReader {
         words += " ";
       }
       return { span: { begin: position, end }, words };
+    }
+    return undefined;
+  }
+
+  // Hauptstr.: a capitalized word ending with one of the suffixes
+  #readSuffix(text: Text, position: number): Term | undefined {
+    if (!this.#terms.suffixes?.length || !isUpper(text[position])) {
+      return undefined;
+    }
+    let end = position;
+    while (end < text.length && isAlpha(text[end])) {
+      end++;
+    }
+    const word = str(text, position, end + (end < text.length ? 1 : 0));
+    for (const [suffix, reading] of this.#terms.suffixes) {
+      if (word.endsWith(suffix) && size(word) >= suffix.length + 4) {
+        let words = word.slice(0, word.length - suffix.length) + reading;
+        if (suffix.endsWith(".") && isSentenceEnd(text, position + size(word))) {
+          words += ".";
+        }
+        return { span: { begin: position, end: position + size(word) }, words };
+      }
     }
     return undefined;
   }

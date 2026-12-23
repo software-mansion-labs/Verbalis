@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, type Readings } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -259,6 +259,15 @@ function beforeCommonNoun(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     "#": [{ words: "nummer", when: beforeNumber }],
+    // A compass point after degrees: 35° N
+    N: [{ words: "nord", when: afterDegrees }],
+    S: [{ words: "syd", when: afterDegrees }],
+    "Ö": [{ words: "öst", when: afterDegrees }],
+    E: [{ words: "öst", when: afterDegrees }],
+    V: [{ words: "väst", when: afterDegrees }],
+    W: [{ words: "väst", when: afterDegrees }],
+    "fig.": [{ words: "figur", when: beforeNumber }],
+    "Fig.": [{ words: "figur", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: nr 5, kl. 14.30
     "nr": [{ words: "nummer", when: beforeNumber }],

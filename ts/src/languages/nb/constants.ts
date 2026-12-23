@@ -246,6 +246,8 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 export const TERMS: Terms = {
   abbreviations: {
     "#": [{ words: "nummer", when: beforeNumber }],
+    "fig.": [{ words: "figur", when: beforeNumber }],
+    "Fig.": [{ words: "figur", when: beforeNumber }],
     "No.": [{ words: "nummer", when: beforeNumber }],
     // Before a number only: s. 5, kl 14; but kr. 200 is an amount
     "kr.": [{ words: "kroner", when: (context) => !beforeNumber(context) }],

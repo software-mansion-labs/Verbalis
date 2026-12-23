@@ -167,24 +167,6 @@ std::u32string scaled(const Number& number, std::u32string_view scale, Gender ge
 // ----- Context -----
 // -------------------
 
-bool feminine(std::u32string_view noun) {
-  std::u32string word = strings::to_lower(noun);
-  std::u32string singular = word;
-  if (word.ends_with(U"ões") || word.ends_with(U"ães")) {
-    singular = word.substr(0, word.size() - 3) + U"ão";
-  } else if (word.ends_with(U"res") || word.ends_with(U"zes") || word.ends_with(U"les")) {
-    singular.resize(word.size() - 2);
-  } else if (word.ends_with(U's')) {
-    singular.pop_back();
-  }
-
-  if (kMasculineInA.contains(singular) || kMasculineInA.contains(word)) {
-    return false;
-  }
-  bool feminine_ending = std::ranges::any_of(kFeminineEndings, [&](const auto& e) { return singular.ends_with(e); });
-  return kFeminineNouns.contains(singular) || kFeminineNouns.contains(word) || feminine_ending;
-}
-
 // A dotted number which refers rather than measures, so its dot reads "ponto": Figura 3.18, Marcos 16.15, cláusula
 // 11.1. das, a quoted "11.1., 4.8 A aquisição, 3p25.3, f/1.6, 617/10.5BECBR, 10.4T2SNT, Android 16.2X (but 1.5x,
 // 2.5M, 1.6L)

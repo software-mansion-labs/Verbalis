@@ -1,8 +1,9 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type RomanCues } from "../../numbers/formats.ts";
-import type { Terms } from "../../steps/terms.ts";
+import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterName, beforeName, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterName, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
+import { toLower } from "../../text/strings.ts";
 import { isAlnum } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -263,6 +264,26 @@ export const FEMININE_NOUNS: ReadonlySet<string> = new Set([
 ]);
 export const FEMININE_ENDINGS = ["a", "ión", "dad", "tad", "tud", "umbre", "sis", "itis"] as const;
 
+// Whether a noun is feminine, by the lists above and its ending
+export function feminine(noun: string): boolean {
+  const word = toLower(noun);
+  let singular = word;
+  if (word.endsWith("iones")) {
+    singular = `${word.slice(0, -5)}ión`;
+  } else if (word.endsWith("des")) {
+    // unidades, actitudes
+    singular = word.slice(0, -2);
+  } else if (word.endsWith("as") || word.endsWith("es")) {
+    singular = singular.slice(0, -1);
+  }
+
+  if (FEMININE_NOUNS.has(word) || FEMININE_NOUNS.has(singular)) {
+    return true;
+  }
+  const feminineEnding = FEMININE_ENDINGS.some((e) => singular.endsWith(e));
+  return !MASCULINE_IN_A.has(singular) && feminineEnding;
+}
+
 // Words before a year: en 1971 publicó
 export const YEAR_WORDS: ReadonlySet<string> = new Set(["en", "de", "del", "desde", "hasta", "año"]);
 
@@ -402,10 +423,12 @@ function endsName(context: Context): boolean {
 }
 
 export const SYMBOLS: Readings = {
+  // millones de US$: the dollar a number doesn't read
+  "US$": ["dólares"],
   "§§": ["párrafos"], "§": ["párrafo"],
   "&": ["y"],       "=": ["igual a"],     "@": ["arroba"],  "%": ["por ciento"], "°": ["grados"],
   "#": ["numeral"], "²": ["al cuadrado"], "³": ["al cubo"], "π": ["pi"],         "×": ["por"], "÷": ["entre"],
-  "€": ["euros"],   "$": ["dólares"], "US$": ["dólares"], "£": ["libras"],  "+": [{ words: "plus", when: endsName }, "más"],
+  "€": ["euros"],   "$": ["dólares"], "£": ["libras"],  "+": [{ words: "plus", when: endsName }, "más"],
   "⅓": ["un tercio"],   "⅔": ["dos tercios"],   "¼": ["un cuarto"],
   "¾": ["tres cuartos"], "⅕": ["un quinto"], "⅖": ["dos quintos"], "⅗": ["tres quintos"],
   "⅘": ["cuatro quintos"], "⅙": ["un sexto"], "⅚": ["cinco sextos"], "⅛": ["un octavo"],
@@ -452,8 +475,33 @@ function beforeTitle(context: Context): boolean {
   return beforeName(context) || sentenceStart(context);
 }
 
+// The weekdays, by their abbreviations; mar. alone is also "mar" (sea), so it's read only in a range
+const WEEKDAY_ABBREVIATIONS: ReadonlyArray<readonly [string, string]> = [
+  ["lun", "lunes"], ["mar", "martes"], ["mié", "miércoles"], ["miér", "miércoles"], ["jue", "jueves"],
+  ["vie", "viernes"], ["vier", "viernes"], ["sáb", "sábado"], ["dom", "domingo"],
+];
+
+// A weekday after an article or a preposition, before a day, or beside another: hasta el vie., vier. 10 de mayo,
+// lun.-vie. y sáb.
+const afterWeekdayWord = afterAny(["el", "los", "al", "del", "hasta", "desde", "cada"]);
+const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
+function weekday(context: Context): boolean {
+  return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
+}
+
+// After a feminine noun: la carga máx.
+function afterFeminine(context: Context): boolean {
+  return feminine(context.before());
+}
+
 const TERMS_BASE: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "norte", when: afterDegrees }],
+    S: [{ words: "sur", when: afterDegrees }],
+    E: [{ words: "este", when: afterDegrees }],
+    O: [{ words: "oeste", when: afterDegrees }],
+    W: [{ words: "oeste", when: afterDegrees }],
     "vs.": ["versus"],
     // Before a number only: Nº 5
     "Nº": ["número"],
@@ -476,19 +524,9 @@ const TERMS_BASE: Terms = {
     "Tel.": [{ words: "teléfono", when: beforeNumber }],
     "#": [{ words: "número", when: beforeNumber }],
     "No.": [{ words: "número", when: beforeNumber }],
-    "ref.": ["referencia"],
     "p.": [{ words: "página", when: beforeNumber }],
     "Av.": [{ words: "avenida", when: beforeName }, { words: "avenida", when: beforeNumber }],
     "Col.": [{ words: "colonia", when: beforeName }],
-    // Before a day: vier. 10 de mayo
-    "lun.": [{ words: "lunes", when: beforeNumber }],
-    "mié.": [{ words: "miércoles", when: beforeNumber }],
-    "miér.": [{ words: "miércoles", when: beforeNumber }],
-    "jue.": [{ words: "jueves", when: beforeNumber }],
-    "vie.": [{ words: "viernes", when: beforeNumber }],
-    "vier.": [{ words: "viernes", when: beforeNumber }],
-    "sáb.": [{ words: "sábado", when: beforeNumber }],
-    "dom.": [{ words: "domingo", when: beforeNumber }],
     // After a year: 10.000 a. C., siglo X e. c.
     "a. C.": [{ words: "antes de Cristo", when: afterYear }],
     "a.C.": [{ words: "antes de Cristo", when: afterYear }],
@@ -529,6 +567,35 @@ const TERMS_BASE: Terms = {
     "ee. uu.": ["Estados Unidos"],
     "etc.": ["etcétera"],
     "aprox.": ["aproximadamente"],
+    "cda.": ["cucharada"],
+    "cdas.": ["cucharadas"],
+    "cdta.": ["cucharadita"],
+    "cdtas.": ["cucharaditas"],
+    "dpto.": ["departamento"],
+    "Dpto.": ["departamento"],
+    "depto.": ["departamento"],
+    "Depto.": ["departamento"],
+    "RR. HH.": ["recursos humanos"],
+    "RR.HH.": ["recursos humanos"],
+    "i. e.": ["es decir"],
+    "i.e.": ["es decir"],
+    "Sgto.": ["sargento"],
+    "Cmte.": ["comandante"],
+    "P.º": ["paseo"],
+    "ref.": ["referencia"],
+    "Ref.": ["referencia"],
+    "máx.": [{ words: "máxima", when: afterFeminine }, "máximo"],
+    "mín.": [{ words: "mínima", when: afterFeminine }, "mínimo"],
+    // Before a name: c/ Mayor, Sta. Eulalia, Mte. Everest
+    "c/": [{ words: "calle", when: beforeName }],
+    "Sta.": [{ words: "Santa", when: beforeName }],
+    "Sto.": [{ words: "Santo", when: beforeName }],
+    "Mte.": [{ words: "monte", when: beforeName }],
+    // Before a number: vol. 2, fig. 3
+    "vol.": [{ words: "volumen", when: beforeNumber }],
+    "Vol.": [{ words: "volumen", when: beforeNumber }],
+    "fig.": [{ words: "figura", when: beforeNumber }],
+    "Fig.": [{ words: "figura", when: beforeNumber }],
   },
   web: { dot: "punto", at: "arroba", slash: "barra", hyphen: "guion", underscore: "guion bajo", backslash: "barra invertida", colon: "dos puntos",
     digits: ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"],
@@ -538,6 +605,13 @@ const TERMS_BASE: Terms = {
 
 export const TERMS: Terms = (() => {
   const abbreviations: Record<string, Readings[string]> = { ...TERMS_BASE.abbreviations };
+  for (const [abbreviation, name] of WEEKDAY_ABBREVIATIONS) {
+    if (abbreviation !== "mar") {
+      abbreviations[`${abbreviation}.`] = [{ words: name, when: weekday }];
+    }
+  }
+  const closing = new Set(TERMS_BASE.closing);
+  addWeekdays(abbreviations, closing, WEEKDAY_ABBREVIATIONS, "de ", " a ");
   for (const zone of TIME_ZONES) {
     const upper = zone.toUpperCase();
     for (const form of [zone, upper]) {
@@ -546,5 +620,5 @@ export const TERMS: Terms = (() => {
       abbreviations[`${form}+`] = [{ words: `${upper} más`, when: afterTime }];
     }
   }
-  return { ...TERMS_BASE, abbreviations };
+  return { ...TERMS_BASE, abbreviations, closing };
 })();

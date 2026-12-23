@@ -1,4 +1,4 @@
-import type { Context } from "./context.ts";
+import { firstWords, lastWords, type Context } from "./context.ts";
 import { isDigitAfter, skipSpace } from "./scan.ts";
 import { contains, str } from "./strings.ts";
 import { isAlnum, isAlpha, isDigit, isSpace, isUpper } from "./unicode.ts";
@@ -128,8 +128,78 @@ export function beforeName(context: Context): boolean {
   return word !== "" && isUpper(String.fromCodePoint(word.codePointAt(0) as number));
 }
 
+// A digit, then a suffix, right before: 3rd fl., 3e ét., 3º and.
+export function afterOrdinal(context: Context): boolean {
+  const head = context.head();
+  let end = head.length;
+  while (end > 0 && head[end - 1] === " ") {
+    end--;
+  }
+  if (end === 0 || end === head.length || isDigit(head[end - 1])) {
+    return false;
+  }
+  let start = end - 1;
+  while (start > 0 && !isSpace(head[start - 1]) && !isDigit(head[start - 1])) {
+    start--;
+  }
+  return start > 0 && isDigit(head[start - 1]) && start + 4 >= end;
+}
+
+// A whole number above one right before: 2 c. à c.
+export function afterPlural(context: Context): boolean {
+  const word = context.before();
+  return word !== "" && word !== "1" && [...word].every((c) => isDigit(c));
+}
+
+// Degrees, minutes, or seconds right before: 83° S, 30″ W
+export function afterDegrees(context: Context): boolean {
+  const head = context.head();
+  let end = head.length;
+  while (end > 0 && isSpace(head[end - 1])) {
+    end--;
+  }
+  return end > 0 && contains("°′″", head[end - 1]);
+}
+
 // The word before is one of given words: im § 5
 export function afterAny(words: readonly string[]): Condition {
   const set = new Set(words);
   return (context) => set.has(context.before());
+}
+
+// Another abbreviation of a table (the first of each pair), with its dot, among the three words on either side: closed
+// Sat. after Mon.-Fri.
+export function besideOther(table: readonly (readonly [string, string])[]): Condition {
+  const abbreviations = table.map(([abbreviation]) => abbreviation);
+  return (context) => {
+    const own = str(context.text());
+    const other = (text: readonly string[]): boolean => {
+      let start = 0;
+      while (start < text.length && !isAlpha(text[start])) {
+        start++;
+      }
+      const word = str(text as string[], start);
+      return abbreviations.some((a) => word.startsWith(a) && word[a.length] === "." && own !== `${a}.`);
+    };
+    // Within the sentence: back to a word that ends one, on to a capitalized word or a word that ends one
+    const ends = (text: readonly string[]): boolean => contains(".!?", text[text.length - 1]);
+    const before = lastWords(context.head(), 3);
+    for (let i = before.length - 1; i >= 0; i--) {
+      if (other(before[i])) {
+        return true;
+      }
+      if (ends(before[i])) {
+        break;
+      }
+    }
+    for (const word of firstWords(context.tail(), 3)) {
+      if (other(word)) {
+        return true;
+      }
+      if (isUpper(word[0]) || ends(word)) {
+        break;
+      }
+    }
+    return false;
+  };
 }

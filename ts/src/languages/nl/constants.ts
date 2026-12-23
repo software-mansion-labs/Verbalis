@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -184,6 +184,15 @@ const DAYS: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 
 
 export const TERMS: Terms = {
   abbreviations: {
+    // A compass point after degrees: 35° N
+    N: [{ words: "noord", when: afterDegrees }],
+    Z: [{ words: "zuid", when: afterDegrees }],
+    S: [{ words: "zuid", when: afterDegrees }],
+    O: [{ words: "oost", when: afterDegrees }],
+    E: [{ words: "oost", when: afterDegrees }],
+    W: [{ words: "west", when: afterDegrees }],
+    "fig.": [{ words: "figuur", when: beforeNumber }],
+    "Fig.": [{ words: "figuur", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [{ words: "nummer", when: beforeNumber }],
     "Nr.": [{ words: "nummer", when: beforeNumber }],

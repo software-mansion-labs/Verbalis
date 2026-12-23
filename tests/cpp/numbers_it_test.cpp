@@ -126,4 +126,30 @@ REGISTER_TEST(numbers_it_duration_test) {
   return true;
 }
 
+// Weekday ranges and references
+REGISTER_TEST(numbers_it_abbreviation_test) {
+  ASSERT_EQUALS(U"Aperto da lunedì a venerdì, riferimento dodici", verbalize("it", U"Aperto lun.-ven., rif. 12"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_it_compass_test) {
+  ASSERT_EQUALS(U"a trentacinque gradi ovest", verbalize("it", U"a 35° O"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_it_dollar_test) {
+  ASSERT_EQUALS(U"milioni di dollari", verbalize("it", U"milioni di US$"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_it_weekday_test) {
+  ASSERT_EQUALS(U"Aperto da lunedì a venerdì, chiuso sabato e domenica.",
+                verbalize("it", U"Aperto lun.-ven., chiuso sab. e dom."));
+  ASSERT_EQUALS(U"Il cinque mar. e fino a venerdì.", verbalize("it", U"Il 5 mar. e fino a ven."));
+  return true;
+}
+
 } // namespace verbalis::test

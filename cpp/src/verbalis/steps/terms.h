@@ -53,7 +53,15 @@ struct Terms {
   // a slash (1 m², 10 €/m², 12 kr./stk.), for the numbers step to read with its number
   const Keys* units = nullptr;
   const std::unordered_map<std::u32string, std::u32string>* per = nullptr;
+  // Abbreviations which end a capitalized compound of at least 4 more letters: Hauptstr. -> Hauptstraße
+  std::vector<std::pair<std::u32string, std::u32string>> suffixes{};
 };
+
+// Adds the ranges of weekdays, by their abbreviations with or without dots (Mon.-Fri., Mon. - Fri., Mon-Fri -> from
+// Monday to Friday), and lets the dot of a weekday or a range close a sentence: until Fri. He left. days pairs each
+// abbreviation, without its dot, with the name it takes in a range.
+void add_weekdays(Terms& terms, const std::vector<std::pair<std::u32string, std::u32string>>& days,
+                  std::u32string_view from, std::u32string_view to);
 
 /**
  * Handles non-numeric and non-symbolic terms.
@@ -87,6 +95,9 @@ private:
 
   // The longest abbreviation at a position with a reading in its context
   std::optional<Term> read_abbreviation(std::u32string_view text, size_t position) const;
+
+  // Hauptstr.: a capitalized word ending with one of the suffixes
+  std::optional<Term> read_suffix(std::u32string_view text, size_t position) const;
 
   Terms terms_;
   Keys keys_; // Of the abbreviations

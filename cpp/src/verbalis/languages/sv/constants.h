@@ -299,6 +299,15 @@ inline bool before_common_noun(const ::verbalis::text::Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     {U"#", {{U"nummer", before_number}}},
+    // A compass point after degrees: 35° N
+    {U"N", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"S", {{U"syd", ::verbalis::text::after_degrees}}},
+    {U"Ö", {{U"öst", ::verbalis::text::after_degrees}}},
+    {U"E", {{U"öst", ::verbalis::text::after_degrees}}},
+    {U"V", {{U"väst", ::verbalis::text::after_degrees}}},
+    {U"W", {{U"väst", ::verbalis::text::after_degrees}}},
+    {U"fig.", {{U"figur", before_number}}},
+    {U"Fig.", {{U"figur", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: nr 5, kl. 14.30
     {U"nr", {{U"nummer", before_number}}},

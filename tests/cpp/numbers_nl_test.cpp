@@ -106,4 +106,16 @@ REGISTER_TEST(numbers_nl_duration_test) {
   return true;
 }
 
+// Figures
+REGISTER_TEST(numbers_nl_abbreviation_test) {
+  ASSERT_EQUALS(U"Zie figuur drie", verbalize("nl", U"Zie fig. 3"));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_nl_compass_test) {
+  ASSERT_EQUALS(U"op vijfendertig graden noord en negen graden oost", verbalize("nl", U"op 35° N en 9° O"));
+  return true;
+}
+
 } // namespace verbalis::test

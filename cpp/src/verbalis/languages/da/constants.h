@@ -271,15 +271,6 @@ inline const ::verbalis::text::Condition kNotAfterNumber = [](const ::verbalis::
   return !counted(word) && !(scales.contains(word) && counted(context.before(2)));
 };
 
-// 83° S, 30″ V.: a compass point after degrees, minutes, or seconds
-inline const ::verbalis::text::Condition kAfterDegrees = [](const ::verbalis::text::Context& context) {
-  std::u32string_view head = context.head();
-  while (!head.empty() && ::verbalis::text::unicode::isspace(head.back())) {
-    head.remove_suffix(1);
-  }
-  return !head.empty() && std::u32string_view(U"°′″").find(head.back()) != std::u32string_view::npos;
-};
-
 // Days of a month, the word before a month abbreviation in a date: 2. jan. 2003
 inline const std::unordered_set<std::u32string> kDays = [] {
   std::unordered_set<std::u32string> days;
@@ -295,6 +286,8 @@ using ::verbalis::steps::Terms;
 inline const Terms kTerms = {
   .abbreviations = {
     {U"#", {{U"nummer", before_number}}},
+    {U"fig.", {{U"figur", before_number}}},
+    {U"Fig.", {{U"figur", before_number}}},
     {U"No.", {{U"nummer", before_number}}},
     // Before a number only: f. 1957, s. 12, stk. 2
     {U"f.", {{U"født", before_number}}},
@@ -303,15 +296,15 @@ inline const Terms kTerms = {
     {U"d.", {{U"den", before_number}}},
     {U"stk.", {{U"stykke", before_number}, {U"styk"}}},
     {U"Stk.", {{U"Stykke", before_number}}},
-    {U"S.", {{U"Side", before_number}, {U"syd", kAfterDegrees}}},
+    {U"S.", {{U"Side", before_number}, {U"syd", ::verbalis::text::after_degrees}}},
     // After degrees: 83° S, 173° 20′ V.
-    {U"S", {{U"syd", kAfterDegrees}}},
-    {U"N", {{U"nord", kAfterDegrees}}},
-    {U"N.", {{U"nord", kAfterDegrees}}},
-    {U"Ø", {{U"øst", kAfterDegrees}}},
-    {U"Ø.", {{U"øst", kAfterDegrees}}},
-    {U"V", {{U"vest", kAfterDegrees}}},
-    {U"V.", {{U"vest", kAfterDegrees}}},
+    {U"S", {{U"syd", ::verbalis::text::after_degrees}}},
+    {U"N", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"N.", {{U"nord", ::verbalis::text::after_degrees}}},
+    {U"Ø", {{U"øst", ::verbalis::text::after_degrees}}},
+    {U"Ø.", {{U"øst", ::verbalis::text::after_degrees}}},
+    {U"V", {{U"vest", ::verbalis::text::after_degrees}}},
+    {U"V.", {{U"vest", ::verbalis::text::after_degrees}}},
     {U"p.", {{U"side", before_number}}},
     {U"str.", {{U"størrelse", before_number}}},
     {U"kl", {{U"klokken", before_number}}},

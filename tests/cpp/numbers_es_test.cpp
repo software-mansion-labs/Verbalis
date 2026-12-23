@@ -203,4 +203,40 @@ REGISTER_TEST(numbers_es_duration_test) {
   return true;
 }
 
+// Street, title, unit, reference, and weekday abbreviations
+REGISTER_TEST(numbers_es_abbreviation_test) {
+  ASSERT_EQUALS(
+      U"Usa dos cucharaditas en la calle Mayor, departamento de recursos humanos, Santa Eulalia, el monte Everest",
+      verbalize("es", U"Usa 2 cdtas. en la c/ Mayor, dpto. de RR. HH., Sta. Eulalia, el Mte. Everest"));
+  ASSERT_EQUALS(
+      U"es decir el sargento Harris, el comandante Lewis, el paseo de Gracia, el volumen dos, la figura tres, la "
+      U"referencia.",
+      verbalize("es", U"i. e. el Sgto. Harris, el Cmte. Lewis, el P.º de Gracia, el vol. 2, la fig. 3, la ref."));
+  ASSERT_EQUALS(U"La carga máxima y el peso máximo.", verbalize("es", U"La carga máx. y el peso máx."));
+  ASSERT_EQUALS(U"Reparto de lunes a viernes, hasta el viernes, recurrir al mar.",
+                verbalize("es", U"Reparto lun.-vie., hasta el vie., recurrir al mar."));
+  return true;
+}
+
+// A compass point after degrees
+REGISTER_TEST(numbers_es_compass_test) {
+  ASSERT_EQUALS(U"a treinta y cinco grados oeste y doce grados sur", verbalize("es", U"a 35° O y 12° S"));
+  return true;
+}
+
+// US$ without a number
+REGISTER_TEST(numbers_es_dollar_test) {
+  ASSERT_EQUALS(U"millones de dólares, quince dólares", verbalize("es", U"millones de US$, US$ 15"));
+  return true;
+}
+
+// Every weekday abbreviation alone, beside another weekday, after a preposition, or before a date
+REGISTER_TEST(numbers_es_weekday_test) {
+  ASSERT_EQUALS(U"Abierto de lunes a viernes, cerrado sábado y domingo.",
+                verbalize("es", U"Abierto lun.-vie., cerrado sáb. y dom."));
+  ASSERT_EQUALS(U"Abierto miércoles y jueves.", verbalize("es", U"Abierto mié. y jue."));
+  ASSERT_EQUALS(U"Vive cerca del mar. Lun. a vie.", verbalize("es", U"Vive cerca del mar. Lun. a vie."));
+  return true;
+}
+
 } // namespace verbalis::test
