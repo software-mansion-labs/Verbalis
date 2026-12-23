@@ -217,6 +217,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"varede", U"varer", U"varighed"},
+  .duration_phrases = {U"varighed er", U"varighed var", U"varighed på", U"varigheden er", U"varigheden var",
+                       U"varede kun"},
   .minute_words = {U"minutter", U"min"},
   .versions = {U"version", U"versionen"}
 };
@@ -224,7 +226,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"punkt", .dot = U"punktum", .range = U" til ", .by = U"gange", .score = U"-", .minus = U"minus",
-  .plus = U"plus", .fraction = U" og ", .half = U" og en halv", .rating = U"ud af"
+  .plus = U"plus", .fraction = U" og ", .half = U" og en halv", .rating = U"ud af",
+  .between = {{U"mellem", U" og "}}
 };
 
 using ::verbalis::text::after_any;
@@ -245,7 +248,7 @@ inline const ::verbalis::text::Condition kBorn = [](const ::verbalis::text::Cont
 inline const Readings kSymbols = {
   {U"§§", {U"paragraffer"}},
   {U"&", {U"og"}},       {U"€", {U"euro"}},        {U"$", {U"dollar"}},  {U"£", {U"pund"}},     {U"+", {U"plus"}},
-  {U"=", {U"er lig med"}}, {U"@", {U"snabel-a"}},  {U"%", {U"procent"}}, {U"°", {U"grader"}},   {U"#", {U"havelåge"}},
+  {U"=", {U"er lig med"}}, {U"@", {U"snabel-a"}},  {U"%", {U"procent"}}, {U"°", {U"grader"}},   {U"#", {{U"sharp", ::verbalis::text::after_note}, U"havelåge"}},
   {U"²", {U"i anden"}},  {U"π", {U"pi"}},          {U"×", {U"gange"}},   {U"½", {U"en halv"}},  {U"§", {U"paragraf"}},
   {U"≥", {U"større end eller lig med"}},
   {U"≤", {U"mindre end eller lig med"}},
@@ -403,7 +406,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punktum", .at = U"snabel-a", .slash = U"skråstreg", .hyphen = U"bindestreg",
-          .underscore = U"understreg", .backslash = U"omvendt skråstreg", .colon = U"kolon",
+          .underscore = U"understreg", .backslash = U"omvendt skråstreg", .colon = U"kolon", .tilde = U"tilde",
           .digits = {U"nul", U"en", U"to", U"tre", U"fire", U"fem", U"seks", U"syv", U"otte", U"ni"}},
   .closing = {U"osv.", U"mv.", U"m.v.", U"m.m.", U"mfl.", U"m.fl.", U"etc.", U"pct.", U"o.l.", U"mm.", U"mdr.",
               U"Div.", U"årh.", U"Ca.", U"S.", U"N.", U"Ø.", U"V.", U"f.Kr.", U"e.Kr.", U"f.v.t.", U"e.v.t."}

@@ -73,9 +73,9 @@ REGISTER_TEST(numbers_tr_time_range_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_tr_code_test) {
-  ASSERT_EQUALS(U"CS iki bin yirmi altı sıfır sekiz bir üç", verbalize("tr", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"iki bin yirmi altı yüz on sekiz dört bin dört yüz dokuz", verbalize("tr", U"2026-118-4409"));
-  ASSERT_EQUALS(U"numara iki bin yirmi altı yetmiş yedi", verbalize("tr", U"No. 2026-77"));
+  ASSERT_EQUALS(U"CS, iki bin yirmi altı, sıfır sekiz bir üç", verbalize("tr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"iki bin yirmi altı, yüz on sekiz, dört bin dört yüz dokuz", verbalize("tr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numara iki bin yirmi altı, yetmiş yedi", verbalize("tr", U"No. 2026-77"));
   ASSERT_EQUALS(U"on ile on beş", verbalize("tr", U"10-15"));
   return true;
 }
@@ -84,6 +84,14 @@ REGISTER_TEST(numbers_tr_code_test) {
 REGISTER_TEST(numbers_tr_duration_test) {
   ASSERT_EQUALS(U"Görüşme bir dakika kırk iki saniye sürdü.", verbalize("tr", U"Görüşme 1:42 sürdü."));
   ASSERT_EQUALS(U"saat bir kırk iki", verbalize("tr", U"saat 1:42"));
+  return true;
+}
+
+// A fraction's lone vowel is its possessive, and # before numaralı is dropped
+REGISTER_TEST(numbers_tr_reverb_pass_test) {
+  ASSERT_EQUALS(U"Katılımcıların yaklaşık üçte ikisi aynı fikirde.",
+                verbalize("tr", U"Katılımcıların yaklaşık 2/3'ü aynı fikirde."));
+  ASSERT_EQUALS(U"Sorun iki bin doksan üç numaralı kayıtta.", verbalize("tr", U"Sorun #2093 numaralı kayıtta."));
   return true;
 }
 

@@ -511,7 +511,8 @@ function readEquation(s: Text, i: number): Reading | undefined {
     return undefined;
   }
   const right = term(space(j + 1));
-  if (right === undefined || isWord(at(s, right[1]))) {
+  if (right === undefined || (isWord(at(s, right[1])) && wordAt(s, right[1], PARTICLES) === 0)) {
+    // "2+2=4라는": a particle may follow
     return undefined;
   }
   j = right[1];
@@ -587,10 +588,11 @@ function readSign(s: Text, i: number): Reading | undefined {
     }
   }
   for (const [sign, word] of COMPARISONS) {
-    // Not an angle bracket: "<2020년 국방백서>"; one space may follow: "< 5"
+    // Not an angle bracket: "<2020년 국방백서>"; one space may follow: "< 5"; a particle may follow, on the word:
+    // "≥ 18인" -> "십팔 이상인"
     const k = i + size(sign) + (at(s, i + size(sign)) === " " ? 1 : 0);
     const q = startsWith(s, i, sign) && isDigit(at(s, k)) && !isWord(before(s, i)) ? quantityAt(s, k) : undefined;
-    if (q !== undefined && !isHangul(at(s, k + q.length))) {
+    if (q !== undefined && (!isHangul(at(s, k + q.length)) || wordAt(s, k + q.length, NAME_PARTICLES) > 0)) {
       return { length: k + q.length - i, words: `${q.words} ${word}` };
     }
   }
@@ -808,6 +810,14 @@ function readTime(s: Text, i: number): Reading | undefined {
     const a = digitsAt(s, i);
     const b = at(s, i + a) === ":" ? digitsAt(s, i + a + 1) : 0;
     const next = at(s, i + a + 1 + b);
+    // "48:12분": minutes and seconds before the word for minutes, not a score
+    if (a > 0 && a <= 2 && b === 2 && next === MINUTE && valueOf(str(s, i + a + 1, i + a + 3)) <= 59n) {
+      const second = valueOf(str(s, i + a + 1, i + a + 3));
+      return {
+        length: a + 4,
+        words: `${sino(str(s, i, i + a))} ${MINUTE}` + (second > 0n ? ` ${sinoValue(second)} ${SECOND}` : ""),
+      };
+    }
     if (a > 0 && a <= 2 && b > 0 && b <= 2 && !isDigit(next) && next !== ":" && next !== ".") {
       return {
         length: a + 1 + b,
@@ -926,7 +936,13 @@ function readCode(s: Text, i: number): Reading | undefined {
   const service = count === 2 && first === 4 && digits === 8 && at(s, i) === "1" && isOneOf(at(s, i + 1), "568");
   const account = (count >= 3 && digits >= 10) || (count === 2 && digits >= 9);
   const decimal = at(s, end) === "." && isDigit(at(s, end + 1));
-  if ((phone || service || account) && !decimal && !isLetter(at(s, end)) && !isHangul(at(s, end))) {
+  // A particle may follow: "2026-118-4409로"
+  if (
+    (phone || service || account) &&
+    !decimal &&
+    !isLetter(at(s, end)) &&
+    (!isHangul(at(s, end)) || wordAt(s, end, PARTICLES) > 0)
+  ) {
     return { length: end - i, words };
   }
   // A long run of digits, without commas, is a code: "104721486", "HS코드 6307909000"

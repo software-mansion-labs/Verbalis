@@ -9,7 +9,7 @@ import { Document } from "../text/document.ts";
 import type { Readings } from "../text/readings.ts";
 import { digitsEnd, isClearAfter, isClearBefore, join, keysAt, skipSpace, type Keys } from "../text/scan.ts";
 import { contains, size, split, startsWith, str, textOf } from "../text/strings.ts";
-import { isAlpha, isDigit, isSpace } from "../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isSpace } from "../text/unicode.ts";
 import { Prime, type Joiners } from "./grammar.ts";
 
 // The tables of a language's steps.
@@ -301,9 +301,9 @@ export abstract class PatternLanguage extends Language {
           const end = numeral({ ...to, integer: toDigits(full <= year ? full + 100n : full) });
           const range = { ...match, span, text: str(text, span.begin, span.end), context: match.context.at(span) };
           range.numbers = [from, end];
-          return this.readRange(from, end, range) + this.readNumber(to, match);
+          return this.#rangeJoiner(from, end, range) + this.readNumber(to, match);
         }
-        const joiner = this.readRange(from, to, match);
+        const joiner = this.#rangeJoiner(from, to, match);
         // A range whose span takes its numbers (1 000-2 000) reads them too
         return match.span.begin === from.span.begin
           ? this.readNumber(from, match) + joiner + this.readNumber(to, match)
@@ -327,6 +327,15 @@ export abstract class PatternLanguage extends Language {
 
   protected readRange(_from: Numeral, _to: Numeral, _match: Match): string {
     return this.#joiners.range;
+  }
+
+  // The joiner of a range: Joiners.between's after one of its words (between 1990-2000), else readRange's
+  #rangeJoiner(from: Numeral, to: Numeral, match: Match): string {
+    const joiner = this.readRange(from, to, match);
+    // In place of one spaced word, not the hyphen a code keeps, nor the "a dos mil" of 2022-23
+    const spoken = joiner.length > 2 && joiner[0] === " " && joiner.indexOf(" ", 1) === joiner.length - 1;
+    const between = this.#joiners.between?.get(match.context.at(from.span).before());
+    return spoken && between !== undefined ? between : joiner;
   }
 
   // The plural of a reading, for codes like F-16s; none by default.
@@ -444,10 +453,28 @@ export abstract class PatternLanguage extends Language {
       case Kind.COMPOUND:
         return this.readCompound(match);
       case Kind.CODE: {
+        // INV-2026-144: each group of a code of three or more apart, with a pause between them; but not in a name with
+        // lowercase letters (SARS-CoV-2). A spaced code (numbers.SpacedCodePattern) reads its digits one by one.
+        const spaced = match.separator === " ";
+        const lower = [...match.text].some((c) => isLower(c));
+        const hyphens = [...match.text].filter((c) => c === "-").length;
+        if (match.numbers.length === 0 && (spaced || (hyphens >= 2 && !lower))) {
+          let offset = 0;
+          const groups = split(match.text, spaced ? " " : "-").map((part) => {
+            const begin = match.span.begin + match.text.indexOf(part, offset);
+            offset = begin - match.span.begin + part.length;
+            const span = { begin, end: begin + part.length };
+            if (spaced && [...part].every(isDigit)) {
+              return join([...part].map((digit) => this.readCodeDigits(digit)));
+            }
+            return this.readCode({ ...match, span, text: part, separator: "" });
+          });
+          return join(groups, ", ");
+        }
         if (match.numbers.length === 0) {
           return this.readCode(match);
         }
-        // 2026-118-4409 (numbers.HyphenCodePattern): each group apart, as a number of its own
+        // 2026-118-4409 (numbers.HyphenCodePattern): each group apart, as a number of its own, with a pause between
         const words = match.numbers.map((number) => {
           const begin = number.span.begin - match.span.begin;
           const group: Match = {
@@ -460,7 +487,7 @@ export abstract class PatternLanguage extends Language {
           };
           return this.readPlain(group) ?? number.integer;
         });
-        return join(words);
+        return join(words, ", ");
       }
       case Kind.NUMBER:
         return this.readPlain(match);
@@ -596,6 +623,6 @@ export abstract class PatternLanguage extends Language {
     if (words === undefined || match.numbers.length === 1) {
       return words;
     }
-    return this.readNumber(match.numbers[0], match) + this.readRange(match.numbers[0], last, match) + words;
+    return this.readNumber(match.numbers[0], match) + this.#rangeJoiner(match.numbers[0], last, match) + words;
   }
 }

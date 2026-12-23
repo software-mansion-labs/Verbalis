@@ -106,18 +106,25 @@ REGISTER_TEST(numbers_is_billjon_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_is_code_test) {
-  ASSERT_EQUALS(U"CS tvö þúsund tuttugu og sex núll átta einn þrír", verbalize("is", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"tvö þúsund tuttugu og sex hundrað og átján fjögur þúsund fjögur hundruð og níu",
+  ASSERT_EQUALS(U"CS, tvö þúsund tuttugu og sex, núll átta einn þrír", verbalize("is", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"tvö þúsund tuttugu og sex, hundrað og átján, fjögur þúsund fjögur hundruð og níu",
                 verbalize("is", U"2026-118-4409"));
-  ASSERT_EQUALS(U"númer tvö þúsund tuttugu og sex sjötíu og sjö", verbalize("is", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"númer tvö þúsund tuttugu og sex, sjötíu og sjö", verbalize("is", U"nr. 2026-77"));
   ASSERT_EQUALS(U"tíu til fimmtán", verbalize("is", U"10-15"));
   return true;
 }
 
 // Minutes and seconds after a duration cue, or before a word for minutes
 REGISTER_TEST(numbers_is_duration_test) {
-  ASSERT_EQUALS(U"Símtalið stóð í eitt fjörutíu og tvö.", verbalize("is", U"Símtalið stóð í 1:42."));
+  ASSERT_EQUALS(U"Símtalið stóð í eina mínútu fjörutíu og tvær sekúndur.", verbalize("is", U"Símtalið stóð í 1:42."));
   ASSERT_EQUALS(U"klukkan eitt fjörutíu og tvö", verbalize("is", U"kl. 1:42"));
+  return true;
+}
+
+// A comparison after a word reads as an adverb
+REGISTER_TEST(numbers_is_reverb_pass_test) {
+  ASSERT_EQUALS(U"Tilboðið gildir um pantanir meira en tíu þúsund krónur ef x stærra en fimm.",
+                verbalize("is", U"Tilboðið gildir um pantanir > 10.000 kr. ef x > 5."));
   return true;
 }
 

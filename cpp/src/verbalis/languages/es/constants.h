@@ -76,6 +76,7 @@ inline const std::unordered_map<std::u32string, uint64_t> kMonthNumbers = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"millón de euros", U"millones de euros"}}, {U"M$", {U"millón de dólares", U"millones de dólares"}},
+  {U"Md€", {U"millardo de euros", U"mil millones de euros"}},
   {U"$", {U"dólar", U"dólares"}},           {U"€", {U"euro", U"euros"}},          {U"£", {U"libra", U"libras"}},
   {U"¥", {U"yen", U"yenes"}},               {U"₩", {U"won", U"wones"}},           {U"₡", {U"colón", U"colones"}},
   {U"₧", {U"peseta", U"pesetas"}},          {U"R$", {U"real", U"reales"}},        {U"r$", {U"real", U"reales"}},
@@ -111,6 +112,17 @@ inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   {U"Bs", {U"bolívar", U"bolívares"}},
   // Millions of pesos and of dollars, read as a currency: 2 mdp
   {U"mdp", {U"millón de pesos", U"millones de pesos"}}, {U"mdd", {U"millón de dólares", U"millones de dólares"}}
+};
+
+// Words of a text about the United States, where ¢ is a cent rather than a colón: 50¢ en Miami
+inline const std::unordered_set<std::u32string> kUsWords = {
+  U"unidos", U"eeuu", U"usa", U"estadounidense", U"estadounidenses", U"dólar", U"dólares", U"miami", U"york",
+  U"florida", U"california", U"texas"
+};
+
+// Words of a text about Costa Rica, where ¢ stays a colón even beside them (Rica, written with its capital, apart)
+inline const std::unordered_set<std::u32string> kColonWords = {
+  U"costarricense", U"costarricenses", U"colón", U"colones", U"crc"
 };
 
 // Currency codes which also precede an amount: USD 5, q50,10 (Q1 to Q9 are quarters)
@@ -323,6 +335,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"número", U"caso", U"factura", U"pago", U"referencia", U"id"},
   .duration_cues = {U"dur", U"tardó"},
+  .duration_phrases = {U"duración de", U"duración es", U"duración fue", U"duró solo", U"duró apenas"},
   .minute_words = {U"minutos", U"min"},
   .versions = {U"versión", U"version"}
 };
@@ -330,7 +343,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"punto", .dot = U"punto", .range = U"-", .by = U"por", .score = U" a ", .minus = U"menos", .plus = U"más",
-  .fraction = U" y ", .half = U" y medio", .rating = U"sobre"
+  .fraction = U" y ", .half = U" y medio", .rating = U"sobre",
+  .between = {{U"entre", U" y "}}
 };
 
 // Starts of words of sport, which make a falling or tied range a score: ganó 2-0, empató 1-1 (dos a cero, uno a uno)
@@ -412,7 +426,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dólares"}},
   {U"§§", {U"párrafos"}}, {U"§", {U"párrafo"}},
   {U"&", {U"y"}},       {U"=", {U"igual a"}},     {U"@", {U"arroba"}},  {U"%", {U"por ciento"}}, {U"°", {U"grados"}},
-  {U"#", {U"numeral"}}, {U"²", {U"al cuadrado"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi"}},         {U"×", {U"por"}}, {U"÷", {U"entre"}},
+  {U"#", {{U"sharp", ::verbalis::text::after_note}, U"numeral"}}, {U"²", {U"al cuadrado"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi"}},         {U"×", {U"por"}}, {U"÷", {U"entre"}},
   {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},  {U"+", {{U"plus", ends_name}, U"más"}},
   {U"⅓", {U"un tercio"}},   {U"⅔", {U"dos tercios"}},   {U"¼", {U"un cuarto"}},
   {U"¾", {U"tres cuartos"}}, {U"⅕", {U"un quinto"}}, {U"⅖", {U"dos quintos"}}, {U"⅗", {U"tres quintos"}},
@@ -479,6 +493,14 @@ inline bool weekday(const Context& context) {
   return after(context) || before_number(context) || beside(context);
 }
 
+// Before "de": la av. de la Constitución
+inline bool before_of(const Context& context) {
+  return context.after() == U"de" || context.after() == U"del";
+}
+
+// After a feminine article: la Prof. Silva
+inline const auto after_feminine_article = ::verbalis::text::after_any({U"la", U"una"});
+
 // After a feminine noun: la carga máx.
 inline bool after_feminine(const Context& context) {
   return feminine(context.before());
@@ -515,7 +537,8 @@ inline const Terms kTermsBase = {
     {U"#", {{U"número", before_number}}},
     {U"No.", {{U"número", before_number}}},
     {U"p.", {{U"página", before_number}}},
-    {U"Av.", {{U"avenida", before_name}, {U"avenida", before_number}}},
+    {U"Av.", {{U"avenida", before_name}, {U"avenida", before_number}, {U"avenida", before_of}}},
+    {U"av.", {{U"avenida", before_name}, {U"avenida", before_number}, {U"avenida", before_of}}},
     {U"Col.", {{U"colonia", before_name}}},
     // After a year: 10.000 a. C., siglo X e. c.
     {U"a. C.", {{U"antes de Cristo", after_year}}},
@@ -544,7 +567,7 @@ inline const Terms kTermsBase = {
     {U"Ud.", {U"usted"}},
     {U"Uds.", {U"ustedes"}},
     {U"Ing.", {U"ingeniero"}},
-    {U"Prof.", {U"profesor"}},
+    {U"Prof.", {{U"profesora", after_feminine_article}, U"profesor"}},
     {U"Avda.", {U"avenida"}},
     {U"calz.", {U"calzada"}},
     {U"pp.", {U"páginas"}},
@@ -587,7 +610,7 @@ inline const Terms kTermsBase = {
     {U"fig.", {{U"figura", before_number}}},
     {U"Fig.", {{U"figura", before_number}}},
   },
-  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo", .backslash = U"barra invertida", .colon = U"dos puntos",
+  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo", .backslash = U"barra invertida", .colon = U"dos puntos", .tilde = U"virgulilla",
           .digits = {U"cero", U"uno", U"dos", U"tres", U"cuatro", U"cinco", U"seis", U"siete", U"ocho", U"nueve"}},
   .closing = {U"etc."}
 };

@@ -2,18 +2,7 @@ import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCu
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import { stripped, lastWords, type Context } from "../../text/context.ts";
 import type { Keys } from "../../text/scan.ts";
-import {  afterAny,
-  afterDegrees,
-  afterDigit,
-  afterOrdinal,
-  afterPlural,
-  beforeName,
-  besideOther,
-  beforeNumber,
-  beforeValue,
-  comparesName,
-  type Readings,
-} from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterDigit, afterOrdinal, afterPlural, beforeName, besideOther, beforeNumber, beforeValue, comparesName, type Readings, afterNote } from "../../text/readings.ts";
 import { size } from "../../text/strings.ts";
 import { isUpper } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -124,7 +113,7 @@ export const FEMININE_NOUNS: ReadonlySet<string> = new Set([
 ]);
 export const FEMININE_ENDINGS = ["té", "tion", "sion", "aison"] as const;
 export const MASCULINE_IN_E: ReadonlySet<string> = new Set([
-  "monde", "livre", "groupe", "modèle", "problème", "système", "programme", "exemple", "nombre", "membre",
+  "horaire", "monde", "livre", "groupe", "modèle", "problème", "système", "programme", "exemple", "nombre", "membre",
   "homme", "père", "frère", "rôle", "style", "site", "espace", "service", "commerce", "couple",
   "magazine", "musée", "lycée", "verre", "chiffre", "véhicule", "stade", "poste", "signe", "rythme",
   "volume", "domaine", "vote", "texte", "téléphone", "jeune", "collège", "kilowattheure", "gramme",
@@ -240,6 +229,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["numéro", "dossier", "facture", "paiement", "référence", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["durée de", "durée est", "durée était", "duré seulement"],
   minuteWords: ["minutes", "min"],
   versions: new Set(["version"]),
 });
@@ -248,6 +238,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "point", dot: "point", range: " à ", by: "par", score: " à ", minus: "moins", plus: "plus",
   fraction: " et ", half: " et demi", rating: "sur",
+  between: new Map([["entre", " et "]]),
 };
 
 // 05/11, 05/11/2024, 1.5.2024: the year is optional
@@ -276,7 +267,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dollars"],
   "§§": ["paragraphes"],
   "&": ["et"],       "+": ["plus"],    "=": ["égale"],   "@": ["arobase"], "%": ["pour cent"],
-  "°": ["degrés"],   "§": ["paragraphe"], "#": ["hashtag"], "²": ["carré"], "³": ["cube"],
+  "°": ["degrés"],   "§": ["paragraphe"], "#": [{ words: "sharp", when: afterNote }, "hashtag"], "²": ["carré"], "³": ["cube"],
   "π": ["pi"],       "×": ["fois"], "÷": ["divisé par"],    "½": ["un demi"], "€": ["euros"],   "$": ["dollars"],
   "£": ["livres"],   "±": ["plus ou moins"], "+/-": ["plus ou moins"], "‰": ["pour mille"],
   "≤": ["inférieur ou égal à"],
@@ -340,10 +331,10 @@ function besideWeekdayOnly(context: Context): boolean {
 }
 
 // After a feminine noun, by its ending: arrivée prév., livraison prév.
-// ponytail: guesses the gender from -e and -ion; a gender lexicon if masculine nouns in -e (horaire) matter
+// ponytail: guesses the gender from -e and -ion, with the masculine nouns in -e listed; a gender lexicon if more matter
 function afterFeminine(context: Context): boolean {
   const word = context.before();
-  return word.endsWith("e") || word.endsWith("ion");
+  return (word.endsWith("e") || word.endsWith("ion")) && !MASCULINE_IN_E.has(word);
 }
 
 const TERMS_BASE: Terms = {
@@ -432,11 +423,14 @@ const TERMS_BASE: Terms = {
     "Av.": [{ words: "avenue", when: beforeName }, { words: "avenue", when: afterDigit }],
     bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
     Bd: [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    "bd.": [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
+    "Bd.": [{ words: "boulevard", when: beforeName }, { words: "boulevard", when: afterDigit }],
     "imp.": [{ words: "impasse", when: beforeName }, { words: "impasse", when: afterDigit }],
     Mt: [{ words: "mont", when: beforeName }],
     "Mt.": [{ words: "mont", when: beforeName }],
     sgt: [{ words: "sergent", when: beforeName }],
     Sgt: [{ words: "sergent", when: beforeName }],
+    "Sgt.": [{ words: "sergent", when: beforeName }],
     // After an ordinal: au 3e ét.
     "ét.": [{ words: "étage", when: afterOrdinal }],
     "lun.": [{ words: "lundi", when: weekday }],
@@ -448,7 +442,7 @@ const TERMS_BASE: Terms = {
     "sam.": [{ words: "samedi", when: weekday }],
     "dim.": [{ words: "dimanche", when: weekday }],
   },
-  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points",
+  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points", tilde: "tilde",
     digits: ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"],
   },
   closing: new Set(["etc."]),

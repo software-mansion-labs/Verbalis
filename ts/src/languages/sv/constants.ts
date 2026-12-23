@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, type Readings, afterNote } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -211,6 +211,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["nummer", "id"],
   durationCues: ["varade", "varar", "längd"],
+  durationPhrases: ["längd är", "längd var", "längd på", "längden är", "längden var", "varade bara", "varade i"],
   minuteWords: ["minuter", "min"],
   versions: new Set(["version", "versionen"]),
 });
@@ -226,7 +227,7 @@ export const SYMBOLS: Readings = {
   // 25:-: a round price in crowns
   ":-": [{ words: "kronor", when: afterDigit }],
   "&": ["och"],      "€": ["euro"],       "$": ["dollar"],      "£": ["pund"],    "+": ["plus"],
-  "=": ["är lika med"], "@": ["snabel-a"], "%": ["procent"],     "°": ["grader"],  "#": ["hashtagg"],
+  "=": ["är lika med"], "@": ["snabel-a"], "%": ["procent"],     "°": ["grader"],  "#": [{ words: "sharp", when: afterNote }, "hashtagg"],
   "²": ["i kvadrat"], "π": ["pi"],        "×": ["gånger"], "÷": ["delat med"],      "½": ["en halv"], "§": ["paragraf"],
   "≥": ["större än eller lika med"],
   "≤": ["mindre än eller lika med"],
@@ -355,7 +356,7 @@ export const TERMS: Terms = {
     "f. Kr.": ["före Kristus"],
     "vs.": ["versus"],
   },
-  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck", backslash: "omvänt snedstreck", colon: "kolon",
+  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck", backslash: "omvänt snedstreck", colon: "kolon", tilde: "tilde",
     digits: ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio"],
     domains: new Set(["se"]),
   },

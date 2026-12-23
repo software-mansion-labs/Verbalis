@@ -440,7 +440,7 @@ std::optional<Reading> read_equation(std::u32string_view s, size_t i) {
   }
   j = space(j + 1);
   auto right = term(j);
-  if (!right || is_word(at(s, j))) {
+  if (!right || (is_word(at(s, j)) && word_at(s, j, kParticles) == 0)) { // "2+2=4라는": a particle may follow
     return std::nullopt;
   }
   return Reading{j - i, topic(*words) + U" " + *right};
@@ -508,11 +508,12 @@ std::optional<Reading> read_sign(std::u32string_view s, size_t i) {
     }
   }
   for (const auto& [sign, word] : kComparisons) {
-    // Not an angle bracket: "<2020년 국방백서>"; one space may follow: "< 5"
+    // Not an angle bracket: "<2020년 국방백서>"; one space may follow: "< 5"; a particle may follow, on the word:
+    // "≥ 18인" -> "십팔 이상인"
     size_t k = i + sign.size() + (at(s, i + sign.size()) == U' ' ? 1 : 0);
     if (auto q =
             starts_with(s, i, sign) && is_digit(at(s, k)) && !is_word(before(s, i)) ? quantity_at(s, k) : std::nullopt;
-        q && !is_hangul(at(s, k + q->length))) {
+        q && (!is_hangul(at(s, k + q->length)) || word_at(s, k + q->length, kNameParticles) > 0)) {
       return Reading{k + q->length - i, q->words + U" " + word};
     }
   }
@@ -708,6 +709,12 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
   if (!clock) {
     size_t a = digits_at(s, i);
     size_t b = at(s, i + a) == U':' ? digits_at(s, i + a + 1) : 0;
+    // "48:12분": minutes and seconds before the word for minutes, not a score
+    if (a > 0 && a <= 2 && b == 2 && at(s, i + a + 3) == kMinute[0] && value_of(s.substr(i + a + 1, 2)) <= 59) {
+      Value second = value_of(s.substr(i + a + 1, 2));
+      return Reading{a + 4, sino(s.substr(i, a)) + U" " + kMinute +
+                                (second > 0 ? U" " + sino_value(second) + U" " + kSecond : U"")};
+    }
     if (a > 0 && a <= 2 && b > 0 && b <= 2 && !is_digit(at(s, i + a + 1 + b)) && at(s, i + a + 1 + b) != U':' &&
         at(s, i + a + 1 + b) != U'.') {
       return Reading{a + 1 + b, sino(s.substr(i, a)) + U" " + kScore + U" " + sino(s.substr(i + a + 1, b))};
@@ -814,7 +821,9 @@ std::optional<Reading> read_code(std::u32string_view s, size_t i) {
   bool service = count == 2 && first == 4 && digits == 8 && at(s, i) == U'1' && is_one_of(at(s, i + 1), U"568");
   bool account = (count >= 3 && digits >= 10) || (count == 2 && digits >= 9);
   bool decimal = at(s, end) == U'.' && is_digit(at(s, end + 1));
-  if ((phone || service || account) && !decimal && !is_letter(at(s, end)) && !is_hangul(at(s, end))) {
+  // A particle may follow: "2026-118-4409로"
+  if ((phone || service || account) && !decimal && !is_letter(at(s, end)) &&
+      (!is_hangul(at(s, end)) || word_at(s, end, kParticles) > 0)) {
     return Reading{end - i, words};
   }
   // A long run of digits, without commas, is a code: "104721486", "HS코드 6307909000"

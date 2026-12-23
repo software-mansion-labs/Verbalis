@@ -686,7 +686,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numer", U"sprawa", U"faktura", U"płatność", U"id"},
   .duration_cues = {U"trwa", U"trwał"},
-  .minute_words = {U"minut", U"minuty", U"min"},
+  .minute_words = {U"minut", U"minuty", U"minutach", U"min"},
   .versions = {U"wersja", U"wersji", U"wersję", U"wersją"}
 };
 
@@ -712,7 +712,8 @@ inline const std::unordered_set<std::u32string> kFractionStops = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"kropka", .dot = U"kropka", .range = U"-", .by = U"na", .score = U" do ", .minus = U"minus", .plus = U"plus",
-  .fraction = U" i ", .half = U" i pół", .rating = U"na"
+  .fraction = U" i ", .half = U" i pół", .rating = U"na",
+  .between = {{U"między", U" a "}}
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: prowadzenie 20:16 (dwadzieścia do szesnastu)
@@ -796,16 +797,24 @@ inline bool before_death_year(const ::verbalis::text::Context& context) {
          std::ranges::all_of(digits, ::verbalis::text::unicode::isdigit) && digits[0] != U'0' && digits <= U"2030";
 }
 
+// A comparison of a symbol, which reads it as an adjective: x > 5 (x większe niż pięć); but after a word, whose case
+// and gender the adjective would need, the sign reads without one: przy tętnie < 50 (przy tętnie mniej niż pięćdziesiąt)
+inline bool compares_symbol(const ::verbalis::text::Context& context) {
+  std::u32string word = context.before();
+  return compares_name(context) &&
+         !(word.size() >= 3 && std::ranges::all_of(word, ::verbalis::text::unicode::islower));
+}
+
 inline const Readings kSymbols = {
   {U"&", {U"end"}},        {U"+", {{U"zmarły w roku", before_death_year}, {U"plus"}}},         {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
-  {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
+  {U"#", {{U"sharp", ::verbalis::text::after_note}, U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
   {U"π", {U"pi"}},         {U"×", {U"razy"}}, {U"÷", {U"podzielić przez"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
   {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}}, {U"+-", {U"plus minus"}}, {U"‰", {U"promili"}},        {U"§", {U"paragraf"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"mniejsze niż", compares_name}, {U"mniej niż", before_value}}},
-  {U">", {{U"większe niż", compares_name}, {U"powyżej", before_value}}},
-  {U"≤", {{U"mniejsze lub równe", compares_name}, {U"nie więcej niż", before_value}}},
-  {U"≥", {{U"większe lub równe", compares_name}, {U"co najmniej", before_value}}},
+  {U"<", {{U"mniejsze niż", compares_symbol}, {U"mniej niż", before_value}}},
+  {U">", {{U"większe niż", compares_symbol}, {U"powyżej", before_value}}},
+  {U"≤", {{U"mniejsze lub równe", compares_symbol}, {U"nie więcej niż", before_value}}},
+  {U"≥", {{U"większe lub równe", compares_symbol}, {U"co najmniej", before_value}}},
   // około ~180: "około" once
   {U"~", {{U"", [](const ::verbalis::text::Context& context) { return before_value(context) && context.before() == U"około"; }},
           {U"około", before_value}}},
@@ -1242,7 +1251,7 @@ inline const Terms kTerms = {
     {U"z o.o.", closing(U"z ograniczoną odpowiedzialnością")},
     {U"S.A.", closing(U"Spółka Akcyjna")},
   },
-  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik", .backslash = U"ukośnik wsteczny", .colon = U"dwukropek",
+  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik", .backslash = U"ukośnik wsteczny", .colon = U"dwukropek", .tilde = U"tylda",
           .digits = {U"zero", U"jeden", U"dwa", U"trzy", U"cztery", U"pięć", U"sześć", U"siedem", U"osiem", U"dziewięć"},
           .cut = true, .cut_bare = true, .www = U"wu wu wu", .labels = {{U"pl", U"pe el"}, {U"lt", U"el te"}}}
 };

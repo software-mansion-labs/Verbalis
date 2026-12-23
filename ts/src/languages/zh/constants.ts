@@ -228,7 +228,7 @@ export const REIGN = "世";
 // Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
 export const TERMS: Terms = {
   abbreviations: {},
-  web: { dot: "点", at: "艾特", slash: "斜杠", hyphen: "杠", underscore: "下划线", backslash: "反斜杠", colon: "冒号",
+  web: { dot: "点", at: "艾特", slash: "斜杠", hyphen: "杠", underscore: "下划线", backslash: "反斜杠", colon: "冒号", tilde: "波浪号",
     digits: ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
   },
 };

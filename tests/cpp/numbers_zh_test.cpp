@@ -138,4 +138,10 @@ REGISTER_TEST(numbers_zh_number_sign_test) {
   return true;
 }
 
+// A duration before 分钟
+REGISTER_TEST(numbers_zh_reverb_pass_test) {
+  ASSERT_EQUALS(U"这段视频时长四十八分十二秒.", verbalize("zh", U"这段视频时长48:12分钟。"));
+  return true;
+}
+
 } // namespace verbalis::test

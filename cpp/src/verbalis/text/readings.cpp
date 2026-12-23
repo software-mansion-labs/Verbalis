@@ -78,7 +78,8 @@ bool compares_name(const Context& context) {
   std::u32string_view tail = context.tail();
   bool spaced = !head.empty() && unicode::isspace(head.back());
   size_t end = head.size() - (spaced ? 1 : 0);
-  return end > 0 && unicode::isalpha(head[end - 1]) && spaced == (skip_space(tail, 0) > 0) && before_value(context);
+  return end > 0 && (unicode::isalpha(head[end - 1]) || unicode::is_cjk(head[end - 1])) &&
+         spaced == (skip_space(tail, 0) > 0) && before_value(context);
 }
 
 bool between_numbers(const Context& context) {
@@ -127,6 +128,13 @@ bool after_degrees(const Context& context) {
     head.remove_suffix(1);
   }
   return !head.empty() && strings::contains(std::u32string_view(U"°′″"), head.back());
+}
+
+bool after_note(const Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t n = head.size();
+  return n > 0 && head[n - 1] >= U'A' && head[n - 1] <= U'G' && (n == 1 || !unicode::isword(head[n - 2])) &&
+         (tail.empty() || !unicode::isword(tail[0]));
 }
 
 Condition after_any(std::unordered_set<std::u32string> words) {

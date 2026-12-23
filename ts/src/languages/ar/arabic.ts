@@ -1171,6 +1171,11 @@ class Arabic extends PatternLanguage {
     if (match.kind === Kind.SIGN && CODE_NAMES.has(before)) {
       return "";
     }
+    if (match.kind === Kind.DIFFERENCE) {
+      // 7 − 3: a subtraction, ناقص; سالب is the sign of one number
+      const joiner = super.readJoiner(match);
+      return joiner === "-" ? joiner : " ناقص ";
+    }
     if (match.kind === Kind.SIGN && VARIABLES.has(before)) {
       // ص-1, (2 ص -1): a variable minus a number
       return `${match.context.head().at(-1) === " " ? "" : " "}ناقص `;

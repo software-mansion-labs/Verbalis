@@ -254,12 +254,16 @@ private:
 class DurationCuePattern : public Pattern {
 public:
   explicit DurationCuePattern(const Notation& notation)
-      : Pattern(Kind::TIME), cues_(notation.duration_cues), minutes_(notation.minute_words) {}
+      : Pattern(Kind::TIME),
+        cues_(notation.duration_cues),
+        phrases_(notation.duration_phrases),
+        minutes_(notation.minute_words) {}
 
   std::optional<Match> match(std::u32string_view text, size_t position) const override;
 
 private:
   Keys cues_;
+  Keys phrases_;
   Keys minutes_;
 };
 
@@ -447,6 +451,19 @@ public:
 
 private:
   Notation notation_;
+};
+
+/**
+ * 1Z 999 AA1 01 2345 6784, 20 4471 0092: a code of groups of digits and capitals between single spaces, read group by
+ * group (a CODE match with the separator ' '): four groups or more, with one that mixes letters and digits and one of
+ * digits only, or three groups or more of digits, with one of three digits or more that has a leading zero, which
+ * neither a number grouped by spaces (1 430 000) nor a phone number in pairs (44 97 03) is.
+ */
+class SpacedCodePattern : public Pattern {
+public:
+  SpacedCodePattern() : Pattern(Kind::CODE) {}
+
+  std::optional<Match> match(std::u32string_view text, size_t position) const override;
 };
 
 // MP3, A380, COVID-19, H.264: a token mixing letters and digits. A number starting it keeps its decimal comma, where

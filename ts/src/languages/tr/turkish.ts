@@ -470,9 +470,11 @@ class Turkish extends PatternLanguage {
     if (years || month) {
       return attach(`${cardinal(a)} ${cardinal(b)}`, suffix);
     }
-    // 2/3: üçte iki; 24/7 and the like: yirmi dört bölü yedi
+    // 2/3: üçte iki; 24/7 and the like: yirmi dört bölü yedi. A fraction's lone vowel is its possessive, a part of a
+    // whole: 2/3'ü (üçte ikisi)
     if (a < b && b <= 100n) {
-      return attach(`${harmonized(cardinal(b), "de")} ${cardinal(a)}`, suffix);
+      const part = suffix.length === 1 && isHigh(suffix[0]) ? `s${suffix}` : suffix;
+      return attach(`${harmonized(cardinal(b), "de")} ${cardinal(a)}`, part);
     }
     return attach(`${cardinal(a)} bölü ${cardinal(b)}`, suffix);
   }

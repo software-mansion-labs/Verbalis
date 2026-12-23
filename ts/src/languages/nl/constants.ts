@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, afterDegrees, type Readings, afterNote } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -149,6 +149,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["nummer", "id"],
   durationCues: ["duur", "duurde"],
+  durationPhrases: ["duur van", "duur is", "duur was", "duurde maar", "duurde slechts", "duurde ruim", "duurde bijna"],
   minuteWords: ["minuten", "min"],
   versions: new Set(["versie"]),
 });
@@ -157,6 +158,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punt", dot: "punt", range: " tot ", by: "bij", score: "-", minus: "min", plus: "plus",
   fraction: " en ", half: " en een half", rating: "uit",
+  between: new Map([["tussen", " en "]]),
 };
 
 export const SYMBOLS: Readings = {
@@ -164,7 +166,7 @@ export const SYMBOLS: Readings = {
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["en"],      "€": ["euro"],       "$": ["dollar"],     "£": ["pond"],    "+": ["plus"],
-  "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": ["hekje"],
+  "=": ["is"],      "@": ["apenstaartje"], "%": ["procent"],  "°": ["graden"],  "#": [{ words: "sharp", when: afterNote }, "hekje"],
   "²": ["kwadraat"], "π": ["pi"],        "×": ["keer"], "÷": ["gedeeld door"],       "½": ["een half"], "§": ["paragraaf"],
   "≥": ["groter dan of gelijk aan"],
   "≤": ["kleiner dan of gelijk aan"],
@@ -273,7 +275,7 @@ export const TERMS: Terms = {
     "m²": ["vierkante meter"],
     "m2": [{ words: "vierkante meter", when: afterAny(["per", "de"]) }],
   },
-  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore", backslash: "backslash", colon: "dubbele punt",
+  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore", backslash: "backslash", colon: "dubbele punt", tilde: "tilde",
     digits: ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen"],
   },
   closing: new Set(["enz.", "etc."]),

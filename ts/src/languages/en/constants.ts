@@ -2,9 +2,9 @@ import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import { Context, lastWords } from "../../text/context.ts";
-import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings, afterNote } from "../../text/readings.ts";
 import { contains, startsWith, str } from "../../text/strings.ts";
-import { isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -274,6 +274,8 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["number", "case", "invoice", "payment", "ticket", "reference", "ref", "id", "pin"],
   durationCues: ["last", "long", "duration", "took", "runtime"],
+  durationPhrases: ["duration is", "duration was", "duration of", "runtime is", "runtime was", "runtime of",
+                    "lasted only", "lasted just", "lasted about", "lasted around", "lasted nearly"],
   minuteWords: ["minutes", "mins", "min"],
   versions: new Set(["version", "release", "ver"]),
 });
@@ -282,6 +284,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "point", dot: "dot", range: " to ", by: "by", score: " to ", minus: "minus", plus: "plus",
   fraction: " and ", half: " and a half", rating: "out of",
+  between: new Map([["between", " and "]]),
 };
 
 // 27.03.2026, 27-03-2026, 17.02.16: a two-digit year is in the 2000s up to 29 (3.8.10 is a version)
@@ -306,10 +309,20 @@ export const ORDINAL_SUFFIXES = ["st", "nd", "rd", "th"];
 export const DECADE_SUFFIXES = ["s"];
 export const DECADE_FORMAT = suffixFormat({ apostrophes: true, boundaries: ".,-" });
 
+// A hashtag: a word after, not closed by another #, and no word right before (#WorldCup, but C#)
+function beforeTag(context: Context): boolean {
+  const head = context.head(), tail = context.tail();
+  let end = 0;
+  while (end < tail.length && isWord(tail[end])) {
+    end++;
+  }
+  return (head.length === 0 || !isWord(head[head.length - 1])) && isAlpha(tail[0]) && tail[end] !== "#";
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["sections"],
   "&": ["and"],      "+": ["plus"],    "=": ["equals"],  "@": ["at"],      "%": ["percent"],
-  "°": ["degrees"],  "#": ["hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
+  "°": ["degrees"],  "#": [{ words: "sharp", when: afterNote }, { words: "hashtag", when: beforeTag }, "hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
   "×": ["times"], "÷": ["divided by"],    "±": ["plus or minus"], "½": ["one half"],
   "§": ["section"],    "$": ["dollar"], "€": ["euro"],
   "£": ["pound"],      "¥": ["yen"],      "₩": ["won"],
@@ -543,6 +556,12 @@ const TERMS_BASE: Terms = {
     "Rev.": [{ words: "Reverend", when: beforeName }],
     "Gov.": [{ words: "Governor", when: beforeName }],
     "Rep.": [{ words: "Representative", when: beforeName }],
+    "Sgt.": [{ words: "Sergeant", when: beforeName }],
+    "Capt.": [{ words: "Captain", when: beforeName }],
+    "Lt.": [{ words: "Lieutenant", when: beforeName }],
+    "Col.": [{ words: "Colonel", when: beforeName }],
+    "Gen.": [{ words: "General", when: beforeName }],
+    "Sen.": [{ words: "Senator", when: beforeName }],
     Jr: ["Junior"],
     "Jr.": ["Junior"],
     Inc: ["Incorporated"],
@@ -570,7 +589,7 @@ const TERMS_BASE: Terms = {
     a: [{ words: "an", when: beforeApproximately }],
     A: [{ words: "An", when: beforeApproximately }],
   },
-  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon", wordPaths: true,
+  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon", tilde: "tilde", wordPaths: true,
     digits: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"],
   },
 };

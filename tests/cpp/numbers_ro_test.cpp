@@ -57,10 +57,10 @@ REGISTER_TEST(numbers_ro_review_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_ro_code_test) {
-  ASSERT_EQUALS(U"CS două mii douăzeci și șase zero opt unu trei", verbalize("ro", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"două mii douăzeci și șase o sută optsprezece patru mii patru sute nouă",
+  ASSERT_EQUALS(U"CS, două mii douăzeci și șase, zero opt unu trei", verbalize("ro", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"două mii douăzeci și șase, o sută optsprezece, patru mii patru sute nouă",
                 verbalize("ro", U"2026-118-4409"));
-  ASSERT_EQUALS(U"numărul două mii douăzeci și șase șaptezeci și șapte", verbalize("ro", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"numărul două mii douăzeci și șase, șaptezeci și șapte", verbalize("ro", U"nr. 2026-77"));
   ASSERT_EQUALS(U"zece – cincisprezece", verbalize("ro", U"10-15"));
   return true;
 }
@@ -87,6 +87,13 @@ REGISTER_TEST(numbers_ro_compass_test) {
 // US$, with or without a number
 REGISTER_TEST(numbers_ro_dollar_test) {
   ASSERT_EQUALS(U"milioane de dolari, cincisprezece dolari", verbalize("ro", U"milioane de US$, US$ 15"));
+  return true;
+}
+
+// n° before a number, and one after another number in a score
+REGISTER_TEST(numbers_ro_probe_fixes_test) {
+  ASSERT_EQUALS(U"Dosarul numărul două mii patruzeci și unu", verbalize("ro", U"Dosarul n° 2041"));
+  ASSERT_EQUALS(U"a câștigat cu doi-unu aseară", verbalize("ro", U"a câștigat cu 2:1 aseară"));
   return true;
 }
 

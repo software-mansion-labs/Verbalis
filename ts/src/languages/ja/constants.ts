@@ -1,8 +1,8 @@
 import { DEFAULT_CHARACTERS, type Characters } from "../../steps/normalize.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { comparesName, type Readings } from "../../text/readings.ts";
-import { isDigit } from "../../text/unicode.ts";
+import { beforeValue, comparesName, type Readings } from "../../text/readings.ts";
+import { isCjk, isDigit, isLatin } from "../../text/unicode.ts";
 
 // The default classes, full-width ASCII as ASCII (１２，３４５円 -> 12,345円, ＮＨＫ -> NHK), and the units written as
 // one square character (６㍍ -> 6メートル)
@@ -216,6 +216,13 @@ function beforeNumeral(context: Context): boolean {
   return tail.length > 0 && isDigit(tail[0]) && (head.length === 0 || !isDigit(head[head.length - 1]));
 }
 
+// A plus between Latin letters, as in a key combination: "Ctrl+Cで"
+function betweenLetters(context: Context): boolean {
+  const head = context.head();
+  const tail = context.tail();
+  return head.length > 0 && tail.length > 0 && isLatin(head[head.length - 1]) && isLatin(tail[0]);
+}
+
 // An equals sign between words, as news writes it: "CX=東映", "さん=57"; not after a bracket or closing one that
 // follows a bracket ("(28)=JA職員=と"), in a name ("サン=ジル"), between numbers (an operator), or before a price in
 // yen ("5000W=約542円")
@@ -242,19 +249,26 @@ function equalsWord(context: Context): boolean {
     !numbers && tail[0] !== "約";
 }
 
+// A comparison of a name, in Latin letters or in kanji and kana when spaced: "x > 5", "年齢 ≥ 18"
+function comparesTerm(context: Context): boolean {
+  const head = context.head();
+  const spaced = head.length > 1 && head[head.length - 1] === " " && isCjk(head[head.length - 2]) && context.tail()[0] === " ";
+  return comparesName(context) || (spaced && beforeValue(context));
+}
+
 export const SYMBOLS: Readings = {
-  "+": [{ words: "プラス", when: beforeNumeral }], "=": [{ words: "イコール", when: equalsWord }], "≈": [{ words: "約", when: beforeNumeral }], "±": ["プラスマイナス"],
+  "+": [{ words: "プラス", when: beforeNumeral }, { words: "プラス", when: betweenLetters }], "=": [{ words: "イコール", when: equalsWord }], "≈": [{ words: "約", when: beforeNumeral }], "±": ["プラスマイナス"],
   "@": ["アットマーク"], // Outside a web address: "nikkansport.com @ mobile"
   "♯": ["シャープ"], // A number sign: "♯2"
   "×": ["かける"], // Between words: "VR×3D"
-  // After a name, as in an equation: "x > 5" -> "x 大なり五"
-  "<": [{ words: "小なり", when: comparesName }], ">": [{ words: "大なり", when: comparesName }],
-  "≤": [{ words: "小なりイコール", when: comparesName }], "≥": [{ words: "大なりイコール", when: comparesName }],
+  // After a name, as in an equation: "x > 5" -> "x 大なり五", "年齢 ≥ 18"
+  "<": [{ words: "小なり", when: comparesTerm }], ">": [{ words: "大なり", when: comparesTerm }],
+  "≤": [{ words: "小なりイコール", when: comparesTerm }], "≥": [{ words: "大なりイコール", when: comparesTerm }],
 };
 
 export const TERMS: Terms = {
   abbreviations: {},
-  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー", backslash: "バックスラッシュ", colon: "コロン",
+  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー", backslash: "バックスラッシュ", colon: "コロン", tilde: "チルダ",
     digits: ["ゼロ", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
     cut: true,
     numbers: true,

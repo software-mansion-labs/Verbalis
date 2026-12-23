@@ -321,6 +321,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numero", U"id"},
   .duration_cues = {U"kest"},
+  .duration_phrases = {U"kesto on", U"kesto oli", U"kesti vain", U"kesti noin"},
   .minute_words = {U"minuuttia", U"min"},
   .versions = {U"versio", U"version", U"versiota"}
 };
@@ -367,7 +368,7 @@ inline bool after_decimal_minutes(const Context& context) {
 inline const Readings kSymbols = {
   {U"§§", {U"pykälät"}},
   {U"&", {U"ja"}},      {U"€", {U"euroa"}},      {U"$", {U"dollaria"}},  {U"£", {U"puntaa"}},   {U"+", {U"plus"}},
-  {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {U"risuaita"}},
+  {U"=", {U"on yhtä kuin"}}, {U"@", {U"ät"}},    {U"%", {U"prosenttia"}}, {U"°", {U"astetta"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"risuaita"}},
   {U"²", {U"toiseen"}}, {U"π", {U"pii"}},        {U"×", {U"kertaa"}}, {U"÷", {U"jaettuna luvulla"}},     {U"½", {U"puoli"}},   {U"§", {U"pykälä"}},
   {U"±", {U"plus miinus"}},
   {U"‰", {U"promillea"}},
@@ -494,7 +495,7 @@ inline const Terms kTerms = {
     {U"huom.", {U"huomaa"}},
     {U"o.s.", {U"omaa sukua"}},
   },
-  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva", .backslash = U"kenoviiva", .colon = U"kaksoispiste",
+  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva", .backslash = U"kenoviiva", .colon = U"kaksoispiste", .tilde = U"tilde",
           .digits = {U"nolla", U"yksi", U"kaksi", U"kolme", U"neljä", U"viisi", U"kuusi", U"seitsemän", U"kahdeksan",
                      U"yhdeksän"},
           .www = U"www"},

@@ -12,6 +12,8 @@ export interface Joiners {
   readonly fraction?: string; // 3 3/4, with its own spaces: " and ", " y "; a space if empty
   readonly half?: string; // 3 1/2 in place of the fraction, with its own spaces: " and a half"; unused if empty
   readonly rating?: string; // 4.5/5: four point five out of five; the slash stays if empty
+  // Lowercase words before a range, and the joiner each gives it, with its own spaces: between 1990-2000, " and "
+  readonly between?: ReadonlyMap<string, string>;
 }
 
 // The forms of a noun after a number: one dollar, two dollars.

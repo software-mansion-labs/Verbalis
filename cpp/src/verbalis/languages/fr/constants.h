@@ -134,7 +134,7 @@ inline const std::unordered_set<std::u32string> kFeminineNouns = {
 };
 inline const std::vector<std::u32string> kFeminineEndings = {U"té", U"tion", U"sion", U"aison"};
 inline const std::unordered_set<std::u32string> kMasculineInE = {
-  U"monde", U"livre", U"groupe", U"modèle", U"problème", U"système", U"programme", U"exemple", U"nombre", U"membre",
+  U"horaire", U"monde", U"livre", U"groupe", U"modèle", U"problème", U"système", U"programme", U"exemple", U"nombre", U"membre",
   U"homme", U"père", U"frère", U"rôle", U"style", U"site", U"espace", U"service", U"commerce", U"couple",
   U"magazine", U"musée", U"lycée", U"verre", U"chiffre", U"véhicule", U"stade", U"poste", U"signe", U"rythme",
   U"volume", U"domaine", U"vote", U"texte", U"téléphone", U"jeune", U"collège", U"kilowattheure", U"gramme",
@@ -252,6 +252,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numéro", U"dossier", U"facture", U"paiement", U"référence", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"durée de", U"durée est", U"durée était", U"duré seulement"},
   .minute_words = {U"minutes", U"min"},
   .versions = {U"version"}
 };
@@ -259,7 +260,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"point", .dot = U"point", .range = U" à ", .by = U"par", .score = U" à ", .minus = U"moins", .plus = U"plus",
-  .fraction = U" et ", .half = U" et demi", .rating = U"sur"
+  .fraction = U" et ", .half = U" et demi", .rating = U"sur",
+  .between = {{U"entre", U" et "}}
 };
 
 // 05/11, 05/11/2024, 1.5.2024: the year is optional
@@ -293,7 +295,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dollars"}},
   {U"§§", {U"paragraphes"}},
   {U"&", {U"et"}},       {U"+", {U"plus"}},    {U"=", {U"égale"}}, {U"@", {U"arobase"}}, {U"%", {U"pour cent"}},
-  {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
+  {U"°", {U"degrés"}},   {U"§", {U"paragraphe"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtag"}}, {U"²", {U"carré"}}, {U"³", {U"cube"}},
   {U"π", {U"pi"}},       {U"×", {U"fois"}}, {U"÷", {U"divisé par"}},    {U"½", {U"un demi"}}, {U"€", {U"euros"}},  {U"$", {U"dollars"}},
   {U"£", {U"livres"}},   {U"±", {U"plus ou moins"}}, {U"+/-", {U"plus ou moins"}}, {U"‰", {U"pour mille"}},
   {U"≤", {U"inférieur ou égal à"}},
@@ -371,10 +373,10 @@ inline bool beside_weekday(const ::verbalis::text::Context& context) {
 }
 
 // After a feminine noun, by its ending: arrivée prév., livraison prév.
-// ponytail: guesses the gender from -e and -ion; a gender lexicon if masculine nouns in -e (horaire) matter
+// ponytail: guesses the gender from -e and -ion, with the masculine nouns in -e listed; a gender lexicon if more matter
 inline bool after_feminine(const ::verbalis::text::Context& context) {
   std::u32string word = context.before();
-  return word.ends_with(U'e') || word.ends_with(U"ion");
+  return (word.ends_with(U'e') || word.ends_with(U"ion")) && !kMasculineInE.contains(word);
 }
 
 inline const Terms kTermsBase = {
@@ -460,11 +462,14 @@ inline const Terms kTermsBase = {
     {U"Av.", {{U"avenue", before_name}, {U"avenue", ::verbalis::text::after_digit}}},
     {U"bd", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
     {U"Bd", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
+    {U"bd.", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
+    {U"Bd.", {{U"boulevard", before_name}, {U"boulevard", ::verbalis::text::after_digit}}},
     {U"imp.", {{U"impasse", before_name}, {U"impasse", ::verbalis::text::after_digit}}},
     {U"Mt", {{U"mont", before_name}}},
     {U"Mt.", {{U"mont", before_name}}},
     {U"sgt", {{U"sergent", before_name}}},
     {U"Sgt", {{U"sergent", before_name}}},
+    {U"Sgt.", {{U"sergent", before_name}}},
     // After an ordinal: au 3e ét.
     {U"ét.", {{U"étage", ::verbalis::text::after_ordinal}}},
     {U"lun.", {{U"lundi", weekday}}},
@@ -476,7 +481,7 @@ inline const Terms kTermsBase = {
     {U"sam.", {{U"samedi", weekday}}},
     {U"dim.", {{U"dimanche", weekday}}},
   },
-  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas", .backslash = U"antislash", .colon = U"deux-points",
+  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas", .backslash = U"antislash", .colon = U"deux-points", .tilde = U"tilde",
           .digits = {U"zéro", U"un", U"deux", U"trois", U"quatre", U"cinq", U"six", U"sept", U"huit", U"neuf"}},
   .closing = {U"etc."}
 };

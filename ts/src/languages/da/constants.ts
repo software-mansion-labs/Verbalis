@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
@@ -228,6 +228,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["nummer", "id"],
   durationCues: ["varede", "varer", "varighed"],
+  durationPhrases: ["varighed er", "varighed var", "varighed på", "varigheden er", "varigheden var", "varede kun"],
   minuteWords: ["minutter", "min"],
   versions: new Set(["version", "versionen"]),
 });
@@ -236,6 +237,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punkt", dot: "punktum", range: " til ", by: "gange", score: "-", minus: "minus", plus: "plus",
   fraction: " og ", half: " og en halv", rating: "ud af",
+  between: new Map([["mellem", " og "]]),
 };
 
 // (*1954): a star before a year in brackets marks a birth
@@ -248,7 +250,7 @@ const born = (context: Context): boolean => {
 export const SYMBOLS: Readings = {
   "§§": ["paragraffer"],
   "&": ["og"], "€": ["euro"], "$": ["dollar"], "£": ["pund"], "+": ["plus"],
-  "=": ["er lig med"], "@": ["snabel-a"], "%": ["procent"], "°": ["grader"], "#": ["havelåge"],
+  "=": ["er lig med"], "@": ["snabel-a"], "%": ["procent"], "°": ["grader"], "#": [{ words: "sharp", when: afterNote }, "havelåge"],
   "²": ["i anden"], "π": ["pi"], "×": ["gange"], "½": ["en halv"], "§": ["paragraf"],
   "≥": ["større end eller lig med"],
   "≤": ["mindre end eller lig med"],
@@ -400,7 +402,7 @@ export const TERMS: Terms = {
     "etc.": ["et cetera"],
     "vs.": ["versus"],
   },
-  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg", backslash: "omvendt skråstreg", colon: "kolon",
+  web: { dot: "punktum", at: "snabel-a", slash: "skråstreg", hyphen: "bindestreg", underscore: "understreg", backslash: "omvendt skråstreg", colon: "kolon", tilde: "tilde",
     digits: ["nul", "en", "to", "tre", "fire", "fem", "seks", "syv", "otte", "ni"],
   },
   closing: new Set(["osv.", "mv.", "m.v.", "m.m.", "mfl.", "m.fl.", "etc.", "pct.", "o.l.", "mm.", "mdr.", "Div.", "årh.", "Ca.", "S.", "N.", "Ø.", "V.", "f.Kr.", "e.Kr.", "f.v.t.", "e.v.t."]),

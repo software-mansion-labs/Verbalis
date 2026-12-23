@@ -351,6 +351,9 @@ std::optional<TermReader::Term> TermReader::read_path(std::u32string_view text, 
     words = {std::u32string(1, token[0]), web.colon};
     token = token.substr(2);
     separator = U'\\';
+  } else if (token.starts_with(U"~/") && !web.tilde.empty()) {
+    words = {web.tilde}; // ~/.config: from the home folder
+    token = token.substr(1);
   }
   std::vector<std::u32string_view> parts;
   for (size_t start = 0;;) {

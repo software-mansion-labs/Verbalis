@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Forms, Joiners } from "../grammar.ts";
 
 // The modern counting, which Språkrådet recommends: sju, tjue, tjueen
@@ -211,6 +211,8 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["nummer", "id"],
   durationCues: ["varte", "varer", "varighet"],
+  durationPhrases: ["varighet på", "varighet er", "varighet var", "varigheten er", "varigheten var", "varte bare",
+                    "varte kun"],
   minuteWords: ["minutter", "min"],
   versions: new Set(["versjon", "versjonen"]),
 });
@@ -219,6 +221,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punkt", dot: "punktum", range: " til ", by: "ganger", score: "-", minus: "minus", plus: "pluss",
   fraction: " og ", half: " og en halv", rating: "av",
+  between: new Map([["mellom", " og "]]),
 };
 
 export const SYMBOLS: Readings = {
@@ -226,7 +229,7 @@ export const SYMBOLS: Readings = {
   // €5,-, 249,-: a round price, its ",-" unsaid
   ",-": [{ words: "", when: afterDigit }],
   "&": ["og"],       "€": ["euro"],      "$": ["dollar"],  "£": ["pund"],     "+": ["pluss"],
-  "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": ["emneknagg"],
+  "=": ["er lik"],   "@": ["krøllalfa"], "%": ["prosent"], "°": ["grader"],   "#": [{ words: "sharp", when: afterNote }, "emneknagg"],
   "²": ["i andre"],  "π": ["pi"],        "×": ["ganger"], "÷": ["minus"],  "½": ["en halv"],  "§": ["paragraf"],
   "≥": ["større enn eller lik"],
   "≤": ["mindre enn eller lik"],
@@ -338,7 +341,7 @@ export const TERMS: Terms = {
     "pers.": [{ words: "person", when: afterAny(["per", "pr"]) }],
   },
   web: {
-    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek", backslash: "omvendt skråstrek", colon: "kolon",
+    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek", backslash: "omvendt skråstrek", colon: "kolon", tilde: "tilde",
     digits: ["null", "en", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni"],
   },
   closing: new Set(["osv.", "etc.", "m.m.", "mv.", "o.l."]),

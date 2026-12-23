@@ -62,6 +62,7 @@ inline const std::vector<std::u32string> kMonths = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"milhão de euros", U"milhões de euros"}}, {U"M$", {U"milhão de dólares", U"milhões de dólares"}},
+  {U"Md€", {U"bilhão de euros", U"bilhões de euros"}},
   {U"¢", {U"centavo", U"centavos"}},
   {U"R$", {U"real", U"reais"}}, {U"US$", {U"dólar", U"dólares"}}, {U"$", {U"dólar", U"dólares"}},
   {U"€", {U"euro", U"euros"}},  {U"£", {U"libra", U"libras"}}, {U"EUR", {U"euro", U"euros"}},
@@ -277,6 +278,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"número", U"caso", U"fatura", U"pagamento", U"referência", U"protocolo", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"duração de", U"duração é", U"duração foi", U"durou apenas", U"durou só"},
   .minute_words = {U"minutos", U"min"},
   .versions = {U"versão"}
 };
@@ -284,7 +286,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"ponto", .dot = U"ponto", .range = U" a ", .by = U"por", .score = U" a ", .minus = U"menos", .plus = U"mais",
-  .fraction = U" e ", .rating = U"de"
+  .fraction = U" e ", .rating = U"de",
+  .between = {{U"entre", U" e "}}
 };
 
 // Starts of words of sport, which make a falling or tied range a score: venceu 5-2, empate 1-1 (cinco a dois)
@@ -357,7 +360,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dólares"}},
   {U"§§", {U"parágrafos"}},
   {U"&", {U"e"}},         {U"+", {U"mais"}},    {U"=", {U"igual a"}},     {U"@", {U"arroba"}},   {U"%", {U"por cento"}},
-  {U"°", {U"graus"}},     {U"#", {U"hashtag"}}, {U"²", {U"ao quadrado"}}, {U"³", {U"ao cubo"}},  {U"π", {U"pi"}},
+  {U"°", {U"graus"}},     {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtag"}}, {U"²", {U"ao quadrado"}}, {U"³", {U"ao cubo"}},  {U"π", {U"pi"}},
   {U"×", {U"vezes"}}, {U"÷", {U"dividido por"}},     {U"€", {U"euros"}},   {U"$", {U"dólares"}},     {U"£", {U"libras"}},   {U"§", {U"parágrafo"}},
   {U"±", {U"mais ou menos"}}, {U"+/-", {U"mais ou menos"}}, {U"‰", {U"por mil"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -385,6 +388,10 @@ inline bool weekday(const text::Context& context) {
   static const auto beside = ::verbalis::text::beside_other(kWeekdayAbbreviations);
   return after(context) || before_number(context) || beside(context);
 }
+
+// After a feminine article, alone or joined to a preposition: a Prof. Silva, na R. Augusta
+inline const auto after_feminine_article =
+    ::verbalis::text::after_any({U"a", U"à", U"da", U"na", U"pela", U"uma", U"numa", U"duma"});
 
 // After a feminine noun: a carga máx.
 inline bool after_feminine(const text::Context& context) {
@@ -444,6 +451,7 @@ inline const Terms kTermsBase = {
     {U"i. e.", {U"isto é"}},
     {U"Sgt.", {U"sargento"}},
     {U"Sgto.", {U"sargento"}},
+    {U"Cel.", {{U"coronel", before_name}}},
     {U"Cmte.", {U"comandante"}},
     {U"ref.", {U"referência"}},
     {U"Ref.", {U"referência"}},
@@ -451,10 +459,12 @@ inline const Terms kTermsBase = {
     {U"mín.", {{U"mínima", after_feminine}, U"mínimo"}},
     {U"col. (chá)", {{U"colheres de chá", ::verbalis::text::after_plural}, U"colher de chá"}},
     {U"col. (sopa)", {{U"colheres de sopa", ::verbalis::text::after_plural}, U"colher de sopa"}},
-    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
-    {U"Prof.", {{U"Professor", before_name}}},
+    // Before a name: Prof. Nguyen, a Prof. Silva, Sto. Amaro, na R. Augusta (but João R. Silva), Mte. Everest
+    {U"Prof.", {{U"Professora", [](const text::Context& c) { return before_name(c) && after_feminine_article(c); }},
+                {U"Professor", before_name}}},
     {U"Profa.", {{U"Professora", before_name}}},
     {U"Sto.", {{U"Santo", before_name}}},
+    {U"R.", {{U"Rua", [](const text::Context& c) { return before_name(c) && after_feminine_article(c); }}}},
     {U"Sta.", {{U"Santa", before_name}}},
     {U"Mte.", {{U"Monte", before_name}}},
     // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.
@@ -471,7 +481,7 @@ inline const Terms kTermsBase = {
     {U"sáb.", {{U"sábado", weekday}}},
     {U"dom.", {{U"domingo", weekday}}},
   },
-  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado", .backslash = U"barra invertida", .colon = U"dois pontos",
+  .web = {.dot = U"ponto", .at = U"arroba", .slash = U"barra", .hyphen = U"hífen", .underscore = U"sublinhado", .backslash = U"barra invertida", .colon = U"dois pontos", .tilde = U"til",
           .digits = {U"zero", U"um", U"dois", U"três", U"quatro", U"cinco", U"seis", U"sete", U"oito", U"nove"}}
 };
 

@@ -477,6 +477,11 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
     return std::nullopt;
   }
   size_t j = i + clock->length;
+  // "48:12分钟": minutes and seconds before the word for minutes, not a ratio
+  if (clock->seconds.empty() && clock->minutes.size() == 2 && at(s, j) == U'分' && value_of(clock->minutes) <= 59) {
+    std::u32string seconds = value_of(clock->minutes) == 0 ? U"" : *to_cardinal(clock->minutes) + kSecond;
+    return Reading{j + (at(s, j + 1) == U'钟' ? 2 : 1) - i, *to_cardinal(clock->hours) + kMinute + seconds};
+  }
   if (!is_time(s, *clock)) {
     if (!clock->seconds.empty() || clock->hours.size() > 3 || clock->minutes.size() > 3 ||
         at(s, i + clock->hours.size()) != U':') {

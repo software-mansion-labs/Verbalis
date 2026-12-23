@@ -9,6 +9,7 @@ import {
   RomanPattern,
   PrimePattern,
   HourRangePattern,
+  SpacedCodePattern,
 } from "../../numbers/patterns.ts";
 import { primeFormat } from "../../numbers/formats.ts";
 import { Kind, match, numeral, type Match, type Numeral } from "../../numbers/match.ts";
@@ -284,6 +285,10 @@ function isReference(number: Numeral, match: Match): boolean {
 
 // The gender of the noun after a number; an hour is feminine: às duas, duas da tarde
 function genderOf(context: Context): Gender {
+  // processo n.º 2041 continua: a numbered item counts no noun after it
+  if (context.before() === "número") {
+    return Gender.MASCULINE;
+  }
   let word = context.after();
   if ((word === "da" || word === "de") && DAY_PARTS.has(toLower(context.after(2)))) {
     return Gender.FEMININE;
@@ -725,13 +730,14 @@ class Portuguese extends PatternLanguage {
     }
 
     // Digit by digit, but an area code is a number: (77) 99855-9114, setenta e sete, nove nove oito cinco cinco; not
-    // after a country code: +55 (11) 3333-4444
+    // after a country code: +55 (11) 3333-4444; nor in a spaced code: 20 4471 0092, dois zero
     const numbers = match.numbers;
     const area =
       match.kind === Kind.PHONE &&
       numbers.length === 3 &&
       numbers[0].integer.length === 2 &&
-      numbers[0].integer[0] !== "0";
+      numbers[0].integer[0] !== "0" &&
+      !new SpacedCodePattern().match([...match.text], 0);
     const groups = numbers.map((group, i) => (area && i === 0 ? cardinal(value(group)) : digits(group.integer)));
     return join(groups, ", ");
   }
@@ -759,12 +765,15 @@ class Portuguese extends PatternLanguage {
     if (match.separator === "-") {
       const from = value(match.numbers[0]);
       const to = value(match.numbers[1]);
-      const between = match.context.before() === "entre";
-      const first = between ? "a" : "da";
+      const previous = match.context.before();
+      const between = previous === "entre";
+      // das 9h-17h, de 9h-17h: the article or the preposition is already written
+      const written = previous === "das" || previous === "de";
+      const first = written ? "" : between ? "a" : "da";
       const second = between ? " e a" : " à";
       return (
         first +
-        (from === 1n ? " " : "s ") +
+        (written ? "" : from === 1n ? " " : "s ") +
         cardinal(from, Gender.FEMININE) +
         second +
         (to === 1n ? " " : "s ") +

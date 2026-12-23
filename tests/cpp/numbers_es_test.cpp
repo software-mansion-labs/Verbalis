@@ -7,7 +7,7 @@ namespace verbalis::test {
 REGISTER_TEST(numbers_es_test) {
   // Review of #12: DC is no numeral, 6s after a name is a letter, a range of grouped numbers
   ASSERT_EQUALS(
-      U"Entre mil quinientos a dos mil quinientos euros, pero llame al uno dos tres cuatro cinco seis siete ocho.",
+      U"Entre mil quinientos y dos mil quinientos euros, pero llame al uno dos tres cuatro cinco seis siete ocho.",
       verbalize("es", U"Entre 1500-2500 euros, pero llame al 1234-5678."));
   ASSERT_EQUALS(U"En Washington DC compré un iPhone seis ese, los sietes y los seis, para mil a dos mil personas.",
                 verbalize("es", U"En Washington DC compré un iPhone 6s, los 7s y los 6s, para 1.000-2.000 personas."));
@@ -169,9 +169,13 @@ REGISTER_TEST(numbers_es_one_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_es_code_test) {
-  ASSERT_EQUALS(U"CS dos mil veintiséis cero ocho uno tres", verbalize("es", U"CS-2026-0813"));
+  ASSERT_EQUALS(
+      U"Código uno Z, nueve nueve nueve, AA uno, cero uno, dos tres cuatro cinco, seis siete ocho cuatro y envío dos "
+      U"cero, cuatro cuatro siete uno, cero cero nueve dos.",
+      verbalize("es", U"Código 1Z 999 AA1 01 2345 6784 y envío 20 4471 0092."));
+  ASSERT_EQUALS(U"CS, dos mil veintiséis, cero ocho uno tres", verbalize("es", U"CS-2026-0813"));
   ASSERT_EQUALS(U"dos cero dos seis uno uno ocho cuatro cuatro cero nueve", verbalize("es", U"2026-118-4409"));
-  ASSERT_EQUALS(U"El caso número dos mil veintiséis setenta y siete", verbalize("es", U"El caso #2026-77"));
+  ASSERT_EQUALS(U"El caso número dos mil veintiséis, setenta y siete", verbalize("es", U"El caso #2026-77"));
   ASSERT_EQUALS(U"diez a quince", verbalize("es", U"10-15"));
   return true;
 }
@@ -188,6 +192,7 @@ REGISTER_TEST(numbers_es_ordinal_range_test) {
 
 // A range of whole hours written with h
 REGISTER_TEST(numbers_es_hour_range_test) {
+  ASSERT_EQUALS(U"Introduce el código cuatro F ocho h dos Q.", verbalize("es", U"Introduce el código 4F-8h-2Q."));
   ASSERT_EQUALS(U"Abierto de nueve a diecisiete horas.", verbalize("es", U"Abierto 9h-17h."));
   ASSERT_EQUALS(U"Llame entre las nueve y las diecisiete horas.", verbalize("es", U"Llame entre 9-17h."));
   return true;
@@ -236,6 +241,19 @@ REGISTER_TEST(numbers_es_weekday_test) {
                 verbalize("es", U"Abierto lun.-vie., cerrado sáb. y dom."));
   ASSERT_EQUALS(U"Abierto miércoles y jueves.", verbalize("es", U"Abierto mié. y jue."));
   ASSERT_EQUALS(U"Vive cerca del mar. Lun. a vie.", verbalize("es", U"Vive cerca del mar. Lun. a vie."));
+  return true;
+}
+
+// ¢ by the country of the text, Md€, av. before "de", a feminine Prof., and an hour range after "de"
+REGISTER_TEST(numbers_es_probe_fixes_test) {
+  ASSERT_EQUALS(U"cincuenta centavos en Miami, un centavo en Estados Unidos.",
+                verbalize("es", U"50¢ en Miami, 1¢ en EE. UU."));
+  ASSERT_EQUALS(U"cincuenta colones en San José", verbalize("es", U"50¢ en San José"));
+  ASSERT_EQUALS(U"cincuenta colones en Miami y en Costa Rica", verbalize("es", U"50¢ en Miami y en Costa Rica"));
+  ASSERT_EQUALS(U"dos mil millones de euros, un millardo de euros", verbalize("es", U"2 Md€, 1 Md€"));
+  ASSERT_EQUALS(U"la avenida de la Constitución", verbalize("es", U"la av. de la Constitución"));
+  ASSERT_EQUALS(U"La profesora Silva y el profesor Gómez", verbalize("es", U"La Prof. Silva y el Prof. Gómez"));
+  ASSERT_EQUALS(U"de nueve a diecisiete horas", verbalize("es", U"de 9h-17h"));
   return true;
 }
 

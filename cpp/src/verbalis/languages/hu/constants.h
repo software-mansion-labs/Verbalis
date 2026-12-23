@@ -303,7 +303,7 @@ inline bool per_unit(const ::verbalis::text::Context& context) {
 inline const Readings kSymbols = {
   {U"&", {U"és"}},         {U"€", {U"euró"}},          {U"$", {U"dollár"}},     {U"£", {U"font"}},
   {U"+", {U"plusz"}},      {U"=", {U"egyenlő"}},       {U"@", {U"kukac"}},      {U"%", {U"százalék"}},
-  {U"‰", {U"ezrelék"}},    {U"°", {U"fok"}},           {U"°C", {U"Celsius-fok"}}, {U"#", {U"kettőskereszt"}},
+  {U"‰", {U"ezrelék"}},    {U"°", {U"fok"}},           {U"°C", {U"Celsius-fok"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"kettőskereszt"}},
   {U"²", {U"négyzet"}},    {U"π", {U"pí"}},            {U"×", {U"szor"}},       {U"½", {U"fél"}},
   {U"§", {U"paragrafus"}}, {U"§§", {U"paragrafusok"}}, {U"±", {U"plusz-mínusz"}}, {U"+/-", {U"plusz-mínusz"}},
   {U"≥", {U"nagyobb vagy egyenlő"}}, {U"≤", {U"kisebb vagy egyenlő"}},
@@ -431,7 +431,7 @@ inline const Terms kTerms = {
     {U"nov.", {U"november"}},
     {U"dec.", {U"december"}},
   }),
-  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás", .backslash = U"fordított perjel", .colon = U"kettőspont",
+  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás", .backslash = U"fordított perjel", .colon = U"kettőspont", .tilde = U"tilde",
           .digits = {U"nulla", U"egy", U"kettő", U"három", U"négy", U"öt", U"hat", U"hét", U"nyolc", U"kilenc"},
           .cut = true, .cut_bare = true, .www = U"vévévé", .numbers = true, .lone_numbers = true, .domains = {U"hu"}},
   .closing = {U"stb.", U"kb.", U"pl.", U"ill.", U"Kft.", U"Zrt.", U"Nyrt.", U"Bt."}

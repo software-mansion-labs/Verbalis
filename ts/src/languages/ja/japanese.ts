@@ -405,13 +405,16 @@ function readSign(s: Text, i: number): Reading | undefined {
   if (c === "#" || ((startsWith(s, i, "No") || startsWith(s, i, "NO")) && !isLetter(before(s, i)))) {
     const j = c === "#" ? i + 1 : at(s, i + 2) === "." ? i + 3 : i + 2;
     const n = digitsAt(s, j);
-    // A hyphenated code after it, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七"
-    if (n >= 3 && at(s, j + n) === "-" && digitsAt(s, j + n + 1) > 0) {
-      let k = j + n;
+    // A hyphenated code after it, maybe after a space, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七",
+    // "No. 2026-0417"
+    const code = c !== "#" && at(s, j) === " " ? j + 1 : j;
+    const m = digitsAt(s, code);
+    if (m >= 3 && at(s, code + m) === "-" && digitsAt(s, code + m + 1) > 0) {
+      let k = code + m;
       while (at(s, k) === "-" && digitsAt(s, k + 1) > 0) {
         k += 1 + digitsAt(s, k + 1);
       }
-      return { length: k - i, words: NUMBER + codeWords(str(s, j, k)) };
+      return { length: k - i, words: NUMBER + codeWords(str(s, code, k)) };
     }
     if (n > 0 && n <= 16 && !isLetter(at(s, j + n)) && numberAt(s, j) === n) {
       const digits = str(s, j, j + n);
@@ -876,6 +879,11 @@ function readTime(s: Text, i: number): Reading | undefined {
     return undefined;
   }
   let j = i + clock.length;
+  // "48:12分": minutes and seconds before the word for minutes, not a ratio
+  if (clock.seconds === "" && clock.minutes.length === 2 && at(s, j) === "分" && valueOf(clock.minutes) <= 59n) {
+    const seconds = valueOf(clock.minutes) === 0n ? "" : toCardinal(clock.minutes)! + SECOND;
+    return { length: j + 1 - i, words: toCardinal(clock.hours)! + MINUTE + seconds };
+  }
   if (!isTime(s, clock)) {
     if (
       clock.seconds !== "" ||

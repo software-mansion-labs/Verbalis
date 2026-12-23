@@ -1,10 +1,10 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
 import { type Context, lastWords } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Condition, type Reading, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { contains, size, str, toLower } from "../../text/strings.ts";
-import { isDigit, isLower, isUpper } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
 
 // A noun's forms after a number, singular then plural, each in the order of Case, its gender, and whether it names
@@ -657,9 +657,9 @@ export const NOTATION = notation({
   groupSeparators: "   .", decimalSeparators: ",.", timeSeparators: ":.",
   timeSuffixes: ["hod.", "hod", "h"], currencies: keysOf(CURRENCIES), scales: keysOf(SCALES),
   units: keysOf(UNITS), fractions: true, per: PER,
-  codeCues: ["číslo", "id"],
+  codeCues: ["číslo", "čísla", "čísle", "číslom", "číslu", "id"],
   durationCues: ["trv"],
-  minuteWords: ["minút", "minúty", "min"],
+  minuteWords: ["minút", "minúty", "minútach", "min"],
   versions: new Set(["verzia", "verzie", "verziu", "verzii"]),
 });
 
@@ -667,6 +667,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "bodka", dot: "bodka", range: " až ", by: "krát", score: " ", minus: "mínus",
   plus: "plus", fraction: " a ", half: " a pol", rating: "z",
+  between: new Map([["medzi", " a "]]),
 };
 
 // 28.10.2024, 28. 10. 2024, 1. 5.: the year may be left out after a closing dot
@@ -706,8 +707,19 @@ const PARAGRAPH: readonly Reading[] = [
   "paragraf",
 ];
 
+// A hashtag: a word after, not closed by another #, and no word right before (#pomoc, but C#)
+function beforeTag(context: Context): boolean {
+  const head = context.head(), tail = context.tail();
+  let end = 0;
+  while (end < tail.length && isWord(tail[end])) {
+    end++;
+  }
+  return (head.length === 0 || !isWord(head[head.length - 1])) && isAlpha(tail[0]) && tail[end] !== "#";
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["paragrafy"],
+  "#": [{ words: "sharp", when: afterNote }, { words: "hashtag", when: beforeTag }],
   "&": ["a"],             "+": ["plus"],            "=": ["rovná sa"],   "%": ["percent"],
   "°": ["stupňov"],       "@": ["zavináč"],         "§": PARAGRAPH,     "×": ["krát"], "÷": ["delené"],
   "€": ["eur"],           "$": ["dolárov"],         "£": ["libier"],     "²": ["na druhú"],
@@ -1015,7 +1027,7 @@ export const TERMS: Terms = {
     "s. r. o.": closing("spoločnosť s ručením obmedzeným"),
     "spol. s r. o.": closing("spoločnosť s ručením obmedzeným"),
   },
-  web: { dot: "bodka", at: "zavináč", slash: "lomka", hyphen: "pomlčka", underscore: "podčiarkovník", backslash: "spätná lomka", colon: "dvojbodka",
+  web: { dot: "bodka", at: "zavináč", slash: "lomka", hyphen: "pomlčka", underscore: "podčiarkovník", backslash: "spätná lomka", colon: "dvojbodka", tilde: "tilda",
     digits: ["nula", "jeden", "dva", "tri", "štyri", "päť", "šesť", "sedem", "osem", "deväť"],
     domains: new Set(["sk", "cz"]),
   },

@@ -234,6 +234,14 @@ inline bool before_numeral(const ::verbalis::text::Context& context) {
          (head.empty() || !::verbalis::text::unicode::isdigit(head.back()));
 }
 
+// A plus between Latin letters, as in a key combination: "Ctrl+Cで"
+inline bool between_letters(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  std::u32string_view tail = context.tail();
+  return !head.empty() && !tail.empty() && ::verbalis::text::unicode::is_latin(head.back()) &&
+         ::verbalis::text::unicode::is_latin(tail[0]);
+}
+
 // An equals sign between words, as news writes it: "CX=東映", "さん=57"; not after a bracket or closing one that
 // follows a bracket ("(28)=JA職員=と"), in a name ("サン=ジル"), between numbers (an operator), or before a price in
 // yen ("5000W=約542円")
@@ -254,20 +262,28 @@ inline bool equals_word(const ::verbalis::text::Context& context) {
          !numbers && tail[0] != U'約';
 }
 
+// A comparison of a name, in Latin letters or in kanji and kana when spaced: "x > 5", "年齢 ≥ 18"
+inline bool compares_term(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head();
+  bool spaced = head.size() > 1 && head.back() == U' ' && ::verbalis::text::unicode::is_cjk(head[head.size() - 2]) &&
+                context.tail().starts_with(U' ');
+  return ::verbalis::text::compares_name(context) || (spaced && ::verbalis::text::before_value(context));
+}
+
 inline const ::verbalis::text::Readings kSymbols = {
-  {U"+", {{U"プラス", before_numeral}}}, {U"=", {{U"イコール", equals_word}}}, {U"≈", {{U"約", before_numeral}}}, {U"±", {U"プラスマイナス"}},
+  {U"+", {{U"プラス", before_numeral}, {U"プラス", between_letters}}}, {U"=", {{U"イコール", equals_word}}}, {U"≈", {{U"約", before_numeral}}}, {U"±", {U"プラスマイナス"}},
   {U"@", {U"アットマーク"}}, // Outside a web address: "nikkansport.com @ mobile"
   {U"♯", {U"シャープ"}},     // A number sign: "♯2"
   {U"×", {U"かける"}},        // Between words: "VR×3D"
-  // After a name, as in an equation: "x > 5" -> "x 大なり五"
-  {U"<", {{U"小なり", ::verbalis::text::compares_name}}}, {U">", {{U"大なり", ::verbalis::text::compares_name}}},
-  {U"≤", {{U"小なりイコール", ::verbalis::text::compares_name}}}, {U"≥", {{U"大なりイコール", ::verbalis::text::compares_name}}}
+  // After a name, as in an equation: "x > 5" -> "x 大なり五", "年齢 ≥ 18"
+  {U"<", {{U"小なり", compares_term}}}, {U">", {{U"大なり", compares_term}}},
+  {U"≤", {{U"小なりイコール", compares_term}}}, {U"≥", {{U"大なりイコール", compares_term}}}
 };
 
 inline const Terms kTerms = {
   .abbreviations = {},
   .web = {.dot = U"ドット", .at = U"アットマーク", .slash = U"スラッシュ", .hyphen = U"ハイフン",
-          .underscore = U"アンダーバー", .backslash = U"バックスラッシュ", .colon = U"コロン",
+          .underscore = U"アンダーバー", .backslash = U"バックスラッシュ", .colon = U"コロン", .tilde = U"チルダ",
           .digits = {U"ゼロ", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"},
           .cut = true, .numbers = true},
   .closing = {}

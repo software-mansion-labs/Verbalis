@@ -1,7 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
-import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, besideOther, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDegrees, beforeName, beforeNumber, beforeValue, besideOther, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -28,6 +28,7 @@ export const MONTHS: readonly string[] = [
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
   // Millions and billions written with the currency: 3,5 M€
   "M€": { one: "milione di euro", many: "milioni di euro" }, "Mld€": { one: "miliardo di euro", many: "miliardi di euro" },
+  "Md€": { one: "miliardo di euro", many: "miliardi di euro" }, "M$": { one: "milione di dollari", many: "milioni di dollari" },
   "¢": { one: "centesimo", many: "centesimi" },
   "€": { one: "euro", many: "euro" },          "EUR": { one: "euro", many: "euro" },       "eur": { one: "euro", many: "euro" },
   "euro": { one: "euro", many: "euro" },       "Euro": { one: "euro", many: "euro" },
@@ -252,6 +253,7 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["numero", "pratica", "fattura", "pagamento", "riferimento", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["durata di", "durata è", "durata era", "durata solo", "durato solo"],
   minuteWords: ["minuti", "min"],
   versions: new Set(["versione", "release", "ver"]),
 });
@@ -260,6 +262,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punto", dot: "punto", range: "-", by: "per", score: " a ", minus: "meno", plus: "più",
   fraction: " e ", half: " e mezzo", rating: "su",
+  between: new Map([["tra", " e "], ["fra", " e "]]),
 };
 
 // Starts of words of sport, which make a falling or tied range a score: vinto 2-1, l'1-1 (due a uno, l'uno a uno)
@@ -311,7 +314,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dollari"],
   "§§": ["paragrafi"],
   "&": ["e"],       "+": ["più"],     "=": ["uguale a"],    "@": ["chiocciola"], "%": ["per cento"],
-  "°": ["gradi"],   "#": ["hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
+  "°": ["gradi"],   "#": [{ words: "sharp", when: afterNote }, "hashtag"], "²": ["al quadrato"], "³": ["al cubo"],    "π": ["pi greco"],
   "×": ["per"], "÷": ["diviso"],     "€": ["euro"],    "$": ["dollari"], "£": ["sterline"],   "§": ["paragrafo"],
   "±": ["più o meno"], "+/-": ["più o meno"], "‰": ["per mille"], "∞": ["infinito"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -423,11 +426,12 @@ const TERMS_BASE: Terms = {
     "Egr.": ["egregio"],
     "spett.le": ["spettabile"],
     "Spett.le": ["spettabile"],
-    // Places in addresses: p.za Grande, v.le Monza, c.so Italia
+    // Places in addresses: p.za Grande, v. Garibaldi, v.le Monza, c.so Italia
     "p.za": ["piazza"],
     "P.za": ["piazza"],
     "p.zza": ["piazza"],
     "P.zza": ["piazza"],
+    "v.": [{ words: "via", when: beforeName }],
     "v.le": ["viale"],
     "V.le": ["viale"],
     "c.so": ["corso"],
@@ -463,7 +467,7 @@ const TERMS_BASE: Terms = {
     "rif.": ["riferimento"],
     "Rif.": ["riferimento"],
   },
-  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti",
+  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti", tilde: "tilde",
     digits: ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"],
     numbers: true,
     loneNumbers: true,

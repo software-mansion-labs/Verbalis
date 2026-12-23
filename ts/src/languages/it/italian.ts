@@ -28,6 +28,7 @@ import {
   unpaddedDay,
   isScore,
   isDayMonth,
+  followsStem,
 } from "../../numbers/scanning.ts";
 import { isClearAfter, isClearBefore, join } from "../../text/scan.ts";
 import { contains, size, split, str, toLower, type Text } from "../../text/strings.ts";
@@ -478,6 +479,16 @@ class Italian extends PatternLanguage {
     const decimal = match.separator === "." && !TIME_WORDS.has(match.context.before()) && (hours < 13n || hours > 23n);
     if (!fitsClock(match) || decimal) {
       return undefined;
+    }
+
+    // è durata 1:42:05: a duration, un'ora e quarantadue minuti e cinque secondi (as numbers::DurationCuePattern reads
+    // it, which this time's pattern comes before)
+    if (match.numbers.length === 3 && followsStem(match.context, NOTATION.durationCues)) {
+      const numbers = [...match.numbers];
+      while (numbers.length > 1 && value(numbers[numbers.length - 1]) === 0n) {
+        numbers.pop();
+      }
+      return this.readPrimes({ ...match, unit: "h", numbers });
     }
 
     // alle 21.30: ventuno e trenta; 17:15:26: diciassette e quindici minuti e ventisei secondi

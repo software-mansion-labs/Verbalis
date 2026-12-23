@@ -50,10 +50,10 @@ REGISTER_TEST(numbers_da_review_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_da_code_test) {
-  ASSERT_EQUALS(U"CS to tusind og seksogtyve nul otte en tre", verbalize("da", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"to tusind og seksogtyve et hundrede og atten fire tusind fire hundrede og ni",
+  ASSERT_EQUALS(U"CS, to tusind og seksogtyve, nul otte en tre", verbalize("da", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"to tusind og seksogtyve, et hundrede og atten, fire tusind fire hundrede og ni",
                 verbalize("da", U"2026-118-4409"));
-  ASSERT_EQUALS(U"nummer to tusind og seksogtyve syvoghalvfjerds", verbalize("da", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"nummer to tusind og seksogtyve, syvoghalvfjerds", verbalize("da", U"nr. 2026-77"));
   ASSERT_EQUALS(U"ti til femten", verbalize("da", U"10-15"));
   return true;
 }

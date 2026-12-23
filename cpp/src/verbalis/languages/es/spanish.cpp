@@ -291,6 +291,15 @@ Cues cues_of(const Match& match) {
   return cues;
 }
 
+// 50¢ en Miami: ¢ is a cent in a text about the United States, unless it is also about Costa Rica (500¢ o 500 ₡)
+bool us_cents(const Context& context) {
+  auto us = [](std::u32string_view word) { return kUsWords.contains(bare_word(word)); };
+  auto costa_rica = [](std::u32string_view word) {
+    return stripped(word) == U"Rica" || strings::contains(word, U'₡') || kColonWords.contains(bare_word(word));
+  };
+  return context.any_word(&kUsWords, us) && !context.any_word(&kColonWords, costa_rica);
+}
+
 // --------------------
 // ----- Patterns -----
 // --------------------
@@ -744,8 +753,13 @@ protected:
     // 9h-17h (numbers::HourRangePattern): de nueve a diecisiete horas; entre 9h-17h: entre las nueve y las diecisiete
     if (match.separator == U'-') {
       uint64_t from = value(match.numbers[0]), to = value(match.numbers[1]);
-      bool between = match.context.before() == U"entre";
-      std::u32string first = between ? (from == 1 ? U"la " : U"las ") : U"de ",
+      std::u32string previous = match.context.before();
+      bool between = previous == U"entre";
+      // de 9h-17h, desde 9h-17h: the preposition is already written
+      bool written = previous == U"de" || previous == U"desde";
+      std::u32string first = between ? (from == 1 ? U"la " : U"las ") :
+                             written ? U"" :
+                                       U"de ",
                      second = between ? (to == 1 ? U" y la " : U" y las ") : U" a ";
       return first + cardinal(from, One::UNA) + second + cardinal(to, One::UNA) + (to == 1 ? U" hora" : U" horas");
     }
@@ -929,7 +943,8 @@ protected:
   }
 
   std::optional<std::u32string> read_money(const Number& number, const Match& match) const override {
-    const Forms& currency = kCurrencies.at(std::u32string(match.unit));
+    const Forms& currency =
+        match.unit == U"¢" && us_cents(match.context) ? kCents.at(U"$") : kCurrencies.at(std::u32string(match.unit));
     One one = feminine(first_word(currency.one)) ? One::UNA : One::UN;
     bool named = cues_of(match).named;
 

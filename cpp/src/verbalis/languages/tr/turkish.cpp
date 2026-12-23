@@ -395,8 +395,12 @@ protected:
     if (years || month) {
       return attach(cardinal(a) + U" " + cardinal(b), suffix);
     }
-    // 2/3: üçte iki; 24/7 and the like: yirmi dört bölü yedi
+    // 2/3: üçte iki; 24/7 and the like: yirmi dört bölü yedi. A fraction's lone vowel is its possessive, a part of a
+    // whole: 2/3'ü (üçte ikisi)
     if (a < b && b <= 100) {
+      if (suffix.size() == 1 && is_high(suffix[0])) {
+        suffix.insert(0, 1, U's');
+      }
       return attach(harmonized(cardinal(b), U"de") + U" " + cardinal(a), suffix);
     }
     return attach(cardinal(a) + U" bölü " + cardinal(b), suffix);

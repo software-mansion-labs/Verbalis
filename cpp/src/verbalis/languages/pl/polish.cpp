@@ -598,7 +598,11 @@ Inflection inflection_of(const Context& context, uint64_t n, bool decimal, bool 
   if (kPublicationPlaces.contains(w1) && is_year(n) && !counted(noun)) {
     return {Form::ORDINAL, Case::NOMINATIVE}; // Warszawa 1992, s. 98: a place and year of publication
   }
-  // na jesień 2021!, sezon 2019.: a year closing its sentence after a common noun names a season or a period (but not
+  // do końca sezonu 2009, przed sezonem 2009: a season named by its year, a cardinal, as in "w sezonie 2009"
+  if (w1.starts_with(U"sezon") && is_year(n, 1900, 2100) && !decimal && !counted(noun)) {
+    return {Form::CARDINAL, Case::NOMINATIVE};
+  }
+  // na jesień 2021!, lato 2019.: a year closing its sentence after a common noun names a season or a period (but not
   // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
   // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
   std::u32string last = written.empty() ? U"" : std::u32string(stripped(written.back()));
@@ -1845,9 +1849,13 @@ public:
 
 private:
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs; po 48:12 minutach:
+  // the locative of its word, with "i" before the seconds
   std::u32string read_prime(const Number& number, Prime unit, const Match& match) const override {
     Number whole{.integer = to_digits(value(number))};
+    if (match.kind == Kind::TIME && match.text.ends_with(U"minutach")) {
+      return (unit == Prime::SECOND ? U"i " : U"") + amount(whole, kPrimeUnits.at(unit), Case::LOCATIVE);
+    }
     bool accusative = match.kind == Kind::TIME && (fraction_case(match.context) == Case::ACCUSATIVE ||
                                                    follows_stem(match.context, kNotation.duration_cues));
     return amount(whole, kPrimeUnits.at(unit), accusative ? Case::ACCUSATIVE : Case::NOMINATIVE);

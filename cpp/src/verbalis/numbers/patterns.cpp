@@ -193,6 +193,7 @@ std::vector<std::unique_ptr<Pattern>> generic_patterns(const Notation& notation)
   patterns.push_back(std::make_unique<PercentPattern>(notation));
   patterns.push_back(std::make_unique<UnitPattern>(notation));
   patterns.push_back(std::make_unique<CompoundPattern>(notation));
+  patterns.push_back(std::make_unique<SpacedCodePattern>());
   patterns.push_back(std::make_unique<HyphenCodePattern>(notation));
   patterns.push_back(std::make_unique<CodePattern>(notation));
   patterns.push_back(std::make_unique<NumberPattern>(notation));
@@ -400,8 +401,11 @@ std::optional<std::pair<size_t, bool>> hyphen_code_at(std::u32string_view text, 
   while (start > 0 && !unicode::isspace(text[start - 1])) {
     start--;
   }
-  std::u32string cue = strings::to_lower(text.substr(start, before - start));
-  bool cued = (position > 0 && text[position - 1] == U'#') || std::ranges::find(cues, cue) != cues.end();
+  // A cue of five letters or more also takes its inflected forms, as all but its last letter start them: číslem (číslo)
+  std::u32string bare = bare_word(text.substr(start, before - start));
+  bool cued = (position > 0 && text[position - 1] == U'#') || std::ranges::any_of(cues, [&bare](const auto& cue) {
+                return bare == cue || (cue.size() >= 5 && bare.starts_with(cue.substr(0, cue.size() - 1)));
+              });
   bool years = is_year_value(parse_value(first).value_or(0)) && is_year_value(parse_value(second).value_or(0));
   if ((second.size() >= 3 && second[0] == U'0' && first[0] != U'0') || (cued && first.size() >= 3 && !years)) {
     return std::pair{end, false};
@@ -800,8 +804,26 @@ std::optional<Match> HourPattern::match(std::u32string_view text, size_t positio
     return std::nullopt;
   }
 
+  // 4F-8H-2Q: no hour in a code, whose group beside it across a hyphen is no hour (but 9h-17h and 9-17h are hours)
+  auto hour_at = [&](size_t start) {
+    size_t digits = digits_end(text, start);
+    auto keys = keys_at(text, digits, suffixes_);
+    size_t end = digits + (keys.empty() ? 0 : keys[0].size());
+    return digits > start && (end >= text.size() || !unicode::isalnum(text[end]));
+  };
+  size_t group = position > 0 ? position - 1 : 0;
+  while (group > 0 && !unicode::isspace(text[group - 1]) && text[group - 1] != U'-') {
+    group--;
+  }
+  if (position >= 2 && text[position - 1] == U'-' && unicode::isdigit(text[group]) && !hour_at(group)) {
+    return std::nullopt;
+  }
   size_t suffix = skip_space(text, hours_end);
   for (auto key : keys_at(text, suffix, suffixes_)) {
+    size_t end = suffix + key.size();
+    if (end + 1 < text.size() && text[end] == U'-' && unicode::isdigit(text[end + 1]) && !hour_at(end + 1)) {
+      continue;
+    }
     if (is_clear_after(text, suffix + key.size())) {
       return Match{.kind = Kind::TIME,
                    .span = {position, suffix + key.size()},
@@ -1045,6 +1067,43 @@ std::optional<Match> CompoundPattern::match(std::u32string_view text, size_t pos
                  .suffix = text.substr(hyphen + 1, end - hyphen - 1)};
   }
   return std::nullopt;
+}
+
+std::optional<Match> SpacedCodePattern::match(std::u32string_view text, size_t position) const {
+  if (!is_clear_before(text, position)) {
+    return std::nullopt;
+  }
+  auto code_char = [](char32_t c) { return unicode::isdigit(c) || (c >= U'A' && c <= U'Z'); };
+  std::vector<std::u32string_view> groups;
+  size_t end = position;
+  while (end < text.size() && code_char(text[end])) {
+    size_t start = end;
+    while (end < text.size() && code_char(text[end])) {
+      end++;
+    }
+    groups.push_back(text.substr(start, end - start));
+    if (end + 1 >= text.size() || text[end] != U' ' || !code_char(text[end + 1])) {
+      break;
+    }
+    end++;
+  }
+  if (groups.size() < 3) {
+    return std::nullopt;
+  }
+  auto digits = [](std::u32string_view group) { return std::ranges::all_of(group, unicode::isdigit); };
+  auto mixed = [&digits](std::u32string_view group) {
+    return !digits(group) && std::ranges::any_of(group, unicode::isdigit);
+  };
+  bool grouped = groups[0].size() <= 3 &&
+                 std::all_of(groups.begin() + 1, groups.end(), [](auto group) { return group.size() == 3; });
+  bool lettered = groups.size() >= 4 && std::ranges::any_of(groups, mixed) && std::ranges::any_of(groups, digits);
+  bool numeric = groups.size() >= 3 && std::ranges::all_of(groups, digits) && !grouped &&
+                 std::ranges::any_of(groups, [](auto group) { return group.size() >= 3 && group[0] == U'0'; });
+  if (!is_clear_after(text, end) || std::ranges::any_of(groups, [](auto group) { return group.size() > 6; }) ||
+      !(lettered || numeric)) {
+    return std::nullopt;
+  }
+  return Match{.kind = Kind::CODE, .span = {position, end}, .separator = U' '};
 }
 
 std::optional<Match> CodePattern::match(std::u32string_view text, size_t position) const {
@@ -1513,8 +1572,23 @@ std::optional<Match> DurationCuePattern::match(std::u32string_view text, size_t 
     std::u32string bare = bare_word(word);
     return std::ranges::any_of(cues_, [&bare](const auto& cue) { return bare.starts_with(cue); });
   };
-  auto before = last_words(text.substr(0, position), 1);
-  bool cued = position > 0 && unicode::isspace(text[position - 1]) && !before.empty() && cue(before[0]);
+  auto before = last_words(text.substr(0, position), 4);
+  bool spaced = position > 0 && unicode::isspace(text[position - 1]) && !before.empty();
+  bool cued = spaced && cue(before.back());
+  // duur van 3:47: a phrase's cue among the three words before its link
+  for (size_t p = 0; spaced && !cued && p < phrases_.size(); ++p) {
+    auto words = strings::split(phrases_[p], U' ');
+    if (!unicode::isalnum(before.back().back()) || !bare_word(before.back()).starts_with(words[1])) {
+      continue;
+    }
+    for (size_t i = before.size() - 1; i-- > 0 && unicode::isalnum(before[i].back()) && !cued;) {
+      std::u32string bare = bare_word(before[i]);
+      if (bare != words[0] && bare.starts_with(words[1])) {
+        break;
+      }
+      cued = bare == words[0];
+    }
+  }
   for (auto word : first_words(text.substr(end), 2)) {
     if (cued || !unicode::isalnum(word.front())) {
       break;

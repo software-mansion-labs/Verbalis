@@ -10,9 +10,9 @@ import {
 import type { Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../../text/scan.ts";
-import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import { toLower } from "../../text/strings.ts";
-import { isDigit } from "../../text/unicode.ts";
+import { isDigit, isLower } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
 
 // The numbers below 20 as said on their own, in the neuter: eitt, tvö, þrjú, fjögur
@@ -446,6 +446,7 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["númer", "id"],
   durationCues: ["stóð", "lengd"],
+  durationPhrases: ["stóð í", "stóð yfir", "lengd er", "lengd var", "lengdin er", "lengdin var"],
   minuteWords: ["mínútur", "mín"],
   versions: new Set(["útgáfa", "útgáfu", "útgáfan", "útgáfuna"]),
 });
@@ -469,10 +470,17 @@ function englishName(context: Context): boolean {
   return ENGLISH_AFTER.has(toLower(context.after())) || ENGLISH_BEFORE.has(context.before(2));
 }
 
+// A comparison of a symbol, read with a neuter adjective: x > 5 (x stærra en fimm); after a word, whose gender the
+// adjective would need, the sign reads as an adverb: pantanir > 10.000 kr. (pantanir meira en tíu þúsund krónur)
+function comparesSymbol(context: Context): boolean {
+  const word = context.before();
+  return comparesName(context) && !(word.length >= 3 && [...word].every((c) => isLower(c)));
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["greinar"],
   "&": [{ words: "and", when: englishName }, "og"],       "€": ["evrur"],     "$": ["dollarar"],  "£": ["pund"],     "+": ["plús"],
-  "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": ["myllumerki"],
+  "=": ["jafnt og"], "@": ["hjá"],       "%": ["prósent"],   "°": ["gráður"],   "#": [{ words: "sharp", when: afterNote }, "myllumerki"],
   "²": ["í öðru veldi"], "π": ["pí"],    "×": ["sinnum"], "÷": ["deilt með"],    "½": ["hálfur"],   "§": ["grein"],
   "≥": ["stærra en eða jafnt og"],
   "≤": ["minna en eða jafnt og"],
@@ -481,7 +489,7 @@ export const SYMBOLS: Readings = {
   "*": [{ words: "sinnum", when: betweenNumbers }],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "minna en", when: beforeValue }],
-  ">": [{ words: "stærra en", when: comparesName }, { words: "meira en", when: beforeValue }],
+  ">": [{ words: "stærra en", when: comparesSymbol }, { words: "meira en", when: beforeValue }],
   "~": [{ words: "um það bil", when: beforeValue }],
   "≈": [{ words: "um það bil", when: beforeValue }],
 };
@@ -643,7 +651,7 @@ export const TERMS: Terms = {
     "kvk": ["kvenna"],
     "Sr.": [{ words: "Séra", when: beforeName }],
   },
-  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", backslash: "öfugt skástrik", colon: "tvípunktur", www: "www",
+  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", backslash: "öfugt skástrik", colon: "tvípunktur", tilde: "tilda", www: "www",
     digits: ["núll", "eitt", "tvö", "þrjú", "fjögur", "fimm", "sex", "sjö", "átta", "níu"],
   },
   closing: new Set(["o.s.frv.", "o.fl.", "ofl.", "o.þ.h.", "f.Kr.", "e.Kr.", "f. Kr.", "e. Kr.", "hf.", "ehf."]),

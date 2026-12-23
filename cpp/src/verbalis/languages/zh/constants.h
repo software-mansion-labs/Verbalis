@@ -222,7 +222,7 @@ inline const std::u32string kReign = U"世";
 
 // Web addresses: "www.abc.com" -> "w w w 点 abc 点 com"; one cut at its first dot stays as written
 inline const ::verbalis::steps::Terms kTerms = {
-  .web = {.dot = U"点", .at = U"艾特", .slash = U"斜杠", .hyphen = U"杠", .underscore = U"下划线", .backslash = U"反斜杠", .colon = U"冒号",
+  .web = {.dot = U"点", .at = U"艾特", .slash = U"斜杠", .hyphen = U"杠", .underscore = U"下划线", .backslash = U"反斜杠", .colon = U"冒号", .tilde = U"波浪号",
           .digits = {U"零", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"}}
 };
 

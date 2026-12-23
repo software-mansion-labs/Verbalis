@@ -598,6 +598,7 @@ inline const Notation kNotation = {
   .short_seasons = true, .per = kPer, .dimension_signs = U"x×Χχ",
   .code_cues = {U"αριθμός", U"νούμερο", U"χάσταγκ", U"id"},
   .duration_cues = {U"διήρκ", U"διαρκ", U"διάρκ"},
+  .duration_phrases = {U"διάρκεια είναι", U"διάρκεια ήταν", U"διήρκεσε μόνο"},
   .minute_words = {U"λεπτά"}
 };
 
@@ -639,14 +640,14 @@ inline const Readings kSymbols = {
   {U"‰", {U"τοις χιλίοις"}}, {U"°", {U"βαθμοί"}},    {U"±", {U"συν πλην"}},    {U"+/-", {U"συν πλην"}},
   {U"§", {U"παράγραφος"}}, {U"§§", {U"παράγραφοι"}}, {U"№", {U"νούμερο"}},     {U"½", {U"μισό"}},
   {U"×", {U"επί"}},      {U"²", {U"στο τετράγωνο"}},
-  {U"≥", {U"μεγαλύτερο ή ίσο από"}},
-  {U"≤", {U"μικρότερο ή ίσο από"}},
+  {U"≥", {U"μεγαλύτερο ή ίσο του"}},
+  {U"≤", {U"μικρότερο ή ίσο του"}},
   {U"#", {{U"χάσταγκ", [](const Context& context) { return !context.after().empty(); }}}},
   // Only before a number: p<0.05, ~145 ευρώ
   {U"<", {{U"μικρότερο από", compares_name}, {U"μικρότερο από", between_numbers}, {U"λιγότερο από", before_value}}},
   {U">", {{U"μεγαλύτερο από", compares_name}, {U"μεγαλύτερο από", between_numbers}, {U"περισσότερο από", before_value}}},
-  {U"<=", {{U"μικρότερο ή ίσο από", between_numbers}, {U"μικρότερο ή ίσο από", before_value}}},
-  {U">=", {{U"μεγαλύτερο ή ίσο από", between_numbers}, {U"μεγαλύτερο ή ίσο από", before_value}}},
+  {U"<=", {{U"μικρότερο ή ίσο του", between_numbers}, {U"μικρότερο ή ίσο του", before_value}}},
+  {U">=", {{U"μεγαλύτερο ή ίσο του", between_numbers}, {U"μεγαλύτερο ή ίσο του", before_value}}},
   {U"≠", {{U"διάφορο από", between_numbers}}},
   {U"÷", {{U"διά", between_numbers}}},
   {U"~", {{U"περίπου", before_value}}},
@@ -824,7 +825,7 @@ inline const Terms kTerms = {
     {U"πμ", {{U"προ μεσημβρίας", after_digit}}},
     {U"μμ", {{U"μετά μεσημβρίας", after_digit}}},
   },
-  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα", .backslash = U"ανάποδη κάθετος", .colon = U"άνω και κάτω τελεία",
+  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα", .backslash = U"ανάποδη κάθετος", .colon = U"άνω και κάτω τελεία", .tilde = U"περισπωμένη",
           .digits = {U"μηδέν", U"ένα", U"δύο", U"τρία", U"τέσσερα", U"πέντε", U"έξι", U"επτά", U"οκτώ", U"εννέα"},
           .www = U"www", .domains = {U"gr", U"cy"}},
   .closing = {U"κ.λπ.", U"κλπ.", U"κτλ.", U"κ.ά.", U"κ.ο.κ.", U"κ.ε.", U"π.Χ.", U"μ.Χ.", U"π.μ.", U"μ.μ."}

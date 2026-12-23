@@ -346,6 +346,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["numărul", "număr", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["durata de", "durată de", "durata este", "durata fost", "durat doar"],
   minuteWords: ["minute", "min"],
   versions: new Set(["versiunea", "versiune", "versiunii"]),
 });
@@ -354,6 +355,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punct", dot: "punct", range: " – ", by: "pe", score: "-", minus: "minus",
   plus: "plus", fraction: " și ", half: " și jumătate", rating: "din",
+  between: new Map([["între", " și "]]),
 };
 
 export const SYMBOLS: Readings = {
@@ -403,6 +405,10 @@ export const TERMS: Terms = {
     "fig.": [{ words: "figura", when: beforeNumber }],
     "Fig.": [{ words: "figura", when: beforeNumber }],
     "No.": [{ words: "numărul", when: beforeNumber }],
+    "n°": [{ words: "numărul", when: beforeNumber }],
+    "N°": [{ words: "Numărul", when: beforeNumber }],
+    "nº": [{ words: "numărul", when: beforeNumber }],
+    "Nº": [{ words: "Numărul", when: beforeNumber }],
     // Before a number only: nr. 5
     "nr.": [
       { words: "numărul", when: beforeNumber },
@@ -533,7 +539,7 @@ export const TERMS: Terms = {
     "km²": ["kilometri pătrați"],
     "m²": ["metri pătrați"],
   },
-  web: { dot: "punct", at: "at", slash: "slash", hyphen: "cratimă", underscore: "underscore", backslash: "backslash", colon: "două puncte",
+  web: { dot: "punct", at: "at", slash: "slash", hyphen: "cratimă", underscore: "underscore", backslash: "backslash", colon: "două puncte", tilde: "tildă",
     digits: ["zero", "unu", "doi", "trei", "patru", "cinci", "șase", "șapte", "opt", "nouă"],
   },
   closing: new Set(["etc.", "ș.a.", "ş.a.", "ș.a.m.d.", "ş.a.m.d."]),

@@ -277,10 +277,10 @@ REGISTER_TEST(numbers_pl_virile_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_pl_code_test) {
-  ASSERT_EQUALS(U"CS dwa tysiące dwadzieścia sześć zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć sto osiemnaście cztery tysiące czterysta dziewięć",
+  ASSERT_EQUALS(U"CS, dwa tysiące dwadzieścia sześć, zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć, sto osiemnaście, cztery tysiące czterysta dziewięć",
                 verbalize("pl", U"2026-118-4409"));
-  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
+  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć, siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
   ASSERT_EQUALS(U"dziesięć do piętnastu", verbalize("pl", U"10-15"));
   return true;
 }
@@ -298,6 +298,24 @@ REGISTER_TEST(numbers_pl_duration_case_test) {
   ASSERT_EQUALS(U"Rozmowa trwała jedną godzinę czterdzieści dwie minuty pięć sekund.",
                 verbalize("pl", U"Rozmowa trwała 1:42:05."));
   ASSERT_EQUALS(U"czas jedna minuta czterdzieści dwie sekundy", verbalize("pl", U"czas 1:42 minuty"));
+  return true;
+}
+
+// A comparison after a word reads without an adjective, and a duration before minutach is locative
+REGISTER_TEST(numbers_pl_reverb_pass_test) {
+  ASSERT_EQUALS(
+      U"Osoby z wynikiem co najmniej osiemnaście punktów, przy tętnie mniej niż pięćdziesiąt, gdy x większe niż pięć.",
+      verbalize("pl", U"Osoby z wynikiem ≥ 18 punktów, przy tętnie < 50, gdy x > 5."));
+  ASSERT_EQUALS(U"Po czterdziestu ośmiu minutach i dwunastu sekundach gry sędzia podyktował karnego.",
+                verbalize("pl", U"Po 48:12 minutach gry sędzia podyktował karnego."));
+  return true;
+}
+
+// A season named by its year reads the year as a cardinal
+REGISTER_TEST(numbers_pl_season_year_test) {
+  ASSERT_EQUALS(U"Massa nie będzie dostępny co najmniej do końca sezonu dwa tysiące dziewięć.",
+                verbalize("pl", U"Massa nie będzie dostępny co najmniej do końca sezonu 2009."));
+  ASSERT_EQUALS(U"przed sezonem dwa tysiące dziewięć", verbalize("pl", U"przed sezonem 2009"));
   return true;
 }
 

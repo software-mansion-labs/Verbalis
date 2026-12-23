@@ -918,7 +918,12 @@ protected:
       auto words = read_time(minutes);
       uint64_t seconds = value(match.numbers[2]);
       if (words && seconds) {
-        *words += U" " + (seconds < 10 ? U"oh " + cardinal(seconds) : cardinal(seconds));
+        // at 14:38:33: two thirty-eight thirty-three p.m., its a.m. or p.m. last
+        size_t last = words->rfind(U' ');
+        bool ampm = last != std::u32string::npos &&
+                    (words->compare(last, 4, U" a.m") == 0 || words->compare(last, 4, U" p.m") == 0);
+        last = ampm ? last : words->size();
+        words->insert(last, U" " + (seconds < 10 ? U"oh " + cardinal(seconds) : cardinal(seconds)));
       }
       return words;
     }
@@ -957,8 +962,17 @@ protected:
       return std::nullopt;
     }
 
-    // ten thirty, ten oh five, ten o'clock
+    // ten thirty, ten oh five, ten o'clock; a clearly 24-hour time as said, with a.m. or p.m.: 14:30, two thirty p.m.;
+    // 00:30, twelve thirty a.m.; 00:00, midnight; 12:00, noon; but 09:00 stays nine o'clock
     const auto& minutes = match.numbers[1].integer;
+    if (suffix.empty() && minutes == U"00" && (hours == 0 || hours == 12) && next != U"noon" && next != U"midnight") {
+      return hours == 0 ? U"midnight" : U"noon";
+    }
+    if (suffix.empty() && (hours >= 13 || hours == 0)) {
+      // a sentence's dot after it closes the abbreviation too: at two p.m.
+      suffix = std::u32string(hours >= 12 ? U"p.m" : U"a.m") + (match.context.tail().starts_with(U'.') ? U"" : U".");
+      hours = hours % 12 == 0 ? 12 : hours % 12;
+    }
     std::u32string words = cardinal(hours);
     if (minutes != U"00") {
       uint64_t m = value(match.numbers[1]);

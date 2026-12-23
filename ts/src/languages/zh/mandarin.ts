@@ -568,6 +568,15 @@ function readTime(s: Text, i: number): Reading | undefined {
     return undefined;
   }
   let j = i + clock.length;
+  // "48:12分钟": minutes and seconds before the word for minutes, not a ratio
+  const minutes = partOf(s, clock.minutes);
+  if (!hasSeconds(clock) && minutes.length === 2 && at(s, j) === "分" && valueOf(minutes) <= 59n) {
+    const seconds = valueOf(minutes) === 0n ? "" : toCardinal(minutes)! + SECOND;
+    return {
+      length: j + (at(s, j + 1) === "钟" ? 2 : 1) - i,
+      words: toCardinal(partOf(s, clock.hours))! + MINUTE + seconds,
+    };
+  }
   if (!isTime(s, clock)) {
     if (
       hasSeconds(clock) ||
@@ -577,9 +586,9 @@ function readTime(s: Text, i: number): Reading | undefined {
     ) {
       return undefined;
     }
-    const minutes = clock.minutes[0];
-    j = minutes + numberAt(s, minutes); // "1:300,000"
-    const second = toCardinal(str(s, minutes, j));
+    const start = clock.minutes[0];
+    j = start + numberAt(s, start); // "1:300,000"
+    const second = toCardinal(str(s, start, j));
     return second === undefined
       ? undefined
       : { length: j - i, words: toCardinal(partOf(s, clock.hours))! + RATIO + second };

@@ -163,9 +163,12 @@ REGISTER_TEST(numbers_cs_trillion_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_cs_code_test) {
-  ASSERT_EQUALS(U"CS dva tisíce dvacet šest nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"dva tisíce dvacet šest sto osmnáct čtyři tisíce čtyři sta devět", verbalize("cs", U"2026-118-4409"));
-  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
+  ASSERT_EQUALS(U"Platba s číslem tři tisíce tři sta devadesát jedna, osm tisíc osm set dvacet.",
+                verbalize("cs", U"Platba s číslem 3391-8820."));
+  ASSERT_EQUALS(U"CS, dva tisíce dvacet šest, nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dva tisíce dvacet šest, sto osmnáct, čtyři tisíce čtyři sta devět",
+                verbalize("cs", U"2026-118-4409"));
+  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest, sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
   ASSERT_EQUALS(U"deset až patnáct", verbalize("cs", U"10-15"));
   return true;
 }
@@ -181,6 +184,16 @@ REGISTER_TEST(numbers_cs_duration_test) {
 REGISTER_TEST(numbers_cs_duration_case_test) {
   ASSERT_EQUALS(U"Hovor trval jednu minutu čtyřicet dva sekund.", verbalize("cs", U"Hovor trval 1:42."));
   ASSERT_EQUALS(U"Hovor trval pět minut jednu sekundu.", verbalize("cs", U"Hovor trval 5:01."));
+  return true;
+}
+
+// A hashtag, a code after a case of číslo, and a duration before minutách
+REGISTER_TEST(numbers_cs_reverb_pass_test) {
+  ASSERT_EQUALS(
+      U"Pod heslem hashtag pomoc platba s číslem tři tisíce tři sta devadesát jedna, osm tisíc osm set dvacet.",
+      verbalize("cs", U"Pod heslem #pomoc platba s číslem 3391-8820."));
+  ASSERT_EQUALS(U"Po čtyřiceti osmi minutách dvanácti sekundách hry padl gól.",
+                verbalize("cs", U"Po 48:12 minutách hry padl gól."));
   return true;
 }
 

@@ -9,7 +9,7 @@ import {
   type Keys,
 } from "../text/scan.ts";
 import { Context, firstWords, lastWords, wordsOf } from "../text/context.ts";
-import { contains, size, startsWith, str, toLower, type Text } from "../text/strings.ts";
+import { contains, size, split, startsWith, str, toLower, type Text } from "../text/strings.ts";
 import { isAlnum, isAlpha, isDigit, isLatin, isLower, isSpace, isUpper, isWord } from "../text/unicode.ts";
 import type { DateFormat, Notation, PhoneFormat, PrimeFormat, SuffixFormat } from "./formats.ts";
 import { keysOf, SPACED_PHONE_FORMATS, suffixFormat, VERSION_NAMES } from "./formats.ts";
@@ -239,6 +239,7 @@ export function genericPatterns(notation: Notation): Pattern[] {
     new PercentPattern(notation),
     new UnitPattern(notation),
     new CompoundPattern(notation),
+    new SpacedCodePattern(),
     new HyphenCodePattern(notation),
     new CodePattern(notation),
     new NumberPattern(notation),
@@ -478,7 +479,11 @@ function hyphenCodeAt(text: Text, position: number, cues: Keys): [number, boolea
   while (start > 0 && !isSpace(text[start - 1])) {
     start--;
   }
-  const cued = (position > 0 && text[position - 1] === "#") || cues.includes(toLower(str(text, start, before)));
+  // A cue of five letters or more also takes its inflected forms, as all but its last letter start them: číslem (číslo)
+  const bare = bareWord(text.slice(start, before));
+  const cued =
+    (position > 0 && text[position - 1] === "#") ||
+    cues.some((cue) => bare === cue || (cue.length >= 5 && bare.startsWith(cue.slice(0, -1))));
   const years = isYearValue(parseValue(first) ?? 0n) && isYearValue(parseValue(second) ?? 0n);
   if ((second.length >= 3 && second[0] === "0" && first[0] !== "0") || (cued && first.length >= 3 && !years)) {
     return [end, false];
@@ -922,11 +927,13 @@ function around(text: Text, begin: number, end: number, before: number, after: n
  */
 export class DurationCuePattern extends Pattern {
   readonly #cues: Keys;
+  readonly #phrases: Keys;
   readonly #minutes: Keys;
 
   constructor(notation: Notation) {
     super(Kind.TIME);
     this.#cues = notation.durationCues;
+    this.#phrases = notation.durationPhrases;
     this.#minutes = notation.minuteWords;
   }
 
@@ -968,8 +975,24 @@ export class DurationCuePattern extends Pattern {
       const bare = bareWord(word);
       return this.#cues.some((key) => bare.startsWith(key));
     };
-    const before = lastWords(text.slice(0, position), 1);
-    let cued = position > 0 && isSpace(text[position - 1]!) && before.length > 0 && cue(before[0]!);
+    const before = lastWords(text.slice(0, position), 4);
+    const spaced = position > 0 && isSpace(text[position - 1]!) && before.length > 0;
+    let cued = spaced && cue(before[before.length - 1]!);
+    // duur van 3:47: a phrase's cue among the three words before its link
+    for (let p = 0; spaced && !cued && p < this.#phrases.length; ++p) {
+      const [first, link] = split(this.#phrases[p]!, " ") as [string, string];
+      const last = before[before.length - 1]!;
+      if (!isAlnum(last[last.length - 1]!) || !bareWord(last).startsWith(link)) {
+        continue;
+      }
+      for (let i = before.length - 1; i-- > 0 && isAlnum(before[i]![before[i]!.length - 1]!) && !cued;) {
+        const bare = bareWord(before[i]!);
+        if (bare !== first && bare.startsWith(link)) {
+          break;
+        }
+        cued = bare === first;
+      }
+    }
     for (const word of firstWords(text.slice(end), 2)) {
       if (cued || !isAlnum(word[0]!)) {
         break;
@@ -1621,8 +1644,26 @@ class HourPattern extends Pattern {
       return undefined;
     }
 
+    // 4F-8H-2Q: no hour in a code, whose group beside it across a hyphen is no hour (but 9h-17h and 9-17h are hours)
+    const hourAt = (start: number) => {
+      const digits = digitsEnd(text, start);
+      const keys = keysAt(text, digits, this.#suffixes);
+      const end = digits + (keys.length === 0 ? 0 : size(keys[0]!));
+      return digits > start && (end >= text.length || !isAlnum(text[end]!));
+    };
+    let group = position > 0 ? position - 1 : 0;
+    while (group > 0 && !isSpace(text[group - 1]!) && text[group - 1] !== "-") {
+      group--;
+    }
+    if (position >= 2 && text[position - 1] === "-" && isDigit(text[group]!) && !hourAt(group)) {
+      return undefined;
+    }
     const suffix = skipSpace(text, hoursEnd);
     for (const key of keysAt(text, suffix, this.#suffixes)) {
+      const end = suffix + size(key);
+      if (end + 1 < text.length && text[end] === "-" && isDigit(text[end + 1]!) && !hourAt(end + 1)) {
+        continue;
+      }
       if (isClearAfter(text, suffix + size(key))) {
         return match({
           kind: Kind.TIME,
@@ -1966,6 +2007,51 @@ class CompoundPattern extends Pattern {
       });
     }
     return undefined;
+  }
+}
+
+/**
+ * 1Z 999 AA1 01 2345 6784, 20 4471 0092: a code of groups of digits and capitals between single spaces, read group by
+ * group (a CODE match with the separator " "): four groups or more, with one that mixes letters and digits and one of
+ * digits only, or three groups or more of digits, with one of three digits or more that has a leading zero, which
+ * neither a number grouped by spaces (1 430 000) nor a phone number in pairs (44 97 03) is.
+ */
+export class SpacedCodePattern extends Pattern {
+  constructor() {
+    super(Kind.CODE);
+  }
+
+  match(text: Text, position: number): Match | undefined {
+    if (!isClearBefore(text, position)) {
+      return undefined;
+    }
+    const codeChar = (c: string | undefined) => isDigit(c) || (c !== undefined && c >= "A" && c <= "Z");
+    const groups: string[] = [];
+    let end = position;
+    while (end < text.length && codeChar(text[end])) {
+      const start = end;
+      while (end < text.length && codeChar(text[end])) {
+        end++;
+      }
+      groups.push(str(text, start, end));
+      if (end + 1 >= text.length || text[end] !== " " || !codeChar(text[end + 1])) {
+        break;
+      }
+      end++;
+    }
+    if (groups.length < 3) {
+      return undefined;
+    }
+    const digits = (group: string) => [...group].every(isDigit);
+    const mixed = (group: string) => !digits(group) && [...group].some(isDigit);
+    const grouped = groups[0]!.length <= 3 && groups.slice(1).every((group) => group.length === 3);
+    const lettered = groups.length >= 4 && groups.some(mixed) && groups.some(digits);
+    const numeric =
+      groups.every(digits) && !grouped && groups.some((group) => group.length >= 3 && group.startsWith("0"));
+    if (!isClearAfter(text, end) || groups.some((group) => group.length > 6) || !(lettered || numeric)) {
+      return undefined;
+    }
+    return match({ kind: Kind.CODE, span: { begin: position, end }, separator: " " });
   }
 }
 

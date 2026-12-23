@@ -109,9 +109,9 @@ REGISTER_TEST(numbers_it_number_sign_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_it_code_test) {
-  ASSERT_EQUALS(U"CS duemilaventisei zero otto uno tre", verbalize("it", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"duemilaventisei centodiciotto quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
-  ASSERT_EQUALS(U"pratica numero duemilaventisei settantasette", verbalize("it", U"pratica n. 2026-77"));
+  ASSERT_EQUALS(U"CS, duemilaventisei, zero otto uno tre", verbalize("it", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"duemilaventisei, centodiciotto, quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
+  ASSERT_EQUALS(U"pratica numero duemilaventisei, settantasette", verbalize("it", U"pratica n. 2026-77"));
   ASSERT_EQUALS(U"dieci-quindici", verbalize("it", U"10-15"));
   return true;
 }
@@ -149,6 +149,15 @@ REGISTER_TEST(numbers_it_weekday_test) {
   ASSERT_EQUALS(U"Aperto da lunedì a venerdì, chiuso sabato e domenica.",
                 verbalize("it", U"Aperto lun.-ven., chiuso sab. e dom."));
   ASSERT_EQUALS(U"Il cinque mar. e fino a venerdì.", verbalize("it", U"Il 5 mar. e fino a ven."));
+  return true;
+}
+
+// Md€ and M$, v. before a name, and an hours-long duration
+REGISTER_TEST(numbers_it_probe_fixes_test) {
+  ASSERT_EQUALS(U"due miliardi di euro, quaranta milioni di dollari", verbalize("it", U"2 Md€, 40 M$"));
+  ASSERT_EQUALS(U"in via Garibaldi dodici", verbalize("it", U"in v. Garibaldi 12"));
+  ASSERT_EQUALS(U"è durata un'ora e quarantadue minuti e cinque secondi", verbalize("it", U"è durata 1:42:05"));
+  ASSERT_EQUALS(U"alle quattordici e trenta minuti e quindici secondi", verbalize("it", U"alle 14:30:15"));
   return true;
 }
 

@@ -1093,8 +1093,8 @@ class English extends PatternLanguage {
   }
 
   protected override readTime(match: Match): string | undefined {
-    const hours = value(match.numbers[0]);
-    const suffix = ampm(match.suffix);
+    let hours = value(match.numbers[0]);
+    let suffix = ampm(match.suffix);
 
     // 1:03.91: one minute three point nine one seconds
     if (match.numbers.length === 2 && match.numbers[1].fraction !== "") {
@@ -1121,7 +1121,11 @@ class English extends PatternLanguage {
       let words = this.readTime({ ...match, numbers: match.numbers.slice(0, 2) });
       const seconds = value(match.numbers[2]);
       if (words !== undefined && seconds !== 0n) {
-        words += ` ${seconds < 10n ? `oh ${cardinal(seconds)}` : cardinal(seconds)}`;
+        // at 14:38:33: two thirty-eight thirty-three p.m., its a.m. or p.m. last
+        const space = words.lastIndexOf(" ");
+        const ampm = space >= 0 && (words.startsWith(" a.m", space) || words.startsWith(" p.m", space));
+        const last = ampm ? space : words.length;
+        words = `${words.slice(0, last)} ${seconds < 10n ? `oh ${cardinal(seconds)}` : cardinal(seconds)}${words.slice(last)}`;
       }
       return words;
     }
@@ -1166,8 +1170,24 @@ class English extends PatternLanguage {
       return undefined;
     }
 
-    // ten thirty, ten oh five, ten o'clock
+    // ten thirty, ten oh five, ten o'clock; a clearly 24-hour time as said, with a.m. or p.m.: 14:30, two thirty p.m.;
+    // 00:30, twelve thirty a.m.; 00:00, midnight; 12:00, noon; but 09:00 stays nine o'clock
     const minutes = match.numbers[1].integer;
+    const after = toLower(match.context.after());
+    if (
+      suffix === "" &&
+      minutes === "00" &&
+      (hours === 0n || hours === 12n) &&
+      after !== "noon" &&
+      after !== "midnight"
+    ) {
+      return hours === 0n ? "midnight" : "noon";
+    }
+    if (suffix === "" && (hours >= 13n || hours === 0n)) {
+      // a sentence's dot after it closes the abbreviation too: at two p.m.
+      suffix = (hours >= 12n ? "p.m" : "a.m") + (match.context.tail()[0] === "." ? "" : ".");
+      hours = hours % 12n === 0n ? 12n : hours % 12n;
+    }
     let words = cardinal(hours);
     if (minutes !== "00") {
       const m = value(match.numbers[1]);

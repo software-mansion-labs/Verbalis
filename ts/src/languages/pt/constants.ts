@@ -1,17 +1,7 @@
 import { dateFormat, keysOf, notation, phoneFormat, suffixFormat, type Fractions, type RomanCues } from "../../numbers/formats.ts";
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Context } from "../../text/context.ts";
-import {  afterAny,
-  afterDegrees,
-  afterOrdinal,
-  afterPlural,
-  beforeName,
-  besideOther,
-  beforeNumber,
-  beforeValue,
-  betweenNumbers,
-  type Readings,
-} from "../../text/readings.ts";
+import { afterAny, afterDegrees, afterOrdinal, afterPlural, beforeName, besideOther, beforeNumber, beforeValue, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { startsWith, toLower } from "../../text/strings.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
@@ -52,6 +42,7 @@ export const MONTHS: readonly string[] = [
 export const CURRENCIES: Readonly<Record<string, Forms>> = {
   // Millions and billions written with the currency: 3,5 M€
   "M€": { one: "milhão de euros", many: "milhões de euros" }, "M$": { one: "milhão de dólares", many: "milhões de dólares" },
+  "Md€": { one: "bilhão de euros", many: "bilhões de euros" },
   "¢": { one: "centavo", many: "centavos" },
   "R$": { one: "real", many: "reais" }, "US$": { one: "dólar", many: "dólares" }, "$": { one: "dólar", many: "dólares" },
   "€": { one: "euro", many: "euros" },  "£": { one: "libra", many: "libras" }, EUR: { one: "euro", many: "euros" },
@@ -260,6 +251,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["número", "caso", "fatura", "pagamento", "referência", "protocolo", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["duração de", "duração é", "duração foi", "durou apenas", "durou só"],
   minuteWords: ["minutos", "min"],
   versions: new Set(["versão"]),
 });
@@ -268,6 +260,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "ponto", dot: "ponto", range: " a ", by: "por", score: " a ", minus: "menos", plus: "mais",
   fraction: " e ", rating: "de",
+  between: new Map([["entre", " e "]]),
 };
 
 // Starts of words of sport, which make a falling or tied range a score: venceu 5-2, empate 1-1 (cinco a dois)
@@ -336,7 +329,7 @@ export const SYMBOLS: Readings = {
   "US$": ["dólares"],
   "§§": ["parágrafos"],
   "&": ["e"],         "+": ["mais"],    "=": ["igual a"],     "@": ["arroba"],   "%": ["por cento"],
-  "°": ["graus"],     "#": ["hashtag"], "²": ["ao quadrado"], "³": ["ao cubo"],  "π": ["pi"],
+  "°": ["graus"],     "#": [{ words: "sharp", when: afterNote }, "hashtag"], "²": ["ao quadrado"], "³": ["ao cubo"],  "π": ["pi"],
   "×": ["vezes"], "÷": ["dividido por"],     "€": ["euros"],   "$": ["dólares"], "£": ["libras"],   "§": ["parágrafo"],
   "±": ["mais ou menos"], "+/-": ["mais ou menos"], "‰": ["por mil"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -360,6 +353,9 @@ const besideWeekday = besideOther(WEEKDAY_ABBREVIATIONS);
 function weekday(context: Context): boolean {
   return afterWeekdayWord(context) || beforeNumber(context) || besideWeekday(context);
 }
+
+// After a feminine article, alone or joined to a preposition: a Prof. Silva, na R. Augusta
+const afterFeminineArticle = afterAny(["a", "à", "da", "na", "pela", "uma", "numa", "duma"]);
 
 // After a feminine noun: a carga máx.
 function afterFeminine(context: Context): boolean {
@@ -422,6 +418,7 @@ const TERMS_BASE: Terms = {
     "i. e.": ["isto é"],
     "Sgt.": ["sargento"],
     "Sgto.": ["sargento"],
+    "Cel.": [{ words: "coronel", when: beforeName }],
     "Cmte.": ["comandante"],
     "ref.": ["referência"],
     "Ref.": ["referência"],
@@ -429,10 +426,14 @@ const TERMS_BASE: Terms = {
     "mín.": [{ words: "mínima", when: afterFeminine }, "mínimo"],
     "col. (chá)": [{ words: "colheres de chá", when: afterPlural }, "colher de chá"],
     "col. (sopa)": [{ words: "colheres de sopa", when: afterPlural }, "colher de sopa"],
-    // Before a name: Prof. Nguyen, Sto. Amaro, Mte. Everest
-    "Prof.": [{ words: "Professor", when: beforeName }],
+    // Before a name: Prof. Nguyen, a Prof. Silva, Sto. Amaro, na R. Augusta (but João R. Silva), Mte. Everest
+    "Prof.": [
+      { words: "Professora", when: (c: Context) => beforeName(c) && afterFeminineArticle(c) },
+      { words: "Professor", when: beforeName },
+    ],
     "Profa.": [{ words: "Professora", when: beforeName }],
     "Sto.": [{ words: "Santo", when: beforeName }],
+    "R.": [{ words: "Rua", when: (c: Context) => beforeName(c) && afterFeminineArticle(c) }],
     "Sta.": [{ words: "Santa", when: beforeName }],
     "Mte.": [{ words: "Monte", when: beforeName }],
     // Before a number: vol. 2, fig. 3; after an ordinal: 3º and.
@@ -449,7 +450,7 @@ const TERMS_BASE: Terms = {
     "sáb.": [{ words: "sábado", when: weekday }],
     "dom.": [{ words: "domingo", when: weekday }],
   },
-  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos",
+  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos", tilde: "til",
     digits: ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"],
   },
 };

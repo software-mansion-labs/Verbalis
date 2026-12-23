@@ -241,7 +241,7 @@ inline const Terms kTerms = {
   // The scheme read, the hyphen and www as written (K11.1): "https://www.event-us.kr" -> "https 콜론 슬래시 슬래시 www
   // 점 event-us 점 kr"
   .web = {.dot = U"점", .at = U"골뱅이", .slash = U"슬래시", .hyphen = U"", .underscore = U"언더바",
-          .backslash = U"백슬래시", .colon = U"콜론", .digits = {U"공", U"일", U"이", U"삼", U"사", U"오", U"육", U"칠", U"팔", U"구"},
+          .backslash = U"백슬래시", .colon = U"콜론", .tilde = U"물결표", .digits = {U"공", U"일", U"이", U"삼", U"사", U"오", U"육", U"칠", U"팔", U"구"},
           .cut = true, .www = U"www", .numbers = true, .scheme = true},
   .closing = {}
 };

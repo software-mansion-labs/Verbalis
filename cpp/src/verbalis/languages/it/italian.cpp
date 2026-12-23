@@ -362,6 +362,17 @@ protected:
       return std::nullopt;
     }
 
+    // è durata 1:42:05: a duration, un'ora e quarantadue minuti e cinque secondi (as numbers::DurationCuePattern reads
+    // it, which this time's pattern comes before)
+    if (match.numbers.size() == 3 && follows_stem(match.context, kNotation.duration_cues)) {
+      Match duration = match;
+      duration.unit = U"h";
+      while (duration.numbers.size() > 1 && value(duration.numbers.back()) == 0) {
+        duration.numbers.pop_back();
+      }
+      return read_primes(duration);
+    }
+
     // alle 21.30: ventuno e trenta; 17:15:26: diciassette e quindici minuti e ventisei secondi
     std::u32string hour = hours == 1 ? U"una" : cardinal(hours);
     if (match.numbers.size() == 3) {

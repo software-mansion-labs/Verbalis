@@ -8,7 +8,7 @@ import {
   type RomanCues,
 } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, betweenNumbers, type Readings, afterNote } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import { isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
 import type { Joiners } from "../grammar.ts";
@@ -196,7 +196,7 @@ export const SYMBOLS: Readings = {
   "§§": ["pasal"],
   "&": ["dan"],      "€": ["euro"],      "$": ["dolar"],     "£": ["pound sterling"],
   "+": ["plus"],     "=": ["sama dengan"], "@": ["et"],      "%": ["persen"],
-  "°": ["derajat"],  "#": ["tagar"],     "²": ["kuadrat"],   "π": ["pi"],
+  "°": ["derajat"],  "#": [{ words: "sharp", when: afterNote }, "tagar"],     "²": ["kuadrat"],   "π": ["pi"],
   "×": ["kali"], "÷": ["dibagi"],     "½": ["setengah"],  "§": ["pasal"],
   "≥": ["lebih dari atau sama dengan"],
   "≤": ["kurang dari atau sama dengan"],
@@ -295,7 +295,7 @@ export const TERMS: Terms = {
     "wita": ["Waktu Indonesia Tengah"],
     "WIT": ["Waktu Indonesia Timur"],
   },
-  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah", backslash: "garis miring terbalik", colon: "titik dua",
+  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah", backslash: "garis miring terbalik", colon: "titik dua", tilde: "tilde",
     digits: ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan"],
     www: "we-we-we",
   },

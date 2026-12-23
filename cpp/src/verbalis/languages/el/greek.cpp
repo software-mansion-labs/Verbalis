@@ -1147,7 +1147,8 @@ protected:
     }
     // R.C.38: R.C. τριάντα οκτώ, the initials with their dots
     size_t digits = match.text.find_first_of(U"0123456789");
-    if (digits >= 4 && match.text[digits - 1] == U'.' && unicode::isupper(match.text[0])) {
+    if (digits != std::u32string_view::npos && digits >= 4 && match.text[digits - 1] == U'.' &&
+        unicode::isupper(match.text[0])) {
       return std::u32string(match.text.substr(0, digits)) + U" " + read_code_digits(match.text.substr(digits));
     }
     return PatternLanguage::read_code(match);
@@ -1660,9 +1661,8 @@ private:
   static std::u32string noun_after(const Match& match) {
     bool listed = false;
     auto words = words_until(match.context.tail(), [](const auto& window) {
-      return std::ranges::any_of(window, [](auto word) {
-        return !is_numeral(word) && !is_joining(word) && !stripped(word).empty();
-      });
+      return std::ranges::any_of(
+          window, [](auto word) { return !is_numeral(word) && !is_joining(word) && !stripped(word).empty(); });
     });
     for (auto word : words) {
       if (is_numeral(word)) {

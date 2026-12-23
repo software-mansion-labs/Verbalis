@@ -19,6 +19,8 @@ REGISTER_TEST(terms_address_test) {
                 verbalize("de", U"Datei report_final.pdf, Documents/notes.md, gradium.sh", only(&Options::terms)));
   ASSERT_EQUALS(U"C dos puntos barra invertida Users barra invertida HP",
                 verbalize("es", U"C:\\Users\\HP", only(&Options::terms)));
+  ASSERT_EQUALS(U"tilde snedstreck appen snedstreck settings punkt json",
+                verbalize("sv", U"~/appen/settings.json", only(&Options::terms)));
   ASSERT_EQUALS(U"slash var slash log slash app dot log, home slash desktop, upgrade slash update",
                 verbalize("en", U"/var/log/app.log, home/desktop, upgrade / update", only(&Options::terms)));
   ASSERT_EQUALS(U"dimessi/guariti, a / b, /6/10",

@@ -210,6 +210,12 @@ Form cues_of(const Match& match, uint64_t n) {
   if (kNumberedNouns.contains(previous) || previous.ends_with(U"ul") || previous.ends_with(U"lui")) {
     return Form::ALONE;
   }
+  // a câștigat cu 2-1 aseară: one after another number, as a score reads it (doi-unu), counts no noun
+  std::u32string_view head = match.context.head();
+  if (n == 1 && head.size() > 1 && (head.back() == U'-' || head.back() == U':') &&
+      unicode::isdigit(head[head.size() - 2])) {
+    return Form::ALONE;
+  }
   if (is_month(normalized(match.context.after()))) {
     return Form::DAY;
   }

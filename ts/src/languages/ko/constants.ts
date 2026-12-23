@@ -224,7 +224,7 @@ export const TERMS: Terms = {
   abbreviations: { "#": [{ words: "넘버", when: beforeNumber }] },
   // The scheme read, the hyphen and www as written (K11.1): "https://www.event-us.kr" -> "https 콜론 슬래시 슬래시 www
   // 점 event-us 점 kr"
-  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", backslash: "백슬래시", colon: "콜론",
+  web: { dot: "점", at: "골뱅이", slash: "슬래시", underscore: "언더바", backslash: "백슬래시", colon: "콜론", tilde: "물결표",
     digits: ["공", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
     cut: true,
     www: "www",

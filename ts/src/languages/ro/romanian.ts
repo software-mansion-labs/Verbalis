@@ -241,6 +241,16 @@ function cuesOf(match: Match, n: bigint): Form {
   if (NUMBERED_NOUNS.has(previous) || previous.endsWith("ul") || previous.endsWith("lui")) {
     return Form.ALONE;
   }
+  // a câștigat cu 2-1 aseară: one after another number, as a score reads it (doi-unu), counts no noun
+  const head = match.context.head();
+  if (
+    n === 1n &&
+    head.length > 1 &&
+    (head[head.length - 1] === "-" || head[head.length - 1] === ":") &&
+    isDigit(head[head.length - 2])
+  ) {
+    return Form.ALONE;
+  }
   if (isMonth(normalized(match.context.after()))) {
     return Form.DAY;
   }

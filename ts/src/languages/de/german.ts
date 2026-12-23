@@ -404,12 +404,19 @@ function cuesOf(match: Match): Cues {
   result.grammaticalCase = before === "über" || before === "unter" ? Case.NOMINATIVE : caseAfter(before);
   result.gender = genderOf(noun);
 
-  // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro
+  // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro. Before
+  // mehr or weniger, an amount is a measure, also after a noun: in den USA 1¢ mehr (einen Cent mehr)
   const head = lastWords(context.head(), 1);
   const last = head.length === 0 ? "" : str(stripped(head[head.length - 1]));
   const amount = match.kind === Kind.MONEY || match.kind === Kind.UNIT || match.kind === Kind.FRACTION;
   const lowercaseWord = last !== "" && [...last].every((c) => isLower(c));
-  if (amount && result.grammaticalCase === Case.NOMINATIVE && lowercaseWord && !NOMINATIVE_WORDS.has(last)) {
+  const measureOf = last !== "" && (next === "mehr" || next === "weniger");
+  if (
+    amount &&
+    result.grammaticalCase === Case.NOMINATIVE &&
+    (lowercaseWord || measureOf) &&
+    !NOMINATIVE_WORDS.has(last)
+  ) {
     result.grammaticalCase = Case.ACCUSATIVE;
   }
 
@@ -851,7 +858,8 @@ class German extends PatternLanguage {
   }
 
   protected override readCompound(match: Match): string | undefined {
-    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung; the end of a score: 2:1-Heimsieg (eins)
+    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung; the end of a score or a ratio, which stays
+    // lowercase: 2:1-Heimsieg (zwei zu eins-Heimsieg), 3:1-Mischung
     const number = match.numbers[0];
     const head = str(match.context.head());
     const zu = this.joiners().score;
@@ -859,7 +867,9 @@ class German extends PatternLanguage {
     let words =
       number.fraction === "" && !number.grouped && !score ? stem(value(number)) : this.readNumber(number, match);
     if (capitalized(match.suffix)) {
-      words = upperFirst(words);
+      if (!score) {
+        words = upperFirst(words);
+      }
       return `${words}-${match.suffix}`;
     }
     return words + match.suffix;

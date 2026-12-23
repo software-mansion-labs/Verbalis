@@ -185,10 +185,34 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
     case Kind::COMPOUND:
       return read_compound(match);
     case Kind::CODE: {
+      // INV-2026-144: each group of a code of three or more apart, with a pause between them; but not in a name with
+      // lowercase letters (SARS-CoV-2). A spaced code (numbers::SpacedCodePattern) reads its digits one by one.
+      bool spaced = match.separator == U' ';
+      if (match.numbers.empty() && (spaced || (std::ranges::count(match.text, U'-') >= 2 &&
+                                               std::ranges::none_of(match.text, unicode::islower)))) {
+        std::vector<std::u32string> words;
+        for (auto part : text::strings::split(match.text, spaced ? U' ' : U'-')) {
+          size_t begin = match.span.begin + (part.data() - match.text.data());
+          Match group = match;
+          group.span = {begin, begin + part.size()};
+          group.text = part;
+          group.separator = 0;
+          if (spaced && std::ranges::all_of(part, unicode::isdigit)) {
+            std::vector<std::u32string> digits;
+            for (char32_t digit : part) {
+              digits.push_back(read_code_digits(std::u32string(1, digit)));
+            }
+            words.push_back(join(digits));
+          } else {
+            words.push_back(read_code(group));
+          }
+        }
+        return join(words, U", ");
+      }
       if (match.numbers.empty()) {
         return read_code(match);
       }
-      // 2026-118-4409 (numbers::HyphenCodePattern): each group apart, as a number of its own
+      // 2026-118-4409 (numbers::HyphenCodePattern): each group apart, as a number of its own, with a pause between
       std::vector<std::u32string> words;
       for (const Number& number : match.numbers) {
         Match group{.kind = Kind::NUMBER,
@@ -198,7 +222,7 @@ std::optional<std::u32string> PatternLanguage::read_match(const Match& match) co
                     .context = match.context.at(number.span)};
         words.push_back(read_plain(group).value_or(number.integer));
       }
-      return join(words);
+      return join(words, U", ");
     }
     case Kind::NUMBER:
       return read_plain(match);
@@ -363,9 +387,9 @@ std::optional<std::u32string> PatternLanguage::read_joiner(const Match& match) c
         range.context = match.context.at(range.span);
         uint64_t year = numbers::value(from), full = year - year % 100 + numbers::value(to) % 100;
         range.numbers[1].integer = numbers::to_digits(full <= year ? full + 100 : full);
-        return read_range(from, range.numbers[1], range) + read_number(to, match);
+        return range_joiner(from, range.numbers[1], range) + read_number(to, match);
       }
-      std::u32string joiner = read_range(from, to, match);
+      std::u32string joiner = range_joiner(from, to, match);
       // A range whose span takes its numbers (1 000-2 000) reads them too
       return match.span.begin == from.span.begin ? read_number(from, match) + joiner + read_number(to, match) : joiner;
     }
@@ -387,6 +411,14 @@ std::optional<std::u32string> PatternLanguage::read_joiner(const Match& match) c
 
 std::u32string PatternLanguage::read_range(const Number& /*from*/, const Number& /*to*/, const Match& /*match*/) const {
   return joiners_.range;
+}
+
+std::u32string PatternLanguage::range_joiner(const Number& from, const Number& to, const Match& match) const {
+  std::u32string joiner = read_range(from, to, match);
+  // In place of one spaced word, not the hyphen a code keeps, nor the "a dos mil" of 2022-23
+  bool spoken = joiner.size() > 2 && joiner.front() == U' ' && joiner.find(U' ', 1) == joiner.size() - 1;
+  auto between = joiners_.between.find(match.context.at(from.span).before());
+  return spoken && between != joiners_.between.end() ? between->second : joiner;
 }
 
 // ---------------------------
@@ -499,7 +531,7 @@ std::optional<std::u32string> PatternLanguage::read_amount(const Match& match, A
   if (!words || match.numbers.size() == 1) {
     return words;
   }
-  return read_number(match.numbers[0], match) + read_range(match.numbers[0], last, match) + *words;
+  return read_number(match.numbers[0], match) + range_joiner(match.numbers[0], last, match) + *words;
 }
 
 } // namespace verbalis::languages

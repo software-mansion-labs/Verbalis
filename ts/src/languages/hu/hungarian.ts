@@ -1148,9 +1148,9 @@ class Hungarian extends PatternLanguage {
   }
 
   protected override readPrimes(match: Match): string | undefined {
-    // 2:09.02: két perc kilenc egész két század másodperc
+    // 2:09.02: két perc kilenc egész két század másodperc; 26:11 percig: the -ig of its word goes to the seconds
     const words = `${cardinal(value(match.numbers[0]), true)} perc ${this.#numberWords(match.numbers[1], true)} `;
-    return words + attach("másodperc", hyphenSuffix(match), false);
+    return words + attach("másodperc", match.text.endsWith("percig") ? "ig" : hyphenSuffix(match), false);
   }
 
   protected override readTime(match: Match): string | undefined {

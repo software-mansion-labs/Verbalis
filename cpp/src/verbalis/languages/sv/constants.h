@@ -234,6 +234,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"varade", U"varar", U"längd"},
+  .duration_phrases = {U"längd är", U"längd var", U"längd på", U"längden är", U"längden var", U"varade bara",
+                       U"varade i"},
   .minute_words = {U"minuter", U"min"},
   .versions = {U"version", U"versionen"}
 };
@@ -257,7 +259,7 @@ inline const Readings kSymbols = {
   // 25:-: a round price in crowns
   {U":-", {{U"kronor", after_digit}}},
   {U"&", {U"och"}},      {U"€", {U"euro"}},       {U"$", {U"dollar"}},      {U"£", {U"pund"}},   {U"+", {U"plus"}},
-  {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {U"hashtagg"}},
+  {U"=", {U"är lika med"}}, {U"@", {U"snabel-a"}}, {U"%", {U"procent"}},     {U"°", {U"grader"}}, {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtagg"}},
   {U"²", {U"i kvadrat"}}, {U"π", {U"pi"}},        {U"×", {U"gånger"}}, {U"÷", {U"delat med"}},      {U"½", {U"en halv"}}, {U"§", {U"paragraf"}},
   {U"≥", {U"större än eller lika med"}},
   {U"≤", {U"mindre än eller lika med"}},
@@ -394,7 +396,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punkt", .at = U"snabel-a", .slash = U"snedstreck", .hyphen = U"bindestreck",
-          .underscore = U"understreck", .backslash = U"omvänt snedstreck", .colon = U"kolon",
+          .underscore = U"understreck", .backslash = U"omvänt snedstreck", .colon = U"kolon", .tilde = U"tilde",
           .digits = {U"noll", U"ett", U"två", U"tre", U"fyra", U"fem", U"sex", U"sju", U"åtta", U"nio"},
           .domains = {U"se"}},
   .closing = {U"osv.", U"o.s.v.", U"etc.", U"m.m.", U"m.fl.", U"mfl."}

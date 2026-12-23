@@ -755,16 +755,17 @@ inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.",
   .time_suffixes = {U"hod.", U"hod"}, .currencies = keys_of(kCurrencies), .scales = keys_of(kScales),
   .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false,
-  .code_cues = {U"číslo", U"id"},
+  .code_cues = {U"číslo", U"čísla", U"čísle", U"číslem", U"číslu", U"id"},
   .duration_cues = {U"trv"},
-  .minute_words = {U"minut", U"minuty", U"min"},
+  .minute_words = {U"minut", U"minuty", U"minutách", U"min"},
   .versions = {U"verze", U"verzi", U"verzí"}
 };
 
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"tečka", .dot = U"tečka", .range = U" až ", .by = U"krát", .score = U" ", .minus = U"minus",
-  .plus = U"plus", .fraction = U" a ", .half = U" a půl", .rating = U"z"
+  .plus = U"plus", .fraction = U" a ", .half = U" a půl", .rating = U"z",
+  .between = {{U"mezi", U" a "}}
 };
 
 // 28.10.2024, 28. 10. 2024, 1. 5.: the year may be left out after a closing dot
@@ -852,8 +853,20 @@ inline bool after_amount(const Context& context) {
          ::verbalis::text::unicode::isalpha(head.back());
 }
 
+// A hashtag: a word after, not closed by another #, and no word right before (#pomoc, but C#)
+inline bool before_tag(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t end = 0;
+  while (end < tail.size() && ::verbalis::text::unicode::isword(tail[end])) {
+    end++;
+  }
+  return (head.empty() || !::verbalis::text::unicode::isword(head.back())) && !tail.empty() &&
+         ::verbalis::text::unicode::isalpha(tail[0]) && (end == tail.size() || tail[end] != U'#');
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"paragrafy"}},
+  {U"#", {{U"sharp", ::verbalis::text::after_note}, {U"hashtag", before_tag}}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná se"}},   {U"%", {U"procent"}},
   {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}}, {U"÷", {U"děleno"}},
   {U"€", {U"eur"}},           {U"$", {U"dolarů"}},          {U"£", {U"liber"}},      {U"²", {U"na druhou"}},
@@ -1099,7 +1112,7 @@ inline const Terms kTerms = {
     {U"s. r. o.", closing(U"společnost s ručením omezeným")},
     {U"spol. s r. o.", closing(U"společnost s ručením omezeným")},
   },
-  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko", .backslash = U"zpětné lomítko", .colon = U"dvojtečka",
+  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko", .backslash = U"zpětné lomítko", .colon = U"dvojtečka", .tilde = U"tilda",
           .digits = {U"nula", U"jedna", U"dva", U"tři", U"čtyři", U"pět", U"šest", U"sedm", U"osm", U"devět"},
           .cut = true, .www = U"www", .numbers = true},
   .closing = {U"atd.", U"apod.", U"aj.", U"př. n. l.", U"n. l.", U"n. m.", U"a. s.", U"s. r. o.", U"spol. s r. o."}

@@ -1,6 +1,6 @@
 import { dateFormat, keysOf, notation, phoneFormat, type RomanCues } from "../../numbers/formats.ts";
 import type { Terms } from "../../steps/terms.ts";
-import { afterDigit, beforeName, beforeNumber, beforeValue, type Reading, type Readings } from "../../text/readings.ts";
+import { afterDigit, beforeName, beforeNumber, beforeValue, type Reading, type Readings, afterNote } from "../../text/readings.ts";
 import type { Context } from "../../text/context.ts";
 import { str } from "../../text/strings.ts";
 import { isAlpha, isDigit, isLower, toUpper } from "../../text/unicode.ts";
@@ -272,7 +272,7 @@ function perUnit(context: Context): boolean {
 export const SYMBOLS: Readings = {
   "&": ["és"],         "€": ["euró"],          "$": ["dollár"],     "£": ["font"],
   "+": ["plusz"],      "=": ["egyenlő"],       "@": ["kukac"],      "%": ["százalék"],
-  "‰": ["ezrelék"],    "°": ["fok"],           "°C": ["Celsius-fok"], "#": ["kettőskereszt"],
+  "‰": ["ezrelék"],    "°": ["fok"],           "°C": ["Celsius-fok"], "#": [{ words: "sharp", when: afterNote }, "kettőskereszt"],
   "²": ["négyzet"],    "π": ["pí"],            "×": ["szor"],       "½": ["fél"],
   "§": ["paragrafus"], "§§": ["paragrafusok"], "±": ["plusz-mínusz"], "+/-": ["plusz-mínusz"],
   "≥": ["nagyobb vagy egyenlő"], "≤": ["kisebb vagy egyenlő"],
@@ -397,7 +397,7 @@ export const TERMS: Terms = {
     "nov.": ["november"],
     "dec.": ["december"],
   }),
-  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás", backslash: "fordított perjel", colon: "kettőspont",
+  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás", backslash: "fordított perjel", colon: "kettőspont", tilde: "tilde",
     digits: ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc"],
     cut: true, cutBare: true, www: "vévévé", numbers: true, loneNumbers: true, domains: new Set(["hu"]),
   },

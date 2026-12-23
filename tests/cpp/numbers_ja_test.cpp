@@ -164,6 +164,7 @@ REGISTER_TEST(numbers_ja_percent_range_test) {
 }
 
 REGISTER_TEST(numbers_ja_symbol_test) {
+  ASSERT_EQUALS(U"対象は年齢大なりイコール十八 の方に限ります。", verbalize("ja", U"対象は年齢 ≥ 18 の方に限ります。"));
   // Comparison signs after a name, as in an equation
   ASSERT_EQUALS(U"x 大なり五", verbalize("ja", U"x > 5"));
   // ¢ after a number reads as セント
@@ -176,6 +177,15 @@ REGISTER_TEST(numbers_ja_number_sign_test) {
   ASSERT_EQUALS(U"チケットナンバー千二百三十四", verbalize("ja", U"チケット#1234"));
   // A hyphenated code after it reads digit by digit, not as a minus
   ASSERT_EQUALS(U"ナンバー二ゼロ二六の七七", verbalize("ja", U"#2026-77"));
+  return true;
+}
+
+// A spaced comparison after kanji, a key combination, a duration before 分, and a code after No. and a space
+REGISTER_TEST(numbers_ja_reverb_pass_test) {
+  ASSERT_EQUALS(U"対象は年齢大なりイコール十八 の方です。", verbalize("ja", U"対象は年齢 ≥ 18 の方です。"));
+  ASSERT_EQUALS(U"Ctrl プラス Cでコピーします。", verbalize("ja", U"Ctrl+Cでコピーします。"));
+  ASSERT_EQUALS(U"動画の長さは四十八分十二秒です。", verbalize("ja", U"動画の長さは48:12分です。"));
+  ASSERT_EQUALS(U"ナンバー二ゼロ二六のゼロ四一七の件です。", verbalize("ja", U"No. 2026-0417の件です。"));
   return true;
 }
 

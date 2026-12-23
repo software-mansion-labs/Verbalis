@@ -48,6 +48,7 @@ inline const std::vector<std::u32string> kMonths = {
 inline const std::unordered_map<std::u32string, Forms> kCurrencies = {
   // Millions and billions written with the currency: 3,5 M€
   {U"M€", {U"milione di euro", U"milioni di euro"}}, {U"Mld€", {U"miliardo di euro", U"miliardi di euro"}},
+  {U"Md€", {U"miliardo di euro", U"miliardi di euro"}}, {U"M$", {U"milione di dollari", U"milioni di dollari"}},
   {U"¢", {U"centesimo", U"centesimi"}},
   {U"€", {U"euro", U"euro"}},          {U"EUR", {U"euro", U"euro"}},       {U"eur", {U"euro", U"euro"}},
   {U"euro", {U"euro", U"euro"}},       {U"Euro", {U"euro", U"euro"}},
@@ -203,6 +204,7 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"numero", U"pratica", U"fattura", U"pagamento", U"riferimento", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"durata di", U"durata è", U"durata era", U"durata solo", U"durato solo"},
   .minute_words = {U"minuti", U"min"},
   .versions = {U"versione", U"release", U"ver"}
 };
@@ -210,7 +212,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"punto", .dot = U"punto", .range = U"-", .by = U"per", .score = U" a ", .minus = U"meno", .plus = U"più",
-  .fraction = U" e ", .half = U" e mezzo", .rating = U"su"
+  .fraction = U" e ", .half = U" e mezzo", .rating = U"su",
+  .between = {{U"tra", U" e "}, {U"fra", U" e "}}
 };
 
 // Starts of words of sport, which make a falling or tied range a score: vinto 2-1, l'1-1 (due a uno, l'uno a uno)
@@ -340,7 +343,7 @@ inline const Readings kSymbols = {
   {U"US$", {U"dollari"}},
   {U"§§", {U"paragrafi"}},
   {U"&", {U"e"}},           {U"+", {U"più"}},       {U"=", {U"uguale a"}}, {U"@", {U"chiocciola"}}, {U"%", {U"per cento"}},
-  {U"°", {U"gradi"}},       {U"#", {U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
+  {U"°", {U"gradi"}},       {U"#", {{U"sharp", ::verbalis::text::after_note}, U"hashtag"}},   {U"²", {U"al quadrato"}}, {U"³", {U"al cubo"}}, {U"π", {U"pi greco"}},
   {U"×", {U"per"}}, {U"÷", {U"diviso"}},         {U"€", {U"euro"}},      {U"$", {U"dollari"}},  {U"£", {U"sterline"}},   {U"§", {U"paragrafo"}},
   {U"±", {U"più o meno"}},  {U"+/-", {U"più o meno"}}, {U"‰", {U"per mille"}}, {U"∞", {U"infinito"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
@@ -458,11 +461,12 @@ inline const Terms kTermsBase = {
     {U"Egr.", {{U"egregio"}}},
     {U"spett.le", {{U"spettabile"}}},
     {U"Spett.le", {{U"spettabile"}}},
-    // Places in addresses: p.za Grande, v.le Monza, c.so Italia
+    // Places in addresses: p.za Grande, v. Garibaldi, v.le Monza, c.so Italia
     {U"p.za", {{U"piazza"}}},
     {U"P.za", {{U"piazza"}}},
     {U"p.zza", {{U"piazza"}}},
     {U"P.zza", {{U"piazza"}}},
+    {U"v.", {{U"via", before_name}}},
     {U"v.le", {{U"viale"}}},
     {U"V.le", {{U"viale"}}},
     {U"c.so", {{U"corso"}}},
@@ -498,7 +502,7 @@ inline const Terms kTermsBase = {
     {U"rif.", {{U"riferimento"}}},
     {U"Rif.", {{U"riferimento"}}},
   },
-  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti",
+  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti", .tilde = U"tilde",
           .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"},
           .numbers = true, .lone_numbers = true},
   .closing = {U"ecc.", U"etc."}

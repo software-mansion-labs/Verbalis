@@ -2,7 +2,7 @@ import { dateFormat, keysOf, notation, suffixFormat, type Fractions, type RomanC
 import { addWeekdays, type Terms } from "../../steps/terms.ts";
 import type { Keys } from "../../text/scan.ts";
 import type { Context } from "../../text/context.ts";
-import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, besideOther, type Readings } from "../../text/readings.ts";
+import { afterAny, beforeName, beforeNumber, beforeValue, comparesName, afterDegrees, besideOther, type Readings, afterNote } from "../../text/readings.ts";
 import { isDigit } from "../../text/unicode.ts";
 import { Gender, Prime, type Forms, type Joiners } from "../grammar.ts";
 
@@ -296,6 +296,8 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["nummer", "fall", "rechnung", "zahlung", "referenz", "id", "pin", "tan", "code"],
   durationCues: ["dauer", "lang"],
+  durationPhrases: ["dauer beträgt", "dauer betrug", "dauer ist", "dauer war", "dauerte nur", "dauerte knapp",
+                    "dauerte rund", "dauerte genau"],
   minuteWords: ["Minuten", "Min", "min"],
   versions: new Set(["version", "release", "update"]),
 });
@@ -304,6 +306,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "Punkt", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
   fraction: " ", rating: "von",
+  between: new Map([["zwischen", " und "]]),
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: mit 31:32 (15:21) (fünfzehn zu einundzwanzig)
@@ -335,7 +338,7 @@ const PARAGRAPH_PLURALS: ReadonlySet<string> = new Set([
 
 export const SYMBOLS: Readings = {
   "&": ["und"],       "€": ["Euro"],      "$": ["Dollar"],    "£": ["Pfund"],    "+": ["plus"],
-  "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": ["Hashtag"],
+  "=": ["gleich"],    "@": ["at"],        "%": ["Prozent"],   "°": ["Grad"],     "#": [{ words: "Sharp", when: afterNote }, "Hashtag"],
   "²": ["Quadrat"],   "³": ["hoch drei"], "¹": ["hoch eins"], "π": ["Pi"],       "×": ["mal"], "÷": ["geteilt durch"],
   "½": ["ein halb"],  "§§": ["Paragrafen"], "§": [{ words: "Paragrafen", when: afterAny([...PARAGRAPH_PLURALS]) }, "Paragraf"],
   "≥": ["größer oder gleich"],
@@ -451,6 +454,7 @@ const TERMS_BASE: Terms = {
     "MwSt.": ["Mehrwertsteuer"],
     "Mwst.": ["Mehrwertsteuer"],
     "Abb.": ["Abbildung"],
+    "Fig.": [{ words: "Figur", when: beforeNumber }],
     "gem.": ["gemäß"],
     "a. M.": ["am Main"],
     "a.M.": ["am Main"],
@@ -481,7 +485,7 @@ const TERMS_BASE: Terms = {
     "Sa.": [{ words: "Samstag", when: weekday }],
     "So.": [{ words: "Sonntag", when: weekday }],
   },
-  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt",
+  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt", tilde: "Tilde",
     digits: ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"],
   },
   closing: new Set(["usw.", "etc."]),

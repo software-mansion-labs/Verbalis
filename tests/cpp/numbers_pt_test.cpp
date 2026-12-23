@@ -43,7 +43,8 @@ REGISTER_TEST(numbers_pt_test) {
   ASSERT_EQUALS(U"O segundo lugar, na quinta edição, artigo vinte e quatro, a primeira vez e trinta graus.",
                 verbalize("pt", U"O 2° lugar, na 5° edição, artigo 24.º, a 1.ª vez e 30°.", only(&Options::numbers)));
   ASSERT_EQUALS(
-      U"Entre dois mil e dezesseis a dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro três três e o "
+      U"Entre dois mil e dezesseis e dois mil e vinte e dois e dez a quinze quilômetros, o placar quatro, três, três e "
+      U"o "
       U"A trezentos e vinte duzentos.",
       verbalize("pt", U"Entre 2016-2022 e 10-15 km, o placar 4-3-3 e o A320-200.", only(&Options::numbers)));
   ASSERT_EQUALS(U"São três milhões de habitantes e um bilhão, quatro K e quinhentos mil seguidores.",
@@ -79,6 +80,11 @@ REGISTER_TEST(numbers_pt_test) {
       U"Ligue onze, três três três três, quatro quatro quatro quatro extensão doze, cinco cinco cinco, um "
       U"dois três quatro ou zero oito zero zero, sete seis cinco quatro três dois um; quinhentos a mil.",
       verbalize("pt", U"Ligue 11 3333-4444 ext. 12, 555-1234 ou 0800-7654321; 500-1000."));
+  // A spaced code reads its first group digit by digit too, unlike the area code of a phone number
+  ASSERT_EQUALS(
+      U"A remessa dois zero, quatro quatro sete um, zero zero nove dois foi liberada; ligue para onze, nove "
+      U"oito sete seis cinco, quatro três dois um.",
+      verbalize("pt", U"A remessa 20 4471 0092 foi liberada; ligue para (11) 98765-4321."));
   ASSERT_EQUALS(
       U"Em dois mil e vinte havia cento e nove mil trezentos e noventa e nove nados vivos, duas irmãs e um "
       U"milhão oitocentos e onze mil seiscentos e cinco reais; ligue através do sete zero sete, dois quatro "
@@ -159,11 +165,11 @@ REGISTER_TEST(numbers_pt_number_sign_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_pt_code_test) {
-  ASSERT_EQUALS(U"CLM zero quatro oito mil oitocentos e doze", verbalize("pt", U"CLM-04-8812"));
-  ASSERT_EQUALS(U"MB onze quatro mil oitocentos e vinte", verbalize("pt", U"MB-11-4820"));
-  ASSERT_EQUALS(U"dois mil e vinte e seis cento e dezoito quatro mil quatrocentos e nove",
+  ASSERT_EQUALS(U"CLM, zero quatro, oito mil oitocentos e doze", verbalize("pt", U"CLM-04-8812"));
+  ASSERT_EQUALS(U"MB, onze, quatro mil oitocentos e vinte", verbalize("pt", U"MB-11-4820"));
+  ASSERT_EQUALS(U"dois mil e vinte e seis, cento e dezoito, quatro mil quatrocentos e nove",
                 verbalize("pt", U"2026-118-4409"));
-  ASSERT_EQUALS(U"número dois mil e vinte e seis setenta e sete", verbalize("pt", U"nº 2026-77"));
+  ASSERT_EQUALS(U"número dois mil e vinte e seis, setenta e sete", verbalize("pt", U"nº 2026-77"));
   ASSERT_EQUALS(U"dez a quinze", verbalize("pt", U"10-15"));
   return true;
 }
@@ -177,6 +183,7 @@ REGISTER_TEST(numbers_pt_ordinal_range_test) {
 
 // A range of whole hours written with h
 REGISTER_TEST(numbers_pt_hour_range_test) {
+  ASSERT_EQUALS(U"Digite o código quatro F oito h dois Q.", verbalize("pt", U"Digite o código 4F-8h-2Q."));
   ASSERT_EQUALS(U"Funcionamos das nove às dezessete horas, de segunda a sexta.",
                 verbalize("pt", U"Funcionamos 9-17h, de segunda a sexta."));
   ASSERT_EQUALS(U"Aberto das nove às dezessete horas.", verbalize("pt", U"Aberto 9h-17h."));
@@ -227,6 +234,18 @@ REGISTER_TEST(numbers_pt_dollar_test) {
 REGISTER_TEST(numbers_pt_weekday_test) {
   ASSERT_EQUALS(U"Entregas de segunda a sexta, fechado sábado e domingo.",
                 verbalize("pt", U"Entregas seg.-sex., fechado sáb. e dom."));
+  return true;
+}
+
+// Md€, a masculine number after número, R. and Prof. after a feminine article, Cel., and an hour range after "das"
+REGISTER_TEST(numbers_pt_probe_fixes_test) {
+  ASSERT_EQUALS(U"dois bilhões de euros", verbalize("pt", U"2 Md€"));
+  ASSERT_EQUALS(U"O processo número dois mil e quarenta e um continua",
+                verbalize("pt", U"O processo n.º 2041 continua"));
+  ASSERT_EQUALS(U"na Rua Augusta, João R. Silva", verbalize("pt", U"na R. Augusta, João R. Silva"));
+  ASSERT_EQUALS(U"A Professora Silva e o Professor Lima", verbalize("pt", U"A Prof. Silva e o Prof. Lima"));
+  ASSERT_EQUALS(U"O coronel Andrade", verbalize("pt", U"O Cel. Andrade"));
+  ASSERT_EQUALS(U"das nove às dezessete horas", verbalize("pt", U"das 9h-17h"));
   return true;
 }
 

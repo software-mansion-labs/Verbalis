@@ -214,7 +214,7 @@ inline const Readings kSymbols = {
   {U"§§", {U"pasal"}},
   {U"&", {U"dan"}},      {U"€", {U"euro"}},      {U"$", {U"dolar"}},     {U"£", {U"pound sterling"}},
   {U"+", {U"plus"}},     {U"=", {U"sama dengan"}}, {U"@", {U"et"}},      {U"%", {U"persen"}},
-  {U"°", {U"derajat"}},  {U"#", {U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},
+  {U"°", {U"derajat"}},  {U"#", {{U"sharp", ::verbalis::text::after_note}, U"tagar"}},     {U"²", {U"kuadrat"}},   {U"π", {U"pi"}},
   {U"×", {U"kali"}}, {U"÷", {U"dibagi"}},     {U"½", {U"setengah"}},  {U"§", {U"pasal"}},
   {U"≥", {U"lebih dari atau sama dengan"}},
   {U"≤", {U"kurang dari atau sama dengan"}},
@@ -316,7 +316,7 @@ inline const Terms kTerms = {
     {U"wita", {U"Waktu Indonesia Tengah"}},
     {U"WIT", {U"Waktu Indonesia Timur"}},
   },
-  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah", .backslash = U"garis miring terbalik", .colon = U"titik dua",
+  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah", .backslash = U"garis miring terbalik", .colon = U"titik dua", .tilde = U"tilde",
           .digits = {U"nol", U"satu", U"dua", U"tiga", U"empat", U"lima", U"enam", U"tujuh", U"delapan", U"sembilan"},
           .www = U"we-we-we"},
   .closing = {U"dll.", U"dsb.", U"dst.", U"dkk.", U"tsb."}

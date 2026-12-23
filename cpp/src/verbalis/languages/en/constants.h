@@ -292,6 +292,8 @@ inline const Notation kNotation = {
   .whole_seconds = false,
   .code_cues = {U"number", U"case", U"invoice", U"payment", U"ticket", U"reference", U"ref", U"id", U"pin"},
   .duration_cues = {U"last", U"long", U"duration", U"took", U"runtime"},
+  .duration_phrases = {U"duration is", U"duration was", U"duration of", U"runtime is", U"runtime was", U"runtime of",
+                       U"lasted only", U"lasted just", U"lasted about", U"lasted around", U"lasted nearly"},
   .minute_words = {U"minutes", U"mins", U"min"},
   .versions = {U"version", U"release", U"ver"}
 };
@@ -299,7 +301,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"point", .dot = U"dot", .range = U" to ", .by = U"by", .score = U" to ", .minus = U"minus", .plus = U"plus",
-  .fraction = U" and ", .half = U" and a half", .rating = U"out of"
+  .fraction = U" and ", .half = U" and a half", .rating = U"out of",
+  .between = {{U"between", U" and "}}
 };
 
 // 27.03.2026, 27-03-2026, 17.02.16: a two-digit year is in the 2000s up to 29 (3.8.10 is a version)
@@ -328,10 +331,21 @@ using ::verbalis::text::Readings;
 
 using ::verbalis::text::before_value;
 
+// A hashtag: a word after, not closed by another #, and no word right before (#WorldCup, but C#)
+inline bool before_tag(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t end = 0;
+  while (end < tail.size() && ::verbalis::text::unicode::isword(tail[end])) {
+    end++;
+  }
+  return (head.empty() || !::verbalis::text::unicode::isword(head.back())) && !tail.empty() &&
+         ::verbalis::text::unicode::isalpha(tail[0]) && (end == tail.size() || tail[end] != U'#');
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
-  {U"°", {U"degrees"}},  {U"#", {U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
+  {U"°", {U"degrees"}},  {U"#", {{U"sharp", ::verbalis::text::after_note}, {U"hashtag", before_tag}, U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
   {U"×", {U"times"}}, {U"÷", {U"divided by"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
   {U"§", {U"section"}},    {U"$", {U"dollar"}}, {U"€", {U"euro"}},
   {U"£", {U"pound"}},      {U"¥", {U"yen"}},      {U"₩", {U"won"}},
@@ -568,6 +582,12 @@ inline const Terms kTermsBase = {
     {U"Rev.", {{U"Reverend", before_name}}},
     {U"Gov.", {{U"Governor", before_name}}},
     {U"Rep.", {{U"Representative", before_name}}},
+    {U"Sgt.", {{U"Sergeant", before_name}}},
+    {U"Capt.", {{U"Captain", before_name}}},
+    {U"Lt.", {{U"Lieutenant", before_name}}},
+    {U"Col.", {{U"Colonel", before_name}}},
+    {U"Gen.", {{U"General", before_name}}},
+    {U"Sen.", {{U"Senator", before_name}}},
     {U"Jr", {U"Junior"}},
     {U"Jr.", {U"Junior"}},
     {U"Inc", {U"Incorporated"}},
@@ -596,7 +616,7 @@ inline const Terms kTermsBase = {
     {U"A", {{U"An", before_approximately}}},
   },
   .web = {.dot = U"dot", .at = U"at", .slash = U"slash", .hyphen = U"dash", .underscore = U"underscore",
-          .backslash = U"backslash", .colon = U"colon", .word_paths = true,
+          .backslash = U"backslash", .colon = U"colon", .tilde = U"tilde", .word_paths = true,
           .digits = {U"zero", U"one", U"two", U"three", U"four", U"five", U"six", U"seven", U"eight", U"nine"}}
 };
 
