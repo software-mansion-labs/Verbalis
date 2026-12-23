@@ -252,6 +252,7 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["numero", "pratica", "fattura", "pagamento", "riferimento", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["durata di", "durata è", "durata era", "durata solo", "durato solo"],
   minuteWords: ["minuti", "min"],
   versions: new Set(["versione", "release", "ver"]),
 });
@@ -260,6 +261,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punto", dot: "punto", range: "-", by: "per", score: " a ", minus: "meno", plus: "più",
   fraction: " e ", half: " e mezzo", rating: "su",
+  between: new Map([["tra", " e "], ["fra", " e "]]),
 };
 
 // Starts of words of sport, which make a falling or tied range a score: vinto 2-1, l'1-1 (due a uno, l'uno a uno)
@@ -463,7 +465,7 @@ const TERMS_BASE: Terms = {
     "rif.": ["riferimento"],
     "Rif.": ["riferimento"],
   },
-  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti",
+  web: { dot: "punto", at: "chiocciola", slash: "slash", hyphen: "trattino", underscore: "trattino basso", backslash: "backslash", colon: "due punti", tilde: "tilde",
     digits: ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"],
     numbers: true,
     loneNumbers: true,

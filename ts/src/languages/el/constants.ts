@@ -566,6 +566,7 @@ export const NOTATION = notation({
   shortSeasons: true, per: PER, dimensionSigns: "x×Χχ",
   codeCues: ["αριθμός", "νούμερο", "χάσταγκ", "id"],
   durationCues: ["διήρκ", "διαρκ", "διάρκ"],
+  durationPhrases: ["διάρκεια είναι", "διάρκεια ήταν", "διήρκεσε μόνο"],
   minuteWords: ["λεπτά"],
 });
 
@@ -804,7 +805,7 @@ export const TERMS: Terms = {
     "πμ": [{ words: "προ μεσημβρίας", when: afterDigit }],
     "μμ": [{ words: "μετά μεσημβρίας", when: afterDigit }],
   },
-  web: { dot: "τελεία", at: "παπάκι", slash: "κάθετος", hyphen: "παύλα", underscore: "κάτω παύλα", backslash: "ανάποδη κάθετος", colon: "άνω και κάτω τελεία",
+  web: { dot: "τελεία", at: "παπάκι", slash: "κάθετος", hyphen: "παύλα", underscore: "κάτω παύλα", backslash: "ανάποδη κάθετος", colon: "άνω και κάτω τελεία", tilde: "περισπωμένη",
     digits: ["μηδέν", "ένα", "δύο", "τρία", "τέσσερα", "πέντε", "έξι", "επτά", "οκτώ", "εννέα"],
     www: "www", domains: new Set(["gr", "cy"]),
   },

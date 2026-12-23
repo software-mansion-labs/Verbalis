@@ -73,9 +73,9 @@ REGISTER_TEST(numbers_tr_time_range_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_tr_code_test) {
-  ASSERT_EQUALS(U"CS iki bin yirmi altı sıfır sekiz bir üç", verbalize("tr", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"iki bin yirmi altı yüz on sekiz dört bin dört yüz dokuz", verbalize("tr", U"2026-118-4409"));
-  ASSERT_EQUALS(U"numara iki bin yirmi altı yetmiş yedi", verbalize("tr", U"No. 2026-77"));
+  ASSERT_EQUALS(U"CS, iki bin yirmi altı, sıfır sekiz bir üç", verbalize("tr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"iki bin yirmi altı, yüz on sekiz, dört bin dört yüz dokuz", verbalize("tr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"numara iki bin yirmi altı, yetmiş yedi", verbalize("tr", U"No. 2026-77"));
   ASSERT_EQUALS(U"on ile on beş", verbalize("tr", U"10-15"));
   return true;
 }

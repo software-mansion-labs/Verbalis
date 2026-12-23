@@ -149,6 +149,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["nummer", "id"],
   durationCues: ["duur", "duurde"],
+  durationPhrases: ["duur van", "duur is", "duur was", "duurde maar", "duurde slechts", "duurde ruim", "duurde bijna"],
   minuteWords: ["minuten", "min"],
   versions: new Set(["versie"]),
 });
@@ -157,6 +158,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punt", dot: "punt", range: " tot ", by: "bij", score: "-", minus: "min", plus: "plus",
   fraction: " en ", half: " en een half", rating: "uit",
+  between: new Map([["tussen", " en "]]),
 };
 
 export const SYMBOLS: Readings = {
@@ -273,7 +275,7 @@ export const TERMS: Terms = {
     "m²": ["vierkante meter"],
     "m2": [{ words: "vierkante meter", when: afterAny(["per", "de"]) }],
   },
-  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore", backslash: "backslash", colon: "dubbele punt",
+  web: { dot: "punt", at: "apenstaartje", slash: "slash", hyphen: "streepje", underscore: "underscore", backslash: "backslash", colon: "dubbele punt", tilde: "tilde",
     digits: ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen"],
   },
   closing: new Set(["enz.", "etc."]),

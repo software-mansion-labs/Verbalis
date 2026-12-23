@@ -302,6 +302,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["numero", "id"],
   durationCues: ["kest"],
+  durationPhrases: ["kesto on", "kesto oli", "kesti vain", "kesti noin"],
   minuteWords: ["minuuttia", "min"],
   versions: new Set(["versio", "version", "versiota"]),
 });
@@ -478,7 +479,7 @@ export const TERMS: Terms = {
     "huom.": ["huomaa"],
     "o.s.": ["omaa sukua"],
   },
-  web: { dot: "piste", at: "ät", slash: "kauttaviiva", hyphen: "viiva", underscore: "alaviiva", backslash: "kenoviiva", colon: "kaksoispiste",
+  web: { dot: "piste", at: "ät", slash: "kauttaviiva", hyphen: "viiva", underscore: "alaviiva", backslash: "kenoviiva", colon: "kaksoispiste", tilde: "tilde",
     digits: ["nolla", "yksi", "kaksi", "kolme", "neljä", "viisi", "kuusi", "seitsemän", "kahdeksan", "yhdeksän"],
     www: "www",
   },

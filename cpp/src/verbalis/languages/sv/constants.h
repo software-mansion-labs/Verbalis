@@ -234,6 +234,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"varade", U"varar", U"längd"},
+  .duration_phrases = {U"längd är", U"längd var", U"längd på", U"längden är", U"längden var", U"varade bara",
+                       U"varade i"},
   .minute_words = {U"minuter", U"min"},
   .versions = {U"version", U"versionen"}
 };
@@ -394,7 +396,7 @@ inline const Terms kTerms = {
     {U"vs.", {U"versus"}},
   },
   .web = {.dot = U"punkt", .at = U"snabel-a", .slash = U"snedstreck", .hyphen = U"bindestreck",
-          .underscore = U"understreck", .backslash = U"omvänt snedstreck", .colon = U"kolon",
+          .underscore = U"understreck", .backslash = U"omvänt snedstreck", .colon = U"kolon", .tilde = U"tilde",
           .digits = {U"noll", U"ett", U"två", U"tre", U"fyra", U"fem", U"sex", U"sju", U"åtta", U"nio"},
           .domains = {U"se"}},
   .closing = {U"osv.", U"o.s.v.", U"etc.", U"m.m.", U"m.fl.", U"mfl."}

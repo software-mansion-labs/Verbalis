@@ -368,6 +368,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numărul", U"număr", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"durata de", U"durată de", U"durata este", U"durata fost", U"durat doar"},
   .minute_words = {U"minute", U"min"},
   .versions = {U"versiunea", U"versiune", U"versiunii"}
 };
@@ -375,7 +376,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 3 1/2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"punct", .dot = U"punct", .range = U" – ", .by = U"pe", .score = U"-", .minus = U"minus",
-  .plus = U"plus", .fraction = U" și ", .half = U" și jumătate", .rating = U"din"
+  .plus = U"plus", .fraction = U" și ", .half = U" și jumătate", .rating = U"din",
+  .between = {{U"între", U" și "}}
 };
 
 using ::verbalis::text::after_any;
@@ -540,7 +542,7 @@ inline const Terms kTerms = {
     {U"km²", {U"kilometri pătrați"}},
     {U"m²", {U"metri pătrați"}},
   },
-  .web = {.dot = U"punct", .at = U"at", .slash = U"slash", .hyphen = U"cratimă", .underscore = U"underscore", .backslash = U"backslash", .colon = U"două puncte",
+  .web = {.dot = U"punct", .at = U"at", .slash = U"slash", .hyphen = U"cratimă", .underscore = U"underscore", .backslash = U"backslash", .colon = U"două puncte", .tilde = U"tildă",
           .digits = {U"zero", U"unu", U"doi", U"trei", U"patru", U"cinci", U"șase", U"șapte", U"opt", U"nouă"}},
   .closing = {U"etc.", U"ș.a.", U"ş.a.", U"ș.a.m.d.", U"ş.a.m.d."}
 };

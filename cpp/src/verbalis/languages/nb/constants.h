@@ -233,6 +233,8 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"varte", U"varer", U"varighet"},
+  .duration_phrases = {U"varighet på", U"varighet er", U"varighet var", U"varigheten er", U"varigheten var",
+                       U"varte bare", U"varte kun"},
   .minute_words = {U"minutter", U"min"},
   .versions = {U"versjon", U"versjonen"}
 };
@@ -240,7 +242,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"punkt", .dot = U"punktum", .range = U" til ", .by = U"ganger", .score = U"-", .minus = U"minus",
-  .plus = U"pluss", .fraction = U" og ", .half = U" og en halv", .rating = U"av"
+  .plus = U"pluss", .fraction = U" og ", .half = U" og en halv", .rating = U"av",
+  .between = {{U"mellom", U" og "}}
 };
 
 using ::verbalis::text::after_any;
@@ -378,7 +381,7 @@ inline const Terms kTerms = {
     // per pers.: per person
     {U"pers.", {{U"person", after_any({U"per", U"pr"})}}},
   },
-  .web = {.dot = U"punktum", .at = U"krøllalfa", .slash = U"skråstrek", .hyphen = U"bindestrek", .underscore = U"understrek", .backslash = U"omvendt skråstrek", .colon = U"kolon",
+  .web = {.dot = U"punktum", .at = U"krøllalfa", .slash = U"skråstrek", .hyphen = U"bindestrek", .underscore = U"understrek", .backslash = U"omvendt skråstrek", .colon = U"kolon", .tilde = U"tilde",
           .digits = {U"null", U"en", U"to", U"tre", U"fire", U"fem", U"seks", U"sju", U"åtte", U"ni"}},
   .closing = {U"osv.", U"etc.", U"m.m.", U"mv.", U"o.l."}
 };

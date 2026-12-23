@@ -129,10 +129,17 @@ REGISTER_TEST(numbers_fr_number_sign_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_fr_code_test) {
-  ASSERT_EQUALS(U"CS deux mille vingt-six zéro huit un trois", verbalize("fr", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"deux mille vingt-six cent dix-huit quatre mille quatre cent neuf", verbalize("fr", U"2026-118-4409"));
-  ASSERT_EQUALS(U"Le dossier numéro deux mille vingt-six soixante-dix-sept", verbalize("fr", U"Le dossier #2026-77"));
-  ASSERT_EQUALS(U"La facture numéro deux mille vingt-six zéro quatre un sept",
+  ASSERT_EQUALS(
+      U"Code un Z, neuf neuf neuf, AA un, zéro un, deux trois quatre cinq, six sept huit quatre et envoi deux zéro, "
+      U"quatre quatre sept un, zéro zéro neuf deux.",
+      verbalize("fr", U"Code 1Z 999 AA1 01 2345 6784 et envoi 20 4471 0092."));
+  ASSERT_EQUALS(U"Le numéro de facture est INV, deux mille vingt-six, cent quarante-quatre.",
+                verbalize("fr", U"Le numéro de facture est INV-2026-144."));
+  ASSERT_EQUALS(U"CS, deux mille vingt-six, zéro huit un trois", verbalize("fr", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"deux mille vingt-six, cent dix-huit, quatre mille quatre cent neuf",
+                verbalize("fr", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Le dossier numéro deux mille vingt-six, soixante-dix-sept", verbalize("fr", U"Le dossier #2026-77"));
+  ASSERT_EQUALS(U"La facture numéro deux mille vingt-six, zéro quatre un sept",
                 verbalize("fr", U"La facture n° 2026-0417"));
   ASSERT_EQUALS(U"dix à quinze", verbalize("fr", U"10-15"));
   return true;
@@ -140,6 +147,11 @@ REGISTER_TEST(numbers_fr_code_test) {
 
 // A range of whole hours written with h
 REGISTER_TEST(numbers_fr_hour_range_test) {
+  ASSERT_EQUALS(U"Saisissez le code quatre F, huit H, deux Q.", verbalize("fr", U"Saisissez le code 4F-8H-2Q."));
+  ASSERT_EQUALS(U"Ouvert de neuf heures à dix-sept heures, huit heures-midi.",
+                verbalize("fr", U"Ouvert 9h-17h, 8h-midi."));
+  ASSERT_EQUALS(U"Entre mille neuf cent quatre-vingt-dix et deux mille, la ville a doublé.",
+                verbalize("fr", U"Entre 1990-2000, la ville a doublé."));
   ASSERT_EQUALS(U"Ouvert de neuf heures à dix-sept heures.", verbalize("fr", U"Ouvert 9h-17h."));
   ASSERT_EQUALS(U"Appelez entre neuf heures et dix-sept heures.", verbalize("fr", U"Appelez entre 9h-17h."));
   return true;

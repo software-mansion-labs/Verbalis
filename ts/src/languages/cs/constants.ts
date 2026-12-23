@@ -732,6 +732,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "tečka", dot: "tečka", range: " až ", by: "krát", score: " ", minus: "minus",
   plus: "plus", fraction: " a ", half: " a půl", rating: "z",
+  between: new Map([["mezi", " a "]]),
 };
 
 // 28.10.2024, 28. 10. 2024, 1. 5.: the year may be left out after a closing dot
@@ -1058,7 +1059,7 @@ export const TERMS: Terms = {
     "s. r. o.": closing("společnost s ručením omezeným"),
     "spol. s r. o.": closing("společnost s ručením omezeným"),
   },
-  web: { dot: "tečka", at: "zavináč", slash: "lomítko", hyphen: "pomlčka", underscore: "podtržítko", backslash: "zpětné lomítko", colon: "dvojtečka",
+  web: { dot: "tečka", at: "zavináč", slash: "lomítko", hyphen: "pomlčka", underscore: "podtržítko", backslash: "zpětné lomítko", colon: "dvojtečka", tilde: "tilda",
     digits: ["nula", "jedna", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět"],
     cut: true,
     www: "www",

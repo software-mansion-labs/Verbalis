@@ -208,7 +208,7 @@ export const TERMS: Terms = {
     "Mah.": ["Mahallesi"],
     "Bşk.": ["Başkanı"],
   },
-  web: { dot: "nokta", at: "et", slash: "eğik çizgi", hyphen: "tire", underscore: "alt çizgi", backslash: "ters eğik çizgi", colon: "iki nokta üst üste",
+  web: { dot: "nokta", at: "et", slash: "eğik çizgi", hyphen: "tire", underscore: "alt çizgi", backslash: "ters eğik çizgi", colon: "iki nokta üst üste", tilde: "tilde",
     digits: ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"],
   },
   closing: new Set(["vb.", "vs.", "vd.", "yy.", "Şti."]),

@@ -211,6 +211,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["nummer", "id"],
   durationCues: ["varade", "varar", "längd"],
+  durationPhrases: ["längd är", "längd var", "längd på", "längden är", "längden var", "varade bara", "varade i"],
   minuteWords: ["minuter", "min"],
   versions: new Set(["version", "versionen"]),
 });
@@ -355,7 +356,7 @@ export const TERMS: Terms = {
     "f. Kr.": ["före Kristus"],
     "vs.": ["versus"],
   },
-  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck", backslash: "omvänt snedstreck", colon: "kolon",
+  web: { dot: "punkt", at: "snabel-a", slash: "snedstreck", hyphen: "bindestreck", underscore: "understreck", backslash: "omvänt snedstreck", colon: "kolon", tilde: "tilde",
     digits: ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio"],
     domains: new Set(["se"]),
   },

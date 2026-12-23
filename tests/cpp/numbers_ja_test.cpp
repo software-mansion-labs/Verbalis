@@ -164,6 +164,7 @@ REGISTER_TEST(numbers_ja_percent_range_test) {
 }
 
 REGISTER_TEST(numbers_ja_symbol_test) {
+  ASSERT_EQUALS(U"対象は年齢大なりイコール十八 の方に限ります。", verbalize("ja", U"対象は年齢 ≥ 18 の方に限ります。"));
   // Comparison signs after a name, as in an equation
   ASSERT_EQUALS(U"x 大なり五", verbalize("ja", U"x > 5"));
   // ¢ after a number reads as セント

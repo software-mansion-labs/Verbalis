@@ -431,7 +431,7 @@ inline const Terms kTerms = {
     {U"nov.", {U"november"}},
     {U"dec.", {U"december"}},
   }),
-  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás", .backslash = U"fordított perjel", .colon = U"kettőspont",
+  .web = {.dot = U"pont", .at = U"kukac", .slash = U"per", .hyphen = U"kötőjel", .underscore = U"alulvonás", .backslash = U"fordított perjel", .colon = U"kettőspont", .tilde = U"tilde",
           .digits = {U"nulla", U"egy", U"kettő", U"három", U"négy", U"öt", U"hat", U"hét", U"nyolc", U"kilenc"},
           .cut = true, .cut_bare = true, .www = U"vévévé", .numbers = true, .lone_numbers = true, .domains = {U"hu"}},
   .closing = {U"stb.", U"kb.", U"pl.", U"ill.", U"Kft.", U"Zrt.", U"Nyrt.", U"Bt."}

@@ -277,10 +277,10 @@ REGISTER_TEST(numbers_pl_virile_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_pl_code_test) {
-  ASSERT_EQUALS(U"CS dwa tysiące dwadzieścia sześć zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć sto osiemnaście cztery tysiące czterysta dziewięć",
+  ASSERT_EQUALS(U"CS, dwa tysiące dwadzieścia sześć, zero osiem jeden trzy", verbalize("pl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dwa tysiące dwadzieścia sześć, sto osiemnaście, cztery tysiące czterysta dziewięć",
                 verbalize("pl", U"2026-118-4409"));
-  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
+  ASSERT_EQUALS(U"numer dwa tysiące dwadzieścia sześć, siedemdziesiąt siedem", verbalize("pl", U"nr 2026-77"));
   ASSERT_EQUALS(U"dziesięć do piętnastu", verbalize("pl", U"10-15"));
   return true;
 }

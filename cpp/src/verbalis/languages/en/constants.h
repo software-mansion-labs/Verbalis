@@ -292,6 +292,8 @@ inline const Notation kNotation = {
   .whole_seconds = false,
   .code_cues = {U"number", U"case", U"invoice", U"payment", U"ticket", U"reference", U"ref", U"id", U"pin"},
   .duration_cues = {U"last", U"long", U"duration", U"took", U"runtime"},
+  .duration_phrases = {U"duration is", U"duration was", U"duration of", U"runtime is", U"runtime was", U"runtime of",
+                       U"lasted only", U"lasted just", U"lasted about", U"lasted around", U"lasted nearly"},
   .minute_words = {U"minutes", U"mins", U"min"},
   .versions = {U"version", U"release", U"ver"}
 };
@@ -299,7 +301,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"point", .dot = U"dot", .range = U" to ", .by = U"by", .score = U" to ", .minus = U"minus", .plus = U"plus",
-  .fraction = U" and ", .half = U" and a half", .rating = U"out of"
+  .fraction = U" and ", .half = U" and a half", .rating = U"out of",
+  .between = {{U"between", U" and "}}
 };
 
 // 27.03.2026, 27-03-2026, 17.02.16: a two-digit year is in the 2000s up to 29 (3.8.10 is a version)
@@ -596,7 +599,7 @@ inline const Terms kTermsBase = {
     {U"A", {{U"An", before_approximately}}},
   },
   .web = {.dot = U"dot", .at = U"at", .slash = U"slash", .hyphen = U"dash", .underscore = U"underscore",
-          .backslash = U"backslash", .colon = U"colon", .word_paths = true,
+          .backslash = U"backslash", .colon = U"colon", .tilde = U"tilde", .word_paths = true,
           .digits = {U"zero", U"one", U"two", U"three", U"four", U"five", U"six", U"seven", U"eight", U"nine"}}
 };
 

@@ -357,7 +357,7 @@ export const TERMS: Terms = {
     "प्र.": ["प्रतिशत"],
   },
   web: {
-    dot: "डॉट", at: "एट", slash: "फॉरवर्ड स्लैश", hyphen: "हाइफ़न", underscore: "अंडरस्कोर", backslash: "बैकवर्ड स्लैश", colon: "कोलन", wordPaths: true,
+    dot: "डॉट", at: "एट", slash: "फॉरवर्ड स्लैश", hyphen: "हाइफ़न", underscore: "अंडरस्कोर", backslash: "बैकवर्ड स्लैश", colon: "कोलन", tilde: "टिल्ड", wordPaths: true,
     digits: ["शून्य", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ"],
   },
 };

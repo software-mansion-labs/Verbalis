@@ -321,6 +321,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numero", U"id"},
   .duration_cues = {U"kest"},
+  .duration_phrases = {U"kesto on", U"kesto oli", U"kesti vain", U"kesti noin"},
   .minute_words = {U"minuuttia", U"min"},
   .versions = {U"versio", U"version", U"versiota"}
 };
@@ -494,7 +495,7 @@ inline const Terms kTerms = {
     {U"huom.", {U"huomaa"}},
     {U"o.s.", {U"omaa sukua"}},
   },
-  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva", .backslash = U"kenoviiva", .colon = U"kaksoispiste",
+  .web = {.dot = U"piste", .at = U"ät", .slash = U"kauttaviiva", .hyphen = U"viiva", .underscore = U"alaviiva", .backslash = U"kenoviiva", .colon = U"kaksoispiste", .tilde = U"tilde",
           .digits = {U"nolla", U"yksi", U"kaksi", U"kolme", U"neljä", U"viisi", U"kuusi", U"seitsemän", U"kahdeksan",
                      U"yhdeksän"},
           .www = U"www"},

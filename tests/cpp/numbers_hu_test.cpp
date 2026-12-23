@@ -163,9 +163,9 @@ REGISTER_TEST(numbers_hu_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_hu_code_test) {
-  ASSERT_EQUALS(U"CS kétezer-huszonhat nulla nyolc egy három", verbalize("hu", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"kétezer-huszonhat száztizennyolc négyezer-négyszázkilenc", verbalize("hu", U"2026-118-4409"));
-  ASSERT_EQUALS(U"kettőskereszt kétezer-huszonhat hetvenhét", verbalize("hu", U"#2026-77"));
+  ASSERT_EQUALS(U"CS, kétezer-huszonhat, nulla nyolc egy három", verbalize("hu", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kétezer-huszonhat, száztizennyolc, négyezer-négyszázkilenc", verbalize("hu", U"2026-118-4409"));
+  ASSERT_EQUALS(U"kettőskereszt kétezer-huszonhat, hetvenhét", verbalize("hu", U"#2026-77"));
   ASSERT_EQUALS(U"tíz-tizenöt", verbalize("hu", U"10-15"));
   return true;
 }

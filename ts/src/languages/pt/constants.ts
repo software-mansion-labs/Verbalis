@@ -260,6 +260,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["número", "caso", "fatura", "pagamento", "referência", "protocolo", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["duração de", "duração é", "duração foi", "durou apenas", "durou só"],
   minuteWords: ["minutos", "min"],
   versions: new Set(["versão"]),
 });
@@ -268,6 +269,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "ponto", dot: "ponto", range: " a ", by: "por", score: " a ", minus: "menos", plus: "mais",
   fraction: " e ", rating: "de",
+  between: new Map([["entre", " e "]]),
 };
 
 // Starts of words of sport, which make a falling or tied range a score: venceu 5-2, empate 1-1 (cinco a dois)
@@ -449,7 +451,7 @@ const TERMS_BASE: Terms = {
     "sáb.": [{ words: "sábado", when: weekday }],
     "dom.": [{ words: "domingo", when: weekday }],
   },
-  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos",
+  web: { dot: "ponto", at: "arroba", slash: "barra", hyphen: "hífen", underscore: "sublinhado", backslash: "barra invertida", colon: "dois pontos", tilde: "til",
     digits: ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"],
   },
 };

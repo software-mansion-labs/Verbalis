@@ -605,6 +605,7 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["رقم"],
   durationCues: ["استمر", "استغرق", "مدة", "مدته"],
+  durationPhrases: ["استمرت ال", "استمر ال", "استغرق ال", "استغرقت ال", "مدة ال"],
   minuteWords: ["دقيقة", "دقائق"],
   versions: new Set(["الإصدار", "إصدار", "النسخة", "نسخة"]),
 });
@@ -702,7 +703,7 @@ export const TERMS: Terms = {
     // A volume, ranked the same: ج1, الجزء الأول
     "ج": [{ words: "الجزء", when: beforeNumber }],
   },
-  web: { dot: "نقطة", at: "آت", slash: "شرطة مائلة", hyphen: "شرطة", underscore: "شرطة سفلية", backslash: "شرطة مائلة عكسية", colon: "نقطتان",
+  web: { dot: "نقطة", at: "آت", slash: "شرطة مائلة", hyphen: "شرطة", underscore: "شرطة سفلية", backslash: "شرطة مائلة عكسية", colon: "نقطتان", tilde: "تيلدا",
     digits: ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"],
   },
 };

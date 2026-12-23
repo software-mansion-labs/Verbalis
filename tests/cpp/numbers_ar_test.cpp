@@ -92,17 +92,19 @@ REGISTER_TEST(numbers_ar_symbol_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_ar_code_test) {
-  ASSERT_EQUALS(U"CS ألفان وستة وعشرون صفر ثمانية واحد ثلاثة", verbalize("ar", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"ألفين وستة وعشرين مائة وثمانية عشر أربعة آلاف وأربعمائة وتسعة", verbalize("ar", U"2026-118-4409"));
-  ASSERT_EQUALS(U"رقم ألفين وستة وعشرين سبعة وسبعون", verbalize("ar", U"رقم 2026-77"));
+  ASSERT_EQUALS(U"CS, ألفان وستة وعشرون, صفر ثمانية واحد ثلاثة", verbalize("ar", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"ألفين وستة وعشرين, مائة وثمانية عشر, أربعة آلاف وأربعمائة وتسعة", verbalize("ar", U"2026-118-4409"));
+  ASSERT_EQUALS(U"رقم ألفين وستة وعشرين, سبعة وسبعون", verbalize("ar", U"رقم 2026-77"));
   ASSERT_EQUALS(U"من عشرة إلى خمسة عشر", verbalize("ar", U"10-15"));
   return true;
 }
 
 // Minutes and seconds after a duration cue, or before a word for minutes
 REGISTER_TEST(numbers_ar_duration_test) {
-  ASSERT_EQUALS(U"استمرت المكالمة الساعة الواحدة واثنتان وأربعون دقيقة.", verbalize("ar", U"استمرت المكالمة 1:42."));
-  ASSERT_EQUALS(U"مدة التسجيل ثمانية وأربعون مقابل اثني عشر.", verbalize("ar", U"مدة التسجيل 48:12."));
+  ASSERT_EQUALS(U"مدة المقطع ثلاث دقائق خمس عشرة ثانية.", verbalize("ar", U"مدة المقطع 3:15."));
+  ASSERT_EQUALS(U"استمر الاجتماع حتى الساعة الثالثة عشرة.", verbalize("ar", U"استمر الاجتماع حتى الساعة 13:00."));
+  ASSERT_EQUALS(U"استمرت المكالمة دقيقة واحدة اثنتان وأربعون ثانية.", verbalize("ar", U"استمرت المكالمة 1:42."));
+  ASSERT_EQUALS(U"مدة التسجيل ثماني وأربعون دقيقة اثنتا عشرة ثانية.", verbalize("ar", U"مدة التسجيل 48:12."));
   ASSERT_EQUALS(U"الساعة الواحدة واثنتان وأربعون دقيقة", verbalize("ar", U"الساعة 1:42"));
   return true;
 }

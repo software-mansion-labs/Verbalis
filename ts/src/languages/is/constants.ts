@@ -446,6 +446,7 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["númer", "id"],
   durationCues: ["stóð", "lengd"],
+  durationPhrases: ["stóð í", "stóð yfir", "lengd er", "lengd var", "lengdin er", "lengdin var"],
   minuteWords: ["mínútur", "mín"],
   versions: new Set(["útgáfa", "útgáfu", "útgáfan", "útgáfuna"]),
 });
@@ -643,7 +644,7 @@ export const TERMS: Terms = {
     "kvk": ["kvenna"],
     "Sr.": [{ words: "Séra", when: beforeName }],
   },
-  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", backslash: "öfugt skástrik", colon: "tvípunktur", www: "www",
+  web: { dot: "punktur", at: "hjá", slash: "skástrik", hyphen: "bandstrik", underscore: "undirstrik", backslash: "öfugt skástrik", colon: "tvípunktur", tilde: "tilda", www: "www",
     digits: ["núll", "eitt", "tvö", "þrjú", "fjögur", "fimm", "sex", "sjö", "átta", "níu"],
   },
   closing: new Set(["o.s.frv.", "o.fl.", "ofl.", "o.þ.h.", "f.Kr.", "e.Kr.", "f. Kr.", "e. Kr.", "hf.", "ehf."]),

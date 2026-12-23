@@ -28,6 +28,7 @@ struct WebWords {
   // C colon backslash Users: paths (/home/desktop, C:\Users) and file names (report.pdf) stay as written if empty
   std::u32string backslash{};
   std::u32string colon{};
+  std::u32string tilde{}; // ~/.config: tilde slash dot config; a path from the home folder stays as written if empty
   // Also read a relative path of lowercase words (home/desktop, upgrade / update), not only one to a file name
   bool word_paths = false;
   std::vector<std::u32string> digits; // The names of the digits 0-9, read one by one: covid one nine dot gov

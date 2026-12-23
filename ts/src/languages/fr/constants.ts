@@ -240,6 +240,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["numéro", "dossier", "facture", "paiement", "référence", "id"],
   durationCues: ["dur"],
+  durationPhrases: ["durée de", "durée est", "durée était", "duré seulement"],
   minuteWords: ["minutes", "min"],
   versions: new Set(["version"]),
 });
@@ -248,6 +249,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "point", dot: "point", range: " à ", by: "par", score: " à ", minus: "moins", plus: "plus",
   fraction: " et ", half: " et demi", rating: "sur",
+  between: new Map([["entre", " et "]]),
 };
 
 // 05/11, 05/11/2024, 1.5.2024: the year is optional
@@ -448,7 +450,7 @@ const TERMS_BASE: Terms = {
     "sam.": [{ words: "samedi", when: weekday }],
     "dim.": [{ words: "dimanche", when: weekday }],
   },
-  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points",
+  web: { dot: "point", at: "arobase", slash: "slash", hyphen: "tiret", underscore: "tiret bas", backslash: "antislash", colon: "deux-points", tilde: "tilde",
     digits: ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"],
   },
   closing: new Set(["etc."]),

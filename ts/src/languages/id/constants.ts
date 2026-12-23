@@ -295,7 +295,7 @@ export const TERMS: Terms = {
     "wita": ["Waktu Indonesia Tengah"],
     "WIT": ["Waktu Indonesia Timur"],
   },
-  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah", backslash: "garis miring terbalik", colon: "titik dua",
+  web: { dot: "titik", at: "et", slash: "garis miring", hyphen: "strip", underscore: "garis bawah", backslash: "garis miring terbalik", colon: "titik dua", tilde: "tilde",
     digits: ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan"],
     www: "we-we-we",
   },

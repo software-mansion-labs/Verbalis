@@ -78,7 +78,8 @@ bool compares_name(const Context& context) {
   std::u32string_view tail = context.tail();
   bool spaced = !head.empty() && unicode::isspace(head.back());
   size_t end = head.size() - (spaced ? 1 : 0);
-  return end > 0 && unicode::isalpha(head[end - 1]) && spaced == (skip_space(tail, 0) > 0) && before_value(context);
+  return end > 0 && (unicode::isalpha(head[end - 1]) || unicode::is_cjk(head[end - 1])) &&
+         spaced == (skip_space(tail, 0) > 0) && before_value(context);
 }
 
 bool between_numbers(const Context& context) {

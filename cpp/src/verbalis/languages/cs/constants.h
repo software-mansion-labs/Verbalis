@@ -764,7 +764,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2, 3 1/2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"tečka", .dot = U"tečka", .range = U" až ", .by = U"krát", .score = U" ", .minus = U"minus",
-  .plus = U"plus", .fraction = U" a ", .half = U" a půl", .rating = U"z"
+  .plus = U"plus", .fraction = U" a ", .half = U" a půl", .rating = U"z",
+  .between = {{U"mezi", U" a "}}
 };
 
 // 28.10.2024, 28. 10. 2024, 1. 5.: the year may be left out after a closing dot
@@ -1099,7 +1100,7 @@ inline const Terms kTerms = {
     {U"s. r. o.", closing(U"společnost s ručením omezeným")},
     {U"spol. s r. o.", closing(U"společnost s ručením omezeným")},
   },
-  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko", .backslash = U"zpětné lomítko", .colon = U"dvojtečka",
+  .web = {.dot = U"tečka", .at = U"zavináč", .slash = U"lomítko", .hyphen = U"pomlčka", .underscore = U"podtržítko", .backslash = U"zpětné lomítko", .colon = U"dvojtečka", .tilde = U"tilda",
           .digits = {U"nula", U"jedna", U"dva", U"tři", U"čtyři", U"pět", U"šest", U"sedm", U"osm", U"devět"},
           .cut = true, .www = U"www", .numbers = true},
   .closing = {U"atd.", U"apod.", U"aj.", U"př. n. l.", U"n. l.", U"n. m.", U"a. s.", U"s. r. o.", U"spol. s r. o."}

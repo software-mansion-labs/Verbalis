@@ -163,9 +163,12 @@ REGISTER_TEST(numbers_cs_trillion_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_cs_code_test) {
-  ASSERT_EQUALS(U"CS dva tisíce dvacet šest nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"dva tisíce dvacet šest sto osmnáct čtyři tisíce čtyři sta devět", verbalize("cs", U"2026-118-4409"));
-  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
+  ASSERT_EQUALS(U"Platba s číslem tři tisíce tři sta devadesát jedna, osm tisíc osm set dvacet.",
+                verbalize("cs", U"Platba s číslem 3391-8820."));
+  ASSERT_EQUALS(U"CS, dva tisíce dvacet šest, nula osm jedna tři", verbalize("cs", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dva tisíce dvacet šest, sto osmnáct, čtyři tisíce čtyři sta devět",
+                verbalize("cs", U"2026-118-4409"));
+  ASSERT_EQUALS(U"číslo dva tisíce dvacet šest, sedmdesát sedm", verbalize("cs", U"č. 2026-77"));
   ASSERT_EQUALS(U"deset až patnáct", verbalize("cs", U"10-15"));
   return true;
 }

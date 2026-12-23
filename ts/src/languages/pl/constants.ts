@@ -688,6 +688,7 @@ export const FRACTION_STOPS: ReadonlySet<string> = new Set([
 export const JOINERS: Joiners = {
   point: "kropka", dot: "kropka", range: "-", by: "na", score: " do ", minus: "minus", plus: "plus",
   fraction: " i ", half: " i pół", rating: "na",
+  between: new Map([["między", " a "]]),
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: prowadzenie 20:16 (dwadzieścia do szesnastu)
@@ -1227,7 +1228,7 @@ export const TERMS: Terms = {
     "z o.o.": closing("z ograniczoną odpowiedzialnością"),
     "S.A.": closing("Spółka Akcyjna"),
   },
-  web: { dot: "kropka", at: "małpa", slash: "ukośnik", hyphen: "myślnik", underscore: "podkreślnik", backslash: "ukośnik wsteczny", colon: "dwukropek",
+  web: { dot: "kropka", at: "małpa", slash: "ukośnik", hyphen: "myślnik", underscore: "podkreślnik", backslash: "ukośnik wsteczny", colon: "dwukropek", tilde: "tylda",
     digits: ["zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć"],
     cut: true, cutBare: true, www: "wu wu wu", labels: new Map([["pl", "pe el"], ["lt", "el te"]]),
   },

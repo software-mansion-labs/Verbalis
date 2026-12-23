@@ -109,9 +109,9 @@ REGISTER_TEST(numbers_it_number_sign_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_it_code_test) {
-  ASSERT_EQUALS(U"CS duemilaventisei zero otto uno tre", verbalize("it", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"duemilaventisei centodiciotto quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
-  ASSERT_EQUALS(U"pratica numero duemilaventisei settantasette", verbalize("it", U"pratica n. 2026-77"));
+  ASSERT_EQUALS(U"CS, duemilaventisei, zero otto uno tre", verbalize("it", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"duemilaventisei, centodiciotto, quattromilaquattrocentonove", verbalize("it", U"2026-118-4409"));
+  ASSERT_EQUALS(U"pratica numero duemilaventisei, settantasette", verbalize("it", U"pratica n. 2026-77"));
   ASSERT_EQUALS(U"dieci-quindici", verbalize("it", U"10-15"));
   return true;
 }

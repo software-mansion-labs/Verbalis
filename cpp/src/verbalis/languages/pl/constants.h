@@ -712,7 +712,8 @@ inline const std::unordered_set<std::u32string> kFractionStops = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"kropka", .dot = U"kropka", .range = U"-", .by = U"na", .score = U" do ", .minus = U"minus", .plus = U"plus",
-  .fraction = U" i ", .half = U" i pół", .rating = U"na"
+  .fraction = U" i ", .half = U" i pół", .rating = U"na",
+  .between = {{U"między", U" a "}}
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: prowadzenie 20:16 (dwadzieścia do szesnastu)
@@ -1242,7 +1243,7 @@ inline const Terms kTerms = {
     {U"z o.o.", closing(U"z ograniczoną odpowiedzialnością")},
     {U"S.A.", closing(U"Spółka Akcyjna")},
   },
-  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik", .backslash = U"ukośnik wsteczny", .colon = U"dwukropek",
+  .web = {.dot = U"kropka", .at = U"małpa", .slash = U"ukośnik", .hyphen = U"myślnik", .underscore = U"podkreślnik", .backslash = U"ukośnik wsteczny", .colon = U"dwukropek", .tilde = U"tylda",
           .digits = {U"zero", U"jeden", U"dwa", U"trzy", U"cztery", U"pięć", U"sześć", U"siedem", U"osiem", U"dziewięć"},
           .cut = true, .cut_bare = true, .www = U"wu wu wu", .labels = {{U"pl", U"pe el"}, {U"lt", U"el te"}}}
 };

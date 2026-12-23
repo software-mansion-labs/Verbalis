@@ -50,8 +50,8 @@ bool after_degrees(const Context& context); // Degrees, minutes, or seconds righ
 // spaced as a separator (a > 9h).
 bool before_value(const Context& context);
 
-// A comparison of a name with a value: a letter right before, a space on both sides or neither, then before_value:
-// x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
+// A comparison of a name with a value: a letter, kana, or CJK ideograph right before, a space on both sides or neither,
+// then before_value: 年齢 ≥ 18, x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
 bool compares_name(const Context& context);
 
 // A multiplication: a number after it, maybe after a currency sign or a parenthesis, and a letter, digit, or closing

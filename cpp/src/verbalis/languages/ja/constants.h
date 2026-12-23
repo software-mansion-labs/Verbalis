@@ -267,7 +267,7 @@ inline const ::verbalis::text::Readings kSymbols = {
 inline const Terms kTerms = {
   .abbreviations = {},
   .web = {.dot = U"ドット", .at = U"アットマーク", .slash = U"スラッシュ", .hyphen = U"ハイフン",
-          .underscore = U"アンダーバー", .backslash = U"バックスラッシュ", .colon = U"コロン",
+          .underscore = U"アンダーバー", .backslash = U"バックスラッシュ", .colon = U"コロン", .tilde = U"チルダ",
           .digits = {U"ゼロ", U"一", U"二", U"三", U"四", U"五", U"六", U"七", U"八", U"九"},
           .cut = true, .numbers = true},
   .closing = {}

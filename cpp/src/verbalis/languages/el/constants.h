@@ -598,6 +598,7 @@ inline const Notation kNotation = {
   .short_seasons = true, .per = kPer, .dimension_signs = U"x×Χχ",
   .code_cues = {U"αριθμός", U"νούμερο", U"χάσταγκ", U"id"},
   .duration_cues = {U"διήρκ", U"διαρκ", U"διάρκ"},
+  .duration_phrases = {U"διάρκεια είναι", U"διάρκεια ήταν", U"διήρκεσε μόνο"},
   .minute_words = {U"λεπτά"}
 };
 
@@ -824,7 +825,7 @@ inline const Terms kTerms = {
     {U"πμ", {{U"προ μεσημβρίας", after_digit}}},
     {U"μμ", {{U"μετά μεσημβρίας", after_digit}}},
   },
-  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα", .backslash = U"ανάποδη κάθετος", .colon = U"άνω και κάτω τελεία",
+  .web = {.dot = U"τελεία", .at = U"παπάκι", .slash = U"κάθετος", .hyphen = U"παύλα", .underscore = U"κάτω παύλα", .backslash = U"ανάποδη κάθετος", .colon = U"άνω και κάτω τελεία", .tilde = U"περισπωμένη",
           .digits = {U"μηδέν", U"ένα", U"δύο", U"τρία", U"τέσσερα", U"πέντε", U"έξι", U"επτά", U"οκτώ", U"εννέα"},
           .www = U"www", .domains = {U"gr", U"cy"}},
   .closing = {U"κ.λπ.", U"κλπ.", U"κτλ.", U"κ.ά.", U"κ.ο.κ.", U"κ.ε.", U"π.Χ.", U"μ.Χ.", U"π.μ.", U"μ.μ."}

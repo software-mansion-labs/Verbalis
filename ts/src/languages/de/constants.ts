@@ -296,6 +296,8 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, shortSeasons: true, per: PER,
   codeCues: ["nummer", "fall", "rechnung", "zahlung", "referenz", "id", "pin", "tan", "code"],
   durationCues: ["dauer", "lang"],
+  durationPhrases: ["dauer beträgt", "dauer betrug", "dauer ist", "dauer war", "dauerte nur", "dauerte knapp",
+                    "dauerte rund", "dauerte genau"],
   minuteWords: ["Minuten", "Min", "min"],
   versions: new Set(["version", "release", "update"]),
 });
@@ -304,6 +306,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "Punkt", dot: "Punkt", range: " bis ", by: "mal", score: " zu ", minus: "minus", plus: "plus",
   fraction: " ", rating: "von",
+  between: new Map([["zwischen", " und "]]),
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: mit 31:32 (15:21) (fünfzehn zu einundzwanzig)
@@ -481,7 +484,7 @@ const TERMS_BASE: Terms = {
     "Sa.": [{ words: "Samstag", when: weekday }],
     "So.": [{ words: "Sonntag", when: weekday }],
   },
-  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt",
+  web: { dot: "Punkt", at: "at", slash: "Schrägstrich", hyphen: "Bindestrich", underscore: "Unterstrich", backslash: "Backslash", colon: "Doppelpunkt", tilde: "Tilde",
     digits: ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"],
   },
   closing: new Set(["usw.", "etc."]),

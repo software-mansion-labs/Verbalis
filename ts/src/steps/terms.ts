@@ -15,6 +15,7 @@ interface WebWords {
   // C colon backslash Users: paths (/home/desktop, C:\Users) and file names (report.pdf) stay as written if empty
   readonly backslash?: string;
   readonly colon?: string;
+  readonly tilde?: string; // ~/.config: tilde slash dot config; a path from the home folder stays as written if empty
   // Also read a relative path of lowercase words (home/desktop, upgrade / update), not only one to a file name
   readonly wordPaths?: boolean;
   readonly digits?: readonly string[]; // The names of the digits 0-9, read one by one: covid one nine dot gov
@@ -426,6 +427,9 @@ export class TermReader {
       words.push(token[0], web.colon ?? "");
       token = token.slice(2);
       separator = "\\";
+    } else if (token.startsWith("~/") && web.tilde) {
+      words.push(web.tilde); // ~/.config: from the home folder
+      token = token.slice(1);
     }
     const parts = token.split(separator);
 

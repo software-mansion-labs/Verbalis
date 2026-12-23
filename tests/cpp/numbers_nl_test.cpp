@@ -91,16 +91,21 @@ REGISTER_TEST(numbers_nl_symbol_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_nl_code_test) {
-  ASSERT_EQUALS(U"CS tweeduizend zesentwintig nul acht een drie", verbalize("nl", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"tweeduizend zesentwintig honderdachttien vierduizend vierhonderdnegen",
+  ASSERT_EQUALS(U"tussen tien en vijftien euro", verbalize("nl", U"tussen 10-15 euro"));
+  ASSERT_EQUALS(U"CS, tweeduizend zesentwintig, nul acht een drie", verbalize("nl", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"tweeduizend zesentwintig, honderdachttien, vierduizend vierhonderdnegen",
                 verbalize("nl", U"2026-118-4409"));
-  ASSERT_EQUALS(U"nummer tweeduizend zesentwintig zevenenzeventig", verbalize("nl", U"nr. 2026-77"));
+  ASSERT_EQUALS(U"nummer tweeduizend zesentwintig, zevenenzeventig", verbalize("nl", U"nr. 2026-77"));
   ASSERT_EQUALS(U"tien tot vijftien", verbalize("nl", U"10-15"));
   return true;
 }
 
 // Minutes and seconds after a duration cue, or before a word for minutes
 REGISTER_TEST(numbers_nl_duration_test) {
+  ASSERT_EQUALS(U"Het nummer heeft een duur van drie minuten zevenenveertig seconden.",
+                verbalize("nl", U"Het nummer heeft een duur van 3:47."));
+  ASSERT_EQUALS(U"De vergadering duurde van twaalf uur veertig tot dertien uur dertig.",
+                verbalize("nl", U"De vergadering duurde van 12:40 tot 13:30."));
   ASSERT_EQUALS(U"Het gesprek duurde één minuut tweeënveertig seconden.", verbalize("nl", U"Het gesprek duurde 1:42."));
   ASSERT_EQUALS(U"om één uur tweeënveertig", verbalize("nl", U"om 1:42"));
   return true;

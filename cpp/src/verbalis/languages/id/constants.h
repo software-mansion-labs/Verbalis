@@ -316,7 +316,7 @@ inline const Terms kTerms = {
     {U"wita", {U"Waktu Indonesia Tengah"}},
     {U"WIT", {U"Waktu Indonesia Timur"}},
   },
-  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah", .backslash = U"garis miring terbalik", .colon = U"titik dua",
+  .web = {.dot = U"titik", .at = U"et", .slash = U"garis miring", .hyphen = U"strip", .underscore = U"garis bawah", .backslash = U"garis miring terbalik", .colon = U"titik dua", .tilde = U"tilde",
           .digits = {U"nol", U"satu", U"dua", U"tiga", U"empat", U"lima", U"enam", U"tujuh", U"delapan", U"sembilan"},
           .www = U"we-we-we"},
   .closing = {U"dll.", U"dsb.", U"dst.", U"dkk.", U"tsb."}

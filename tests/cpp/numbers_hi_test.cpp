@@ -121,7 +121,7 @@ REGISTER_TEST(numbers_hi_context_test) {
   ASSERT_EQUALS(U"PSLV C उनचास", verbalize("hi", U"PSLV C49"));
   ASSERT_EQUALS(U"COVID उन्नीस", verbalize("hi", U"COVID-19"));
   ASSERT_EQUALS(U"दो क्यूब", verbalize("hi", U"2^3"));
-  ASSERT_EQUALS(U"एक आठ सौ पाँच सौ पचपन", verbalize("hi", U"1-800-555"));
+  ASSERT_EQUALS(U"एक, आठ सौ, पाँच सौ पचपन", verbalize("hi", U"1-800-555"));
   ASSERT_EQUALS(U"चौदह बटा तीन, मथुरा रोड", verbalize("hi", U"14/3, मथुरा रोड"));
   ASSERT_EQUALS(U"सत्तानवे दशमलव शून्य", verbalize("hi", U"97.0"));
 
@@ -162,9 +162,9 @@ REGISTER_TEST(numbers_hi_symbol_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_hi_code_test) {
-  ASSERT_EQUALS(U"CS दो हज़ार छब्बीस शून्य आठ एक तीन", verbalize("hi", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"दो हज़ार छब्बीस एक सौ अठारह चार हज़ार चार सौ नौ", verbalize("hi", U"2026-118-4409"));
-  ASSERT_EQUALS(U"नंबर दो शून्य दो छह सतहत्तर", verbalize("hi", U"नंबर 2026-77"));
+  ASSERT_EQUALS(U"CS, दो हज़ार छब्बीस, शून्य आठ एक तीन", verbalize("hi", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"दो हज़ार छब्बीस, एक सौ अठारह, चार हज़ार चार सौ नौ", verbalize("hi", U"2026-118-4409"));
+  ASSERT_EQUALS(U"नंबर दो शून्य दो छह, सतहत्तर", verbalize("hi", U"नंबर 2026-77"));
   ASSERT_EQUALS(U"दस से पंद्रह", verbalize("hi", U"10-15"));
   return true;
 }

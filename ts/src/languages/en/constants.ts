@@ -274,6 +274,8 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["number", "case", "invoice", "payment", "ticket", "reference", "ref", "id", "pin"],
   durationCues: ["last", "long", "duration", "took", "runtime"],
+  durationPhrases: ["duration is", "duration was", "duration of", "runtime is", "runtime was", "runtime of",
+                    "lasted only", "lasted just", "lasted about", "lasted around", "lasted nearly"],
   minuteWords: ["minutes", "mins", "min"],
   versions: new Set(["version", "release", "ver"]),
 });
@@ -282,6 +284,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "point", dot: "dot", range: " to ", by: "by", score: " to ", minus: "minus", plus: "plus",
   fraction: " and ", half: " and a half", rating: "out of",
+  between: new Map([["between", " and "]]),
 };
 
 // 27.03.2026, 27-03-2026, 17.02.16: a two-digit year is in the 2000s up to 29 (3.8.10 is a version)
@@ -570,7 +573,7 @@ const TERMS_BASE: Terms = {
     a: [{ words: "an", when: beforeApproximately }],
     A: [{ words: "An", when: beforeApproximately }],
   },
-  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon", wordPaths: true,
+  web: { dot: "dot", at: "at", slash: "slash", hyphen: "dash", underscore: "underscore", backslash: "backslash", colon: "colon", tilde: "tilde", wordPaths: true,
     digits: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"],
   },
 };

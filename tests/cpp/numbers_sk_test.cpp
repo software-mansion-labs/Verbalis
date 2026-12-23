@@ -99,9 +99,11 @@ REGISTER_TEST(numbers_sk_time_range_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_sk_code_test) {
-  ASSERT_EQUALS(U"CS dvetisíc dvadsaťšesť nula osem jeden tri", verbalize("sk", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"dvetisíc dvadsaťšesť sto osemnásť štyritisíc štyristo deväť", verbalize("sk", U"2026-118-4409"));
-  ASSERT_EQUALS(U"číslo dvetisíc dvadsaťšesť sedemdesiatsedem", verbalize("sk", U"č. 2026-77"));
+  ASSERT_EQUALS(U"Platba s číslom tritisíc tristo deväťdesiatjeden, osemtisíc osemsto dvadsať.",
+                verbalize("sk", U"Platba s číslom 3391-8820."));
+  ASSERT_EQUALS(U"CS, dvetisíc dvadsaťšesť, nula osem jeden tri", verbalize("sk", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"dvetisíc dvadsaťšesť, sto osemnásť, štyritisíc štyristo deväť", verbalize("sk", U"2026-118-4409"));
+  ASSERT_EQUALS(U"číslo dvetisíc dvadsaťšesť, sedemdesiatsedem", verbalize("sk", U"č. 2026-77"));
   ASSERT_EQUALS(U"desať až pätnásť", verbalize("sk", U"10-15"));
   return true;
 }

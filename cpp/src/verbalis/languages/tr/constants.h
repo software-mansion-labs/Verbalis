@@ -241,7 +241,7 @@ inline const Terms kTerms = {
     {U"Mah.", {U"Mahallesi"}},
     {U"Bşk.", {U"Başkanı"}},
   },
-  .web = {.dot = U"nokta", .at = U"et", .slash = U"eğik çizgi", .hyphen = U"tire", .underscore = U"alt çizgi", .backslash = U"ters eğik çizgi", .colon = U"iki nokta üst üste",
+  .web = {.dot = U"nokta", .at = U"et", .slash = U"eğik çizgi", .hyphen = U"tire", .underscore = U"alt çizgi", .backslash = U"ters eğik çizgi", .colon = U"iki nokta üst üste", .tilde = U"tilde",
           .digits = {U"sıfır", U"bir", U"iki", U"üç", U"dört", U"beş", U"altı", U"yedi", U"sekiz", U"dokuz"}},
   .closing = {U"vb.", U"vs.", U"vd.", U"yy.", U"Şti."}
 };

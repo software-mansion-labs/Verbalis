@@ -254,7 +254,7 @@ export const SYMBOLS: Readings = {
 
 export const TERMS: Terms = {
   abbreviations: {},
-  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー", backslash: "バックスラッシュ", colon: "コロン",
+  web: { dot: "ドット", at: "アットマーク", slash: "スラッシュ", hyphen: "ハイフン", underscore: "アンダーバー", backslash: "バックスラッシュ", colon: "コロン", tilde: "チルダ",
     digits: ["ゼロ", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
     cut: true,
     numbers: true,

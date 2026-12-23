@@ -397,7 +397,7 @@ export const TERMS: Terms = {
     "nov.": ["november"],
     "dec.": ["december"],
   }),
-  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás", backslash: "fordított perjel", colon: "kettőspont",
+  web: { dot: "pont", at: "kukac", slash: "per", hyphen: "kötőjel", underscore: "alulvonás", backslash: "fordított perjel", colon: "kettőspont", tilde: "tilde",
     digits: ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc"],
     cut: true, cutBare: true, www: "vévévé", numbers: true, loneNumbers: true, domains: new Set(["hu"]),
   },

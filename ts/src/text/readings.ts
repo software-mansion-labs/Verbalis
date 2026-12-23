@@ -1,7 +1,7 @@
 import { firstWords, lastWords, type Context } from "./context.ts";
 import { isDigitAfter, skipSpace } from "./scan.ts";
 import { contains, str } from "./strings.ts";
-import { isAlnum, isAlpha, isDigit, isSpace, isUpper } from "./unicode.ts";
+import { isAlnum, isAlpha, isCjk, isDigit, isSpace, isUpper } from "./unicode.ts";
 
 // A condition on the context of a written phrase, which decides between its readings.
 export type Condition = (context: Context) => boolean;
@@ -113,13 +113,18 @@ export function beforeValue(context: Context): boolean {
   return i > number && !closed && !heart && !time;
 }
 
-// A comparison of a name with a value: a letter right before, a space on both sides or neither, then beforeValue:
-// x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
+// A comparison of a name with a value: a letter, kana, or CJK ideograph right before, a space on both sides or neither,
+// then beforeValue: 年齢 ≥ 18, x > 5, Werte > 50, P>10; but not a value's sign after a word: auch >100 km/h
 export function comparesName(context: Context): boolean {
   const head = context.head();
   const spaced = head.length > 0 && isSpace(head[head.length - 1]);
   const end = head.length - (spaced ? 1 : 0);
-  return end > 0 && isAlpha(head[end - 1]) && spaced === skipSpace(context.tail(), 0) > 0 && beforeValue(context);
+  return (
+    end > 0 &&
+    (isAlpha(head[end - 1]) || isCjk(head[end - 1])) &&
+    spaced === skipSpace(context.tail(), 0) > 0 &&
+    beforeValue(context)
+  );
 }
 
 // A capitalized word after: St. Louis

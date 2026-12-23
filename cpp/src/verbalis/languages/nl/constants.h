@@ -174,6 +174,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"id"},
   .duration_cues = {U"duur", U"duurde"},
+  .duration_phrases = {U"duur van", U"duur is", U"duur was", U"duurde maar", U"duurde slechts", U"duurde ruim",
+                       U"duurde bijna"},
   .minute_words = {U"minuten", U"min"},
   .versions = {U"versie"}
 };
@@ -181,7 +183,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2-1, -5, 2 + 2, 4,5/5
 inline const Joiners kJoiners = {
   .point = U"punt", .dot = U"punt", .range = U" tot ", .by = U"bij", .score = U"-", .minus = U"min", .plus = U"plus",
-  .fraction = U" en ", .half = U" en een half", .rating = U"uit"
+  .fraction = U" en ", .half = U" en een half", .rating = U"uit",
+  .between = {{U"tussen", U" en "}}
 };
 
 using ::verbalis::text::after_any;
@@ -316,7 +319,7 @@ inline const Terms kTerms = {
     {U"m²", {U"vierkante meter"}},
     {U"m2", {{U"vierkante meter", after_any({U"per", U"de"})}}},
   },
-  .web = {.dot = U"punt", .at = U"apenstaartje", .slash = U"slash", .hyphen = U"streepje", .underscore = U"underscore", .backslash = U"backslash", .colon = U"dubbele punt",
+  .web = {.dot = U"punt", .at = U"apenstaartje", .slash = U"slash", .hyphen = U"streepje", .underscore = U"underscore", .backslash = U"backslash", .colon = U"dubbele punt", .tilde = U"tilde",
           .digits = {U"nul", U"een", U"twee", U"drie", U"vier", U"vijf", U"zes", U"zeven", U"acht", U"negen"}},
   .closing = {U"enz.", U"etc."}
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 
 namespace verbalis::languages {
 
@@ -18,6 +19,8 @@ struct Joiners {
   std::u32string fraction; // 3 3/4, with its own spaces: " and ", " y "; a space if empty
   std::u32string half{};   // 3 1/2 in place of the fraction, with its own spaces: " and a half"; unused if empty
   std::u32string rating{}; // 4.5/5: four point five out of five; the slash stays if empty
+  // Lowercase words before a range, and the joiner each gives it, with its own spaces: between 1990-2000, " and "
+  std::unordered_map<std::u32string, std::u32string> between{};
 };
 
 // The forms of a noun after a number: one dollar, two dollars.

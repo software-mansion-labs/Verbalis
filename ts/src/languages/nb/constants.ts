@@ -211,6 +211,8 @@ export const NOTATION = notation({
   wholeSeconds: false,
   codeCues: ["nummer", "id"],
   durationCues: ["varte", "varer", "varighet"],
+  durationPhrases: ["varighet på", "varighet er", "varighet var", "varigheten er", "varigheten var", "varte bare",
+                    "varte kun"],
   minuteWords: ["minutter", "min"],
   versions: new Set(["versjon", "versjonen"]),
 });
@@ -219,6 +221,7 @@ export const NOTATION = notation({
 export const JOINERS: Joiners = {
   point: "punkt", dot: "punktum", range: " til ", by: "ganger", score: "-", minus: "minus", plus: "pluss",
   fraction: " og ", half: " og en halv", rating: "av",
+  between: new Map([["mellom", " og "]]),
 };
 
 export const SYMBOLS: Readings = {
@@ -338,7 +341,7 @@ export const TERMS: Terms = {
     "pers.": [{ words: "person", when: afterAny(["per", "pr"]) }],
   },
   web: {
-    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek", backslash: "omvendt skråstrek", colon: "kolon",
+    dot: "punktum", at: "krøllalfa", slash: "skråstrek", hyphen: "bindestrek", underscore: "understrek", backslash: "omvendt skråstrek", colon: "kolon", tilde: "tilde",
     digits: ["null", "en", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni"],
   },
   closing: new Set(["osv.", "etc.", "m.m.", "mv.", "o.l."]),

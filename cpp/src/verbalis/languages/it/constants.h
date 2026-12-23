@@ -203,6 +203,7 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"numero", U"pratica", U"fattura", U"pagamento", U"riferimento", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"durata di", U"durata è", U"durata era", U"durata solo", U"durato solo"},
   .minute_words = {U"minuti", U"min"},
   .versions = {U"versione", U"release", U"ver"}
 };
@@ -210,7 +211,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"punto", .dot = U"punto", .range = U"-", .by = U"per", .score = U" a ", .minus = U"meno", .plus = U"più",
-  .fraction = U" e ", .half = U" e mezzo", .rating = U"su"
+  .fraction = U" e ", .half = U" e mezzo", .rating = U"su",
+  .between = {{U"tra", U" e "}, {U"fra", U" e "}}
 };
 
 // Starts of words of sport, which make a falling or tied range a score: vinto 2-1, l'1-1 (due a uno, l'uno a uno)
@@ -498,7 +500,7 @@ inline const Terms kTermsBase = {
     {U"rif.", {{U"riferimento"}}},
     {U"Rif.", {{U"riferimento"}}},
   },
-  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti",
+  .web = {.dot = U"punto", .at = U"chiocciola", .slash = U"slash", .hyphen = U"trattino", .underscore = U"trattino basso", .backslash = U"backslash", .colon = U"due punti", .tilde = U"tilde",
           .digits = {U"zero", U"uno", U"due", U"tre", U"quattro", U"cinque", U"sei", U"sette", U"otto", U"nove"},
           .numbers = true, .lone_numbers = true},
   .closing = {U"ecc.", U"etc."}

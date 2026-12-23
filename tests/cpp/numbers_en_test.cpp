@@ -224,11 +224,16 @@ REGISTER_TEST(numbers_en_measure_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_en_code_test) {
-  ASSERT_EQUALS(U"CS twenty twenty-six oh eight one three", verbalize("en", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"twenty twenty-six one hundred eighteen forty-four oh nine", verbalize("en", U"2026-118-4409"));
-  ASSERT_EQUALS(U"Case number twenty twenty-six seventy-seven", verbalize("en", U"Case #2026-77"));
-  ASSERT_EQUALS(U"PIN one two three four fifty-six seventy-eight", verbalize("en", U"PIN 1234-5678"));
-  ASSERT_EQUALS(U"Payment thirty-three ninety-one eighty-eight twenty", verbalize("en", U"Payment 3391-8820"));
+  ASSERT_EQUALS(
+      U"Code one Z, nine nine nine, AA one, zero one, two three four five, six seven eight four and parcel two zero, "
+      U"four four seven one, zero zero nine two.",
+      verbalize("en", U"Code 1Z 999 AA1 01 2345 6784 and parcel 20 4471 0092."));
+  ASSERT_EQUALS(U"the SARS CoV two virus", verbalize("en", U"the SARS-CoV-2 virus"));
+  ASSERT_EQUALS(U"CS, twenty twenty-six, oh eight one three", verbalize("en", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"twenty twenty-six, one hundred eighteen, forty-four oh nine", verbalize("en", U"2026-118-4409"));
+  ASSERT_EQUALS(U"Case number twenty twenty-six, seventy-seven", verbalize("en", U"Case #2026-77"));
+  ASSERT_EQUALS(U"PIN one two three four, fifty-six seventy-eight", verbalize("en", U"PIN 1234-5678"));
+  ASSERT_EQUALS(U"Payment thirty-three ninety-one, eighty-eight twenty", verbalize("en", U"Payment 3391-8820"));
   ASSERT_EQUALS(U"case twenty nineteen to twenty twenty", verbalize("en", U"case 2019-2020"));
   ASSERT_EQUALS(U"ten to fifteen", verbalize("en", U"10-15"));
   return true;
@@ -247,6 +252,8 @@ REGISTER_TEST(numbers_en_range_test) {
 
 // Minutes and seconds after a duration cue, or before a word for minutes
 REGISTER_TEST(numbers_en_duration_cue_test) {
+  ASSERT_EQUALS(U"The song has a duration of three minutes forty-seven seconds.",
+                verbalize("en", U"The song has a duration of 3:47."));
   ASSERT_EQUALS(U"The call lasted one minute forty-two seconds.", verbalize("en", U"The call lasted 1:42."));
   ASSERT_EQUALS(U"The recording is forty-eight minutes twelve seconds long.",
                 verbalize("en", U"The recording is 48:12 long."));
@@ -261,8 +268,10 @@ REGISTER_TEST(numbers_en_duration_cue_test) {
 
 // A range up to a round hundred reads to
 REGISTER_TEST(numbers_en_round_range_test) {
+  ASSERT_EQUALS(U"The family moved between nineteen ninety and two thousand.",
+                verbalize("en", U"The family moved between 1990-2000."));
   ASSERT_EQUALS(U"See pages eighty to one hundred.", verbalize("en", U"See pages 80-100."));
-  ASSERT_EQUALS(U"Between fifty to two hundred guests came.", verbalize("en", U"Between 50-200 guests came."));
+  ASSERT_EQUALS(U"Between fifty and two hundred guests came.", verbalize("en", U"Between 50-200 guests came."));
   ASSERT_EQUALS(U"took three-fifty-three", verbalize("en", U"took 3-53"));
   return true;
 }

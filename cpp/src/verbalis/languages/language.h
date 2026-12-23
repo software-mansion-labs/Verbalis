@@ -153,6 +153,8 @@ private:
   std::optional<std::u32string> read_match(const Match& match) const;
   // Whether a date or a time written as a decimal counts an amount, so it is the decimal: $12.05, 10.05%, 11.08 s
   bool counts_amount(const Match& match) const;
+  // The joiner of a range: Joiners::between's after one of its words (between 1990-2000), else read_range's
+  std::u32string range_joiner(const Number& from, const Number& to, const Match& match) const;
 
   // Shared readings
   std::u32string read_each(const Match& match, std::u32string_view separator = U" ") const; // Its numbers one by one

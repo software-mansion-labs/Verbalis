@@ -101,7 +101,7 @@ REGISTER_TEST(numbers_el_test) {
   ASSERT_EQUALS(
       U"στους τριάντα πέντε βαθμούς Κελσίου και μείον τριάντα οκτώ βαθμοί Κελσίου, έως συν δώδεκα βαθμούς Κελσίου",
       verbalize("el", U"στους 35C και -38C, έως +12 °C"));
-  ASSERT_EQUALS(U"στα ενενήντα, σε τριάντα δευτερόλεπτα, ISBN μηδέν έξι επτά εννέα επτά επτά έξι έξι τρία X",
+  ASSERT_EQUALS(U"στα ενενήντα, σε τριάντα δευτερόλεπτα, ISBN μηδέν, έξι επτά εννέα, επτά επτά έξι έξι τρία, X",
                 verbalize("el", U"στα 90s, σε 30s, ISBN 0-679-77663-X"));
   ASSERT_EQUALS(
       U"πέντε κόμμα επτά λίτρα ανά εκατό χιλιόμετρα, οκτώ ευρώ και εβδομήντα πέντε λεπτά το κιλό, δέκα χιλιόμετρα, "
@@ -230,10 +230,10 @@ REGISTER_TEST(numbers_el_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_el_code_test) {
-  ASSERT_EQUALS(U"CS δύο χιλιάδες είκοσι έξι μηδέν οκτώ ένα τρία", verbalize("el", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"δύο χιλιάδες είκοσι έξι εκατόν δεκαοκτώ τέσσερις χιλιάδες τετρακόσια εννέα",
+  ASSERT_EQUALS(U"CS, δύο χιλιάδες είκοσι έξι, μηδέν οκτώ ένα τρία", verbalize("el", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"δύο χιλιάδες είκοσι έξι, εκατόν δεκαοκτώ, τέσσερις χιλιάδες τετρακόσια εννέα",
                 verbalize("el", U"2026-118-4409"));
-  ASSERT_EQUALS(U"νούμερο δύο χιλιάδες είκοσι έξι εβδομήντα επτά", verbalize("el", U"#2026-77"));
+  ASSERT_EQUALS(U"νούμερο δύο χιλιάδες είκοσι έξι, εβδομήντα επτά", verbalize("el", U"#2026-77"));
   ASSERT_EQUALS(U"δέκα έως δεκαπέντε", verbalize("el", U"10-15"));
   return true;
 }

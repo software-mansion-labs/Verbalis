@@ -320,6 +320,8 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"nummer", U"fall", U"rechnung", U"zahlung", U"referenz", U"id", U"pin", U"tan", U"code"},
   .duration_cues = {U"dauer", U"lang"},
+  .duration_phrases = {U"dauer beträgt", U"dauer betrug", U"dauer ist", U"dauer war", U"dauerte nur", U"dauerte knapp",
+                       U"dauerte rund", U"dauerte genau"},
   .minute_words = {U"Minuten", U"Min", U"min"},
   .versions = {U"version", U"release", U"update"}
 };
@@ -327,7 +329,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"Punkt", .dot = U"Punkt", .range = U" bis ", .by = U"mal", .score = U" zu ", .minus = U"minus", .plus = U"plus",
-  .fraction = U" ", .rating = U"von"
+  .fraction = U" ", .rating = U"von",
+  .between = {{U"zwischen", U" und "}}
 };
 
 // Starts of words of sport, which make a pair like a clock time a score: mit 31:32 (15:21) (fünfzehn zu einundzwanzig)
@@ -526,7 +529,7 @@ inline const Terms kTermsBase = {
     {U"Sa.", {{U"Samstag", weekday}}},
     {U"So.", {{U"Sonntag", weekday}}},
   },
-  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich", .backslash = U"Backslash", .colon = U"Doppelpunkt",
+  .web = {.dot = U"Punkt", .at = U"at", .slash = U"Schrägstrich", .hyphen = U"Bindestrich", .underscore = U"Unterstrich", .backslash = U"Backslash", .colon = U"Doppelpunkt", .tilde = U"Tilde",
           .digits = {U"null", U"eins", U"zwei", U"drei", U"vier", U"fünf", U"sechs", U"sieben", U"acht", U"neun"}},
   .closing = {U"usw.", U"etc."},
   .suffixes = {{U"str.", U"straße"}, {U"pl.", U"platz"}}

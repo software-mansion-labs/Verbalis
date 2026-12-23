@@ -377,7 +377,7 @@ inline const Terms kTerms = {
     {U"प्र.", {U"प्रतिशत"}}
   },
   .web = {.dot = U"डॉट", .at = U"एट", .slash = U"फॉरवर्ड स्लैश", .hyphen = U"हाइफ़न", .underscore = U"अंडरस्कोर", .backslash = U"बैकवर्ड स्लैश",
-          .colon = U"कोलन", .word_paths = true,
+          .colon = U"कोलन", .tilde = U"टिल्ड", .word_paths = true,
           .digits = {U"शून्य", U"एक", U"दो", U"तीन", U"चार", U"पाँच", U"छह", U"सात", U"आठ", U"नौ"}}
 };
 

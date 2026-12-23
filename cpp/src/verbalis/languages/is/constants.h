@@ -471,6 +471,7 @@ inline const Notation kNotation = {
   .per = kPer, .whole_seconds = false,
   .code_cues = {U"númer", U"id"},
   .duration_cues = {U"stóð", U"lengd"},
+  .duration_phrases = {U"stóð í", U"stóð yfir", U"lengd er", U"lengd var", U"lengdin er", U"lengdin var"},
   .minute_words = {U"mínútur", U"mín"},
   .versions = {U"útgáfa", U"útgáfu", U"útgáfan", U"útgáfuna"}
 };
@@ -669,7 +670,7 @@ inline const Terms kTerms = {
     {U"kvk", {U"kvenna"}},
     {U"Sr.", {{U"Séra", before_name}}},
   },
-  .web = {.dot = U"punktur", .at = U"hjá", .slash = U"skástrik", .hyphen = U"bandstrik", .underscore = U"undirstrik", .backslash = U"öfugt skástrik", .colon = U"tvípunktur",
+  .web = {.dot = U"punktur", .at = U"hjá", .slash = U"skástrik", .hyphen = U"bandstrik", .underscore = U"undirstrik", .backslash = U"öfugt skástrik", .colon = U"tvípunktur", .tilde = U"tilda",
           .digits = {U"núll", U"eitt", U"tvö", U"þrjú", U"fjögur", U"fimm", U"sex", U"sjö", U"átta", U"níu"},
           .www = U"www"},
   .closing = {U"o.s.frv.", U"o.fl.", U"ofl.", U"o.þ.h.", U"f.Kr.", U"e.Kr.", U"f. Kr.", U"e. Kr.", U"hf.", U"ehf."}

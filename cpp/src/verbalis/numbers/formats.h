@@ -116,6 +116,10 @@ struct Notation {
   // Starts of lowercase words, among the two before or after 1:42 or 2:03:45, which make it a duration (see
   // DurationCuePattern): dauerte, lasted, durée
   Keys duration_cues{};
+  // Lowercase pairs "cue link": a word, then the start of a word right before 1:42 or 2:03:45, with at most two words
+  // between them, which make it a duration: duur van 3:47, Dauer der Aufnahme beträgt 12:40. A word between which
+  // also starts with the link breaks the pair: استمر الاجتماع حتى الساعة 13:00 is a clock time.
+  Keys duration_phrases{};
   // Words for minutes after 48:12 which make it a duration of minutes and seconds, and which it reads: 48:12 Minuten
   Keys minute_words{};
   // Lowercase words before a two-part number which make it a version, besides kVersionNames: Version 2.4

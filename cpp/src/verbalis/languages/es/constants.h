@@ -323,6 +323,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"número", U"caso", U"factura", U"pago", U"referencia", U"id"},
   .duration_cues = {U"dur", U"tardó"},
+  .duration_phrases = {U"duración de", U"duración es", U"duración fue", U"duró solo", U"duró apenas"},
   .minute_words = {U"minutos", U"min"},
   .versions = {U"versión", U"version"}
 };
@@ -330,7 +331,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"punto", .dot = U"punto", .range = U"-", .by = U"por", .score = U" a ", .minus = U"menos", .plus = U"más",
-  .fraction = U" y ", .half = U" y medio", .rating = U"sobre"
+  .fraction = U" y ", .half = U" y medio", .rating = U"sobre",
+  .between = {{U"entre", U" y "}}
 };
 
 // Starts of words of sport, which make a falling or tied range a score: ganó 2-0, empató 1-1 (dos a cero, uno a uno)
@@ -587,7 +589,7 @@ inline const Terms kTermsBase = {
     {U"fig.", {{U"figura", before_number}}},
     {U"Fig.", {{U"figura", before_number}}},
   },
-  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo", .backslash = U"barra invertida", .colon = U"dos puntos",
+  .web = {.dot = U"punto", .at = U"arroba", .slash = U"barra", .hyphen = U"guion", .underscore = U"guion bajo", .backslash = U"barra invertida", .colon = U"dos puntos", .tilde = U"virgulilla",
           .digits = {U"cero", U"uno", U"dos", U"tres", U"cuatro", U"cinco", U"seis", U"siete", U"ocho", U"nueve"}},
   .closing = {U"etc."}
 };

@@ -252,6 +252,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numéro", U"dossier", U"facture", U"paiement", U"référence", U"id"},
   .duration_cues = {U"dur"},
+  .duration_phrases = {U"durée de", U"durée est", U"durée était", U"duré seulement"},
   .minute_words = {U"minutes", U"min"},
   .versions = {U"version"}
 };
@@ -259,7 +260,8 @@ inline const Notation kNotation = {
 // Words between numbers: 3.8.10, 10.0.0.51, 10-15, 1920x1080, 2:1, -5, 2 + 2
 inline const Joiners kJoiners = {
   .point = U"point", .dot = U"point", .range = U" à ", .by = U"par", .score = U" à ", .minus = U"moins", .plus = U"plus",
-  .fraction = U" et ", .half = U" et demi", .rating = U"sur"
+  .fraction = U" et ", .half = U" et demi", .rating = U"sur",
+  .between = {{U"entre", U" et "}}
 };
 
 // 05/11, 05/11/2024, 1.5.2024: the year is optional
@@ -476,7 +478,7 @@ inline const Terms kTermsBase = {
     {U"sam.", {{U"samedi", weekday}}},
     {U"dim.", {{U"dimanche", weekday}}},
   },
-  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas", .backslash = U"antislash", .colon = U"deux-points",
+  .web = {.dot = U"point", .at = U"arobase", .slash = U"slash", .hyphen = U"tiret", .underscore = U"tiret bas", .backslash = U"antislash", .colon = U"deux-points", .tilde = U"tilde",
           .digits = {U"zéro", U"un", U"deux", U"trois", U"quatre", U"cinq", U"six", U"sept", U"huit", U"neuf"}},
   .closing = {U"etc."}
 };

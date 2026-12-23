@@ -132,6 +132,8 @@ REGISTER_TEST(numbers_de_bracket_ordinal_test) {
 
 // A hyphen or a dash between percentages is a range; a minus after a space or a comma stays a sign
 REGISTER_TEST(numbers_de_percent_range_test) {
+  ASSERT_EQUALS(U"Zwischen zehn und fünfzehn Kilometer und zwischen neunzehnhundertneunzig und zweitausend.",
+                verbalize("de", U"Zwischen 10-15 km und zwischen 1990-2000."));
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50%-70%"));
   ASSERT_EQUALS(U"fünfzig Prozent bis siebzig Prozent", verbalize("de", U"50 % – 70 %"));
   ASSERT_EQUALS(U"fünf Prozent minus drei Prozent", verbalize("de", U"5% -3%"));
@@ -174,12 +176,16 @@ REGISTER_TEST(numbers_de_number_sign_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_de_code_test) {
-  ASSERT_EQUALS(U"CS zweitausendsechsundzwanzig null acht eins drei", verbalize("de", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"HP V zwei einhundertvierzehn", verbalize("de", U"HP-V2-114"));
-  ASSERT_EQUALS(U"zweitausendsechsundzwanzig einhundertachtzehn viertausendvierhundertneun",
+  ASSERT_EQUALS(
+      U"Der Code eins Z, neun neun neun, AA eins, null eins, zwei drei vier fünf, sechs sieben acht vier und die "
+      U"Sendung zwei null, vier vier sieben eins, null null neun zwei.",
+      verbalize("de", U"Der Code 1Z 999 AA1 01 2345 6784 und die Sendung 20 4471 0092."));
+  ASSERT_EQUALS(U"CS, zweitausendsechsundzwanzig, null acht eins drei", verbalize("de", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"HP, V zwei, einhundertvierzehn", verbalize("de", U"HP-V2-114"));
+  ASSERT_EQUALS(U"zweitausendsechsundzwanzig, einhundertachtzehn, viertausendvierhundertneun",
                 verbalize("de", U"2026-118-4409"));
-  ASSERT_EQUALS(U"Fall Nummer zweitausendsechsundzwanzig siebenundsiebzig", verbalize("de", U"Fall Nr. 2026-77"));
-  ASSERT_EQUALS(U"Rechnung Nummer zweitausendsechsundzwanzig null vier eins sieben",
+  ASSERT_EQUALS(U"Fall Nummer zweitausendsechsundzwanzig, siebenundsiebzig", verbalize("de", U"Fall Nr. 2026-77"));
+  ASSERT_EQUALS(U"Rechnung Nummer zweitausendsechsundzwanzig, null vier eins sieben",
                 verbalize("de", U"Rechnung Nr. 2026-0417"));
   ASSERT_EQUALS(U"zehn bis fünfzehn", verbalize("de", U"10-15"));
   return true;
@@ -196,6 +202,8 @@ REGISTER_TEST(numbers_de_dotted_time_range_test) {
 
 // Minutes and seconds after a duration cue, or before a word for minutes
 REGISTER_TEST(numbers_de_duration_test) {
+  ASSERT_EQUALS(U"Die Dauer der Aufnahme beträgt zwölf Minuten vierzig Sekunden.",
+                verbalize("de", U"Die Dauer der Aufnahme beträgt 12:40."));
   ASSERT_EQUALS(U"Das Gespräch dauerte eine Minute zweiundvierzig Sekunden.",
                 verbalize("de", U"Das Gespräch dauerte 1:42."));
   ASSERT_EQUALS(U"Die Aufnahme ist achtundvierzig Minuten zwölf Sekunden lang.",

@@ -125,8 +125,8 @@ REGISTER_TEST(numbers_fi_symbol_test) {
 
 // A hyphenated code is no range: its groups apart, also two after a cue or with a leading zero
 REGISTER_TEST(numbers_fi_code_test) {
-  ASSERT_EQUALS(U"CS kaksituhattakaksikymmentäkuusi nolla kahdeksan yksi kolme", verbalize("fi", U"CS-2026-0813"));
-  ASSERT_EQUALS(U"kaksituhattakaksikymmentäkuusi satakahdeksantoista neljätuhattaneljäsataayhdeksän",
+  ASSERT_EQUALS(U"CS, kaksituhattakaksikymmentäkuusi, nolla kahdeksan yksi kolme", verbalize("fi", U"CS-2026-0813"));
+  ASSERT_EQUALS(U"kaksituhattakaksikymmentäkuusi, satakahdeksantoista, neljätuhattaneljäsataayhdeksän",
                 verbalize("fi", U"2026-118-4409"));
   ASSERT_EQUALS(U"numero kaksituhattakaksikymmentäkuusi seitsemänkymmentäseitsemän", verbalize("fi", U"nro 2026-77"));
   ASSERT_EQUALS(U"kymmenestä viiteentoista", verbalize("fi", U"10-15"));

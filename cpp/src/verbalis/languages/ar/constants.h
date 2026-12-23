@@ -637,6 +637,7 @@ inline const Notation kNotation = {
   .fractions = true, .per = kPer, .whole_seconds = false,
   .code_cues = {U"رقم"},
   .duration_cues = {U"استمر", U"استغرق", U"مدة", U"مدته"},
+  .duration_phrases = {U"استمرت ال", U"استمر ال", U"استغرق ال", U"استغرقت ال", U"مدة ال"},
   .minute_words = {U"دقيقة", U"دقائق"},
   .versions = {U"الإصدار", U"إصدار", U"النسخة", U"نسخة"}
 };
@@ -741,7 +742,7 @@ inline const Terms kTerms = {
     // A volume, ranked the same: ج1, الجزء الأول
     {U"ج", {{U"الجزء", before_number}}},
   },
-  .web = {.dot = U"نقطة", .at = U"آت", .slash = U"شرطة مائلة", .hyphen = U"شرطة", .underscore = U"شرطة سفلية", .backslash = U"شرطة مائلة عكسية", .colon = U"نقطتان",
+  .web = {.dot = U"نقطة", .at = U"آت", .slash = U"شرطة مائلة", .hyphen = U"شرطة", .underscore = U"شرطة سفلية", .backslash = U"شرطة مائلة عكسية", .colon = U"نقطتان", .tilde = U"تيلدا",
           .digits = {U"صفر", U"واحد", U"اثنان", U"ثلاثة", U"أربعة", U"خمسة", U"ستة", U"سبعة", U"ثمانية", U"تسعة"}}
 };
 
