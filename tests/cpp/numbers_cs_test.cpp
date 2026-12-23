@@ -187,4 +187,14 @@ REGISTER_TEST(numbers_cs_duration_case_test) {
   return true;
 }
 
+// A hashtag, a code after a case of číslo, and a duration before minutách
+REGISTER_TEST(numbers_cs_reverb_pass_test) {
+  ASSERT_EQUALS(
+      U"Pod heslem hashtag pomoc platba s číslem tři tisíce tři sta devadesát jedna, osm tisíc osm set dvacet.",
+      verbalize("cs", U"Pod heslem #pomoc platba s číslem 3391-8820."));
+  ASSERT_EQUALS(U"Po čtyřiceti osmi minutách dvanácti sekundách hry padl gól.",
+                verbalize("cs", U"Po 48:12 minutách hry padl gól."));
+  return true;
+}
+
 } // namespace verbalis::test

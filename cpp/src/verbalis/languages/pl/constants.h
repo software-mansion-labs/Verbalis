@@ -686,7 +686,7 @@ inline const Notation kNotation = {
   .per = kPer,
   .code_cues = {U"numer", U"sprawa", U"faktura", U"płatność", U"id"},
   .duration_cues = {U"trwa", U"trwał"},
-  .minute_words = {U"minut", U"minuty", U"min"},
+  .minute_words = {U"minut", U"minuty", U"minutach", U"min"},
   .versions = {U"wersja", U"wersji", U"wersję", U"wersją"}
 };
 
@@ -797,16 +797,24 @@ inline bool before_death_year(const ::verbalis::text::Context& context) {
          std::ranges::all_of(digits, ::verbalis::text::unicode::isdigit) && digits[0] != U'0' && digits <= U"2030";
 }
 
+// A comparison of a symbol, which reads it as an adjective: x > 5 (x większe niż pięć); but after a word, whose case
+// and gender the adjective would need, the sign reads without one: przy tętnie < 50 (przy tętnie mniej niż pięćdziesiąt)
+inline bool compares_symbol(const ::verbalis::text::Context& context) {
+  std::u32string word = context.before();
+  return compares_name(context) &&
+         !(word.size() >= 3 && std::ranges::all_of(word, ::verbalis::text::unicode::islower));
+}
+
 inline const Readings kSymbols = {
   {U"&", {U"end"}},        {U"+", {{U"zmarły w roku", before_death_year}, {U"plus"}}},         {U"=", {U"równa się"}}, {U"%", {U"procent"}},  {U"°", {U"stopni"}},
   {U"#", {U""}},           {U"/", {U""}},               {U"/km²", {U"na kilometr kwadratowy"}},               {U"²", {U"do kwadratu"}}, {U"³", {U"do sześcianu"}},
   {U"π", {U"pi"}},         {U"×", {U"razy"}}, {U"÷", {U"podzielić przez"}},           {U"€", {U"euro"}},     {U"$", {U"dolarów"}},   {U"@", {U"małpa"}},
   {U"±", {U"plus minus"}}, {U"+/-", {U"plus minus"}}, {U"+-", {U"plus minus"}}, {U"‰", {U"promili"}},        {U"§", {U"paragraf"}},
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  {U"<", {{U"mniejsze niż", compares_name}, {U"mniej niż", before_value}}},
-  {U">", {{U"większe niż", compares_name}, {U"powyżej", before_value}}},
-  {U"≤", {{U"mniejsze lub równe", compares_name}, {U"nie więcej niż", before_value}}},
-  {U"≥", {{U"większe lub równe", compares_name}, {U"co najmniej", before_value}}},
+  {U"<", {{U"mniejsze niż", compares_symbol}, {U"mniej niż", before_value}}},
+  {U">", {{U"większe niż", compares_symbol}, {U"powyżej", before_value}}},
+  {U"≤", {{U"mniejsze lub równe", compares_symbol}, {U"nie więcej niż", before_value}}},
+  {U"≥", {{U"większe lub równe", compares_symbol}, {U"co najmniej", before_value}}},
   // około ~180: "około" once
   {U"~", {{U"", [](const ::verbalis::text::Context& context) { return before_value(context) && context.before() == U"około"; }},
           {U"około", before_value}}},

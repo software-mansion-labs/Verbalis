@@ -121,4 +121,11 @@ REGISTER_TEST(numbers_is_duration_test) {
   return true;
 }
 
+// A comparison after a word reads as an adverb
+REGISTER_TEST(numbers_is_reverb_pass_test) {
+  ASSERT_EQUALS(U"Tilboðið gildir um pantanir meira en tíu þúsund krónur ef x stærra en fimm.",
+                verbalize("is", U"Tilboðið gildir um pantanir > 10.000 kr. ef x > 5."));
+  return true;
+}
+
 } // namespace verbalis::test

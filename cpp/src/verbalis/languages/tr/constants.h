@@ -163,11 +163,16 @@ using ::verbalis::text::before_number;
 using ::verbalis::text::before_value;
 using ::verbalis::text::Readings;
 
+// #2093 numaralı: the word after the number says "number" already, so # is dropped
+inline bool numbered(const ::verbalis::text::Context& context) {
+  return before_number(context) && context.after(2) == U"numaralı";
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"paragraflar"}},
   {U"&", {U"ve"}},       {U"€", {U"avro"}},     {U"$", {U"dolar"}},    {U"£", {U"sterlin"}}, {U"₺", {U"lira"}},
   {U"+", {U"artı"}},     {U"=", {U"eşittir"}},  {U"@", {U"et"}},       {U"%", {U"yüzde"}},   {U"°", {U"derece"}},   {U"°C", {U"derece"}},
-  {U"#", {U"diyez"}},    {U"²", {U"kare"}},     {U"π", {U"pi"}},       {U"×", {U"çarpı"}}, {U"÷", {U"bölü"}},   {U"½", {U"yarım"}},
+  {U"#", {{U"", numbered}, U"diyez"}},    {U"²", {U"kare"}},     {U"π", {U"pi"}},       {U"×", {U"çarpı"}}, {U"÷", {U"bölü"}},   {U"½", {U"yarım"}},
   {U"§", {U"paragraf"}},
   {U"≥", {U"büyük eşittir"}},
   {U"≤", {U"küçük eşittir"}},
@@ -190,7 +195,7 @@ inline bool before_name_or_end(const ::verbalis::text::Context& context) {
 inline const Terms kTerms = {
   .abbreviations = {
     // Before a number only: No. 5, s. 12
-    {U"#", {{U"numara", before_number}}},
+    {U"#", {{U"numara", [](const ::verbalis::text::Context& context) { return before_number(context) && !numbered(context); }}}},
     {U"No.", {{U"numara", before_number}}},
     {U"no.", {{U"numara", before_number}}},
     {U"No:", {{U"numara", before_number}}},

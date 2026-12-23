@@ -1008,6 +1008,10 @@ protected:
     if (match.kind == Kind::SIGN && kCodeNames.contains(before)) {
       return U"";
     }
+    if (match.kind == Kind::DIFFERENCE) { // 7 − 3: a subtraction, ناقص; سالب is the sign of one number
+      auto joiner = PatternLanguage::read_joiner(match);
+      return joiner == U"-" ? joiner : U" ناقص ";
+    }
     if (match.kind == Kind::SIGN && kVariables.contains(before)) { // ص-1, (2 ص -1): a variable minus a number
       return (match.context.head().ends_with(U' ') ? U"" : U" ") + std::u32string(U"ناقص ");
     }

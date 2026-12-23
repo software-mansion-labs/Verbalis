@@ -338,12 +338,14 @@ std::optional<Reading> read_sign(std::u32string_view s, size_t i) {
   if (c == U'#' || ((starts_with(s, i, U"No") || starts_with(s, i, U"NO")) && !is_letter(before(s, i)))) {
     size_t j = c == U'#' ? i + 1 : at(s, i + 2) == U'.' ? i + 3 : i + 2;
     size_t n = digits_at(s, j);
-    // A hyphenated code after it, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七"
-    if (size_t k = j + n; n >= 3 && at(s, k) == U'-' && digits_at(s, k + 1) > 0) {
+    // A hyphenated code after it, maybe after a space, digit by digit: "#2026-77" -> "ナンバー二ゼロ二六の七七",
+    // "No. 2026-0417"
+    size_t code = c != U'#' && at(s, j) == U' ' ? j + 1 : j;
+    if (size_t m = digits_at(s, code), k = code + m; m >= 3 && at(s, k) == U'-' && digits_at(s, k + 1) > 0) {
       while (at(s, k) == U'-' && digits_at(s, k + 1) > 0) {
         k += 1 + digits_at(s, k + 1);
       }
-      return Reading{k - i, kNumber + code_words(s.substr(j, k - j), false)};
+      return Reading{k - i, kNumber + code_words(s.substr(code, k - code), false)};
     }
     if (n > 0 && n <= 16 && !is_letter(at(s, j + n)) && number_at(s, j) == n) {
       return Reading{j + n - i, kNumber + (value_of(s.substr(j, n)) == 1 ? kOne : *to_cardinal(s.substr(j, n)))};
@@ -717,6 +719,11 @@ std::optional<Reading> read_time(std::u32string_view s, size_t i) {
     return std::nullopt;
   }
   size_t j = i + clock->length;
+  // "48:12分": minutes and seconds before the word for minutes, not a ratio
+  if (clock->seconds.empty() && clock->minutes.size() == 2 && at(s, j) == U'分' && value_of(clock->minutes) <= 59) {
+    std::u32string seconds = value_of(clock->minutes) == 0 ? U"" : *to_cardinal(clock->minutes) + kSecond;
+    return Reading{j + 1 - i, *to_cardinal(clock->hours) + kMinute + seconds};
+  }
   if (!is_time(s, *clock)) {
     if (!clock->seconds.empty() || clock->hours.size() > 3 || clock->minutes.size() > 3 ||
         at(s, i + clock->hours.size()) != U':') {

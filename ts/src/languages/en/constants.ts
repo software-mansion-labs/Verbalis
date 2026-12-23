@@ -4,7 +4,7 @@ import type { Keys } from "../../text/scan.ts";
 import { Context, lastWords } from "../../text/context.ts";
 import { afterAny, afterDegrees, afterOrdinal, beforeName, besideOther, beforeNumber, beforeValue, type Readings } from "../../text/readings.ts";
 import { contains, startsWith, str } from "../../text/strings.ts";
-import { isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper, isWord } from "../../text/unicode.ts";
 import { Prime, type Forms, type Joiners } from "../grammar.ts";
 
 export const ONES = [
@@ -309,10 +309,20 @@ export const ORDINAL_SUFFIXES = ["st", "nd", "rd", "th"];
 export const DECADE_SUFFIXES = ["s"];
 export const DECADE_FORMAT = suffixFormat({ apostrophes: true, boundaries: ".,-" });
 
+// A hashtag: a word after, not closed by another #, and no word right before (#WorldCup, but C#)
+function beforeTag(context: Context): boolean {
+  const head = context.head(), tail = context.tail();
+  let end = 0;
+  while (end < tail.length && isWord(tail[end])) {
+    end++;
+  }
+  return (head.length === 0 || !isWord(head[head.length - 1])) && isAlpha(tail[0]) && tail[end] !== "#";
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["sections"],
   "&": ["and"],      "+": ["plus"],    "=": ["equals"],  "@": ["at"],      "%": ["percent"],
-  "°": ["degrees"],  "#": ["hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
+  "°": ["degrees"],  "#": [{ words: "hashtag", when: beforeTag }, "hash"],  "²": ["squared"], "³": ["cubed"],   "π": ["pi"],
   "×": ["times"], "÷": ["divided by"],    "±": ["plus or minus"], "½": ["one half"],
   "§": ["section"],    "$": ["dollar"], "€": ["euro"],
   "£": ["pound"],      "¥": ["yen"],      "₩": ["won"],
@@ -546,6 +556,12 @@ const TERMS_BASE: Terms = {
     "Rev.": [{ words: "Reverend", when: beforeName }],
     "Gov.": [{ words: "Governor", when: beforeName }],
     "Rep.": [{ words: "Representative", when: beforeName }],
+    "Sgt.": [{ words: "Sergeant", when: beforeName }],
+    "Capt.": [{ words: "Captain", when: beforeName }],
+    "Lt.": [{ words: "Lieutenant", when: beforeName }],
+    "Col.": [{ words: "Colonel", when: beforeName }],
+    "Gen.": [{ words: "General", when: beforeName }],
+    "Sen.": [{ words: "Senator", when: beforeName }],
     Jr: ["Junior"],
     "Jr.": ["Junior"],
     Inc: ["Incorporated"],

@@ -304,12 +304,14 @@ Cues cues_of(const Match& match) {
   cues.grammatical_case = before == U"über" || before == U"unter" ? Case::NOMINATIVE : case_after(before);
   cues.gender = gender_of(noun);
 
-  // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro
+  // kostet 1 Euro, lief 1 km: after a verb, an amount is its object (einen Euro); but ist 1 Euro, als 1 Euro. Before
+  // mehr or weniger, an amount is a measure, also after a noun: in den USA 1¢ mehr (einen Cent mehr)
   auto head = last_words(context.head(), 1);
   std::u32string_view last = head.empty() ? U"" : stripped(head.back());
   bool amount = match.kind == Kind::MONEY || match.kind == Kind::UNIT || match.kind == Kind::FRACTION;
   bool lowercase_word = !last.empty() && std::ranges::all_of(last, unicode::islower);
-  if (amount && cues.grammatical_case == Case::NOMINATIVE && lowercase_word &&
+  bool measure_of = !last.empty() && (next == U"mehr" || next == U"weniger");
+  if (amount && cues.grammatical_case == Case::NOMINATIVE && (lowercase_word || measure_of) &&
       !kNominativeWords.contains(std::u32string(last))) {
     cues.grammatical_case = Case::ACCUSATIVE;
   }
@@ -739,7 +741,8 @@ protected:
   }
 
   std::optional<std::u32string> read_compound(const Match& match) const override {
-    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung; the end of a score: 2:1-Heimsieg (eins)
+    // 30-jährige: dreißigjährige; 4-Zimmer-Wohnung: Vier-Zimmer-Wohnung; the end of a score or a ratio, which stays
+    // lowercase: 2:1-Heimsieg (zwei zu eins-Heimsieg), 3:1-Mischung
     const Number& number = match.numbers[0];
     std::u32string_view head = match.context.head();
     const std::u32string& zu = joiners().score;
@@ -747,7 +750,9 @@ protected:
     std::u32string words =
         number.fraction.empty() && !number.grouped && !score ? stem(value(number)) : read_number(number, match);
     if (capitalized(match.suffix)) {
-      words[0] = unicode::toupper(words[0]);
+      if (!score) {
+        words[0] = unicode::toupper(words[0]);
+      }
       return words + U"-" + std::u32string(match.suffix);
     }
     return words + std::u32string(match.suffix);

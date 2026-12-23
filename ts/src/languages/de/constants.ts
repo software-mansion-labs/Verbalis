@@ -454,6 +454,7 @@ const TERMS_BASE: Terms = {
     "MwSt.": ["Mehrwertsteuer"],
     "Mwst.": ["Mehrwertsteuer"],
     "Abb.": ["Abbildung"],
+    "Fig.": [{ words: "Figur", when: beforeNumber }],
     "gem.": ["gemäß"],
     "a. M.": ["am Main"],
     "a.M.": ["am Main"],

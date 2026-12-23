@@ -499,6 +499,7 @@ inline const Terms kTermsBase = {
     {U"MwSt.", {U"Mehrwertsteuer"}},
     {U"Mwst.", {U"Mehrwertsteuer"}},
     {U"Abb.", {U"Abbildung"}},
+    {U"Fig.", {{U"Figur", before_number}}},
     {U"gem.", {U"gemäß"}},
     {U"a. M.", {U"am Main"}},
     {U"a.M.", {U"am Main"}},

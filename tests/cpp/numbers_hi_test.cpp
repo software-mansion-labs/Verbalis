@@ -176,4 +176,10 @@ REGISTER_TEST(numbers_hi_duration_test) {
   return true;
 }
 
+// km per hour in Devanagari
+REGISTER_TEST(numbers_hi_reverb_pass_test) {
+  ASSERT_EQUALS(U"गति सीमा अस्सी किलोमीटर प्रति घंटा है।", verbalize("hi", U"गति सीमा 80 किमी/घंटा है।"));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -5,7 +5,7 @@ import { type Context, firstWords } from "../../text/context.ts";
 import { beforeName, beforeNumber, beforeValue, comparesName, type Condition, type Reading, type Readings } from "../../text/readings.ts";
 import type { Keys } from "../../text/scan.ts";
 import { toLower } from "../../text/strings.ts";
-import { isAlpha, isDigit, isUpper } from "../../text/unicode.ts";
+import { isAlpha, isDigit, isLower, isUpper } from "../../text/unicode.ts";
 import { Case, Gender, Prime, type Joiners } from "../grammar.ts";
 
 // A noun's forms after a number: singular, then plural, each in the order of Case.
@@ -661,7 +661,7 @@ export const NOTATION = notation({
   currencies: keysOf(CURRENCIES), scales: keysOf(SCALES), units: keysOf(UNITS), fractions: true, per: PER,
   codeCues: ["numer", "sprawa", "faktura", "płatność", "id"],
   durationCues: ["trwa", "trwał"],
-  minuteWords: ["minut", "minuty", "min"],
+  minuteWords: ["minut", "minuty", "minutach", "min"],
   versions: new Set(["wersja", "wersji", "wersję", "wersją"]),
 });
 
@@ -775,16 +775,23 @@ function beforeDeathYear(context: Context): boolean {
   return isUpper(head[start]) && digits.every((c) => isDigit(c)) && digits[0] !== "0" && digits.join("") <= "2030";
 }
 
+// A comparison of a symbol, which reads it as an adjective: x > 5 (x większe niż pięć); but after a word, whose case
+// and gender the adjective would need, the sign reads without one: przy tętnie < 50 (przy tętnie mniej niż pięćdziesiąt)
+function comparesSymbol(context: Context): boolean {
+  const word = context.before();
+  return comparesName(context) && !(word.length >= 3 && [...word].every((c) => isLower(c)));
+}
+
 export const SYMBOLS: Readings = {
   "&": ["end"],        "+": [{ words: "zmarły w roku", when: beforeDeathYear }, "plus"],       "=": ["równa się"], "%": ["procent"],  "°": ["stopni"],
   "#": [""],           "/": [""],               "/km²": ["na kilometr kwadratowy"],               "²": ["do kwadratu"], "³": ["do sześcianu"],
   "π": ["pi"],         "×": ["razy"], "÷": ["podzielić przez"],           "€": ["euro"],     "$": ["dolarów"],   "@": ["małpa"],
   "±": ["plus minus"], "+/-": ["plus minus"], "+-": ["plus minus"], "‰": ["promili"],        "§": ["paragraf"],
   // Only before a number: p<0.05, ~$145, but <i>, ->, Año~
-  "<": [{ words: "mniejsze niż", when: comparesName }, { words: "mniej niż", when: beforeValue }],
-  ">": [{ words: "większe niż", when: comparesName }, { words: "powyżej", when: beforeValue }],
-  "≤": [{ words: "mniejsze lub równe", when: comparesName }, { words: "nie więcej niż", when: beforeValue }],
-  "≥": [{ words: "większe lub równe", when: comparesName }, { words: "co najmniej", when: beforeValue }],
+  "<": [{ words: "mniejsze niż", when: comparesSymbol }, { words: "mniej niż", when: beforeValue }],
+  ">": [{ words: "większe niż", when: comparesSymbol }, { words: "powyżej", when: beforeValue }],
+  "≤": [{ words: "mniejsze lub równe", when: comparesSymbol }, { words: "nie więcej niż", when: beforeValue }],
+  "≥": [{ words: "większe lub równe", when: comparesSymbol }, { words: "co najmniej", when: beforeValue }],
   // około ~180: "około" once
   "~": [
     { words: "", when: (context) => beforeValue(context) && context.before() === "około" },

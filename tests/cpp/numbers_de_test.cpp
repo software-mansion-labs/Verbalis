@@ -242,4 +242,21 @@ REGISTER_TEST(numbers_de_weekday_test) {
   return true;
 }
 
+// Fig. before a number, and an amount before mehr as a measure in the accusative
+REGISTER_TEST(numbers_de_reverb_pass_test) {
+  ASSERT_EQUALS(U"Die Herleitung steht in Figur vier des Anhangs.",
+                verbalize("de", U"Die Herleitung steht in Fig. 4 des Anhangs."));
+  ASSERT_EQUALS(U"Sie kostete in den USA einen Cent mehr als heute.",
+                verbalize("de", U"Sie kostete in den USA 1¢ mehr als heute."));
+  return true;
+}
+
+// The end of a ratio before the noun of a compound stays lowercase
+REGISTER_TEST(numbers_de_ratio_compound_test) {
+  ASSERT_EQUALS(U"Eine drei zu eins-Mischung aus Sand und Zement.",
+                verbalize("de", U"Eine 3:1-Mischung aus Sand und Zement."));
+  ASSERT_EQUALS(U"eine Vier-Zimmer-Wohnung", verbalize("de", U"eine 4-Zimmer-Wohnung"));
+  return true;
+}
+
 } // namespace verbalis::test

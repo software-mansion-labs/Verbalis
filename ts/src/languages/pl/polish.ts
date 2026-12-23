@@ -761,7 +761,11 @@ function inflectionOf(
   if (PUBLICATION_PLACES.has(w1) && isYear(n) && !counted(noun)) {
     return inflection(Form.ORDINAL, Case.NOMINATIVE); // Warszawa 1992, s. 98: a place and year of publication
   }
-  // na jesień 2021!, sezon 2019.: a year closing its sentence after a common noun names a season or a period (but not
+  // do końca sezonu 2009, przed sezonem 2009: a season named by its year, a cardinal, as in "w sezonie 2009"
+  if (w1.startsWith("sezon") && isYear(n, 1900n, 2100n) && !decimal && !counted(noun)) {
+    return inflection(Form.CARDINAL, Case.NOMINATIVE);
+  }
+  // na jesień 2021!, lato 2019.: a year closing its sentence after a common noun names a season or a period (but not
   // wyniósł 1950.); after a capitalized name it is part of the name and stays a cardinal: Energy 2000., Euro 2020.,
   // and so does a year after a noun that "w" or "z" governs: w karnawale 2024?, z historii 2024?
   const last = written.length === 0 ? "" : str(stripped(written[written.length - 1]));
@@ -2251,9 +2255,13 @@ class Polish extends PatternLanguage {
 
   // The case of an amount, or of the end of its range after "do": 4-5 proc. cztery do pięciu procent
   // 8'22": osiem minut dwadzieścia dwie sekundy; 5'5": pięć stóp pięć cali
-  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs
+  // trwał 1:42, przez 1'30": jedną minutę, the accusative of a time a verb or a preposition governs; po 48:12 minutach:
+  // the locative of its word, with "i" before the seconds
   protected override readPrime(number: Numeral, unit: Prime, match: Match): string {
     const whole = numeral({ span: { begin: 0, end: 0 }, integer: toDigits(value(number)) });
+    if (match.kind === Kind.TIME && match.text.endsWith("minutach")) {
+      return (unit === Prime.SECOND ? "i " : "") + amount(whole, PRIME_UNITS[unit], Case.LOCATIVE);
+    }
     const accusative =
       match.kind === Kind.TIME &&
       (fractionCase(match.context) === Case.ACCUSATIVE || followsStem(match.context, NOTATION.durationCues));

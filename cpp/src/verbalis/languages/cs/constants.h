@@ -755,9 +755,9 @@ inline const Notation kNotation = {
   .group_separators = U" \u00a0\u202f.'’", .decimal_separators = U",.", .time_separators = U":.",
   .time_suffixes = {U"hod.", U"hod"}, .currencies = keys_of(kCurrencies), .scales = keys_of(kScales),
   .units = keys_of(kUnits), .fractions = true, .per = kPer, .whole_seconds = false,
-  .code_cues = {U"číslo", U"id"},
+  .code_cues = {U"číslo", U"čísla", U"čísle", U"číslem", U"číslu", U"id"},
   .duration_cues = {U"trv"},
-  .minute_words = {U"minut", U"minuty", U"min"},
+  .minute_words = {U"minut", U"minuty", U"minutách", U"min"},
   .versions = {U"verze", U"verzi", U"verzí"}
 };
 
@@ -853,8 +853,20 @@ inline bool after_amount(const Context& context) {
          ::verbalis::text::unicode::isalpha(head.back());
 }
 
+// A hashtag: a word after, not closed by another #, and no word right before (#pomoc, but C#)
+inline bool before_tag(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t end = 0;
+  while (end < tail.size() && ::verbalis::text::unicode::isword(tail[end])) {
+    end++;
+  }
+  return (head.empty() || !::verbalis::text::unicode::isword(head.back())) && !tail.empty() &&
+         ::verbalis::text::unicode::isalpha(tail[0]) && (end == tail.size() || tail[end] != U'#');
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"paragrafy"}},
+  {U"#", {{U"hashtag", before_tag}}},
   {U"&", {U"a"}},             {U"+", {U"plus"}},            {U"=", {U"rovná se"}},   {U"%", {U"procent"}},
   {U"°", {U"stupňů"}},        {U"@", {U"zavináč"}},         {U"§", kParagraph},   {U"×", {U"krát"}}, {U"÷", {U"děleno"}},
   {U"€", {U"eur"}},           {U"$", {U"dolarů"}},          {U"£", {U"liber"}},      {U"²", {U"na druhou"}},

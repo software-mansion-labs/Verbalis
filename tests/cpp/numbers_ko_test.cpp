@@ -106,4 +106,15 @@ REGISTER_TEST(numbers_ko_code_test) {
   return true;
 }
 
+// A comparison and an equation before a particle, a duration before 분, and a code before a particle
+REGISTER_TEST(numbers_ko_reverb_pass_test) {
+  ASSERT_EQUALS(U"x 오 초과이면 끝난다. 나이 십팔 이상인 사람.",
+                verbalize("ko", U"x > 5이면 끝난다. 나이 ≥ 18인 사람."));
+  ASSERT_EQUALS(U"이 플러스 이는 사라는 건 안다.", verbalize("ko", U"2+2=4라는 건 안다."));
+  ASSERT_EQUALS(U"영상 길이는 사십팔 분 십이 초이다.", verbalize("ko", U"영상 길이는 48:12분이다."));
+  ASSERT_EQUALS(U"운송장 번호 이공이육 일일팔 사사공구로 조회한다.",
+                verbalize("ko", U"운송장 번호 2026-118-4409로 조회한다."));
+  return true;
+}
+
 } // namespace verbalis::test

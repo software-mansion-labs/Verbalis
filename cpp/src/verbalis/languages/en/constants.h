@@ -331,10 +331,21 @@ using ::verbalis::text::Readings;
 
 using ::verbalis::text::before_value;
 
+// A hashtag: a word after, not closed by another #, and no word right before (#WorldCup, but C#)
+inline bool before_tag(const ::verbalis::text::Context& context) {
+  std::u32string_view head = context.head(), tail = context.tail();
+  size_t end = 0;
+  while (end < tail.size() && ::verbalis::text::unicode::isword(tail[end])) {
+    end++;
+  }
+  return (head.empty() || !::verbalis::text::unicode::isword(head.back())) && !tail.empty() &&
+         ::verbalis::text::unicode::isalpha(tail[0]) && (end == tail.size() || tail[end] != U'#');
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"sections"}},
   {U"&", {U"and"}},      {U"+", {U"plus"}},    {U"=", {U"equals"}},  {U"@", {U"at"}},      {U"%", {U"percent"}},
-  {U"°", {U"degrees"}},  {U"#", {U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
+  {U"°", {U"degrees"}},  {U"#", {{U"hashtag", before_tag}, U"hash"}},    {U"²", {U"squared"}}, {U"³", {U"cubed"}},   {U"π", {U"pi"}},
   {U"×", {U"times"}}, {U"÷", {U"divided by"}},    {U"±", {U"plus or minus"}}, {U"½", {U"one half"}},
   {U"§", {U"section"}},    {U"$", {U"dollar"}}, {U"€", {U"euro"}},
   {U"£", {U"pound"}},      {U"¥", {U"yen"}},      {U"₩", {U"won"}},
@@ -571,6 +582,12 @@ inline const Terms kTermsBase = {
     {U"Rev.", {{U"Reverend", before_name}}},
     {U"Gov.", {{U"Governor", before_name}}},
     {U"Rep.", {{U"Representative", before_name}}},
+    {U"Sgt.", {{U"Sergeant", before_name}}},
+    {U"Capt.", {{U"Captain", before_name}}},
+    {U"Lt.", {{U"Lieutenant", before_name}}},
+    {U"Col.", {{U"Colonel", before_name}}},
+    {U"Gen.", {{U"General", before_name}}},
+    {U"Sen.", {{U"Senator", before_name}}},
     {U"Jr", {U"Junior"}},
     {U"Jr.", {U"Junior"}},
     {U"Inc", {U"Incorporated"}},

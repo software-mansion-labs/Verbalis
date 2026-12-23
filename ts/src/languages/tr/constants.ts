@@ -132,11 +132,16 @@ export const JOINERS: Joiners = {
   plus: "artı", fraction: " tam ", half: " buçuk", rating: "bölü",
 };
 
+// #2093 numaralı: the word after the number says "number" already, so # is dropped
+function numbered(context: Context): boolean {
+  return beforeNumber(context) && context.after(2) === "numaralı";
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["paragraflar"],
   "&": ["ve"],       "€": ["avro"],     "$": ["dolar"],    "£": ["sterlin"], "₺": ["lira"],
   "+": ["artı"],     "=": ["eşittir"],  "@": ["et"],       "%": ["yüzde"],   "°": ["derece"],   "°C": ["derece"],
-  "#": ["diyez"],    "²": ["kare"],     "π": ["pi"],       "×": ["çarpı"], "÷": ["bölü"],   "½": ["yarım"],
+  "#": [{ words: "", when: numbered }, "diyez"],    "²": ["kare"],     "π": ["pi"],       "×": ["çarpı"], "÷": ["bölü"],   "½": ["yarım"],
   "§": ["paragraf"],
   "≥": ["büyük eşittir"],
   "≤": ["küçük eşittir"],
@@ -157,7 +162,7 @@ function beforeNameOrEnd(context: Context): boolean {
 export const TERMS: Terms = {
   abbreviations: {
     // Before a number only: No. 5, s. 12
-    "#": [{ words: "numara", when: beforeNumber }],
+    "#": [{ words: "numara", when: (context: Context) => beforeNumber(context) && !numbered(context) }],
     "No.": [{ words: "numara", when: beforeNumber }],
     "no.": [{ words: "numara", when: beforeNumber }],
     "No:": [{ words: "numara", when: beforeNumber }],

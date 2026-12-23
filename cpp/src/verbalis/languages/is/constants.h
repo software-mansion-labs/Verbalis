@@ -505,6 +505,14 @@ inline bool english_name(const ::verbalis::text::Context& context) {
   return after.contains(::verbalis::text::strings::to_lower(context.after())) || before.contains(context.before(2));
 }
 
+// A comparison of a symbol, read with a neuter adjective: x > 5 (x stærra en fimm); after a word, whose gender the
+// adjective would need, the sign reads as an adverb: pantanir > 10.000 kr. (pantanir meira en tíu þúsund krónur)
+inline bool compares_symbol(const ::verbalis::text::Context& context) {
+  std::u32string word = context.before();
+  return compares_name(context) &&
+         !(word.size() >= 3 && std::ranges::all_of(word, ::verbalis::text::unicode::islower));
+}
+
 inline const Readings kSymbols = {
   {U"§§", {U"greinar"}},
   {U"&", {{U"and", english_name}, U"og"}},       {U"€", {U"evrur"}},     {U"$", {U"dollarar"}},  {U"£", {U"pund"}},     {U"+", {U"plús"}},
@@ -517,7 +525,7 @@ inline const Readings kSymbols = {
   {U"*", {{U"sinnum", between_numbers}}},
   // Only before a number: p<0.05, ~€145
   {U"<", {{U"minna en", before_value}}},
-  {U">", {{U"stærra en", compares_name}, {U"meira en", before_value}}},
+  {U">", {{U"stærra en", compares_symbol}, {U"meira en", before_value}}},
   {U"~", {{U"um það bil", before_value}}},
   {U"≈", {{U"um það bil", before_value}}}
 };

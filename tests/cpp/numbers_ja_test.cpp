@@ -180,4 +180,13 @@ REGISTER_TEST(numbers_ja_number_sign_test) {
   return true;
 }
 
+// A spaced comparison after kanji, a key combination, a duration before 分, and a code after No. and a space
+REGISTER_TEST(numbers_ja_reverb_pass_test) {
+  ASSERT_EQUALS(U"対象は年齢大なりイコール十八 の方です。", verbalize("ja", U"対象は年齢 ≥ 18 の方です。"));
+  ASSERT_EQUALS(U"Ctrl プラス Cでコピーします。", verbalize("ja", U"Ctrl+Cでコピーします。"));
+  ASSERT_EQUALS(U"動画の長さは四十八分十二秒です。", verbalize("ja", U"動画の長さは48:12分です。"));
+  ASSERT_EQUALS(U"ナンバー二ゼロ二六のゼロ四一七の件です。", verbalize("ja", U"No. 2026-0417の件です。"));
+  return true;
+}
+
 } // namespace verbalis::test

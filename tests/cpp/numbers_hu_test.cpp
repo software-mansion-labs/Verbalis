@@ -178,4 +178,11 @@ REGISTER_TEST(numbers_hu_duration_test) {
   return true;
 }
 
+// The -ig of percig goes to the seconds
+REGISTER_TEST(numbers_hu_reverb_pass_test) {
+  ASSERT_EQUALS(U"A kísérlet huszonhat perc tizenegy másodpercig tartott.",
+                verbalize("hu", U"A kísérlet 26:11 percig tartott."));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -302,4 +302,13 @@ REGISTER_TEST(numbers_en_weekday_test) {
   return true;
 }
 
+// Ranks before a name, and a hashtag before a word
+REGISTER_TEST(numbers_en_reverb_pass_test) {
+  ASSERT_EQUALS(U"Sergeant Harris and Captain Reyes met Lieutenant General Smith.",
+                verbalize("en-us", U"Sgt. Harris and Capt. Reyes met Lt. Gen. Smith."));
+  ASSERT_EQUALS(U"Fans post under hashtag WorldCup in C hash, and hash mytext hash is a serial.",
+                verbalize("en-us", U"Fans post under #WorldCup in C#, and #mytext# is a serial."));
+  return true;
+}
+
 } // namespace verbalis::test

@@ -87,4 +87,12 @@ REGISTER_TEST(numbers_tr_duration_test) {
   return true;
 }
 
+// A fraction's lone vowel is its possessive, and # before numaralı is dropped
+REGISTER_TEST(numbers_tr_reverb_pass_test) {
+  ASSERT_EQUALS(U"Katılımcıların yaklaşık üçte ikisi aynı fikirde.",
+                verbalize("tr", U"Katılımcıların yaklaşık 2/3'ü aynı fikirde."));
+  ASSERT_EQUALS(U"Sorun iki bin doksan üç numaralı kayıtta.", verbalize("tr", U"Sorun #2093 numaralı kayıtta."));
+  return true;
+}
+
 } // namespace verbalis::test

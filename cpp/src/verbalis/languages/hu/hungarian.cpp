@@ -1028,10 +1028,10 @@ protected:
   }
 
   std::optional<std::u32string> read_primes(const Match& match) const override {
-    // 2:09.02: két perc kilenc egész két század másodperc
+    // 2:09.02: két perc kilenc egész két század másodperc; 26:11 percig: the -ig of its word goes to the seconds
     std::u32string words =
         cardinal(value(match.numbers[0]), true) + U" perc " + number_words(match.numbers[1], true) + U" ";
-    return words + attach(U"másodperc", hyphen_suffix(match), false);
+    return words + attach(U"másodperc", match.text.ends_with(U"percig") ? U"ig" : hyphen_suffix(match), false);
   }
 
   std::optional<std::u32string> read_time(const Match& match) const override {

@@ -109,4 +109,11 @@ REGISTER_TEST(numbers_ar_duration_test) {
   return true;
 }
 
+// A minus between numbers is a subtraction
+REGISTER_TEST(numbers_ar_reverb_pass_test) {
+  ASSERT_EQUALS(U"كتب الطالب سبعة ناقص ثلاثة يساوي أربعة على السبورة.",
+                verbalize("ar", U"كتب الطالب 7 − 3 = 4 على السبورة."));
+  return true;
+}
+
 } // namespace verbalis::test

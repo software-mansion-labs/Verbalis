@@ -12,7 +12,7 @@ import type { Context } from "../../text/context.ts";
 import { digitsEnd, isDigitAfter, skipSpace, type Keys } from "../../text/scan.ts";
 import { afterAny, afterDigit, beforeName, beforeNumber, beforeValue, comparesName, betweenNumbers, type Readings } from "../../text/readings.ts";
 import { toLower } from "../../text/strings.ts";
-import { isDigit } from "../../text/unicode.ts";
+import { isDigit, isLower } from "../../text/unicode.ts";
 import { Case, Gender, type Joiners } from "../grammar.ts";
 
 // The numbers below 20 as said on their own, in the neuter: eitt, tvö, þrjú, fjögur
@@ -470,6 +470,13 @@ function englishName(context: Context): boolean {
   return ENGLISH_AFTER.has(toLower(context.after())) || ENGLISH_BEFORE.has(context.before(2));
 }
 
+// A comparison of a symbol, read with a neuter adjective: x > 5 (x stærra en fimm); after a word, whose gender the
+// adjective would need, the sign reads as an adverb: pantanir > 10.000 kr. (pantanir meira en tíu þúsund krónur)
+function comparesSymbol(context: Context): boolean {
+  const word = context.before();
+  return comparesName(context) && !(word.length >= 3 && [...word].every((c) => isLower(c)));
+}
+
 export const SYMBOLS: Readings = {
   "§§": ["greinar"],
   "&": [{ words: "and", when: englishName }, "og"],       "€": ["evrur"],     "$": ["dollarar"],  "£": ["pund"],     "+": ["plús"],
@@ -482,7 +489,7 @@ export const SYMBOLS: Readings = {
   "*": [{ words: "sinnum", when: betweenNumbers }],
   // Only before a number: p<0.05, ~€145
   "<": [{ words: "minna en", when: beforeValue }],
-  ">": [{ words: "stærra en", when: comparesName }, { words: "meira en", when: beforeValue }],
+  ">": [{ words: "stærra en", when: comparesSymbol }, { words: "meira en", when: beforeValue }],
   "~": [{ words: "um það bil", when: beforeValue }],
   "≈": [{ words: "um það bil", when: beforeValue }],
 };

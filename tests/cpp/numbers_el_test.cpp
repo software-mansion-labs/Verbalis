@@ -79,7 +79,7 @@ REGISTER_TEST(numbers_el_test) {
   ASSERT_EQUALS(U"δύο λεπτά εννέα κόμμα μηδέν δύο δευτερόλεπτα", verbalize("el", U"2:09.02"));
   ASSERT_EQUALS(U"σε δύο λεπτά εννέα κόμμα μηδέν δύο δευτερόλεπτα.", verbalize("el", U"σε 2:09.02."));
   ASSERT_EQUALS(U"η R.C. τριάντα οκτώ, και η P.V. τρία.", verbalize("el", U"η R.C.38, και η P.V.3."));
-  ASSERT_EQUALS(U"οκτώ διά δύο, πέντε μεγαλύτερο από τρία, x μεγαλύτερο ή ίσο από τρία, πέντε διάφορο από τρία",
+  ASSERT_EQUALS(U"οκτώ διά δύο, πέντε μεγαλύτερο από τρία, x μεγαλύτερο ή ίσο του τριών, πέντε διάφορο από τρία",
                 verbalize("el", U"8 ÷ 2, 5 > 3, x >= 3, 5 ≠ 3"));
   ASSERT_EQUALS(
       U"διακόσια εβδομήντα τρία Κέλβιν, τέσσερα K, ένα κόμμα πέντε επί δέκα στην μείον τρίτη, δύο κόμμα πέντε επί δέκα "
@@ -244,6 +244,13 @@ REGISTER_TEST(numbers_el_duration_test) {
   ASSERT_EQUALS(U"Η εγγραφή διαρκεί σαράντα οκτώ λεπτά δώδεκα δευτερόλεπτα.",
                 verbalize("el", U"Η εγγραφή διαρκεί 48:12."));
   ASSERT_EQUALS(U"στις μία και σαράντα δύο", verbalize("el", U"στις 1:42"));
+  return true;
+}
+
+// Greater than or equal to takes the genitive
+REGISTER_TEST(numbers_el_reverb_pass_test) {
+  ASSERT_EQUALS(U"Γίνονται δεκτές μόνο τιμές μεγαλύτερο ή ίσο του δεκαοκτώ.",
+                verbalize("el", U"Γίνονται δεκτές μόνο τιμές ≥ 18."));
   return true;
 }
 

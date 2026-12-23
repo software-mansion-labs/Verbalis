@@ -301,4 +301,22 @@ REGISTER_TEST(numbers_pl_duration_case_test) {
   return true;
 }
 
+// A comparison after a word reads without an adjective, and a duration before minutach is locative
+REGISTER_TEST(numbers_pl_reverb_pass_test) {
+  ASSERT_EQUALS(
+      U"Osoby z wynikiem co najmniej osiemnaście punktów, przy tętnie mniej niż pięćdziesiąt, gdy x większe niż pięć.",
+      verbalize("pl", U"Osoby z wynikiem ≥ 18 punktów, przy tętnie < 50, gdy x > 5."));
+  ASSERT_EQUALS(U"Po czterdziestu ośmiu minutach i dwunastu sekundach gry sędzia podyktował karnego.",
+                verbalize("pl", U"Po 48:12 minutach gry sędzia podyktował karnego."));
+  return true;
+}
+
+// A season named by its year reads the year as a cardinal
+REGISTER_TEST(numbers_pl_season_year_test) {
+  ASSERT_EQUALS(U"Massa nie będzie dostępny co najmniej do końca sezonu dwa tysiące dziewięć.",
+                verbalize("pl", U"Massa nie będzie dostępny co najmniej do końca sezonu 2009."));
+  ASSERT_EQUALS(U"przed sezonem dwa tysiące dziewięć", verbalize("pl", U"przed sezonem 2009"));
+  return true;
+}
+
 } // namespace verbalis::test
